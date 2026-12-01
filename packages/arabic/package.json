@@ -1,0 +1,19 @@
+{
+  "name": "@workspace/arabic",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Arabic text utilities: normalisation for search and matching, letter rules, verse splitting.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

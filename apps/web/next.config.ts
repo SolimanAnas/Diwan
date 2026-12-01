@@ -1,0 +1,34 @@
+import { fileURLToPath } from 'node:url';
+import type { NextConfig } from 'next';
+
+// One .env at the repository root serves every package (see .env.example). The
+// package scripts load it (scripts/next-with-env.mjs) before Next.js starts.
+const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
+
+const securityHeaders = [
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  // The microphone is only for this origin (recitation and duels); nothing else is used.
+  {
+    key: 'Permissions-Policy',
+    value: 'microphone=(self), camera=(), geolocation=(), payment=(), usb=()',
+  },
+  { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
+];
+
+const nextConfig: NextConfig = {
+  // A separate build directory lets the end-to-end server run beside `pnpm dev`
+  // without the two sharing (and corrupting) one Turbopack cache.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
+  reactStrictMode: true,
+  poweredByHeader: false,
+  // Workspace packages ship TypeScript source.
+  transpilePackages: ['@workspace/arabic', '@workspace/brand', '@workspace/db'],
+  turbopack: { root: repoRoot },
+  async headers() {
+    return [{ source: '/:path*', headers: securityHeaders }];
+  },
+};
+
+export default nextConfig;

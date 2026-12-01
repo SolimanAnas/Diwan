@@ -1,0 +1,71 @@
+import 'server-only';
+import { z } from 'zod';
+
+const optional = z
+  .string()
+  .trim()
+  .transform((value) => (value === '' ? undefined : value))
+  .optional();
+
+const schema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+    APP_URL: z.url('APP_URL must be the public origin, e.g. http://localhost:3000'),
+    BETTER_AUTH_SECRET: z
+      .string()
+      .min(32, 'BETTER_AUTH_SECRET must be at least 32 characters (openssl rand -base64 32)'),
+    SMTP_URL: optional,
+    EMAIL_FROM_ADDRESS: optional.pipe(z.email().optional()),
+    GOOGLE_CLIENT_ID: optional,
+    GOOGLE_CLIENT_SECRET: optional,
+    /** Sign-in code requests allowed per client IP per minute. */
+    AUTH_CODE_REQUESTS_PER_MINUTE: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().int().min(1).max(100).default(3),
+    ),
+  })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV === 'production' && (!env.SMTP_URL || !env.EMAIL_FROM_ADDRESS)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SMTP_URL'],
+        message:
+          'SMTP_URL and EMAIL_FROM_ADDRESS are required in production (sign-in codes are sent by email)',
+      });
+    }
+    if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['GOOGLE_CLIENT_ID'],
+        message: 'Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither',
+      });
+    }
+  });
+
+export type ServerEnv = z.infer<typeof schema>;
+
+let cached: ServerEnv | undefined;
+
+/**
+ * Validated server configuration. Read lazily so that `next build` does not
+ * need runtime secrets; the first request fails fast with a clear message
+ * when configuration is missing.
+ */
+export function serverEnv(): ServerEnv {
+  if (cached) return cached;
+  const result = schema.safeParse(process.env);
+  if (!result.success) {
+    const problems = result.error.issues
+      .map((i) => `  - ${i.path.join('.')}: ${i.message}`)
+      .join('\n');
+    throw new Error(`Invalid server configuration (see .env.example):\n${problems}`);
+  }
+  cached = result.data;
+  return cached;
+}
+
+export function isGoogleSignInEnabled(): boolean {
+  const env = serverEnv();
+  return Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+}

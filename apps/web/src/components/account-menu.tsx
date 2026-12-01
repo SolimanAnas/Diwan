@@ -1,0 +1,66 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { DropdownMenu } from 'radix-ui';
+import { useState } from 'react';
+import { authClient } from '@/lib/auth-client';
+
+const item =
+  'flex min-h-11 cursor-pointer select-none items-center rounded-lg px-3 text-base text-ink outline-none ' +
+  'data-[highlighted]:bg-paper data-[disabled]:opacity-50';
+
+export function AccountMenu({ displayName, handle }: { displayName: string; handle: string }) {
+  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
+  const initial = [...displayName.trim()][0] ?? '؟';
+
+  async function signOut() {
+    setSigningOut(true);
+    await authClient.signOut();
+    router.replace('/');
+    router.refresh();
+  }
+
+  return (
+    <DropdownMenu.Root dir="rtl">
+      <DropdownMenu.Trigger
+        className="flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface ps-1 pe-3 text-sm text-ink hover:border-ink-soft"
+        aria-label={`حساب ${displayName}`}
+      >
+        <span
+          aria-hidden="true"
+          className="grid size-8 place-items-center rounded-full bg-action font-verse text-lg leading-none text-on-action"
+        >
+          {initial}
+        </span>
+        <span className="max-w-32 truncate">{displayName}</span>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align="end"
+          sideOffset={8}
+          className="z-50 min-w-52 rounded-(--radius-sheet) border border-line bg-surface p-1.5 shadow-lg shadow-ink/10"
+        >
+          <DropdownMenu.Item asChild className={item}>
+            <Link href={`/u/${handle}`}>ملفّي</Link>
+          </DropdownMenu.Item>
+          <DropdownMenu.Item asChild className={item}>
+            <Link href="/settings">الإعدادات</Link>
+          </DropdownMenu.Item>
+          <DropdownMenu.Separator className="my-1 h-px bg-line" />
+          <DropdownMenu.Item
+            className={item}
+            disabled={signingOut}
+            onSelect={(event) => {
+              event.preventDefault();
+              void signOut();
+            }}
+          >
+            {signingOut ? 'جارٍ الخروج…' : 'الخروج'}
+          </DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}

@@ -1,0 +1,90 @@
+# Data model (schema v1)
+
+Source of truth: `packages/db/src/schema/*.ts`. Migrations: `packages/db/migrations`.
+Column names are snake_case in Postgres and camelCase in TypeScript.
+
+Milestone 1 uses the identity and corpus tables. The social, audio, duel, and
+moderation tables are created now so that their trust rules are fixed early.
+Each will be refined in the milestone that builds on it.
+
+## Identity
+
+| Table                                                           | Purpose                                                                                                 |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `users`, `sessions`, `accounts`, `verifications`, `rate_limits` | Better Auth. `users.role` (user, moderator, admin) is server-controlled.                                |
+| `profiles`                                                      | Public literary identity: `handle` (`^[a-z0-9_]{3,20}$`, unique), `display_name` (1–50), `bio` (≤ 280). |
+| `profile_favorite_poets`, `profile_interests`                   | Favourite poets, and interests (themes).                                                                |
+| `follows`, `blocks`                                             | Social graph. Self-follow and self-block are rejected.                                                  |
+| `consents`                                                      | Versioned, revocable consent: `audio_recording`, `audio_public_sharing`, `audio_evaluation`.            |
+
+## Corpus
+
+```
+eras ─┐            meters ─┐        themes ─┐
+      ▼                    ▼                ▼
+    poets ──< poems >── sources       poem_themes
+                │
+                └──< verses ──< verse_variants (روايات, each with its own source)
+```
+
+- `sources` record kind, title, URL, `revision` (for example a wiki oldid),
+  licence, and the source's own `rights_status`.
+- `poems` record:
+  - `rights_status`;
+  - `attribution_confidence`: established ثابت, attributed منسوب, disputed
+    مختلف فيه, unknown مجهول;
+  - `verification_status` and `verified_at`;
+  - `text_origin`: copied from the source, or our own editorial
+    transcription;
+  - `is_published`.
+- `verses` keep the canonical `sadr` and `ajuz` exactly as entered, plus derived
+  `sadr_norm`, `ajuz_norm`, `text_norm`, `phonetic_key`, `first_letter`, and
+  `rhyme_letter`.
+
+Constraints that encode the trust policy:
+
+- A published poem must be `public_domain` or `licensed`.
+- `verified` requires `verified_at`.
+- A poem without a poet must have `unknown` attribution.
+- A poet biography requires a source.
+
+## Social
+
+| Table            | Purpose                                                                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `posts`          | `kind`: verse, poem, original, thought, recitation. `attribution` label: verified, likely, unverified, original. Replies are posts with `reply_to_id`. |
+| `post_reactions` | Likes (`reaction_kind`, extensible).                                                                                                                   |
+| `saved_items`    | Exactly one target: a post or a corpus verse.                                                                                                          |
+
+Constraints on posts:
+
+- Own writing (original, thought) is always labelled original.
+- The original label is only allowed on own writing or a recitation of it.
+- _Verified_ requires a corpus verse or poem link.
+- A recitation requires audio.
+
+## Audio and recognition
+
+| Table                 | Purpose                                                                                                          |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `audio_assets`        | Private by default. Linked to the consent it was recorded under. `delete_after` drives retention.                |
+| `transcripts`         | ASR output or a user correction (`corrects_id`). Raw provider output kept. `is_mock` marks the development mock. |
+| `recognition_results` | Decision (verified, likely, no_match, failed), confidence, ranked candidates, matcher version.                   |
+
+## Duels
+
+| Table               | Purpose                                                                                                                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `duels`             | Mode, house rules (JSON), visibility, invite code (required when private), status, engine version, latest snapshot, `last_event_seq`.           |
+| `duel_participants` | Seats; human or `library_bot` (a bot never has a user); strikes, score, result.                                                                 |
+| `duel_turns`        | Required letter, audio, transcript, recognition, matched verse, final text, verdict (including `disputed` and `accepted_unverified`), deadline. |
+| `duel_events`       | Append-only log keyed by `(duel_id, seq)`. Used for state rebuilds, SSE replay, audits, and recaps.                                             |
+
+## Trust and safety
+
+| Table                | Purpose                                                                                                               |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `reports`            | Target type and id (survives deletion of the target), reason (including `wrong_attribution` and `copyright`), status. |
+| `moderation_actions` | Who did what to which target, and why.                                                                                |
+| `takedown_requests`  | Copyright claims; claimants need no account. A good-faith statement is required.                                      |
+| `audit_events`       | Append-only security and trust log.                                                                                   |

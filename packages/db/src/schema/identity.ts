@@ -1,0 +1,140 @@
+import { sql } from 'drizzle-orm';
+import {
+  check,
+  index,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { users } from './auth';
+import { poets, themes } from './corpus';
+import { BIO_MAX, DISPLAY_NAME_MAX, HANDLE_PATTERN } from '../rules';
+import { consentKind } from './enums';
+
+/**
+ * Public literary identity. Created during onboarding, one per user.
+ * Handles are lowercase Latin letters, digits and underscores: they appear in
+ * URLs and must not be spoofable with lookalike characters. Display names may
+ * be Arabic.
+ */
+export const profiles = pgTable(
+  'profiles',
+  {
+    userId: text()
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    handle: text().notNull(),
+    displayName: text().notNull(),
+    bio: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    uniqueIndex('profiles_handle_idx').on(t.handle),
+    check('profiles_handle_format', sql`${t.handle} ~ ${sql.raw(`'${HANDLE_PATTERN}'`)}`),
+    check(
+      'profiles_display_name_length',
+      sql`char_length(btrim(${t.displayName})) BETWEEN 1 AND ${sql.raw(String(DISPLAY_NAME_MAX))}`,
+    ),
+    check(
+      'profiles_bio_length',
+      sql`${t.bio} IS NULL OR char_length(${t.bio}) <= ${sql.raw(String(BIO_MAX))}`,
+    ),
+  ],
+);
+
+export const profileFavoritePoets = pgTable(
+  'profile_favorite_poets',
+  {
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    poetId: uuid()
+      .notNull()
+      .references(() => poets.id, { onDelete: 'cascade' }),
+    position: smallint().notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.poetId] })],
+);
+
+export const profileInterests = pgTable(
+  'profile_interests',
+  {
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    themeSlug: text()
+      .notNull()
+      .references(() => themes.slug),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.themeSlug] })],
+);
+
+export const follows = pgTable(
+  'follows',
+  {
+    followerId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    followeeId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.followerId, t.followeeId] }),
+    index('follows_followee_idx').on(t.followeeId),
+    check('follows_not_self', sql`${t.followerId} <> ${t.followeeId}`),
+  ],
+);
+
+export const blocks = pgTable(
+  'blocks',
+  {
+    blockerId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    blockedId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.blockerId, t.blockedId] }),
+    index('blocks_blocked_idx').on(t.blockedId),
+    check('blocks_not_self', sql`${t.blockerId} <> ${t.blockedId}`),
+  ],
+);
+
+/**
+ * Explicit, versioned consent. Recording requires an active `audio_recording`
+ * consent; publishing a recording also requires `audio_public_sharing`.
+ * Revocation is recorded, not deleted, so the history stays auditable.
+ */
+export const consents = pgTable(
+  'consents',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: consentKind().notNull(),
+    policyVersion: text().notNull(),
+    grantedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    revokedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    index('consents_user_kind_idx').on(t.userId, t.kind),
+    check(
+      'consents_revoked_after_granted',
+      sql`${t.revokedAt} IS NULL OR ${t.revokedAt} >= ${t.grantedAt}`,
+    ),
+  ],
+);
