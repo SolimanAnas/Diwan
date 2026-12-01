@@ -101,8 +101,10 @@ export function HeaderNav() {
               <Link
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                className={`inline-flex min-h-10 items-center rounded-lg px-3 text-base ${
-                  active ? 'font-semibold text-ink' : 'text-ink-soft hover:text-ink'
+                className={`inline-flex min-h-10 items-center rounded-lg px-3 text-base transition-colors duration-150 ${
+                  active
+                    ? 'bg-surface font-semibold text-ink shadow-[inset_0_0_0_1px_var(--color-line)]'
+                    : 'text-ink-soft hover:bg-surface/60 hover:text-ink'
                 }`}
               >
                 {item.label}
@@ -130,10 +132,16 @@ export function MobileTabBar({ account }: { account: { href: string; label: stri
               <Link
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs ${
-                  active ? 'font-semibold text-ink' : 'text-ink-soft'
+                className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs transition-colors duration-150 ${
+                  active ? 'font-semibold text-ink' : 'text-ink-soft hover:text-ink'
                 }`}
               >
+                {active ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 h-0.5 w-8 rounded-full bg-rubric"
+                  />
+                ) : null}
                 {item.icon}
                 {item.label}
               </Link>

@@ -24,9 +24,9 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
       : await getDiscoverFeed(viewer?.user.id ?? null, cursor);
 
   const tabClass = (active: boolean) =>
-    `inline-flex min-h-11 items-center border-b-2 px-1 text-base ${
+    `inline-flex min-h-11 items-center border-b-2 px-1 text-base transition-colors duration-150 ${
       active
-        ? 'border-ink font-semibold text-ink'
+        ? 'border-rubric font-semibold text-ink'
         : 'border-transparent text-ink-soft hover:text-ink'
     }`;
 
@@ -70,7 +70,7 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
       ) : null}
 
       {feed.posts.length === 0 ? (
-        <div className="mt-10 text-center">
+        <div className="mt-10 rounded-(--radius-sheet) border border-line bg-surface p-8 text-center">
           {tab === 'following' ? (
             <>
               <p className="text-lg">لا منشورات ممن تتابعهم بعد.</p>

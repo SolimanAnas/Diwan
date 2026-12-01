@@ -1,14 +1,19 @@
 import { getBrand } from '@workspace/brand';
 import { connection } from 'next/server';
+import { LibraryStats } from '@/components/library-stats';
 import { ButtonLink } from '@/components/ui/button';
 import { VerseShowcase } from '@/components/verse-showcase';
 import { getViewer } from '@/lib/viewer';
-import { getRandomVerifiedVerse } from '@/lib/library';
+import { getLibraryStats, getRandomVerifiedVerse } from '@/lib/library';
 
 export default async function HomePage() {
   await connection(); // A fresh verse on every visit.
   const brand = getBrand();
-  const [viewer, verse] = await Promise.all([getViewer(), getRandomVerifiedVerse()]);
+  const [viewer, verse, stats] = await Promise.all([
+    getViewer(),
+    getRandomVerifiedVerse(),
+    getLibraryStats(),
+  ]);
 
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6">
@@ -21,6 +26,10 @@ export default async function HomePage() {
           </p>
         )}
       </div>
+
+      <section aria-label="إحصاءات المكتبة" className="mx-auto max-w-2xl border-t border-line py-10 sm:py-12">
+        <LibraryStats stats={stats} />
+      </section>
 
       <section className="mx-auto max-w-2xl border-t border-line py-12 text-center sm:py-16">
         <h1 className="font-verse text-3xl leading-[1.6] font-bold sm:text-4xl">{brand.tagline}</h1>

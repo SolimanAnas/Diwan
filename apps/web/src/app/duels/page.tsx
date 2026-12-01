@@ -34,7 +34,7 @@ export default async function DuelsPage() {
         ما لم نوثّقه يُعرض على خصمك ليقبله أو يعترض عليه، ولا يُحتسب عليك خطأً لمجرد أننا لم نتعرّف عليه.
       </p>
 
-      <section aria-labelledby="new-duel" className="mt-10">
+      <section aria-labelledby="new-duel" className="mt-10 rounded-(--radius-sheet) border border-line bg-surface p-5 sm:p-6">
         <h2 id="new-duel" className="font-verse text-2xl font-bold">
           سجال جديد
         </h2>
@@ -48,14 +48,16 @@ export default async function DuelsPage() {
           سجالاتك
         </h2>
         {duels.length === 0 ? (
-          <p className="mt-4 text-ink-soft">لم تساجل أحدًا بعد. ابدأ بالتدريب مع المكتبة.</p>
+          <p className="mt-4 rounded-(--radius-sheet) border border-line bg-surface p-6 text-center text-ink-soft">
+            لم تساجل أحدًا بعد. ابدأ بالتدريب مع المكتبة.
+          </p>
         ) : (
           <ul className="mt-4 divide-y divide-line border-y border-line">
             {duels.map((duel) => (
               <li key={duel.id}>
                 <Link
                   href={`/duels/${duel.id}`}
-                  className="flex min-h-16 items-center justify-between gap-4 py-3 hover:bg-surface"
+                  className="flex min-h-16 items-center justify-between gap-4 rounded-xl px-3 -mx-3 py-3 transition-colors duration-150 hover:bg-surface"
                 >
                   <span className="min-w-0">
                     <span className="block truncate font-medium">
@@ -67,9 +69,9 @@ export default async function DuelsPage() {
                   </span>
                   <span className="shrink-0 text-end">
                     <span
-                      className={`block text-sm ${
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs ${
                         duel.status === 'active' && duel.myTurn
-                          ? 'font-semibold text-rubric'
+                          ? 'bg-rubric/10 font-semibold text-rubric'
                           : 'text-ink-soft'
                       }`}
                     >

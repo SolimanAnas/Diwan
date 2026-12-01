@@ -48,11 +48,27 @@ export default async function PoetPage({ params }: PageProps<'/poets/[slug]'>) {
         ) : null}
       </nav>
 
-      <header className="mt-4">
-        <h1 className="font-verse text-4xl font-bold leading-[1.5]">{poet.nameAr}</h1>
-        {poet.fullNameAr ? <p className="mt-1 text-lg text-ink-soft">{poet.fullNameAr}</p> : null}
+      <header className="manuscript-frame mt-4 p-6 sm:p-8">
+        <div aria-hidden="true" className="mb-3 flex items-center gap-2">
+          <span className="size-1.5 rotate-45 bg-rubric" />
+          <span className="h-px flex-1 bg-line/70" />
+        </div>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="font-verse text-4xl font-bold leading-[1.4]">{poet.nameAr}</h1>
+            {poet.fullNameAr ? <p className="mt-1 text-lg text-ink-soft">{poet.fullNameAr}</p> : null}
+          </div>
+          {poet.eraSlug && poet.eraName ? (
+            <Link
+              href={libraryHref({ era: poet.eraSlug })}
+              className="inline-flex min-h-9 items-center rounded-full border border-line bg-paper px-3.5 text-sm text-ink-soft transition-colors duration-150 hover:border-ink-soft hover:text-ink"
+            >
+              {poet.eraName}
+            </Link>
+          ) : null}
+        </div>
         {born || died ? (
-          <p className="mt-2 text-sm text-ink-soft">
+          <p className="mt-3 text-sm text-ink-soft">
             {[born ? `وُلد ${born}` : null, died ? `تُوفي ${died}` : null].filter(Boolean).join('، ')}
           </p>
         ) : null}
@@ -65,7 +81,7 @@ export default async function PoetPage({ params }: PageProps<'/poets/[slug]'>) {
           </h2>
           <Link
             href={libraryHref({ poet: poet.slug })}
-            className="text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline"
+            className="text-sm text-ink-soft underline-offset-4 transition-colors hover:text-ink hover:underline"
           >
             كل أبياته
           </Link>
@@ -73,7 +89,10 @@ export default async function PoetPage({ params }: PageProps<'/poets/[slug]'>) {
         <ul className="mt-4 divide-y divide-line border-y border-line">
           {poems.map((poem) => (
             <li key={poem.slug}>
-              <Link href={`/poems/${poem.slug}`} className="block py-6 hover:text-ink">
+              <Link
+                href={`/poems/${poem.slug}`}
+                className="block rounded-(--radius-sheet) px-4 -mx-4 py-6 transition-colors duration-150 hover:bg-surface hover:text-ink"
+              >
                 <span className="font-verse text-xl font-bold">
                   {poem.titleAr ?? 'قصيدة بلا عنوان'}
                 </span>

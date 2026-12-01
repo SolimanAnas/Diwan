@@ -5,6 +5,17 @@ import type { NextConfig } from 'next';
 // package scripts load it (scripts/next-with-env.mjs) before Next.js starts.
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 
+function getAllowedDevOrigins(): string[] | undefined {
+  const appUrl = process.env.APP_URL;
+  if (!appUrl) return undefined;
+  try {
+    const { hostname } = new URL(appUrl);
+    return hostname ? [hostname] : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
@@ -21,6 +32,7 @@ const nextConfig: NextConfig = {
   // A separate build directory lets the end-to-end server run beside `pnpm dev`
   // without the two sharing (and corrupting) one Turbopack cache.
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  allowedDevOrigins: getAllowedDevOrigins(),
   reactStrictMode: true,
   experimental: {
     // Off: when on, `next dev` appends every request to <distDir>/dev/logs, and in

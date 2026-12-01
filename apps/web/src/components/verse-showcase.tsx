@@ -40,12 +40,20 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
 
       <figure
         key={verse.id}
-        className="motion-safe:animate-[verse-in_420ms_ease-out]"
+        className="manuscript-frame px-5 py-8 motion-safe:animate-[verse-in_420ms_ease-out] sm:px-10 sm:py-12"
         aria-live="polite"
       >
+        <div
+          aria-hidden="true"
+          className="mb-6 flex items-center justify-center gap-3 text-xs text-gilt/70"
+        >
+          <span className="h-px w-10 bg-line" />
+          <span className="size-1.5 rotate-45 bg-rubric/80" />
+          <span className="h-px w-10 bg-line" />
+        </div>
         <Link
           href={`/verses/${verse.id}`}
-          className="block rounded-lg"
+          className="block rounded-lg transition-opacity duration-150 hover:opacity-90"
           aria-label="افتح صفحة البيت"
         >
           <Verse sadr={verse.sadr} ajuz={verse.ajuz} />
@@ -80,7 +88,7 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
           type="button"
           onClick={showAnother}
           disabled={loading}
-          className="inline-flex min-h-11 items-center rounded-(--radius-control) border border-line bg-surface px-5 text-base font-medium text-ink hover:border-ink-soft disabled:opacity-60"
+          className="inline-flex min-h-11 cursor-pointer items-center rounded-(--radius-control) border border-line bg-surface px-5 text-base font-medium text-ink transition-all duration-150 hover:border-ink-soft motion-safe:active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? 'جارٍ الاختيار…' : 'بيت آخر'}
         </button>

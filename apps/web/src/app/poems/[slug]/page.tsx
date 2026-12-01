@@ -48,8 +48,12 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
         ) : null}
       </nav>
 
-      <header className="mt-4 space-y-2">
-        <h1 className="font-verse text-3xl font-bold leading-[1.6] sm:text-4xl">
+      <header className="manuscript-frame mt-4 space-y-3 p-6 sm:p-8">
+        <div aria-hidden="true" className="flex items-center gap-2">
+          <span className="size-1.5 rotate-45 bg-rubric" />
+          <span className="h-px flex-1 bg-line/70" />
+        </div>
+        <h1 className="font-verse text-3xl font-bold leading-[1.5] sm:text-4xl">
           {poem.titleAr ?? 'قصيدة بلا عنوان'}
         </h1>
         <p className="text-lg">
@@ -61,16 +65,27 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
             'مجهول القائل'
           )}
         </p>
-        <p className="text-sm text-ink-soft">
-          {[
-            poem.poet?.eraName,
-            poem.meterName ? `بحر ${poem.meterName}` : null,
-            poem.rhymeLetter ? `رويّها ${poem.rhymeLetter}` : null,
-          ]
-            .filter(Boolean)
-            .join('، ')}
-        </p>
-        <TrustMarks provenance={poem.provenance} />
+        <div className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+          {poem.poet?.eraName ? (
+            <span className="rounded-full border border-line bg-paper px-3 py-0.5">
+              {poem.poet.eraName}
+            </span>
+          ) : null}
+          {poem.meterName ? (
+            <span className="rounded-full border border-line bg-paper px-3 py-0.5">
+              بحر {poem.meterName}
+            </span>
+          ) : null}
+          {poem.rhymeLetter ? (
+            <span className="rounded-full border border-line bg-paper px-3 py-0.5">
+              رويّها {poem.rhymeLetter}
+            </span>
+          ) : null}
+          <span className="rounded-full border border-line bg-paper px-3 py-0.5 tabular-nums">
+            {formatCount(poem.verses.length, VERSE_FORMS)}
+          </span>
+        </div>
+        <TrustMarks provenance={poem.provenance} className="pt-1" />
       </header>
 
       {poem.completeness === 'excerpt' ? (
@@ -80,7 +95,10 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
         </p>
       ) : null}
 
-      <ol className="mt-10 space-y-6" aria-label="الأبيات">
+      <ol
+        className="mt-8 space-y-5 rounded-(--radius-sheet) border border-line bg-surface/75 px-4 py-6 sm:px-8 sm:py-8"
+        aria-label="الأبيات"
+      >
         {poem.verses.map((verse, index) => {
           const previous = poem.verses[index - 1];
           const gap =
@@ -101,8 +119,9 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
                 </li>
               ) : null}
               <li
+                key={verse.id}
                 id={`v${verse.position}`}
-                className="grid grid-cols-[2.25rem_1fr] items-start gap-2 sm:grid-cols-[3rem_1fr]"
+                className="grid grid-cols-[2.25rem_1fr] items-start gap-2 rounded-xl px-2 -mx-2 py-2 transition-colors duration-150 hover:bg-surface/80 sm:grid-cols-[3rem_1fr]"
               >
                 <Link
                   href={`/verses/${verse.id}`}

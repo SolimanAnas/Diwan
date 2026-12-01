@@ -57,7 +57,7 @@ function SearchForm({
           ابحث
         </button>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         <label className="space-y-1 text-sm">
           <span className="text-ink-soft">الشاعر</span>
           <FilterSelect name="poet" defaultValue={query.poet ?? ''} className={selectClass}>
@@ -87,6 +87,17 @@ function SearchForm({
             {facets.meters.map((meter) => (
               <option key={meter.slug} value={meter.slug}>
                 {meter.nameAr}
+              </option>
+            ))}
+          </FilterSelect>
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="text-ink-soft">بداية البيت</span>
+          <FilterSelect name="start" defaultValue={query.start ?? ''} className={selectClass}>
+            <option value="">كل الحروف</option>
+            {facets.starts.map((item) => (
+              <option key={item.letter} value={item.letter}>
+                {item.letter}
               </option>
             ))}
           </FilterSelect>
@@ -156,7 +167,7 @@ function PoetLine({ poet }: { poet: PoetSummary }) {
     <li>
       <Link
         href={`/poets/${poet.slug}`}
-        className="flex min-h-12 items-baseline justify-between gap-4 rounded-lg py-2 hover:text-ink"
+        className="flex min-h-12 items-baseline justify-between gap-4 rounded-lg px-3 -mx-3 py-2 transition-colors duration-150 hover:bg-surface hover:text-ink"
       >
         <span className="font-verse text-xl font-bold">{poet.nameAr}</span>
         <span className="shrink-0 text-sm text-ink-soft">
@@ -170,7 +181,9 @@ function PoetLine({ poet }: { poet: PoetSummary }) {
 
 async function Results({ query }: { query: LibraryQuery }) {
   const [result, poets] = await Promise.all([searchVerses(query), searchPoets(query.qNorm)]);
-  const filtered = Boolean(query.era || query.meter || query.rhyme || query.poet);
+  const filtered = Boolean(
+    query.era || query.meter || query.rhyme || query.start || query.poet,
+  );
 
   return (
     <section aria-labelledby="results-heading" className="mt-10">
@@ -243,6 +256,45 @@ async function Results({ query }: { query: LibraryQuery }) {
   );
 }
 
+function LetterIndexSection({
+  headingId,
+  title,
+  subtitle,
+  items,
+  hrefFor,
+  labelFor,
+}: {
+  headingId: string;
+  title: string;
+  subtitle: string;
+  items: { letter: string; verseCount: number }[];
+  hrefFor: (letter: string) => string;
+  labelFor: (letter: string, verseCount: number) => string;
+}) {
+  return (
+    <section aria-labelledby={headingId}>
+      <h2 id={headingId} className="font-verse text-2xl font-bold">
+        {title}
+      </h2>
+      <p className="mt-1 text-sm text-ink-soft">{subtitle}</p>
+      <ul className="mt-4 grid grid-cols-5 gap-2">
+        {items.map((item) => (
+          <li key={item.letter}>
+            <Link
+              href={hrefFor(item.letter)}
+              className="flex aspect-square flex-col items-center justify-center rounded-(--radius-control) border border-line bg-surface shadow-[0_6px_18px_-14px_color-mix(in_srgb,var(--color-ink)_25%,transparent)] transition-all duration-150 hover:border-rubric hover:shadow-md motion-safe:active:scale-[0.97]"
+              aria-label={labelFor(item.letter, item.verseCount)}
+            >
+              <span className="font-verse text-2xl leading-none text-rubric">{item.letter}</span>
+              <span className="mt-1 text-xs text-ink-soft">{formatInteger(item.verseCount)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 async function Browse({ facets }: { facets: Awaited<ReturnType<typeof getLibraryFacets>> }) {
   const poets = await listPoets();
   const byEra = new Map<string, { name: string; poets: PoetSummary[] }>();
@@ -262,13 +314,15 @@ async function Browse({ facets }: { facets: Awaited<ReturnType<typeof getLibrary
         <div className="mt-4 space-y-8">
           {[...byEra.entries()].map(([slug, group]) => (
             <div key={slug}>
-              <h3 className="text-sm font-medium text-ink-soft">
+              <h3 className="flex items-center justify-between gap-2 text-sm font-medium text-ink-soft">
                 <Link
                   href={libraryHref({ era: slug === 'unknown' ? null : slug })}
-                  className="hover:text-ink hover:underline"
+                  className="inline-flex items-center gap-2 hover:text-ink hover:underline"
                 >
-                  {group.name}
+                  <span aria-hidden="true" className="size-1.5 rotate-45 bg-rubric" />
+                  <span>{group.name}</span>
                 </Link>
+                <span className="text-xs tabular-nums">{formatInteger(group.poets.length)}</span>
               </h3>
               <ul className="mt-1 divide-y divide-line border-y border-line">
                 {group.poets.map((poet) => (
@@ -290,7 +344,7 @@ async function Browse({ facets }: { facets: Awaited<ReturnType<typeof getLibrary
               <li key={meter.slug}>
                 <Link
                   href={libraryHref({ meter: meter.slug })}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm hover:border-ink-soft"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm transition-colors duration-150 hover:border-ink-soft"
                 >
                   {meter.nameAr}
                   <span className="text-ink-soft">{formatInteger(meter.verseCount)}</span>
@@ -300,31 +354,86 @@ async function Browse({ facets }: { facets: Awaited<ReturnType<typeof getLibrary
           </ul>
         </section>
 
-        <section aria-labelledby="rhymes-heading">
-          <h2 id="rhymes-heading" className="font-verse text-2xl font-bold">
-            القوافي
-          </h2>
-          <p className="mt-1 text-sm text-ink-soft">حسب حرف الرويّ</p>
-          <ul className="mt-4 grid grid-cols-5 gap-2">
-            {facets.rhymes.map((rhyme) => (
-              <li key={rhyme.letter}>
-                <Link
-                  href={libraryHref({ rhyme: rhyme.letter })}
-                  className="flex aspect-square flex-col items-center justify-center rounded-(--radius-control) border border-line bg-surface hover:border-rubric"
-                  aria-label={`قافية ${rhyme.letter}: ${formatCount(rhyme.verseCount, VERSE_FORMS)}`}
-                >
-                  <span className="font-verse text-2xl leading-none text-rubric">
-                    {rhyme.letter}
-                  </span>
-                  <span className="mt-1 text-xs text-ink-soft">
-                    {formatInteger(rhyme.verseCount)}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <LetterIndexSection
+          headingId="rhymes-heading"
+          title="القوافي"
+          subtitle="حسب حرف نهاية البيت"
+          items={facets.rhymes}
+          hrefFor={(letter) => libraryHref({ rhyme: letter })}
+          labelFor={(letter, verseCount) =>
+            `قافية ${letter}: ${formatCount(verseCount, VERSE_FORMS)}`
+          }
+        />
+
+        <LetterIndexSection
+          headingId="starts-heading"
+          title="أوائل الأبيات"
+          subtitle="حسب حرف بداية البيت"
+          items={facets.starts}
+          hrefFor={(letter) => libraryHref({ start: letter })}
+          labelFor={(letter, verseCount) =>
+            `بداية البيت بحرف ${letter}: ${formatCount(verseCount, VERSE_FORMS)}`
+          }
+        />
       </div>
+    </div>
+  );
+}
+
+function ActiveFilters({
+  query,
+  facets,
+}: {
+  query: LibraryQuery;
+  facets: Awaited<ReturnType<typeof getLibraryFacets>>;
+}) {
+  const chips: { label: string; href: string }[] = [];
+  if (query.poet) {
+    const name = facets.poets.find((p) => p.slug === query.poet)?.nameAr ?? query.poet;
+    chips.push({ label: `الشاعر: ${name}`, href: libraryHref({ ...query, poet: null, page: 1 }) });
+  }
+  if (query.era) {
+    const name = facets.eras.find((e) => e.slug === query.era)?.nameAr ?? query.era;
+    chips.push({ label: `العصر: ${name}`, href: libraryHref({ ...query, era: null, page: 1 }) });
+  }
+  if (query.meter) {
+    const name = facets.meters.find((m) => m.slug === query.meter)?.nameAr ?? query.meter;
+    chips.push({ label: `البحر: ${name}`, href: libraryHref({ ...query, meter: null, page: 1 }) });
+  }
+  if (query.start) {
+    chips.push({
+      label: `بداية البيت: ${query.start}`,
+      href: libraryHref({ ...query, start: null, page: 1 }),
+    });
+  }
+  if (query.rhyme) {
+    chips.push({
+      label: `الرويّ: ${query.rhyme}`,
+      href: libraryHref({ ...query, rhyme: null, page: 1 }),
+    });
+  }
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2">
+      {chips.map((chip) => (
+        <Link
+          key={chip.label}
+          href={chip.href}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm text-ink transition-colors duration-150 hover:border-rubric"
+          aria-label={`أزل تصفية ${chip.label}`}
+        >
+          <span>{chip.label}</span>
+          <span aria-hidden="true" className="text-ink-soft">
+            ×
+          </span>
+        </Link>
+      ))}
+      <Link
+        href="/library"
+        className="inline-flex min-h-9 items-center px-2 text-sm text-ink-soft underline underline-offset-4 transition-colors hover:text-ink"
+      >
+        امسح البحث والتصفية
+      </Link>
     </div>
   );
 }
@@ -340,19 +449,12 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
       <p className="mt-2 max-w-[60ch] text-ink-soft">
         شعر موثّق بنسبته ومرجعه. ابحث بالكلمة مشكولةً أو غير مشكولة، أو تصفّح بالشاعر والبحر والرويّ.
       </p>
-      <div className="mt-8">
+      <div className="manuscript-frame mt-8 p-4 sm:p-6">
         <SearchForm query={query} facets={facets} />
       </div>
       {searching ? (
         <>
-          <p className="mt-4 text-sm">
-            <Link
-              href="/library"
-              className="text-ink-soft underline underline-offset-4 hover:text-ink"
-            >
-              امسح البحث والتصفية
-            </Link>
-          </p>
+          <ActiveFilters query={query} facets={facets} />
           <Results query={query} />
         </>
       ) : (

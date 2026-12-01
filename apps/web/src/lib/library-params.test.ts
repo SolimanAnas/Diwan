@@ -26,6 +26,14 @@ describe('parseLibraryQuery', () => {
     expect(parseLibraryQuery({ rhyme: 'm' }).rhyme).toBeNull();
   });
 
+  it('accepts a single Arabic starting letter and folds it to its comparison class', () => {
+    expect(parseLibraryQuery({ start: 'أ' }).start).toBe('ا');
+    expect(parseLibraryQuery({ start: 'ب' }).start).toBe('ب');
+    expect(parseLibraryQuery({ start: 'بب' }).start).toBeNull();
+    expect(parseLibraryQuery({ start: 'b' }).start).toBeNull();
+    expect(hasSearch(parseLibraryQuery({ start: 'ب' }))).toBe(true);
+  });
+
   it('clamps the page number', () => {
     expect(parseLibraryQuery({ page: '0' }).page).toBe(1);
     expect(parseLibraryQuery({ page: '9999' }).page).toBe(50);
@@ -54,5 +62,6 @@ describe('libraryHref', () => {
       '/library?q=%D9%82%D9%81%D8%A7&meter=tawil',
     );
     expect(libraryHref({ rhyme: 'م', page: 2 })).toBe('/library?rhyme=%D9%85&page=2');
+    expect(libraryHref({ start: 'ب', page: 2 })).toBe('/library?start=%D8%A8&page=2');
   });
 });

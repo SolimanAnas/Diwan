@@ -4,8 +4,8 @@ import type { ComponentProps } from 'react';
 type Variant = 'primary' | 'secondary' | 'quiet' | 'danger';
 
 const base =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-(--radius-control) px-5 text-base font-medium ' +
-  'transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-55 select-none';
+  'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-(--radius-control) px-5 text-base font-medium ' +
+  'transition-all duration-150 motion-safe:active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55 select-none';
 
 const variants: Record<Variant, string> = {
   primary: 'bg-action text-on-action hover:bg-action/90 active:bg-action/80',

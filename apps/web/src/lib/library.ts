@@ -39,6 +39,7 @@ export async function searchVerses(query: LibraryQuery): Promise<VerseSearchResu
   if (query.era) conditions.push(eq(poets.eraSlug, query.era));
   if (query.meter) conditions.push(eq(poems.meterSlug, query.meter));
   if (query.rhyme) conditions.push(eq(verses.rhymeLetter, query.rhyme));
+  if (query.start) conditions.push(eq(verses.firstLetter, query.start));
   if (query.poet) conditions.push(eq(poets.slug, query.poet));
 
   const q = query.qNorm;
@@ -139,17 +140,47 @@ export async function listPoets(): Promise<PoetSummary[]> {
   return poetSummaryQuery().orderBy(asc(eras.sortOrder), asc(poets.nameNorm));
 }
 
+export interface LibraryStats {
+  verses: number;
+  poems: number;
+  poets: number;
+}
+
+/** Totals for the published, non-rejected library corpus. */
+export async function getLibraryStats(): Promise<LibraryStats> {
+  const db = getDb();
+  const [[verseRow], [poemRow]] = await Promise.all([
+    db
+      .select({ verses: count(verses.id) })
+      .from(verses)
+      .innerJoin(poems, and(eq(poems.id, verses.poemId), visiblePoem)),
+    db
+      .select({
+        poems: count(poems.id),
+        poets: sql<number>`count(DISTINCT ${poems.poetId})`.mapWith(Number),
+      })
+      .from(poems)
+      .where(visiblePoem),
+  ]);
+  return {
+    verses: verseRow?.verses ?? 0,
+    poems: poemRow?.poems ?? 0,
+    poets: poemRow?.poets ?? 0,
+  };
+}
+
 export interface LibraryFacets {
   eras: { slug: string; nameAr: string }[];
   meters: { slug: string; nameAr: string; verseCount: number }[];
   rhymes: { letter: string; verseCount: number }[];
+  starts: { letter: string; verseCount: number }[];
   poets: { slug: string; nameAr: string }[];
 }
 
 /** Options for the filters, limited to what the published corpus actually contains. */
 export async function getLibraryFacets(): Promise<LibraryFacets> {
   const db = getDb();
-  const [eraRows, meterRows, rhymeRows, poetRows] = await Promise.all([
+  const [eraRows, meterRows, rhymeRows, startRows, poetRows] = await Promise.all([
     db
       .selectDistinct({ slug: eras.slug, nameAr: eras.nameAr, sortOrder: eras.sortOrder })
       .from(eras)
@@ -175,6 +206,12 @@ export async function getLibraryFacets(): Promise<LibraryFacets> {
       .groupBy(verses.rhymeLetter)
       .orderBy(asc(verses.rhymeLetter)),
     db
+      .select({ letter: verses.firstLetter, verseCount: count(verses.id) })
+      .from(verses)
+      .innerJoin(poems, and(eq(poems.id, verses.poemId), visiblePoem))
+      .groupBy(verses.firstLetter)
+      .orderBy(asc(verses.firstLetter)),
+    db
       .selectDistinct({ slug: poets.slug, nameAr: poets.nameAr, nameNorm: poets.nameNorm })
       .from(poets)
       .innerJoin(poems, and(eq(poems.poetId, poets.id), visiblePoem))
@@ -184,6 +221,7 @@ export async function getLibraryFacets(): Promise<LibraryFacets> {
     eras: eraRows.map(({ slug, nameAr }) => ({ slug, nameAr })),
     meters: meterRows,
     rhymes: rhymeRows.map((row) => ({ letter: row.letter!, verseCount: row.verseCount })),
+    starts: startRows.map((row) => ({ letter: row.letter, verseCount: row.verseCount })),
     poets: poetRows.map(({ slug, nameAr }) => ({ slug, nameAr })),
   };
 }

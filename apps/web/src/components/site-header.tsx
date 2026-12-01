@@ -17,7 +17,7 @@ export async function SiteHeader() {
 
   return (
     <>
-      <header className="border-b border-line">
+      <header className="sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-6">
             <Link
