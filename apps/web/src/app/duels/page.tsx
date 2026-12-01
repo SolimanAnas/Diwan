@@ -34,7 +34,10 @@ export default async function DuelsPage() {
         ما لم نوثّقه يُعرض على خصمك ليقبله أو يعترض عليه، ولا يُحتسب عليك خطأً لمجرد أننا لم نتعرّف عليه.
       </p>
 
-      <section aria-labelledby="new-duel" className="mt-10 rounded-(--radius-sheet) border border-line bg-surface p-5 sm:p-6">
+      <section
+        aria-labelledby="new-duel"
+        className="mt-10 rounded-(--radius-sheet) border border-line bg-surface p-5 sm:p-6"
+      >
         <h2 id="new-duel" className="font-verse text-2xl font-bold">
           سجال جديد
         </h2>

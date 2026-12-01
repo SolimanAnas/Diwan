@@ -27,7 +27,10 @@ export default async function HomePage() {
         )}
       </div>
 
-      <section aria-label="إحصاءات المكتبة" className="mx-auto max-w-2xl border-t border-line py-10 sm:py-12">
+      <section
+        aria-label="إحصاءات المكتبة"
+        className="mx-auto max-w-2xl border-t border-line py-10 sm:py-12"
+      >
         <LibraryStats stats={stats} />
       </section>
 

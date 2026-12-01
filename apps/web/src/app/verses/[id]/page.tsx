@@ -61,10 +61,7 @@ export default async function VersePage({ params }: PageProps<'/verses/[id]'>) {
       </nav>
 
       <figure className="manuscript-frame mt-10 px-5 py-8 sm:mt-14 sm:px-10 sm:py-12">
-        <div
-          aria-hidden="true"
-          className="mb-6 flex items-center justify-center gap-3"
-        >
+        <div aria-hidden="true" className="mb-6 flex items-center justify-center gap-3">
           <span className="h-px w-10 bg-line" />
           <span className="size-1.5 rotate-45 bg-rubric/80" />
           <span className="h-px w-10 bg-line" />

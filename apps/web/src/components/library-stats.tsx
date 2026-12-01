@@ -103,10 +103,7 @@ export function LibraryStats({ stats }: { stats: LibraryStatsData }) {
 
   return (
     <div ref={containerRef} className="mx-auto max-w-2xl">
-      <ul
-        aria-label="إحصاءات الديوان"
-        className="grid grid-cols-3 gap-2.5 sm:gap-4"
-      >
+      <ul aria-label="إحصاءات الديوان" className="grid grid-cols-3 gap-2.5 sm:gap-4">
         {cards.map((card) => {
           const display = formatInteger(counts[card.key]);
           const finalText = formatInteger(card.target);

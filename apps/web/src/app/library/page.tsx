@@ -181,9 +181,7 @@ function PoetLine({ poet }: { poet: PoetSummary }) {
 
 async function Results({ query }: { query: LibraryQuery }) {
   const [result, poets] = await Promise.all([searchVerses(query), searchPoets(query.qNorm)]);
-  const filtered = Boolean(
-    query.era || query.meter || query.rhyme || query.start || query.poet,
-  );
+  const filtered = Boolean(query.era || query.meter || query.rhyme || query.start || query.poet);
 
   return (
     <section aria-labelledby="results-heading" className="mt-10">

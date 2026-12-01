@@ -1,5 +1,11 @@
 /** Calm, reduced-motion-safe skeleton placeholder matching Diwan's paper & surface tokens. */
-export function PageSkeleton({ maxWidth = 'max-w-3xl', cards = 3 }: { maxWidth?: string; cards?: number }) {
+export function PageSkeleton({
+  maxWidth = 'max-w-3xl',
+  cards = 3,
+}: {
+  maxWidth?: string;
+  cards?: number;
+}) {
   return (
     <div
       aria-busy="true"

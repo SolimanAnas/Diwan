@@ -56,7 +56,9 @@ export default async function PoetPage({ params }: PageProps<'/poets/[slug]'>) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="font-verse text-4xl font-bold leading-[1.4]">{poet.nameAr}</h1>
-            {poet.fullNameAr ? <p className="mt-1 text-lg text-ink-soft">{poet.fullNameAr}</p> : null}
+            {poet.fullNameAr ? (
+              <p className="mt-1 text-lg text-ink-soft">{poet.fullNameAr}</p>
+            ) : null}
           </div>
           {poet.eraSlug && poet.eraName ? (
             <Link

@@ -83,7 +83,12 @@ function inferEra(deathYearCe: number | null, deathYearAh: number | null, bio: s
   if (bio.includes('جاهلي') || (deathYearCe !== null && deathYearCe < 622)) {
     return 'jahili';
   }
-  if (bio.includes('أندلسي') || bio.includes('الأندلس') || bio.includes('قرطب') || bio.includes('إشبيل')) {
+  if (
+    bio.includes('أندلسي') ||
+    bio.includes('الأندلس') ||
+    bio.includes('قرطب') ||
+    bio.includes('إشبيل')
+  ) {
     return 'andalusian';
   }
   if (deathYearCe !== null) {
@@ -138,9 +143,7 @@ function parsePoetInfo(rawInfo: string): ParsedPoetInfo | null {
   const bioAr = bioLines.length > 0 ? bioLines.join('\n\n') : null;
   const isPdByCe = deathYearCe !== null && deathYearCe <= 1945;
   const isPdByAh =
-    deathYearCe === null &&
-    deathYearAh !== null &&
-    (deathYearAh < 0 || deathYearAh <= 1364);
+    deathYearCe === null && deathYearAh !== null && (deathYearAh < 0 || deathYearAh <= 1364);
   const isPublicDomain = isPdByCe || isPdByAh;
 
   return {
@@ -388,7 +391,9 @@ async function main() {
 
       const allVerseValues: (typeof verses.$inferInsert)[] = [];
       for (const item of pendingPoems) {
-        const poemId = item.poemValues.importKey ? poemIdByKey.get(item.poemValues.importKey) : undefined;
+        const poemId = item.poemValues.importKey
+          ? poemIdByKey.get(item.poemValues.importKey)
+          : undefined;
         if (!poemId) continue;
         for (const v of item.verseRows) {
           allVerseValues.push({
