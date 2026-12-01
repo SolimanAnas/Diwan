@@ -1,0 +1,19 @@
+{
+  "name": "@workspace/brand",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Brand configuration: product name, tagline, colour tokens and assets.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

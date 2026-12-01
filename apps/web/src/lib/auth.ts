@@ -1,0 +1,79 @@
+import 'server-only';
+import { getBrand } from '@workspace/brand';
+import { schema } from '@workspace/db';
+import { betterAuth } from 'better-auth';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { nextCookies } from 'better-auth/next-js';
+import { emailOTP } from 'better-auth/plugins';
+import { getDb } from './db';
+import { sendSignInCode } from './email';
+import { serverEnv } from './env';
+
+export const SIGN_IN_CODE_LENGTH = 6;
+export const SIGN_IN_CODE_MINUTES = 10;
+
+function createAuth() {
+  const env = serverEnv();
+  const brand = getBrand();
+  const google =
+    env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+      ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
+      : undefined;
+
+  return betterAuth({
+    appName: brand.nameLatin,
+    baseURL: env.APP_URL,
+    secret: env.BETTER_AUTH_SECRET,
+    database: drizzleAdapter(getDb(), { provider: 'pg', schema, usePlural: true }),
+    user: {
+      additionalFields: {
+        // Server-controlled: never accepted from client input.
+        role: { type: 'string', required: false, defaultValue: 'user', input: false },
+      },
+    },
+    session: {
+      expiresIn: 60 * 60 * 24 * 30,
+      updateAge: 60 * 60 * 24,
+    },
+    account: {
+      // Google verifies email ownership, so a Google sign-in may join an
+      // existing account with the same email (created by email code).
+      accountLinking: { enabled: true, trustedProviders: ['google'] },
+    },
+    socialProviders: google ? { google } : {},
+    rateLimit: {
+      enabled: true,
+      storage: 'database',
+      window: 60,
+      max: 100,
+      customRules: {
+        '/email-otp/send-verification-otp': { window: 60, max: env.AUTH_CODE_REQUESTS_PER_MINUTE },
+        '/sign-in/email-otp': { window: 60, max: 10 },
+      },
+    },
+    plugins: [
+      emailOTP({
+        otpLength: SIGN_IN_CODE_LENGTH,
+        expiresIn: SIGN_IN_CODE_MINUTES * 60,
+        allowedAttempts: 5,
+        storeOTP: 'hashed',
+        rateLimit: { window: 60, max: env.AUTH_CODE_REQUESTS_PER_MINUTE },
+        async sendVerificationOTP({ email, otp }) {
+          await sendSignInCode(email, otp, SIGN_IN_CODE_MINUTES);
+        },
+      }),
+      // Must be last: lets server actions set auth cookies.
+      nextCookies(),
+    ],
+  });
+}
+
+type Auth = ReturnType<typeof createAuth>;
+
+const globalForAuth = globalThis as unknown as { __auth?: Auth };
+
+/** The Better Auth instance, created on first use (not at build time). */
+export function getAuth(): Auth {
+  globalForAuth.__auth ??= createAuth();
+  return globalForAuth.__auth;
+}

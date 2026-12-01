@@ -1,0 +1,49 @@
+import { expect, type Page } from '@playwright/test';
+
+const MAILPIT_URL = process.env.MAILPIT_URL ?? 'http://localhost:8025';
+
+/** Delete every message addressed to `email`, so the next code read is fresh. */
+export async function clearMailbox(email: string): Promise<void> {
+  const query = encodeURIComponent(`to:"${email}"`);
+  await fetch(`${MAILPIT_URL}/api/v1/search?query=${query}`, { method: 'DELETE' });
+}
+
+/** Poll Mailpit for the sign-in code sent to `email` (call clearMailbox first). */
+export async function readSignInCode(email: string): Promise<string> {
+  const query = encodeURIComponent(`to:"${email}"`);
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const response = await fetch(`${MAILPIT_URL}/api/v1/search?query=${query}&limit=1`);
+    if (response.ok) {
+      const body = (await response.json()) as { messages?: { Subject: string }[] };
+      const match = body.messages?.[0]?.Subject.match(/(\d{6})/u);
+      if (match) return match[1]!;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error(`No sign-in code arrived for ${email}`);
+}
+
+/** A unique address per test run, so tests never share an account. */
+export function uniqueEmail(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.test`;
+}
+
+/** Sign in with an email code; ends on the page the app redirects to. */
+export async function signInWithEmail(page: Page, email: string) {
+  await clearMailbox(email);
+  await page.goto('/sign-in');
+  await page.getByLabel('البريد الإلكتروني').fill(email);
+  await page.getByRole('button', { name: 'أرسل رمز الدخول' }).click();
+  await expect(page.getByLabel('رمز الدخول')).toBeVisible();
+  const code = await readSignInCode(email);
+  await page.getByLabel('رمز الدخول').fill(code);
+  await page.getByRole('button', { name: 'ادخل', exact: true }).click();
+}
+
+/** The page must never scroll sideways (a common RTL layout bug). */
+export async function expectNoHorizontalOverflow(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+}

@@ -1,0 +1,376 @@
+{
+  "sources": [
+    {
+      "key": "ws-imru-al-qays-muallaqa",
+      "kind": "digital_reference",
+      "title": "قفا نبك من ذكرى حبيب ومنزل (معلقة) — ويكي مصدر",
+      "url": "https://ar.wikisource.org/w/index.php?oldid=429826",
+      "revision": "oldid 429826",
+      "accessedOn": "2026-11-30",
+      "license": "CC BY-SA 4.0 (transcription)",
+      "rightsStatus": "licensed",
+      "notes": "Verification reference only; our text is an editorial transcription. Wikisource lists the page under نصوص مجهولة المصدر (edition not identified)."
+    },
+    {
+      "key": "ws-zuhayr-muallaqa",
+      "kind": "digital_reference",
+      "title": "معلقة زهير بن أبي سلمى — ويكي مصدر",
+      "url": "https://ar.wikisource.org/w/index.php?oldid=532026",
+      "revision": "oldid 532026",
+      "accessedOn": "2026-11-30",
+      "license": "CC BY-SA 4.0 (transcription)",
+      "rightsStatus": "licensed",
+      "notes": "Verification reference only; our text is an editorial transcription. Edition not identified on the page."
+    },
+    {
+      "key": "ws-antara-muallaqa",
+      "kind": "digital_reference",
+      "title": "معلقة عنترة بن شداد — ويكي مصدر",
+      "url": "https://ar.wikisource.org/w/index.php?oldid=289701",
+      "revision": "oldid 289701",
+      "accessedOn": "2026-11-30",
+      "license": "CC BY-SA 4.0 (transcription)",
+      "rightsStatus": "licensed",
+      "notes": "Verification reference only; our text is an editorial transcription. Edition not identified on the page."
+    },
+    {
+      "key": "ws-mutanabbi-wa-harra-qalbah",
+      "kind": "digital_reference",
+      "title": "وا حرّ قلباه ممن قلبه شبم — ويكي مصدر",
+      "url": "https://ar.wikisource.org/w/index.php?oldid=478546",
+      "revision": "oldid 478546",
+      "accessedOn": "2026-11-30",
+      "license": "CC BY-SA 4.0 (transcription)",
+      "rightsStatus": "licensed",
+      "notes": "Verification reference only; our text is an editorial transcription. Edition not identified on the page."
+    },
+    {
+      "key": "ws-mutanabbi-ala-qadr",
+      "kind": "digital_reference",
+      "title": "على قدر أهل العزم تأتي العزائم — ويكي مصدر",
+      "url": "https://ar.wikisource.org/w/index.php?oldid=447620",
+      "revision": "oldid 447620",
+      "accessedOn": "2026-11-30",
+      "license": "CC BY-SA 4.0 (transcription)",
+      "rightsStatus": "licensed",
+      "notes": "Verification reference only; our text is an editorial transcription."
+    },
+    {
+      "key": "ws-abu-tammam-amuriyya",
+      "kind": "digital_reference",
+      "title": "السيف أصدق أنباء من الكتب — ويكي مصدر",
+      "url": "https://ar.wikisource.org/w/index.php?oldid=376610",
+      "revision": "oldid 376610",
+      "accessedOn": "2026-11-30",
+      "license": "CC BY-SA 4.0 (transcription)",
+      "rightsStatus": "licensed",
+      "notes": "Verification reference only; our text is an editorial transcription."
+    },
+    {
+      "key": "wp-shawqi-salu-qalbi",
+      "kind": "digital_reference",
+      "title": "سلوا قلبي — ويكيبيديا",
+      "url": "https://ar.wikipedia.org/wiki/%D8%B3%D9%84%D9%88%D8%A7_%D9%82%D9%84%D8%A8%D9%8A",
+      "revision": "page last edited 2024-04-22 (as shown on access)",
+      "accessedOn": "2026-11-30",
+      "license": "CC BY-SA 4.0",
+      "rightsStatus": "licensed",
+      "notes": "Verification reference only; our text is an editorial transcription. The article states the poem is on بحر الوافر."
+    },
+    {
+      "key": "ws-shabbi-iradat-al-hayat",
+      "kind": "digital_reference",
+      "title": "إرادة الحياة — ويكي مصدر",
+      "url": "https://ar.wikisource.org/w/index.php?oldid=478549",
+      "revision": "oldid 478549",
+      "accessedOn": "2026-11-30",
+      "license": "CC BY-SA 4.0 (transcription)",
+      "rightsStatus": "licensed",
+      "notes": "Verification reference only; our text is an editorial transcription."
+    }
+  ],
+  "poets": [
+    {
+      "key": "imru-al-qays",
+      "slug": "imru-al-qays",
+      "nameAr": "امرؤ القيس",
+      "fullNameAr": "امرؤ القيس بن حجر الكندي",
+      "era": "jahili"
+    },
+    {
+      "key": "zuhayr-bin-abi-sulma",
+      "slug": "zuhayr-bin-abi-sulma",
+      "nameAr": "زهير بن أبي سلمى",
+      "fullNameAr": "زهير بن أبي سلمى المزني",
+      "era": "jahili"
+    },
+    {
+      "key": "antara-bin-shaddad",
+      "slug": "antara-bin-shaddad",
+      "nameAr": "عنترة بن شداد",
+      "fullNameAr": "عنترة بن شداد العبسي",
+      "era": "jahili"
+    },
+    {
+      "key": "al-mutanabbi",
+      "slug": "al-mutanabbi",
+      "nameAr": "المتنبي",
+      "fullNameAr": "أبو الطيب أحمد بن الحسين المتنبي",
+      "era": "abbasid",
+      "birthYearAh": 303,
+      "birthYearCe": 915,
+      "deathYearAh": 354,
+      "deathYearCe": 965
+    },
+    {
+      "key": "abu-tammam",
+      "slug": "abu-tammam",
+      "nameAr": "أبو تمام",
+      "fullNameAr": "حبيب بن أوس الطائي",
+      "era": "abbasid"
+    },
+    {
+      "key": "ahmad-shawqi",
+      "slug": "ahmad-shawqi",
+      "nameAr": "أحمد شوقي",
+      "era": "modern",
+      "birthYearCe": 1868,
+      "deathYearCe": 1932
+    },
+    {
+      "key": "abu-al-qasim-al-shabbi",
+      "slug": "abu-al-qasim-al-shabbi",
+      "nameAr": "أبو القاسم الشابي",
+      "era": "modern",
+      "birthYearCe": 1909,
+      "deathYearCe": 1934
+    }
+  ],
+  "poems": [
+    {
+      "key": "imru-al-qays-muallaqa",
+      "poet": "imru-al-qays",
+      "titleAr": "معلقة امرئ القيس",
+      "form": "classical",
+      "meter": "tawil",
+      "rhymeLetter": "ل",
+      "completeness": "excerpt",
+      "source": "ws-imru-al-qays-muallaqa",
+      "sourceLocator": "البيت الأول",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "Pre-Islamic poem; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-11-30",
+        "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
+      },
+      "editorialNote": "Meter by editorial scansion; confirm against a print edition in the editorial pass.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "قِفا نَبْكِ مِنْ ذِكْرى حَبيبٍ وَمَنْزِلِ",
+          "ajuz": "بِسِقْطِ اللِّوى بَيْنَ الدَّخولِ فَحَوْمَلِ",
+          "sourceLine": 1
+        }
+      ]
+    },
+    {
+      "key": "zuhayr-muallaqa",
+      "poet": "zuhayr-bin-abi-sulma",
+      "titleAr": "معلقة زهير بن أبي سلمى",
+      "form": "classical",
+      "meter": "tawil",
+      "rhymeLetter": "م",
+      "completeness": "excerpt",
+      "source": "ws-zuhayr-muallaqa",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "Pre-Islamic poem; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-11-30",
+        "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
+      },
+      "editorialNote": "Line number in the source not recorded (the reference page is unnumbered). Meter by editorial scansion.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "سَئِمْتُ تَكاليفَ الحَياةِ وَمَنْ يَعِشْ",
+          "ajuz": "ثَمانينَ حَوْلًا لا أَبا لَكَ يَسْأَمِ"
+        }
+      ]
+    },
+    {
+      "key": "antara-muallaqa",
+      "poet": "antara-bin-shaddad",
+      "titleAr": "معلقة عنترة بن شداد",
+      "form": "classical",
+      "meter": "kamil",
+      "rhymeLetter": "م",
+      "completeness": "excerpt",
+      "source": "ws-antara-muallaqa",
+      "sourceLocator": "البيت الأول",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "Pre-Islamic poem; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-11-30",
+        "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
+      },
+      "editorialNote": "Meter by editorial scansion.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "هَلْ غادَرَ الشُّعَراءُ مِنْ مُتَرَدَّمِ",
+          "ajuz": "أَمْ هَلْ عَرَفْتَ الدّارَ بَعْدَ تَوَهُّمِ",
+          "sourceLine": 1
+        }
+      ]
+    },
+    {
+      "key": "mutanabbi-wa-harra-qalbah",
+      "poet": "al-mutanabbi",
+      "titleAr": "واحرّ قلباه ممن قلبه شبم",
+      "form": "classical",
+      "meter": "basit",
+      "rhymeLetter": "م",
+      "completeness": "excerpt",
+      "source": "ws-mutanabbi-wa-harra-qalbah",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 354 AH / 965 CE; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-11-30",
+        "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
+      },
+      "editorialNote": "Line number in the source not recorded (the reference page is unnumbered). Meter by editorial scansion.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "الخَيْلُ وَاللَّيْلُ وَالبَيْداءُ تَعْرِفُني",
+          "ajuz": "وَالسَّيْفُ وَالرُّمْحُ وَالقِرْطاسُ وَالقَلَمُ"
+        }
+      ]
+    },
+    {
+      "key": "mutanabbi-ala-qadr",
+      "poet": "al-mutanabbi",
+      "titleAr": "على قدر أهل العزم تأتي العزائم",
+      "form": "classical",
+      "meter": "tawil",
+      "rhymeLetter": "م",
+      "completeness": "excerpt",
+      "source": "ws-mutanabbi-ala-qadr",
+      "sourceLocator": "البيت الأول",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 354 AH / 965 CE; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-11-30",
+        "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
+      },
+      "editorialNote": "Meter by editorial scansion.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "عَلى قَدْرِ أَهْلِ العَزْمِ تَأْتي العَزائِمُ",
+          "ajuz": "وَتَأْتي عَلى قَدْرِ الكِرامِ المَكارِمُ",
+          "sourceLine": 1
+        }
+      ]
+    },
+    {
+      "key": "abu-tammam-amuriyya",
+      "poet": "abu-tammam",
+      "titleAr": "السيف أصدق أنباء من الكتب",
+      "form": "classical",
+      "meter": "basit",
+      "rhymeLetter": "ب",
+      "completeness": "excerpt",
+      "source": "ws-abu-tammam-amuriyya",
+      "sourceLocator": "البيت الأول",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "Abbasid-era poem; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-11-30",
+        "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
+      },
+      "editorialNote": "Diacritised here as «أَنْباءً»; the reference page vowels the word «إِنْبَاءً». Both readings are reported. Meter by editorial scansion.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "السَّيْفُ أَصْدَقُ أَنْباءً مِنَ الكُتُبِ",
+          "ajuz": "في حَدِّهِ الحَدُّ بَيْنَ الجِدِّ وَاللَّعِبِ",
+          "sourceLine": 1
+        }
+      ]
+    },
+    {
+      "key": "shawqi-salu-qalbi",
+      "poet": "ahmad-shawqi",
+      "titleAr": "سلوا قلبي",
+      "form": "classical",
+      "meter": "wafir",
+      "rhymeLetter": "ب",
+      "completeness": "excerpt",
+      "source": "wp-shawqi-salu-qalbi",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 1932; public domain under life+50 and life+70 terms. Re-check for any jurisdiction with a longer term before launch there.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-11-30",
+        "note": "Wording and attribution checked against the cited reference; the reference states the meter. Diacritics are editorial."
+      },
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "وَما نَيْلُ المَطالِبِ بِالتَّمَنّي",
+          "ajuz": "وَلَكِنْ تُؤْخَذُ الدُّنْيا غِلابا"
+        }
+      ]
+    },
+    {
+      "key": "shabbi-iradat-al-hayat",
+      "poet": "abu-al-qasim-al-shabbi",
+      "titleAr": "إرادة الحياة",
+      "form": "classical",
+      "meter": "mutaqarib",
+      "rhymeLetter": "ر",
+      "completeness": "excerpt",
+      "source": "ws-shabbi-iradat-al-hayat",
+      "sourceLocator": "البيت الأول",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 1934; public domain under life+50 and life+70 terms. Re-check for any jurisdiction with a longer term before launch there.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-11-30",
+        "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
+      },
+      "editorialNote": "Meter by editorial scansion.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "إِذا الشَّعْبُ يَوْمًا أَرادَ الحَياةَ",
+          "ajuz": "فَلا بُدَّ أَنْ يَسْتَجيبَ القَدَرْ",
+          "sourceLine": 1
+        }
+      ]
+    }
+  ]
+}
