@@ -47,9 +47,15 @@ importers:
       '@workspace/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@workspace/duel-engine':
+        specifier: workspace:*
+        version: link:../../packages/duel-engine
       '@workspace/matching':
         specifier: workspace:*
         version: link:../../packages/matching
+      '@workspace/recognition':
+        specifier: workspace:*
+        version: link:../../packages/recognition
       better-auth:
         specifier: 1.7.29
         version: 1.7.29(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(kysely@0.29.9)(postgres@3.4.10))(next@16.4.6(@babel/core@7.29.16)(@playwright/test@1.63.0)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
@@ -158,12 +164,56 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
+  packages/duel-engine:
+    dependencies:
+      '@workspace/arabic':
+        specifier: workspace:*
+        version: link:../arabic
+    devDependencies:
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
   packages/matching:
     dependencies:
       '@workspace/arabic':
         specifier: workspace:*
         version: link:../arabic
     devDependencies:
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/recognition:
+    dependencies:
+      '@workspace/arabic':
+        specifier: workspace:*
+        version: link:../arabic
+      '@workspace/db':
+        specifier: workspace:*
+        version: link:../db
+      '@workspace/matching':
+        specifier: workspace:*
+        version: link:../matching
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(kysely@0.29.9)(postgres@3.4.10)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.7
+        version: 22.20.7
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
       typescript:
         specifier: ~6.0.3
         version: 6.0.3

@@ -10,6 +10,7 @@ const WARM_UP_PATHS = [
   '/library',
   '/about/trust',
   '/about/takedown',
+  '/duels',
 ];
 
 /**

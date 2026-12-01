@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstLetter, letterClass, sameLetter, splitVerse } from '../src';
+import { finalLetter, firstLetter, letterClass, sameLetter, splitVerse } from '../src';
 
 describe('letterClass / sameLetter', () => {
   it('treats every hamza and alef form as alef', () => {
@@ -68,5 +68,34 @@ describe('splitVerse', () => {
 
   it('does not split on a leading separator', () => {
     expect(splitVerse(`*** ${sadr}`)).toEqual({ sadr: `*** ${sadr}`, ajuz: null });
+  });
+});
+
+describe('finalLetter', () => {
+  it.each([
+    ['وَالسَّيْفُ وَالرُّمْحُ وَالقِرْطاسُ وَالقَلَمُ', 'م'],
+    ['وَلَكِنْ تُؤْخَذُ الدُّنْيا غِلابا', 'ب'],
+    ['ثَمانينَ حَوْلًا', 'ل'],
+    ['فَلا بُدَّ أَنْ يَسْتَجيبَ القَدَرْ', 'ر'],
+    ['بِسِقْطِ اللِّوى بَيْنَ الدَّخولِ فَحَوْمَلِ', 'ل'],
+    ['وَطِبْ نَفْسًا إِذا حَكَمَ القَضاءُ', 'ا'],
+    ['تَكاليفَ الحَياةِ', 'ه'],
+    ['أَضاءَ لَنا الدُّجى', 'ا'],
+    ['وَنادَيْتُ قَوْمي فَاحْتَسَبْتُ حَياتي', 'ي'],
+  ])('%s → %s', (text, expected) => {
+    expect(finalLetter(text)).toBe(expected);
+  });
+
+  it('ignores trailing punctuation, tatweel and invisible marks', () => {
+    expect(finalLetter('والقلمـــ… \u200F')).toBe('م');
+  });
+
+  it('keeps a final alef on short words', () => {
+    expect(finalLetter('قال لا')).toBe('ا');
+  });
+
+  it('returns null without Arabic letters', () => {
+    expect(finalLetter('')).toBeNull();
+    expect(finalLetter('123 ...')).toBeNull();
   });
 });

@@ -333,7 +333,7 @@
         "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
-      "editorialNote": "Meter by editorial scansion. Line numbers are recorded only for the opening verses; later verses are in source order without numbers. The reference spells «شمأل» as «شمال».",
+      "editorialNote": "Meter by editorial scansion. Line numbers are recorded only for the opening verses; later verses are in source order without numbers. The reference spells «شمأل» as «شمال». Verses added on 2026-12-01 (to widen the practice opponent's letters) were checked against the same reference revision; they are in source order, without line numbers.",
       "publish": true,
       "verses": [
         {
@@ -367,6 +367,22 @@
           "sourceLine": 6
         },
         {
+          "sadr": "تَقولُ وَقَدْ مالَ الغَبيطُ بِنا مَعًا",
+          "ajuz": "عَقَرْتَ بَعيري يا امْرَأَ القَيْسِ فَانْزِلِ"
+        },
+        {
+          "sadr": "خَرَجْتُ بِها أَمْشي تَجُرُّ وَراءَنا",
+          "ajuz": "عَلى أَثَرَيْنا ذَيْلَ مِرْطٍ مُرَحَّلِ"
+        },
+        {
+          "sadr": "هَصَرْتُ بِفَوْدَيْ رَأْسِها فَتَمايَلَتْ",
+          "ajuz": "عَلَيَّ هَضيمَ الكَشْحِ رَيّا المُخَلْخَلِ"
+        },
+        {
+          "sadr": "مُهَفْهَفَةٌ بَيْضاءُ غَيْرُ مُفاضَةٍ",
+          "ajuz": "تَرائِبُها مَصْقولَةٌ كَالسَّجَنْجَلِ"
+        },
+        {
           "sadr": "وَلَيْلٍ كَمَوْجِ البَحْرِ أَرْخى سُدولَهُ",
           "ajuz": "عَلَيَّ بِأَنْواعِ الهُمومِ لِيَبْتَلي"
         },
@@ -381,6 +397,14 @@
         {
           "sadr": "مِكَرٍّ مِفَرٍّ مُقْبِلٍ مُدْبِرٍ مَعًا",
           "ajuz": "كَجُلْمودِ صَخْرٍ حَطَّهُ السَّيْلُ مِنْ عَلِ"
+        },
+        {
+          "sadr": "كُمَيْتٍ يَزِلُّ اللِّبْدُ عَنْ حالِ مَتْنِهِ",
+          "ajuz": "كَما زَلَّتِ الصَّفْواءُ بِالمُتَنَزَّلِ"
+        },
+        {
+          "sadr": "يَطيرُ الغُلامُ الخِفُّ عَلى صَهَواتِهِ",
+          "ajuz": "وَيُلْوي بِأَثْوابِ العَنيفِ المُثَقَّلِ"
         }
       ]
     },
@@ -402,7 +426,7 @@
         "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
-      "editorialNote": "Meter by editorial scansion. Line numbers are recorded only for the opening verses; later verses are in source order without numbers.",
+      "editorialNote": "Meter by editorial scansion. Line numbers are recorded only for the opening verses; later verses are in source order without numbers. Verses added on 2026-12-01 (to widen the practice opponent's letters) were checked against the same reference revision; they are in source order, without line numbers.",
       "publish": true,
       "verses": [
         {
@@ -436,6 +460,22 @@
           "sourceLine": 6
         },
         {
+          "sadr": "تَبَصَّرْ خَليلي هَلْ تَرى مِنْ ظَعائِنٍ",
+          "ajuz": "تَحَمَّلْنَ بِالعَلْياءِ مِنْ فَوْقِ جُرْثُمِ"
+        },
+        {
+          "sadr": "تَدارَكْتُما عَبْسًا وَذُبْيانَ بَعْدَما",
+          "ajuz": "تَفانَوْا وَدَقّوا بَيْنَهُمْ عِطْرَ مَنْشِمِ"
+        },
+        {
+          "sadr": "عَظيمَيْنِ في عُلْيا مَعَدٍّ هُديتُما",
+          "ajuz": "وَمَنْ يَسْتَبِحْ كَنْزًا مِنَ المَجْدِ يَعْظُمِ"
+        },
+        {
+          "sadr": "جَريءٍ مَتى يُظْلَمْ يُعاقِبْ بِظُلْمِهِ",
+          "ajuz": "سَريعًا وَإِلّا يُبْدَ بِالظُّلْمِ يَظْلِمِ"
+        },
+        {
           "sadr": "سَئِمْتُ تَكاليفَ الحَياةِ وَمَنْ يَعِشْ",
           "ajuz": "ثَمانينَ حَوْلًا لا أَبا لَكَ يَسْأَمِ"
         },
@@ -450,6 +490,14 @@
         {
           "sadr": "وَمَهْما تَكُنْ عِنْدَ امْرِئٍ مِنْ خَليقَةٍ",
           "ajuz": "وَإِنْ خالَها تَخْفى عَلى النّاسِ تُعْلَمِ"
+        },
+        {
+          "sadr": "لِسانُ الفَتى نِصْفٌ وَنِصْفٌ فُؤادُهُ",
+          "ajuz": "فَلَمْ يَبْقَ إِلّا صورَةُ اللَّحْمِ وَالدَّمِ"
+        },
+        {
+          "sadr": "سَأَلْنا فَأَعْطَيْتُمْ وَعُدْنا فَعُدْتُمُ",
+          "ajuz": "وَمَنْ أَكْثَرَ التَّسْآلَ يَوْمًا سَيُحْرَمِ"
         }
       ]
     },
@@ -472,7 +520,7 @@
         "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
-      "editorialNote": "Meter by editorial scansion. The verses «ولقد ذكرتك والرماح نواهل…» and «فوددت تقبيل السيوف…» are not in the reference's text of this poem and are left out.",
+      "editorialNote": "Meter by editorial scansion. The verses «ولقد ذكرتك والرماح نواهل…» and «فوددت تقبيل السيوف…» are not in the reference's text of this poem and are left out. Verses added on 2026-12-01 (to widen the practice opponent's letters) were checked against the same reference revision; they are in source order, without line numbers.",
       "publish": true,
       "verses": [
         {
@@ -499,6 +547,46 @@
           "sadr": "حُيِّيتَ مِنْ طَلَلٍ تَقادَمَ عَهْدُهُ",
           "ajuz": "أَقْوى وَأَقْفَرَ بَعْدَ أُمِّ الهَيْثَمِ",
           "sourceLine": 5
+        },
+        {
+          "sadr": "عُلِّقْتُها عَرَضًا وَأَقْتُلُ قَوْمَها",
+          "ajuz": "زَعْمًا لَعَمْرُ أَبيكَ لَيْسَ بِمَزْعَمِ"
+        },
+        {
+          "sadr": "كَيْفَ المَزارُ وَقَدْ تَرَبَّعَ أَهْلُها",
+          "ajuz": "بِعُنَيْزَتَيْنِ وَأَهْلُنا بِالغَيْلَمِ"
+        },
+        {
+          "sadr": "ما راعَني إِلّا حَمولَةُ أَهْلِها",
+          "ajuz": "وَسْطَ الدِّيارِ تَسَفُّ حَبَّ الخِمْخِمِ"
+        },
+        {
+          "sadr": "هَلّا سَأَلْتِ الخَيْلَ يا ابْنَةَ مالِكٍ",
+          "ajuz": "إِنْ كُنْتِ جاهِلَةً بِما لَمْ تَعْلَمي"
+        },
+        {
+          "sadr": "يُخْبِرْكِ مَنْ شَهِدَ الوَقيعَةَ أَنَّني",
+          "ajuz": "أَغْشى الوَغى وَأَعِفُّ عِنْدَ المَغْنَمِ"
+        },
+        {
+          "sadr": "لَمّا رَآني قَدْ نَزَلْتُ أُريدُهُ",
+          "ajuz": "أَبْدى نَواجِذَهُ لِغَيْرِ تَبَسُّمِ"
+        },
+        {
+          "sadr": "لَمّا رَأَيْتُ القَوْمَ أَقْبَلَ جَمْعُهُمْ",
+          "ajuz": "يَتَذامَرونَ كَرَرْتُ غَيْرَ مُذَمَّمِ"
+        },
+        {
+          "sadr": "يَدْعونَ عَنْتَرَ وَالرِّماحُ كَأَنَّها",
+          "ajuz": "أَشْطانُ بِئْرٍ في لَبانِ الأَدْهَمِ"
+        },
+        {
+          "sadr": "ما زِلْتُ أَرْميهِمْ بِثُغْرَةِ نَحْرِهِ",
+          "ajuz": "وَلَبانِهِ حَتّى تَسَرْبَلَ بِالدَّمِ"
+        },
+        {
+          "sadr": "لَوْ كانَ يَدْري ما المُحاوَرَةُ اشْتَكى",
+          "ajuz": "وَلَكانَ لَوْ عَلِمَ الكَلامَ مُكَلِّمي"
         }
       ]
     },
@@ -520,7 +608,7 @@
         "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
-      "editorialNote": "Meter by editorial scansion. Line numbers are recorded only for the opening verses; later verses are in source order without numbers.",
+      "editorialNote": "Meter by editorial scansion. Line numbers are recorded only for the opening verses; later verses are in source order without numbers. Verses added on 2026-12-01 (to widen the practice opponent's letters) were checked against the same reference revision; they are in source order, without line numbers.",
       "publish": true,
       "verses": [
         {
@@ -534,12 +622,44 @@
           "sourceLine": 3
         },
         {
+          "sadr": "عَدَوْلِيَّةٌ أَوْ مِنْ سَفينِ ابْنِ يامِنٍ",
+          "ajuz": "يَجورُ بِها المَلّاحُ طَوْرًا وَيَهْتَدي"
+        },
+        {
+          "sadr": "يَشُقُّ حَبابَ الماءِ حَيْزومُها بِها",
+          "ajuz": "كَما قَسَمَ التُّرْبَ المُفايِلُ بِاليَدِ"
+        },
+        {
+          "sadr": "عَلى مِثْلِها أَمْضي إِذا قالَ صاحِبي",
+          "ajuz": "أَلا لَيْتَني أَفْديكَ مِنْها وَأَفْتَدي"
+        },
+        {
+          "sadr": "رَأَيْتُ بَني غَبْراءَ لا يُنْكِرونَني",
+          "ajuz": "وَلا أَهْلُ هَذاكَ الطِّرافِ المُمَدَّدِ"
+        },
+        {
+          "sadr": "لَعَمْرُكَ إِنَّ المَوْتَ ما أَخْطَأَ الفَتى",
+          "ajuz": "لَكَالطِّوَلِ المُرْخى وَثِنْياهُ بِاليَدِ"
+        },
+        {
+          "sadr": "مَتى ما يَشَأْ يَوْمًا يَقُدْهُ لِحَتْفِهِ",
+          "ajuz": "وَمَنْ يَكُ في حَبْلِ المَنِيَّةِ يَنْقَدِ"
+        },
+        {
           "sadr": "وَظُلْمُ ذَوي القُرْبى أَشَدُّ مَضاضَةً",
           "ajuz": "عَلى المَرْءِ مِنْ وَقْعِ الحُسامِ المُهَنَّدِ"
         },
         {
           "sadr": "سَتُبْدي لَكَ الأَيّامُ ما كُنْتَ جاهِلًا",
           "ajuz": "وَيَأْتيكَ بِالأَخْبارِ مَنْ لَمْ تُزَوِّدِ"
+        },
+        {
+          "sadr": "لَعَمْرُكَ ما الأَيّامُ إِلّا مُعارَةٌ",
+          "ajuz": "فَما اسْطَعْتَ مِنْ مَعْروفِها فَتَزَوَّدِ"
+        },
+        {
+          "sadr": "عَنِ المَرْءِ لا تَسْأَلْ وَأَبْصِرْ قَرينَهُ",
+          "ajuz": "فَكُلُّ قَرينٍ بِالمُقارَنِ يَقْتَدي"
         }
       ]
     },
@@ -561,9 +681,25 @@
         "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
-      "editorialNote": "Meter by editorial scansion. Line numbers are recorded only for the opening verses; later verses are in source order without numbers.",
+      "editorialNote": "Meter by editorial scansion. Line numbers are recorded only for the opening verses; later verses are in source order without numbers. Verses added on 2026-12-01 (to widen the practice opponent's letters) were checked against the same reference revision; they are in source order, without line numbers.",
       "publish": true,
       "verses": [
+        {
+          "sadr": "بانَ الخَليطُ وَلَوْ طُوِّعْتُ ما بانا",
+          "ajuz": "وَقَطَّعوا مِنْ حِبالِ الوَصْلِ أَقْرانا"
+        },
+        {
+          "sadr": "حَيِّ المَنازِلَ إِذْ لا نَبْتَغي بَدَلًا",
+          "ajuz": "بِالدّارِ دارًا وَلا الجيرانِ جيرانا"
+        },
+        {
+          "sadr": "ما كُنْتُ أَوَّلَ مُشْتاقٍ أَخي طَرَبٍ",
+          "ajuz": "هاجَتْ لَهُ غَدَواتُ البَيْنِ أَحْزانا"
+        },
+        {
+          "sadr": "لَقَدْ كَتَمْتُ الهَوى حَتّى تَهَيَّمَني",
+          "ajuz": "لا أَسْتَطيعُ لِهَذا الحُبِّ كِتْمانا"
+        },
         {
           "sadr": "إِنَّ العُيونَ الَّتي في طَرْفِها حَوَرٌ",
           "ajuz": "قَتَلْنَنا ثُمَّ لَمْ يُحْيينَ قَتْلانا"
@@ -571,6 +707,14 @@
         {
           "sadr": "يَصْرَعْنَ ذا اللُّبِّ حَتّى لا حَراكَ بِهِ",
           "ajuz": "وَهُنَّ أَضْعَفُ خَلْقِ اللهِ أَرْكانا"
+        },
+        {
+          "sadr": "يا رُبَّ غابِطِنا لَوْ كانَ يَطْلُبُكُمْ",
+          "ajuz": "لاقى مُباعَدَةً مِنْكُمْ وَحِرْمانا"
+        },
+        {
+          "sadr": "يا حَبَّذا جَبَلُ الرَّيّانِ مِنْ جَبَلٍ",
+          "ajuz": "وَحَبَّذا ساكِنُ الرَّيّانِ مَنْ كانا"
         }
       ]
     },
@@ -592,7 +736,7 @@
         "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
-      "editorialNote": "Meter by editorial scansion. Line numbers are recorded only for the opening verses; later verses are in source order without numbers. The reference writes «وا حرّ» as two words, and shows «جفوفي» for «جفوني», which we take to be a transcription error.",
+      "editorialNote": "Meter by editorial scansion. Line numbers are recorded only for the opening verses; later verses are in source order without numbers. The reference writes «وا حرّ» as two words, and shows «جفوفي» for «جفوني», which we take to be a transcription error. Verses added on 2026-12-01 (to widen the practice opponent's letters) were checked against the same reference revision; they are in source order, without line numbers.",
       "publish": true,
       "verses": [
         {
@@ -611,8 +755,16 @@
           "sourceLine": 3
         },
         {
+          "sadr": "قَدْ زُرْتُهُ وَسُيوفُ الهِنْدِ مُغْمَدَةٌ",
+          "ajuz": "وَقَدْ نَظَرْتُ إِلَيْهِ وَالسُّيوفُ دَمُ"
+        },
+        {
           "sadr": "يا أَعْدَلَ النّاسِ إِلّا في مُعامَلَتي",
           "ajuz": "فيكَ الخِصامُ وَأَنْتَ الخَصْمُ وَالحَكَمُ"
+        },
+        {
+          "sadr": "سَيَعْلَمُ الجَمْعُ مِمَّنْ ضَمَّ مَجْلِسُنا",
+          "ajuz": "بِأَنَّني خَيْرُ مَنْ تَسْعى بِهِ قَدَمُ"
         },
         {
           "sadr": "أَنا الَّذي نَظَرَ الأَعْمى إِلى أَدَبي",
@@ -627,8 +779,40 @@
           "ajuz": "فَلا تَظُنَّنَّ أَنَّ اللَّيْثَ يَبْتَسِمُ"
         },
         {
+          "sadr": "رِجْلاهُ في الرَّكْضِ رِجْلٌ وَاليَدانِ يَدٌ",
+          "ajuz": "وَفِعْلُهُ ما تُريدُ الكَفُّ وَالقَدَمُ"
+        },
+        {
           "sadr": "الخَيْلُ وَاللَّيْلُ وَالبَيْداءُ تَعْرِفُني",
           "ajuz": "وَالسَّيْفُ وَالرُّمْحُ وَالقِرْطاسُ وَالقَلَمُ"
+        },
+        {
+          "sadr": "صَحِبْتُ في الفَلَواتِ الوَحْشَ مُنْفَرِدًا",
+          "ajuz": "حَتّى تَعَجَّبَ مِنّي القورُ وَالأَكَمُ"
+        },
+        {
+          "sadr": "يا مَنْ يَعِزُّ عَلَيْنا أَنْ نُفارِقَهُمْ",
+          "ajuz": "وِجْدانُنا كُلَّ شَيْءٍ بَعْدَكُمْ عَدَمُ"
+        },
+        {
+          "sadr": "كَمْ تَطْلُبونَ لَنا عَيْبًا فَيُعْجِزُكُمْ",
+          "ajuz": "وَيَكْرَهُ اللهُ ما تَأْتونَ وَالكَرَمُ"
+        },
+        {
+          "sadr": "ما أَبْعَدَ العَيْبَ وَالنُّقْصانَ مِنْ شَرَفي",
+          "ajuz": "أَنا الثُّرَيّا وَذانِ الشَّيْبُ وَالهَرَمُ"
+        },
+        {
+          "sadr": "لَيْتَ الغَمامَ الَّذي عِنْدي صَواعِقُهُ",
+          "ajuz": "يُزيلُهُنَّ إِلى مَنْ عِنْدَهُ الدِّيَمُ"
+        },
+        {
+          "sadr": "شَرُّ البِلادِ مَكانٌ لا صَديقَ بِهِ",
+          "ajuz": "وَشَرُّ ما يَكْسِبُ الإِنْسانُ ما يَصِمُ"
+        },
+        {
+          "sadr": "هَذا عِتابُكَ إِلّا أَنَّهُ مِقَةٌ",
+          "ajuz": "قَدْ ضُمِّنَ الدُّرَّ إِلّا أَنَّهُ كَلِمُ"
         }
       ]
     },
@@ -651,7 +835,7 @@
         "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
-      "editorialNote": "Meter by editorial scansion.",
+      "editorialNote": "Meter by editorial scansion. Verses added on 2026-12-01 (to widen the practice opponent's letters) were checked against the same reference revision; they are in source order, without line numbers.",
       "publish": true,
       "verses": [
         {
@@ -673,6 +857,42 @@
           "sadr": "وَيَطْلُبُ عِنْدَ النّاسِ ما عِنْدَ نَفْسِهِ",
           "ajuz": "وَذَلِكَ ما لا تَدَّعيهِ الضَّراغِمُ",
           "sourceLine": 4
+        },
+        {
+          "sadr": "هَلِ الحَدَثُ الحَمْراءُ تَعْرِفُ لَوْنَها",
+          "ajuz": "وَتَعْلَمُ أَيُّ السّاقِيَيْنِ الغَمائِمُ"
+        },
+        {
+          "sadr": "سَقَتْها الغَمامُ الغُرُّ قَبْلَ نُزولِهِ",
+          "ajuz": "فَلَمّا دَنا مِنْها سَقَتْها الجَماجِمُ"
+        },
+        {
+          "sadr": "بَناها فَأَعْلى وَالقَنا يَقْرَعُ القَنا",
+          "ajuz": "وَمَوْجُ المَنايا حَوْلَها مُتَلاطِمُ"
+        },
+        {
+          "sadr": "طَريدَةُ دَهْرٍ ساقَها فَرَدَدْتَها",
+          "ajuz": "عَلى الدّينِ بِالخَطِّيِّ وَالدَّهْرُ راغِمُ"
+        },
+        {
+          "sadr": "خَميسٌ بِشَرْقِ الأَرْضِ وَالغَرْبِ زَحْفُهُ",
+          "ajuz": "وَفي أُذُنِ الجَوْزاءِ مِنْهُ زَمازِمُ"
+        },
+        {
+          "sadr": "تَمُرُّ بِكَ الأَبْطالُ كَلْمى هَزيمَةً",
+          "ajuz": "وَوَجْهُكَ وَضّاحٌ وَثَغْرُكَ باسِمُ"
+        },
+        {
+          "sadr": "تَجاوَزْتَ مِقْدارَ الشَّجاعَةِ وَالنُّهى",
+          "ajuz": "إِلى قَوْلِ قَوْمٍ أَنْتَ بِالغَيْبِ عالِمُ"
+        },
+        {
+          "sadr": "نَثَرْتَهُمُ فَوْقَ الأُحَيْدِبِ كُلِّهِ",
+          "ajuz": "كَما نُثِرَتْ فَوْقَ العَروسِ الدَّراهِمُ"
+        },
+        {
+          "sadr": "لَكَ الحَمْدُ في الدُّرِّ الَّذي لِيَ لَفْظُهُ",
+          "ajuz": "فَإِنَّكَ مُعْطيهِ وَإِنِّيَ ناظِمُ"
         }
       ]
     },
@@ -695,7 +915,7 @@
         "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
-      "editorialNote": "Meter by editorial scansion.",
+      "editorialNote": "Meter by editorial scansion. Verses added on 2026-12-01 (to widen the practice opponent's letters) were checked against the same reference revision; they are in source order, without line numbers.",
       "publish": true,
       "verses": [
         {
@@ -707,6 +927,14 @@
           "sadr": "فَطَعْمُ المَوْتِ في أَمْرٍ حَقيرٍ",
           "ajuz": "كَطَعْمِ المَوْتِ في أَمْرٍ عَظيمِ",
           "sourceLine": 2
+        },
+        {
+          "sadr": "سَتَبْكي شَجْوَها فَرَسي وَمُهْري",
+          "ajuz": "صَفائِحُ دَمْعُها ماءُ الجُسومِ"
+        },
+        {
+          "sadr": "يَرى الجُبَناءُ أَنَّ العَجْزَ عَقْلٌ",
+          "ajuz": "وَتِلْكَ خَديعَةُ الطَّبْعِ اللَّئيمِ"
         }
       ]
     },
@@ -729,7 +957,7 @@
         "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
-      "editorialNote": "Diacritised here as «أَنْباءً»; the reference page vowels the word «إِنْبَاءً». Both readings are reported. Meter by editorial scansion.",
+      "editorialNote": "Diacritised here as «أَنْباءً»; the reference page vowels the word «إِنْبَاءً». Both readings are reported. Meter by editorial scansion. Verses added on 2026-12-01 (to widen the practice opponent's letters) were checked against the same reference revision; they are in source order, without line numbers.",
       "publish": true,
       "verses": [
         {
@@ -751,6 +979,42 @@
           "sadr": "أَيْنَ الرِّوايَةُ بَلْ أَيْنَ النُّجومُ وَما",
           "ajuz": "صاغوهُ مِنْ زُخْرُفٍ فيها وَمِنْ كَذِبِ",
           "sourceLine": 4
+        },
+        {
+          "sadr": "يا يَوْمَ وَقْعَةِ عَمّورِيَّةَ انْصَرَفَتْ",
+          "ajuz": "مِنْكَ المُنى حُفَّلًا مَعْسولَةَ الحَلَبِ"
+        },
+        {
+          "sadr": "كَمْ بَيْنَ حيطانِها مِنْ فارِسٍ بَطَلٍ",
+          "ajuz": "قاني الذَّوائِبِ مِنْ آني دَمٍ سَرِبِ"
+        },
+        {
+          "sadr": "لَقَدْ تَرَكْتَ أَميرَ المُؤْمِنينَ بِها",
+          "ajuz": "لِلنّارِ يَوْمًا ذَليلَ الصَّخْرِ وَالخَشَبِ"
+        },
+        {
+          "sadr": "غادَرْتَ فيها بَهيمَ اللَّيْلِ وَهْوَ ضُحًى",
+          "ajuz": "يَشُلُّهُ وَسْطَها صُبْحٌ مِنَ اللَّهَبِ"
+        },
+        {
+          "sadr": "حَتّى كَأَنَّ جَلابيبَ الدُّجى رَغِبَتْ",
+          "ajuz": "عَنْ لَوْنِها وَكَأَنَّ الشَّمْسَ لَمْ تَغِبِ"
+        },
+        {
+          "sadr": "تَدْبيرُ مُعْتَصِمٍ بِاللهِ مُنْتَقِمٍ",
+          "ajuz": "لِلّهِ مُرْتَقِبٍ في اللهِ مُرْتَغِبِ"
+        },
+        {
+          "sadr": "رَمى بِكَ اللهُ بُرْجَيْها فَهَدَّمَها",
+          "ajuz": "وَلَوْ رَمى بِكَ غَيْرُ اللهِ لَمْ يُصِبِ"
+        },
+        {
+          "sadr": "خَليفَةَ اللهِ جازى اللهُ سَعْيَكَ عَنْ",
+          "ajuz": "جُرْثومَةِ الدّينِ وَالإِسْلامِ وَالحَسَبِ"
+        },
+        {
+          "sadr": "بَصُرْتَ بِالرّاحَةِ الكُبْرى فَلَمْ تَرَها",
+          "ajuz": "تُنالُ إِلّا عَلى جِسْرٍ مِنَ التَّعَبِ"
         }
       ]
     },
@@ -772,7 +1036,7 @@
         "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
-      "editorialNote": "Meter by editorial scansion. Line numbers are recorded only for the opening verses; later verses are in source order without numbers.",
+      "editorialNote": "Meter by editorial scansion. Line numbers are recorded only for the opening verses; later verses are in source order without numbers. Verses added on 2026-12-01 (to widen the practice opponent's letters) were checked against the same reference revision; they are in source order, without line numbers.",
       "publish": true,
       "verses": [
         {
@@ -786,8 +1050,32 @@
           "sourceLine": 2
         },
         {
+          "sadr": "تَكادُ تُضيءُ النّارُ بَيْنَ جَوانِحي",
+          "ajuz": "إِذا هِيَ أَذْكَتْها الصَّبابَةُ وَالفِكْرُ"
+        },
+        {
+          "sadr": "مُعَلِّلَتي بِالوَصْلِ وَالمَوْتُ دونَهُ",
+          "ajuz": "إِذا مِتُّ ظَمْآنًا فَلا نَزَلَ القَطْرُ"
+        },
+        {
+          "sadr": "حَفِظْتُ وَضَيَّعْتِ المَوَدَّةَ بَيْنَنا",
+          "ajuz": "وَأَحْسَنُ مِنْ بَعْضِ الوَفاءِ لَكِ العُذْرُ"
+        },
+        {
+          "sadr": "تُسائِلُني مَنْ أَنْتَ وَهْيَ عَليمَةٌ",
+          "ajuz": "وَهَلْ بِفَتًى مِثْلي عَلى حالِهِ نُكْرُ"
+        },
+        {
+          "sadr": "هُوَ المَوْتُ فَاخْتَرْ ما عَلا لَكَ ذِكْرُهُ",
+          "ajuz": "فَلَمْ يَمُتِ الإِنْسانُ ما حَيِيَ الذِّكْرُ"
+        },
+        {
           "sadr": "سَيَذْكُرُني قَوْمي إِذا جَدَّ جِدُّهُمْ",
           "ajuz": "وَفي اللَّيْلَةِ الظَّلْماءِ يُفْتَقَدُ البَدْرُ"
+        },
+        {
+          "sadr": "تَهونُ عَلَيْنا في المَعالي نُفوسُنا",
+          "ajuz": "وَمَنْ خَطَبَ الحَسْناءَ لَمْ يُغْلِها المَهْرُ"
         }
       ]
     },
@@ -842,7 +1130,7 @@
         "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
-      "editorialNote": "The reference attributes the poem to al-Shafi'i without comment; the diwan ascribed to him is a later compilation, so it is marked منسوب until a scholarly source settles it. Some words are left unvowelled where readings differ. Meter by editorial scansion.",
+      "editorialNote": "The reference attributes the poem to al-Shafi'i without comment; the diwan ascribed to him is a later compilation, so it is marked منسوب until a scholarly source settles it. Some words are left unvowelled where readings differ. Meter by editorial scansion. Verses added on 2026-12-01 (to widen the practice opponent's letters) were checked against the same reference revision; they are in source order, without line numbers.",
       "publish": true,
       "verses": [
         {
@@ -854,6 +1142,10 @@
           "sadr": "وَلا تَجْزَعْ لِنازِلَةِ اللَّيالي",
           "ajuz": "فَما لِحَوادِثِ الدُّنْيا بَقاءُ",
           "sourceLine": 2
+        },
+        {
+          "sadr": "تَسَتَّرْ بِالسَّخاءِ فَكُلُّ عَيْبٍ",
+          "ajuz": "يُغَطّيهِ كَما قيلَ السَّخاءُ"
         }
       ]
     },
@@ -876,7 +1168,7 @@
         "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
-      "editorialNote": "Words whose vocalisation differs between readings (ألا، حين) are left unvowelled. Meter by editorial scansion.",
+      "editorialNote": "Words whose vocalisation differs between readings (ألا، حين) are left unvowelled. Meter by editorial scansion. Verses added on 2026-12-01 (to widen the practice opponent's letters) were checked against the same reference revision; they are in source order, without line numbers.",
       "publish": true,
       "verses": [
         {
@@ -888,6 +1180,42 @@
           "sadr": "ألا وَقَدْ حانَ صُبْحُ البَيْنِ صَبَّحَنا",
           "ajuz": "حين فَقامَ بِنا لِلْحين ناعينا",
           "sourceLine": 2
+        },
+        {
+          "sadr": "غيظَ العِدى مِنْ تَساقينا الهَوى فَدَعَوْا",
+          "ajuz": "بِأَنْ نَغَصَّ فَقالَ الدَّهْرُ آمينا"
+        },
+        {
+          "sadr": "لَمْ نَعْتَقِدْ بَعْدَكُمْ إِلّا الوَفاءَ لَكُمْ",
+          "ajuz": "رَأْيًا وَلَمْ نَتَقَلَّدْ غَيْرَهُ دينا"
+        },
+        {
+          "sadr": "ما حَقُّنا أَنْ تُقِرّوا عَيْنَ ذي حَسَدٍ",
+          "ajuz": "بِنا وَلا أَنْ تَسُرّوا كاشِحًا فينا"
+        },
+        {
+          "sadr": "كُنّا نَرى اليَأْسَ تُسْلينا عَوارِضُهُ",
+          "ajuz": "وَقَدْ يَئِسْنا فَما لِلْيَأْسِ يُغْرينا"
+        },
+        {
+          "sadr": "بِنْتُمْ وَبِنّا فَما ابْتَلَّتْ جَوانِحُنا",
+          "ajuz": "شَوْقًا إِلَيْكُمْ وَلا جَفَّتْ مَآقينا"
+        },
+        {
+          "sadr": "نَكادُ حينَ تُناجيكُمْ ضَمائِرُنا",
+          "ajuz": "يَقْضي عَلَيْنا الأَسى لَوْلا تَأَسّينا"
+        },
+        {
+          "sadr": "حالَتْ لِفَقْدِكُمُ أَيّامُنا فَغَدَتْ",
+          "ajuz": "سودًا وَكانَتْ بِكُمْ بيضًا لَيالينا"
+        },
+        {
+          "sadr": "لا تَحْسَبوا نَأْيَكُمْ عَنّا يُغَيِّرُنا",
+          "ajuz": "أَنْ طالَما غَيَّرَ النَّأْيُ المُحِبّينا"
+        },
+        {
+          "sadr": "يا سارِيَ البَرْقِ غادِ القَصْرَ فَاسْقِ بِهِ",
+          "ajuz": "مَنْ كانَ صِرْفَ الهَوى وَالوُدِّ يَسْقينا"
         }
       ]
     },
@@ -910,7 +1238,7 @@
         "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
-      "editorialNote": "Meter by editorial scansion.",
+      "editorialNote": "Meter by editorial scansion. Verses added on 2026-12-01 (to widen the practice opponent's letters) were checked against the same reference revision; they are in source order, without line numbers.",
       "publish": true,
       "verses": [
         {
@@ -922,6 +1250,34 @@
           "sadr": "أَمْ هَبَّتِ الرّيحُ مِنْ تِلْقاءِ كاظِمَةٍ",
           "ajuz": "وَأَوْمَضَ البَرْقُ في الظَّلْماءِ مِنْ إِضَمِ",
           "sourceLine": 2
+        },
+        {
+          "sadr": "مُحَمَّدٌ سَيِّدُ الكَوْنَيْنِ وَالثَّقَلَيْنِ",
+          "ajuz": "وَالفَريقَيْنِ مِنْ عُرْبٍ وَمِنْ عَجَمِ"
+        },
+        {
+          "sadr": "نَبِيُّنا الآمِرُ النّاهي فَلا أَحَدٌ",
+          "ajuz": "أَبَرَّ في قَوْلِ لا مِنْهُ وَلا نَعَمِ"
+        },
+        {
+          "sadr": "هُوَ الحَبيبُ الَّذي تُرْجى شَفاعَتُهُ",
+          "ajuz": "لِكُلِّ هَوْلٍ مِنَ الأَهْوالِ مُقْتَحَمِ"
+        },
+        {
+          "sadr": "دَعا إِلى اللهِ فَالمُسْتَمْسِكونَ بِهِ",
+          "ajuz": "مُسْتَمْسِكونَ بِحَبْلٍ غَيْرِ مُنْفَصِمِ"
+        },
+        {
+          "sadr": "مُنَزَّهٌ عَنْ شَريكٍ في مَحاسِنِهِ",
+          "ajuz": "فَجَوْهَرُ الحُسْنِ فيهِ غَيْرُ مُنْقَسِمِ"
+        },
+        {
+          "sadr": "دَعْ ما ادَّعَتْهُ النَّصارى في نَبِيِّهِمِ",
+          "ajuz": "وَاحْكُمْ بِما شِئْتَ مَدْحًا فيهِ وَاحْتَكِمِ"
+        },
+        {
+          "sadr": "كَالزَّهْرِ في تَرَفٍ وَالبَدْرِ في شَرَفٍ",
+          "ajuz": "وَالبَحْرِ في كَرَمٍ وَالدَّهْرِ في هِمَمِ"
         }
       ]
     },
@@ -979,7 +1335,7 @@
         "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
-      "editorialNote": "Meter by editorial scansion.",
+      "editorialNote": "Meter by editorial scansion. Verses added on 2026-12-01 (to widen the practice opponent's letters) were checked against the same reference revision; they are in source order, without line numbers.",
       "publish": true,
       "verses": [
         {
@@ -988,9 +1344,21 @@
           "sourceLine": 1
         },
         {
+          "sadr": "رَمَوْني بِعُقْمٍ في الشَّبابِ وَلَيْتَني",
+          "ajuz": "عَقِمْتُ فَلَمْ أَجْزَعْ لِقَوْلِ عُداتي"
+        },
+        {
           "sadr": "أَنا البَحْرُ في أَحْشائِهِ الدُّرُّ كامِنٌ",
           "ajuz": "فَهَلْ سَأَلوا الغَوّاصَ عَنْ صَدَفاتي",
           "sourceLine": 6
+        },
+        {
+          "sadr": "سَقى اللهُ في بَطْنِ الجَزيرَةِ أَعْظُمًا",
+          "ajuz": "يَعِزُّ عَلَيْها أَنْ تَلينَ قَناتي"
+        },
+        {
+          "sadr": "حَفِظْنَ وِدادي في البِلى وَحَفِظْتُهُ",
+          "ajuz": "لَهُنَّ بِقَلْبٍ دائِمِ الحَسَراتِ"
         }
       ]
     },
@@ -1013,7 +1381,7 @@
         "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
-      "editorialNote": "Meter by editorial scansion.",
+      "editorialNote": "Meter by editorial scansion. Verses added on 2026-12-01 (to widen the practice opponent's letters) were checked against the same reference revision; they are in source order, without line numbers.",
       "publish": true,
       "verses": [
         {
@@ -1040,6 +1408,18 @@
           "sadr": "كَذَلِكَ قالَتْ لِيَ الكائِناتُ",
           "ajuz": "وَحَدَّثَني روحُها المُسْتَتِرْ",
           "sourceLine": 5
+        },
+        {
+          "sadr": "هُوَ الكَوْنُ حَيٌّ يُحِبُّ الحَياةَ",
+          "ajuz": "وَيَحْتَقِرُ المَيْتَ مَهْما كَبُرْ"
+        },
+        {
+          "sadr": "سَكِرْتُ بِها مِنْ ضِياءِ النُّجومِ",
+          "ajuz": "وَغَنَّيْتُ لِلْحُزْنِ حَتّى سَكِرْ"
+        },
+        {
+          "sadr": "سَأَلْتُ الدُّجى هَلْ تُعيدُ الحَياةُ",
+          "ajuz": "لِما أَذْبَلَتْهُ رَبيعَ العُمُرْ"
         }
       ]
     }

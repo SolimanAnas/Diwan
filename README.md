@@ -8,8 +8,9 @@ mobile-first, built as a web app (PWA).
 > [`packages/brand`](packages/brand/src/config.ts). Override them per deployment
 > with `NEXT_PUBLIC_BRAND_*` variables. Nothing else hard-codes the name.
 
-**Status: Milestone 3 (social) is complete.** The next milestone is voice:
-recording, speech recognition and matching recited verses. See [`docs/product-brief.md`](docs/product-brief.md).
+**Status: Milestone 4 (voice duels, السجال) is complete.** Speech recognition
+runs on a clearly labelled mock until a real provider has been evaluated. See
+[`docs/product-brief.md`](docs/product-brief.md) for what comes next.
 
 ## What works today
 
@@ -57,6 +58,26 @@ recording, speech recognition and matching recited verses. See [`docs/product-br
   - Verse pages have previous/next navigation and a share button (the system
     share sheet, or copy link).
   - Every text carries a provenance panel.
+- **السجال: voice duels** (`/duels`, details in [`docs/voice-and-duels.md`](docs/voice-and-duels.md)):
+  - Against a friend through a private invite link, or practice against the
+    library bot, which recites only verified corpus verses and says so.
+  - Last-letter (رويّ) or same-letter rules; a server-owned timer; strikes,
+    points and results.
+  - Record a verse (after consent), listen back, send. It is stored privately,
+    transcribed, matched against the library and judged by a pure rules engine
+    (`packages/duel-engine`) on the server.
+  - Anything not identified with certainty goes back to the reciter to correct
+    or confirm, then to the opponent to accept or challenge. A challenge costs
+    no strike: low recognition confidence never disqualifies anyone.
+  - Both players' screens update live (Server-Sent Events). The typed fallback
+    works without a microphone.
+  - Settings → الصوت: consent status, withdraw consent, delete all recordings.
+    Recordings are deleted after 30 days (`pnpm audio:purge`).
+- **Speech recognition, honestly labelled:** the default provider is a mock
+  that hears nothing (players type what they recited, and the room says so).
+  An adapter for OpenAI-compatible transcription services and an evaluation
+  harness (`pnpm eval:asr`: CER/WER, top-1/top-5, false-"verified" rate,
+  latency) are ready for a provider bake-off.
 - **Reporting errors** («بلّغ عن خطأ»):
   - Signed-in readers report wrong attribution, wording, details or copyright,
     with a suggested correction and a reference link.
@@ -69,7 +90,7 @@ recording, speech recognition and matching recited verses. See [`docs/product-br
 - **Database schema** for identity, corpus, social, audio, duels and
   moderation, with trust rules enforced as constraints.
 - **A cited public-domain seed:**
-  - 70 verses, 17 poems and 15 poets across six eras.
+  - 165 verses, 17 poems and 15 poets across six eras.
   - Each poem is pinned to the reference revision it was checked against.
   - Loaded through a validated, rights-aware import pipeline that keeps verse
     ids stable across re-imports.
@@ -104,6 +125,8 @@ To sign in, enter any email address on `/sign-in`, then read the code at
 | `pnpm db:migrate` / `pnpm db:seed`              | Apply migrations, or import reference data and the corpus.               |
 | `pnpm db:reset`                                 | Drop, migrate and seed the **local** database (refuses non-local hosts). |
 | `pnpm db:role <email> <user\|moderator\|admin>` | Grant or revoke a role (the person must have signed in once).            |
+| `pnpm audio:purge`                              | Delete recordings past their retention date (run daily).                 |
+| `pnpm eval:asr --manifest <file>`               | Evaluate the configured speech provider on consented recordings.         |
 
 ## Repository layout
 
@@ -112,7 +135,9 @@ apps/web            Next.js app (pages, server actions, API routes, e2e tests)
 packages/arabic     Arabic text utilities (no dependencies)
 packages/brand      Brand configuration and colour tokens
 packages/db         Schema, migrations, client, corpus import, seed data
-packages/matching   Verse matching with explicit confidence (typed text now, speech later)
+packages/matching   Verse matching with explicit confidence (typed and recognised text)
+packages/duel-engine  السجال rules as a pure state machine (no I/O)
+packages/recognition  Speech-provider adapters, audio checks and storage, retention, evaluation
 docs/               Product brief, architecture, data model, corpus and rights policy
 infra/              Local infrastructure helpers
 ```
@@ -130,20 +155,34 @@ repository root serves every package.
 | `SMTP_URL`, `EMAIL_FROM_ADDRESS`           | in production | Without SMTP in development, codes are printed to the server log. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional      | Redirect URI: `${APP_URL}/api/auth/callback/google`.              |
 | `AUTH_CODE_REQUESTS_PER_MINUTE`            | optional      | Sign-in code requests per IP per minute (default 3).              |
+| `AUDIO_STORAGE_DIR`                        | in production | Absolute path for private recordings (dev: system temp folder).   |
+| `SPEECH_PROVIDER` and `SPEECH_API_*`       | optional      | Default `mock`. See `docs/voice-and-duels.md` before changing it. |
 | `NEXT_PUBLIC_BRAND_*`                      | optional      | Name, Latin name and tagline overrides.                           |
 
 ## Documentation
 
 - [Product brief](docs/product-brief.md): vision, approved decisions, MVP scope, milestones.
-- [Architecture](docs/architecture.md): stack, the real-time decision for السجال, recognition plan, security.
+- [Architecture](docs/architecture.md): stack, the real-time decision for السجال, recognition pipeline, security.
+- [Voice and السجال](docs/voice-and-duels.md): duel rules, the turn pipeline, recordings and privacy, evaluating a speech provider.
 - [Data model](docs/data-model.md): tables and the trust rules they enforce.
 - [Corpus and rights](docs/corpus-and-rights.md): sourcing policy and import format.
 
-## Known limitations (Milestone 3)
+## Known limitations (Milestone 4)
 
-- **Not built yet:** voice (recitations and voice replies) and duels; only
-  their schema exists. The interface shows nothing for them: no placeholder
-  buttons.
+- **No real speech recognition yet.** The mock is labelled everywhere; with it,
+  every recorded turn ends in a typed transcript. No provider has been
+  evaluated (no credentials or consented recordings yet).
+- **Voice in the feed is not built:** recitation posts and voice replies come
+  next. The interface shows nothing for them: no placeholder buttons.
+- **Duels:** no public matchmaking, spectators or public recap pages yet
+  (recaps are Milestone 5); abandoned duels are settled when someone next opens
+  them; the library bot knows the 165 seed verses and still passes on rare
+  letters.
+- **Recordings are stored on the server's disk (development limitation).**
+  They survive restarts in the same directory but not a redeploy onto a fresh
+  filesystem, and are not shared between instances. **Durable shared storage
+  (S3-compatible, private) is required before public launch**; see
+  `docs/voice-and-duels.md` → _Storage across restarts and redeploys_.
 - **No notifications yet:** replies, likes and follows are not announced.
 - **Posts cannot be edited**, only deleted. Editing would let a post's wording
   drift away from the attribution decided at publish time.

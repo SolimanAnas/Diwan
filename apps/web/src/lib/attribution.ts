@@ -1,11 +1,8 @@
 import 'server-only';
 import { normalizeForSearch, phoneticKey } from '@workspace/arabic';
-import { schema } from '@workspace/db';
+import { retrieveVerseCandidates } from '@workspace/db/retrieval';
 import { matchVerse, type MatchResult, type VerseInput } from '@workspace/matching';
-import { and, desc, eq, ne, or, sql } from 'drizzle-orm';
 import { getDb } from './db';
-
-const { verses, poems, poets } = schema;
 
 export interface SuggestedVerse {
   verseId: string;
@@ -14,6 +11,10 @@ export interface SuggestedVerse {
   poetName: string | null;
   poemTitle: string | null;
   poemSlug: string;
+  /** First letter's comparison class. */
+  firstLetter: string;
+  /** Rhyme letter (رويّ) as recorded in the corpus, if any. */
+  rhymeLetter: string | null;
   score: number;
 }
 
@@ -25,62 +26,16 @@ export interface AttributionSuggestion {
 
 /**
  * Find corpus verses that the given text may be, and how sure we are.
- * Retrieval casts a wide net (trigram similarity on text and on the phonetic
- * key); the matcher then decides conservatively.
+ * Retrieval casts a wide net (see `retrieveVerseCandidates`); the matcher
+ * then decides conservatively.
  */
 export async function suggestAttribution(input: VerseInput): Promise<AttributionSuggestion> {
   const whole = normalizeForSearch(input.ajuz ? `${input.sadr} ${input.ajuz}` : input.sadr);
   if (whole.length < 4) return { decision: 'none', best: null, alternatives: [] };
-  const key = phoneticKey(whole);
 
-  const rows = await getDb()
-    .select({
-      id: verses.id,
-      sadr: verses.sadr,
-      ajuz: verses.ajuz,
-      sadrNorm: verses.sadrNorm,
-      ajuzNorm: verses.ajuzNorm,
-      textNorm: verses.textNorm,
-      phoneticKey: verses.phoneticKey,
-      verificationStatus: poems.verificationStatus,
-      poetName: poets.nameAr,
-      poemTitle: poems.titleAr,
-      poemSlug: poems.slug,
-    })
-    .from(verses)
-    .innerJoin(poems, eq(poems.id, verses.poemId))
-    .leftJoin(poets, eq(poets.id, poems.poetId))
-    .where(
-      and(
-        eq(poems.isPublished, true),
-        ne(poems.verificationStatus, 'rejected'),
-        or(
-          sql`${verses.textNorm} % ${whole}`,
-          sql`${whole} <% ${verses.textNorm}`,
-          sql`${verses.phoneticKey} % ${key}`,
-          sql`${key} <% ${verses.phoneticKey}`,
-        ),
-      ),
-    )
-    .orderBy(
-      desc(
-        sql`greatest(word_similarity(${whole}, ${verses.textNorm}), similarity(${verses.textNorm}, ${whole}), word_similarity(${key}, ${verses.phoneticKey}))`,
-      ),
-    )
-    .limit(12);
-
+  const rows = await retrieveVerseCandidates(getDb(), whole, phoneticKey(whole));
   const byId = new Map(rows.map((row) => [row.id, row]));
-  const result = matchVerse(
-    input,
-    rows.map((row) => ({
-      id: row.id,
-      sadrNorm: row.sadrNorm,
-      ajuzNorm: row.ajuzNorm,
-      textNorm: row.textNorm,
-      phoneticKey: row.phoneticKey,
-      verified: row.verificationStatus === 'verified',
-    })),
-  );
+  const result = matchVerse(input, rows);
 
   const toSuggested = (entry: MatchResult['alternatives'][number]): SuggestedVerse => {
     const row = byId.get(entry.candidate.id)!;
@@ -91,6 +46,8 @@ export async function suggestAttribution(input: VerseInput): Promise<Attribution
       poetName: row.poetName,
       poemTitle: row.poemTitle,
       poemSlug: row.poemSlug,
+      firstLetter: row.firstLetter,
+      rhymeLetter: row.rhymeLetter,
       score: Math.round(entry.score * 1000) / 1000,
     };
   };

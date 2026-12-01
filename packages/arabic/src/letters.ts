@@ -101,3 +101,36 @@ export function splitVerse(text: string): SplitVerse {
   }
   return { sadr: trimmed, ajuz: null };
 }
+
+const ALEF_MAQSURA = 'ى';
+const ALEF = 'ا';
+
+/**
+ * The letter a verse ends on, for chain rules (مساجلة): in "last letter" duels
+ * the next verse must begin with it. Use the corpus rhyme letter (رويّ) when
+ * the verse is identified; this heuristic is for text that is not.
+ *
+ * Looks at the last word, ignoring diacritics, tatweel and punctuation, then:
+ * - drops a final alef of elongation or tanween on words of three letters or
+ *   more (غلابا → ب، حولًا → ل);
+ * - treats alef maqsura as alef (الدجى → ا) and teh marbuta as heh;
+ * - folds hamza forms into alef, like `letterClass`.
+ * Returns the letter's comparison class, or null when there is no Arabic letter.
+ */
+export function finalLetter(text: string): string | null {
+  const letters = [...cleanForLetters(text)].filter(isArabicLetter);
+  if (letters.length === 0) return null;
+
+  // Find the last word's letters by walking back over the cleaned text.
+  const words = cleanForLetters(text)
+    .split(/[^\p{L}]+/u)
+    .map((word) => [...word].filter(isArabicLetter))
+    .filter((word) => word.length > 0);
+  const last = words.at(-1);
+  if (!last) return null;
+
+  let end = last.length - 1;
+  if (last[end] === ALEF && end >= 2) end -= 1;
+  const letter = last[end]!;
+  return letter === ALEF_MAQSURA ? ALEF : letterClass(letter);
+}

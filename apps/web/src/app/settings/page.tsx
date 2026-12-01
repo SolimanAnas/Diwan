@@ -1,11 +1,41 @@
+import { schema } from '@workspace/db';
+import { AUDIO_RETENTION_DAYS } from '@workspace/recognition/policy';
+import { and, count, eq, isNull } from 'drizzle-orm';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { getDb } from '@/lib/db';
 import { getTaste, getTasteOptions, TASTE_MAX } from '@/lib/taste';
 import { requireProfile } from '@/lib/viewer';
+import { recordingPolicyVersion } from '@/lib/voice';
 import { AppearanceSettings } from './appearance-settings';
 import { ProfileForm } from './profile-form';
 import { SignOutButton } from './sign-out-button';
 import { TasteForm } from './taste-form';
+import { VoiceSettings } from './voice-settings';
+
+async function getVoiceStatus(userId: string) {
+  const { audioAssets, consents } = schema;
+  const db = getDb();
+  const [[consent], [stored]] = await Promise.all([
+    db
+      .select({ grantedAt: consents.grantedAt })
+      .from(consents)
+      .where(
+        and(
+          eq(consents.userId, userId),
+          eq(consents.kind, 'audio_recording'),
+          eq(consents.policyVersion, recordingPolicyVersion()),
+          isNull(consents.revokedAt),
+        ),
+      )
+      .limit(1),
+    db
+      .select({ value: count() })
+      .from(audioAssets)
+      .where(and(eq(audioAssets.ownerId, userId), isNull(audioAssets.deletedAt))),
+  ]);
+  return { consentedAt: consent?.grantedAt.toISOString() ?? null, recordings: stored?.value ?? 0 };
+}
 
 export const metadata: Metadata = { title: 'الإعدادات' };
 
@@ -25,7 +55,11 @@ function Section({ id, title, children }: { id: string; title: string; children:
 
 export default async function SettingsPage() {
   const viewer = await requireProfile('/settings');
-  const [taste, options] = await Promise.all([getTaste(viewer.user.id), getTasteOptions()]);
+  const [taste, options, voice] = await Promise.all([
+    getTaste(viewer.user.id),
+    getTasteOptions(),
+    getVoiceStatus(viewer.user.id),
+  ]);
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
@@ -43,6 +77,14 @@ export default async function SettingsPage() {
           initialThemes={taste.interests.map((t) => t.slug)}
           initialPoets={taste.favoritePoets.map((p) => p.slug)}
           max={TASTE_MAX}
+        />
+      </Section>
+
+      <Section id="settings-voice" title="الصوت">
+        <VoiceSettings
+          consentedAt={voice.consentedAt}
+          recordings={voice.recordings}
+          retentionDays={AUDIO_RETENTION_DAYS}
         />
       </Section>
 

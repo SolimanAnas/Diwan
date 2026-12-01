@@ -24,9 +24,17 @@
 
 ## The current seed
 
-`packages/db/seed/corpus/classical-seed.json` holds 70 verses from 17 poems by
+`packages/db/seed/corpus/classical-seed.json` holds 165 verses from 17 poems by
 15 poets. They span the Jahili, Umayyad, Abbasid, Andalusian, Mamluk and modern
 eras.
+
+The first 70 verses were the Milestone 2 seed. Another 95 were added during
+Milestone 4 from the **same poems and the same pinned reference revisions**,
+chosen so that verses open with the letters duels need most (م، ل، ن، ر، د،
+ب…), which lets the practice opponent answer instead of passing. They follow
+the rules below; they are in source order without line numbers, and each
+poem's editorial note says so. Verses with doubtful readings on the reference
+were left out rather than guessed.
 
 **How the seed was checked**
 

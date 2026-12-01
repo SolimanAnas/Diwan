@@ -24,6 +24,13 @@ const schema = z
       (value) => (value === '' ? undefined : value),
       z.coerce.number().int().min(1).max(100).default(3),
     ),
+    /** Speech-to-text provider (see packages/recognition). Defaults to the labelled mock. */
+    SPEECH_PROVIDER: optional,
+    SPEECH_API_BASE_URL: optional,
+    SPEECH_API_KEY: optional,
+    SPEECH_MODEL: optional,
+    /** Absolute path for private recordings. Required in production. */
+    AUDIO_STORAGE_DIR: optional,
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && (!env.SMTP_URL || !env.EMAIL_FROM_ADDRESS)) {
@@ -32,6 +39,13 @@ const schema = z
         path: ['SMTP_URL'],
         message:
           'SMTP_URL and EMAIL_FROM_ADDRESS are required in production (sign-in codes are sent by email)',
+      });
+    }
+    if (env.NODE_ENV === 'production' && !env.AUDIO_STORAGE_DIR) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['AUDIO_STORAGE_DIR'],
+        message: 'AUDIO_STORAGE_DIR is required in production (private storage for recordings)',
       });
     }
     if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {

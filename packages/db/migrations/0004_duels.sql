@@ -1,0 +1,2 @@
+ALTER TABLE "duels" ADD COLUMN "deadline_at" timestamp with time zone;--> statement-breakpoint
+CREATE INDEX "duels_deadline_idx" ON "duels" USING btree ("deadline_at") WHERE "duels"."status" = 'active';

@@ -1,0 +1,763 @@
+import 'server-only';
+import { randomBytes, randomUUID } from 'node:crypto';
+import {
+  containsArabic,
+  finalLetter,
+  firstLetter,
+  letterClass,
+  normalizeForSearch,
+} from '@workspace/arabic';
+import { schema } from '@workspace/db';
+import {
+  DEFAULT_RULES,
+  ENGINE_VERSION,
+  advance,
+  apply,
+  checkRules,
+  startDuel,
+  type Command,
+  type DuelEvent,
+  type DuelMode,
+  type DuelState,
+  type EngineError,
+  type RecitedVerse,
+  type Seat,
+} from '@workspace/duel-engine';
+import { MATCHER_VERSION } from '@workspace/matching';
+import { deleteAudio, retentionDeadline } from '@workspace/recognition/retention';
+import { and, asc, count, desc, eq, gt, isNotNull, isNull, notInArray, sql } from 'drizzle-orm';
+import type { AttributionSuggestion } from '../attribution';
+import { getDb } from '../db';
+import { isBlockedEitherWay } from '../posts';
+import { activeRecordingConsent, getAudioStorage, getRecognizer } from '../voice';
+import { recite } from './recite';
+import { MAX_VERSE_CHARS, STRIKE_OPTIONS, TURN_SECONDS_OPTIONS } from './shared';
+
+const {
+  audioAssets,
+  duelEvents,
+  duelParticipants,
+  duelTurns,
+  duels,
+  poems,
+  recognitionResults,
+  transcripts,
+  verses,
+} = schema;
+
+type Db = ReturnType<typeof getDb>;
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+type DuelRow = typeof duels.$inferSelect;
+type ParticipantRow = typeof duelParticipants.$inferSelect;
+
+export type DuelErrorCode =
+  | EngineError
+  | 'not_found'
+  | 'stale_turn'
+  | 'invalid_rules'
+  | 'duel_full'
+  | 'own_duel'
+  | 'blocked'
+  | 'consent_required'
+  | 'rate_limited'
+  | 'bad_text'
+  | 'outdated_engine';
+
+export class DuelError extends Error {
+  constructor(readonly code: DuelErrorCode) {
+    super(code);
+  }
+}
+
+export const DUEL_ERROR_MESSAGES: Record<DuelErrorCode, string> = {
+  not_found: 'لم نجد هذا السجال.',
+  not_active: 'هذا السجال غير جارٍ الآن.',
+  not_your_turn: 'ليس دورك الآن.',
+  wrong_phase: 'لا يمكن ذلك في هذه المرحلة من الدور.',
+  not_reviewer: 'المراجعة لخصمك لا لك.',
+  empty_verse: 'اكتب البيت أولًا: لا يوجد نص لإرساله.',
+  stale_turn: 'تغيّر الدور قبل وصول طلبك. هذه آخر حالة للسجال.',
+  invalid_rules: 'إعدادات السجال غير صالحة.',
+  duel_full: 'اكتمل هذا السجال بلاعبَين، أو لم يعد ينتظر أحدًا.',
+  own_duel: 'لا يمكنك الانضمام إلى سجالك. أرسل الرابط إلى صديق.',
+  blocked: 'لا يمكنك مساجلة هذا الحساب.',
+  consent_required: 'وافق على شروط التسجيل الصوتي أولًا.',
+  rate_limited: 'محاولات كثيرة في وقت قصير. انتظر قليلًا ثم أعد المحاولة.',
+  bad_text: 'اكتب بيتًا بالعربية (حتى 420 حرفًا).',
+  outdated_engine: 'أُنشئ هذا السجال بإصدار أقدم من القواعد ولا يمكن إكماله.',
+};
+
+/* -------------------------------------------------------------------------- */
+/* Locking and persistence                                                     */
+/* -------------------------------------------------------------------------- */
+
+interface Locked {
+  tx: Tx;
+  duel: DuelRow;
+  participants: ParticipantRow[];
+}
+
+/** Run `fn` with the duel row locked: commands on one duel are applied one at a time. */
+async function withLockedDuel<T>(duelId: string, fn: (ctx: Locked) => Promise<T>): Promise<T> {
+  return getDb().transaction(async (tx) => {
+    const [duel] = await tx.select().from(duels).where(eq(duels.id, duelId)).for('update');
+    if (!duel) throw new DuelError('not_found');
+    const participants = await tx
+      .select()
+      .from(duelParticipants)
+      .where(eq(duelParticipants.duelId, duelId))
+      .orderBy(asc(duelParticipants.seat));
+    return fn({ tx, duel, participants });
+  });
+}
+
+interface TaggedEvent {
+  event: DuelEvent;
+  /** The seat whose command produced it; null for timeouts. */
+  actor: Seat | null;
+}
+
+const tag = (events: readonly DuelEvent[], actor: Seat | null): TaggedEvent[] =>
+  events.map((event) => ({ event, actor }));
+
+function participantAt(ctx: Locked, seat: Seat): ParticipantRow {
+  const participant = ctx.participants.find((row) => row.seat === seat);
+  if (!participant) throw new Error(`Duel ${ctx.duel.id} has no seat ${seat}`);
+  return participant;
+}
+
+function joinVerse(verse: RecitedVerse): string | null {
+  return [verse.sadr, verse.ajuz].filter(Boolean).join(' *** ') || null;
+}
+
+/** Write the new state, the event log, scores, and finished turns. */
+async function persist(ctx: Locked, state: DuelState, events: TaggedEvent[], now: Date) {
+  if (events.length === 0) return;
+  const { tx, duel } = ctx;
+  let seq = duel.lastEventSeq;
+  await tx.insert(duelEvents).values(
+    events.map(({ event, actor }) => ({
+      duelId: duel.id,
+      seq: (seq += 1),
+      type: event.type,
+      payload: event,
+      actorParticipantId: actor === null ? null : participantAt(ctx, actor).id,
+    })),
+  );
+
+  const finished = state.status === 'finished';
+  await tx
+    .update(duels)
+    .set({
+      state,
+      lastEventSeq: seq,
+      status: finished ? 'finished' : 'active',
+      deadlineAt: state.turn ? new Date(state.turn.deadline) : null,
+      endedAt: finished ? now : null,
+    })
+    .where(eq(duels.id, duel.id));
+  duel.lastEventSeq = seq;
+  duel.state = state;
+  duel.status = finished ? 'finished' : 'active';
+
+  for (const participant of ctx.participants) {
+    const player = state.players[participant.seat as Seat];
+    let result: ParticipantRow['result'] = null;
+    if (finished && state.result) {
+      const { winner, reason } = state.result;
+      if (winner === null) result = 'draw';
+      else if (winner === participant.seat) result = 'won';
+      else result = reason === 'forfeit' ? 'abandoned' : 'lost';
+    }
+    await tx
+      .update(duelParticipants)
+      .set({
+        strikes: player.strikes,
+        score: player.score,
+        result,
+        leftAt: result === 'abandoned' ? now : null,
+      })
+      .where(eq(duelParticipants.id, participant.id));
+  }
+
+  for (const { event } of events) {
+    if (event.type !== 'turn_resolved') continue;
+    const record = event.record;
+    const verse = record.verse;
+    const values = {
+      participantId: participantAt(ctx, record.seat).id,
+      requiredLetter: record.requiredLetter,
+      audioAssetId: verse?.audioAssetId ?? null,
+      // Attribute the turn to a corpus verse only when it counted as one: the
+      // text was identified as a verified corpus verse and the turn is valid
+      // (heard unedited, recited by the bot, or accepted on review).
+      verseId:
+        record.verdict === 'valid' && verse?.recognition === 'verified' ? verse.verseId : null,
+      textSource: verse?.source ?? null,
+      reviewOutcome: record.review,
+      submittedText: verse ? joinVerse(verse) : null,
+      verdict: record.verdict,
+      verdictReason: record.reason,
+      deadlineAt: new Date(Date.parse(record.startedAt) + state.rules.turnSeconds * 1000),
+      submittedAt: verse ? new Date(record.resolvedAt) : null,
+      resolvedAt: new Date(record.resolvedAt),
+    };
+    await tx
+      .insert(duelTurns)
+      .values({ duelId: duel.id, turnNumber: record.number, ...values })
+      .onConflictDoUpdate({ target: [duelTurns.duelId, duelTurns.turnNumber], set: values });
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* The library bot                                                              */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A random verified corpus verse that starts with the required letter and has
+ * not been used in this duel. The bot only ever recites real corpus verses.
+ */
+async function pickLibraryVerse(
+  tx: Tx,
+  requiredLetter: string | null,
+  usedKeys: readonly string[],
+): Promise<RecitedVerse | null> {
+  const usedIds = usedKeys.filter((key) => key.startsWith('verse:')).map((key) => key.slice(6));
+  const usedTexts = new Set(
+    usedKeys.filter((key) => key.startsWith('text:')).map((key) => key.slice(5)),
+  );
+  const rows = await tx
+    .select({
+      id: verses.id,
+      sadr: verses.sadr,
+      ajuz: verses.ajuz,
+      sadrNorm: verses.sadrNorm,
+      firstLetter: verses.firstLetter,
+      rhymeLetter: verses.rhymeLetter,
+    })
+    .from(verses)
+    .innerJoin(poems, eq(poems.id, verses.poemId))
+    .where(
+      and(
+        eq(poems.isPublished, true),
+        eq(poems.verificationStatus, 'verified'),
+        isNotNull(verses.ajuz),
+        requiredLetter ? eq(verses.firstLetter, requiredLetter) : undefined,
+        usedIds.length > 0 ? notInArray(verses.id, usedIds) : undefined,
+      ),
+    )
+    .orderBy(sql`random()`)
+    .limit(8);
+  const row = rows.find((candidate) => !usedTexts.has(candidate.sadrNorm));
+  if (!row) return null;
+  return {
+    sadr: row.sadr,
+    ajuz: row.ajuz,
+    verseId: row.id,
+    recognition: 'verified',
+    score: 1,
+    firstLetter: row.firstLetter,
+    lastLetter: row.rhymeLetter ? letterClass(row.rhymeLetter) : finalLetter(row.ajuz ?? row.sadr),
+    keys: [`verse:${row.id}`, `text:${row.sadrNorm}`],
+    audioAssetId: null,
+    source: 'library',
+  };
+}
+
+/** Let the bot take every turn that is now its own (it answers at once, or passes). */
+async function playBot(tx: Tx, state: DuelState, at: Date) {
+  const events: TaggedEvent[] = [];
+  let current = state;
+  for (let guard = 0; guard < 4; guard += 1) {
+    const turn = current.turn;
+    if (current.status !== 'active' || !turn || turn.phase !== 'reciting') break;
+    if (current.players[turn.seat].kind !== 'library_bot') break;
+    const verse = await pickLibraryVerse(tx, turn.requiredLetter, current.usedKeys);
+    const command: Command = verse
+      ? { type: 'submit', seat: turn.seat, verse, at }
+      : { type: 'pass', seat: turn.seat, at };
+    const result = apply(current, command);
+    if (!result.ok) break;
+    current = result.state;
+    events.push(...tag(result.events, turn.seat));
+  }
+  return { state: current, events };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Commands                                                                     */
+/* -------------------------------------------------------------------------- */
+
+function seatOf(ctx: Locked, userId: string): Seat {
+  const participant = ctx.participants.find((row) => row.userId === userId);
+  if (!participant) throw new DuelError('not_found');
+  return participant.seat as Seat;
+}
+
+function activeState(ctx: Locked): DuelState {
+  if (ctx.duel.status !== 'active' || !ctx.duel.state) throw new DuelError('not_active');
+  if (ctx.duel.engineVersion !== ENGINE_VERSION) throw new DuelError('outdated_engine');
+  return ctx.duel.state as DuelState;
+}
+
+interface CommandOptions {
+  /** Reject unless this turn is still current (guards double submissions). */
+  turnNumber: number | null;
+  now?: Date;
+  /** Extra writes in the same transaction once the command has been applied. */
+  after?: (ctx: Locked, seat: Seat, state: DuelState) => Promise<void>;
+}
+
+/**
+ * Apply a player's command: resolve anything that has expired, apply the
+ * command, let the bot answer, and persist it all in one transaction.
+ */
+async function runCommand(
+  userId: string,
+  duelId: string,
+  build: (seat: Seat, at: Date) => Command,
+  options: CommandOptions,
+): Promise<void> {
+  const error = await withLockedDuel(duelId, async (ctx) => {
+    const seat = seatOf(ctx, userId);
+    const now = options.now ?? new Date();
+    const advanced = advance(activeState(ctx), now);
+    const events = tag(advanced.events, null);
+    let state = advanced.state;
+    let failure: DuelErrorCode | null = null;
+
+    if (options.turnNumber !== null && state.turn?.number !== options.turnNumber) {
+      failure = 'stale_turn';
+    } else {
+      const result = apply(state, build(seat, now));
+      if (result.ok) {
+        state = result.state;
+        events.push(...tag(result.events, seat));
+      } else {
+        failure = result.error;
+      }
+    }
+
+    const bot = await playBot(ctx.tx, state, now);
+    await persist(ctx, bot.state, [...events, ...bot.events], now);
+    if (!failure && options.after) await options.after(ctx, seat, bot.state);
+    return failure;
+  });
+  if (error) throw new DuelError(error);
+}
+
+/** Resolve expired phases (and bot turns) of an active duel. Safe to call often. */
+export async function tickDuel(duelId: string): Promise<void> {
+  await withLockedDuel(duelId, async (ctx) => {
+    if (ctx.duel.status !== 'active' || !ctx.duel.state) return;
+    if (ctx.duel.engineVersion !== ENGINE_VERSION) return;
+    const now = new Date();
+    const advanced = advance(ctx.duel.state as DuelState, now);
+    const bot = await playBot(ctx.tx, advanced.state, now);
+    await persist(ctx, bot.state, [...tag(advanced.events, null), ...bot.events], now);
+  });
+}
+
+export function confirmVerse(userId: string, duelId: string, turnNumber: number) {
+  return runCommand(userId, duelId, (seat, at) => ({ type: 'confirm', seat, at }), {
+    turnNumber,
+  });
+}
+
+export function reviewVerse(userId: string, duelId: string, turnNumber: number, accept: boolean) {
+  return runCommand(userId, duelId, (seat, at) => ({ type: 'review', seat, accept, at }), {
+    turnNumber,
+  });
+}
+
+export function passTurn(userId: string, duelId: string, turnNumber: number) {
+  return runCommand(userId, duelId, (seat, at) => ({ type: 'pass', seat, at }), { turnNumber });
+}
+
+export function forfeitDuel(userId: string, duelId: string) {
+  return runCommand(userId, duelId, (seat, at) => ({ type: 'forfeit', seat, at }), {
+    turnNumber: null,
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Creating and joining                                                         */
+/* -------------------------------------------------------------------------- */
+
+export interface NewDuelInput {
+  opponent: 'friend' | 'library';
+  mode: DuelMode;
+  letter: string | null;
+  turnSeconds: number;
+  strikesToLose: number;
+}
+
+const DUELS_PER_HOUR = 20;
+
+export async function createDuel(userId: string, input: NewDuelInput): Promise<string> {
+  const rules = {
+    ...DEFAULT_RULES,
+    mode: input.mode,
+    letter: input.mode === 'same_letter' ? input.letter : null,
+    turnSeconds: input.turnSeconds,
+    strikesToLose: input.strikesToLose,
+  };
+  if (
+    checkRules(rules).length > 0 ||
+    !(TURN_SECONDS_OPTIONS as readonly number[]).includes(rules.turnSeconds) ||
+    !(STRIKE_OPTIONS as readonly number[]).includes(rules.strikesToLose)
+  ) {
+    throw new DuelError('invalid_rules');
+  }
+
+  const db = getDb();
+  const [recent] = await db
+    .select({ value: count() })
+    .from(duels)
+    .where(and(eq(duels.createdBy, userId), gt(duels.createdAt, new Date(Date.now() - 3_600_000))));
+  if ((recent?.value ?? 0) >= DUELS_PER_HOUR) throw new DuelError('rate_limited');
+
+  const now = new Date();
+  return db.transaction(async (tx) => {
+    const [duel] = await tx
+      .insert(duels)
+      .values({
+        mode: rules.mode,
+        rules,
+        visibility: 'private',
+        inviteCode: randomBytes(9).toString('base64url'),
+        status: input.opponent === 'library' ? 'active' : 'lobby',
+        createdBy: userId,
+        engineVersion: ENGINE_VERSION,
+        startedAt: input.opponent === 'library' ? now : null,
+      })
+      .returning();
+    const human = { duelId: duel!.id, userId, kind: 'human' as const, seat: 0 };
+    if (input.opponent === 'friend') {
+      await tx.insert(duelParticipants).values(human);
+      return duel!.id;
+    }
+    const participants = await tx
+      .insert(duelParticipants)
+      .values([human, { duelId: duel!.id, userId: null, kind: 'library_bot' as const, seat: 1 }])
+      .returning();
+    // Against the bot, the player starts.
+    const started = startDuel({ rules, players: ['human', 'library_bot'], firstSeat: 0, at: now });
+    await persist({ tx, duel: duel!, participants }, started.state, tag(started.events, null), now);
+    return duel!.id;
+  });
+}
+
+/** Join a friend's duel from its invite link. Returns the duel id. */
+export async function joinDuel(userId: string, inviteCode: string): Promise<string> {
+  const [found] = await getDb()
+    .select({ id: duels.id, createdBy: duels.createdBy })
+    .from(duels)
+    .where(eq(duels.inviteCode, inviteCode))
+    .limit(1);
+  if (!found) throw new DuelError('not_found');
+  if (await isBlockedEitherWay(userId, found.createdBy)) throw new DuelError('blocked');
+
+  return withLockedDuel(found.id, async (ctx) => {
+    if (ctx.participants.some((row) => row.userId === userId)) {
+      if (ctx.duel.createdBy === userId && ctx.duel.status === 'lobby') {
+        throw new DuelError('own_duel');
+      }
+      return ctx.duel.id;
+    }
+    if (ctx.duel.status !== 'lobby' || ctx.participants.length >= 2) {
+      throw new DuelError('duel_full');
+    }
+    const now = new Date();
+    const [guest] = await ctx.tx
+      .insert(duelParticipants)
+      .values({ duelId: ctx.duel.id, userId, kind: 'human', seat: 1 })
+      .returning();
+    ctx.participants.push(guest!);
+    await ctx.tx
+      .update(duels)
+      .set({ status: 'active', startedAt: now })
+      .where(eq(duels.id, ctx.duel.id));
+    // The guest is certainly present when joining, so the guest starts.
+    const started = startDuel({
+      rules: ctx.duel.rules as DuelState['rules'],
+      players: ['human', 'human'],
+      firstSeat: 1,
+      at: now,
+    });
+    await persist(ctx, started.state, tag(started.events, null), now);
+    return ctx.duel.id;
+  });
+}
+
+/** The creator withdraws an invitation nobody has accepted yet. */
+export async function cancelDuel(userId: string, duelId: string): Promise<void> {
+  await withLockedDuel(duelId, async (ctx) => {
+    if (ctx.duel.createdBy !== userId) throw new DuelError('not_found');
+    if (ctx.duel.status !== 'lobby') throw new DuelError('not_active');
+    await ctx.tx
+      .update(duels)
+      .set({ status: 'cancelled', endedAt: new Date() })
+      .where(eq(duels.id, duelId));
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Recitations                                                                  */
+/* -------------------------------------------------------------------------- */
+
+const RECORDINGS_PER_MINUTE = 6;
+
+const EXTENSIONS: Record<string, string> = {
+  'audio/webm': 'webm',
+  'audio/ogg': 'ogg',
+  'audio/mp4': 'm4a',
+  'audio/wav': 'wav',
+};
+
+async function saveRecognition(
+  executor: Db | Tx,
+  transcriptId: string,
+  suggestion: AttributionSuggestion,
+): Promise<string> {
+  const best = suggestion.decision === 'none' ? null : suggestion.best;
+  const [row] = await executor
+    .insert(recognitionResults)
+    .values({
+      transcriptId,
+      matcherVersion: MATCHER_VERSION,
+      decision: suggestion.decision === 'none' ? 'no_match' : suggestion.decision,
+      confidence: Math.min(1, Math.max(0, suggestion.best?.score ?? 0)),
+      bestVerseId: best?.verseId ?? null,
+      candidates: [suggestion.best, ...suggestion.alternatives]
+        .filter((entry) => entry !== null)
+        .map((entry) => ({ verseId: entry.verseId, score: entry.score })),
+    })
+    .returning({ id: recognitionResults.id });
+  return row!.id;
+}
+
+/** Point the turn's row at the latest transcript and recognition. */
+function linkTurnEvidence(
+  turnNumber: number,
+  transcriptId: string | null,
+  recognitionId: string | null,
+) {
+  return async (ctx: Locked) => {
+    if (!transcriptId) return;
+    await ctx.tx
+      .update(duelTurns)
+      .set({ transcriptId, recognitionId })
+      .where(and(eq(duelTurns.duelId, ctx.duel.id), eq(duelTurns.turnNumber, turnNumber)));
+  };
+}
+
+export interface RecordingInput {
+  bytes: Uint8Array;
+  /** Sniffed container type, e.g. "audio/webm". */
+  mimeType: string;
+  durationMs: number | null;
+}
+
+/**
+ * A recorded verse for the current turn: store it privately, stop the turn
+ * clock, transcribe, identify, and hand the result to the engine.
+ */
+export async function submitRecording(
+  userId: string,
+  duelId: string,
+  turnNumber: number,
+  input: RecordingInput,
+): Promise<void> {
+  const receivedAt = new Date();
+  const db = getDb();
+  const consent = await activeRecordingConsent(userId);
+  if (!consent) throw new DuelError('consent_required');
+
+  const [recent] = await db
+    .select({ value: count() })
+    .from(audioAssets)
+    .where(
+      and(
+        eq(audioAssets.ownerId, userId),
+        gt(audioAssets.createdAt, new Date(receivedAt.getTime() - 60_000)),
+      ),
+    );
+  if ((recent?.value ?? 0) >= RECORDINGS_PER_MINUTE) throw new DuelError('rate_limited');
+
+  // Cheap check before storing anything.
+  const [duel] = await db
+    .select({ status: duels.status, state: duels.state })
+    .from(duels)
+    .innerJoin(duelParticipants, eq(duelParticipants.duelId, duels.id))
+    .where(and(eq(duels.id, duelId), eq(duelParticipants.userId, userId)))
+    .limit(1);
+  if (!duel) throw new DuelError('not_found');
+  if (duel.status !== 'active') throw new DuelError('not_active');
+  if ((duel.state as DuelState | null)?.turn?.number !== turnNumber) {
+    throw new DuelError('stale_turn');
+  }
+
+  const storage = getAudioStorage();
+  const assetId = randomUUID();
+  const storageKey = `duels/${duelId}/${assetId}.${EXTENSIONS[input.mimeType] ?? 'bin'}`;
+  await storage.put(storageKey, input.bytes);
+  await db.insert(audioAssets).values({
+    id: assetId,
+    ownerId: userId,
+    purpose: 'duel_turn',
+    storageKey,
+    mimeType: input.mimeType,
+    byteSize: input.bytes.byteLength,
+    durationMs: input.durationMs,
+    status: 'processing',
+    visibility: 'private',
+    consentId: consent.id,
+    deleteAfter: retentionDeadline(receivedAt),
+  });
+
+  // Claim the turn: from here the clock waits for recognition.
+  try {
+    await runCommand(
+      userId,
+      duelId,
+      (seat, at) => ({ type: 'received', seat, audioAssetId: assetId, at }),
+      {
+        turnNumber,
+        now: receivedAt,
+        after: async (ctx, seat, state) => {
+          const values = {
+            participantId: participantAt(ctx, seat).id,
+            requiredLetter: state.turn?.requiredLetter ?? null,
+            audioAssetId: assetId,
+            verdict: 'pending' as const,
+            deadlineAt: new Date(state.turn?.deadline ?? receivedAt),
+            submittedAt: receivedAt,
+          };
+          await ctx.tx
+            .insert(duelTurns)
+            .values({ duelId, turnNumber, ...values })
+            .onConflictDoUpdate({ target: [duelTurns.duelId, duelTurns.turnNumber], set: values });
+        },
+      },
+    );
+  } catch (error) {
+    await deleteAudio(db, storage, [{ id: assetId, storageKey }]);
+    throw error;
+  }
+
+  let text = '';
+  let transcriptId: string | null = null;
+  try {
+    const recognizer = getRecognizer();
+    const started = performance.now();
+    const output = await recognizer.transcribe(input);
+    const [row] = await db
+      .insert(transcripts)
+      .values({
+        audioAssetId: assetId,
+        source: 'asr',
+        provider: recognizer.id,
+        providerModel: recognizer.model,
+        text: output.text,
+        textNorm: normalizeForSearch(output.text),
+        confidence: output.confidence,
+        latencyMs: Math.round(performance.now() - started),
+        raw: output.raw,
+        isMock: recognizer.isMock,
+      })
+      .returning({ id: transcripts.id });
+    text = output.text;
+    transcriptId = row!.id;
+    // A recording deleted meanwhile (Settings → delete) stays deleted.
+    await db
+      .update(audioAssets)
+      .set({ status: 'ready' })
+      .where(and(eq(audioAssets.id, assetId), isNull(audioAssets.deletedAt)));
+  } catch (error) {
+    // The player can still type the verse: the turn moves to confirming.
+    console.error('Speech recognition failed', error);
+    await db
+      .update(audioAssets)
+      .set({ status: 'failed' })
+      .where(and(eq(audioAssets.id, assetId), isNull(audioAssets.deletedAt)));
+  }
+
+  const recitation = await recite(text, { source: 'speech', audioAssetId: assetId });
+  const recognitionId =
+    transcriptId && recitation.suggestion
+      ? await saveRecognition(db, transcriptId, recitation.suggestion)
+      : null;
+
+  await runCommand(
+    userId,
+    duelId,
+    (seat, at) => ({ type: 'submit', seat, verse: recitation.verse, at }),
+    { turnNumber, after: linkTurnEvidence(turnNumber, transcriptId, recognitionId) },
+  );
+}
+
+/**
+ * A typed verse: the typed fallback (no microphone) or a correction of the
+ * transcript of this turn's recording. Corrections are stored as such, next
+ * to what the provider heard.
+ */
+export async function submitText(
+  userId: string,
+  duelId: string,
+  turnNumber: number,
+  text: string,
+): Promise<void> {
+  const trimmed = text.trim();
+  if (trimmed.length > MAX_VERSE_CHARS || !containsArabic(trimmed) || !firstLetter(trimmed)) {
+    throw new DuelError('bad_text');
+  }
+  const db = getDb();
+  const [duel] = await db
+    .select({ state: duels.state })
+    .from(duels)
+    .where(eq(duels.id, duelId))
+    .limit(1);
+  const turn = (duel?.state as DuelState | null)?.turn;
+  const audioAssetId =
+    turn?.number === turnNumber ? (turn.pending?.audioAssetId ?? turn.audioAssetId) : null;
+
+  const recitation = await recite(trimmed, {
+    // A correction of this turn's transcript, or the typed fallback. Either
+    // way the player typed it, so the engine sends it to the opponent.
+    source: audioAssetId ? 'corrected' : 'typed',
+    audioAssetId,
+  });
+
+  let transcriptId: string | null = null;
+  let recognitionId: string | null = null;
+  if (audioAssetId) {
+    const [heard] = await db
+      .select({ id: transcripts.id })
+      .from(transcripts)
+      .where(and(eq(transcripts.audioAssetId, audioAssetId), eq(transcripts.source, 'asr')))
+      .orderBy(desc(transcripts.createdAt))
+      .limit(1);
+    const [row] = await db
+      .insert(transcripts)
+      .values({
+        audioAssetId,
+        source: 'user_correction',
+        text: trimmed,
+        textNorm: normalizeForSearch(trimmed),
+        correctsId: heard?.id ?? null,
+      })
+      .returning({ id: transcripts.id });
+    transcriptId = row!.id;
+    if (recitation.suggestion) {
+      recognitionId = await saveRecognition(db, transcriptId, recitation.suggestion);
+    }
+  }
+
+  await runCommand(
+    userId,
+    duelId,
+    (seat, at) => ({ type: 'submit', seat, verse: recitation.verse, at }),
+    { turnNumber, after: linkTurnEvidence(turnNumber, transcriptId, recognitionId) },
+  );
+}

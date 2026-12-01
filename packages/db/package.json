@@ -10,7 +10,8 @@
     "./rules": "./src/rules.ts",
     "./migrate": "./src/migrate.ts",
     "./seed": "./src/seed.ts",
-    "./corpus-import": "./src/corpus-import.ts"
+    "./corpus-import": "./src/corpus-import.ts",
+    "./retrieval": "./src/retrieval.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate",

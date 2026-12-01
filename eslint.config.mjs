@@ -46,7 +46,7 @@ export default tseslint.config(
   },
   {
     // Command-line scripts report progress on stdout.
-    files: ['packages/db/src/scripts/**/*.ts'],
+    files: ['packages/*/src/scripts/**/*.ts'],
     rules: { 'no-console': 'off' },
   },
 );

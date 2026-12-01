@@ -9,6 +9,7 @@ export {
   tokenize,
 } from './normalize';
 export {
+  finalLetter,
   firstLetter,
   letterClass,
   sameLetter,
