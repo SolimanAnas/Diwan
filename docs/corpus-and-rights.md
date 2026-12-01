@@ -24,20 +24,55 @@
 
 ## The current seed
 
-`packages/db/seed/corpus/classical-seed.json` holds 8 verses by 7 poets.
+`packages/db/seed/corpus/classical-seed.json` holds 70 verses from 17 poems by
+15 poets. They span the Jahili, Umayyad, Abbasid, Andalusian, Mamluk and modern
+eras.
 
-- Each verse was checked against a pinned reference revision on
-  ar.wikisource.org, or, for شوقي, against ar.wikipedia.org on 2026-11-30.
-- Meters come from editorial scansion, except where the reference states one;
-  the editorial notes say which.
-- Line numbers are recorded only where the reference made them certain.
-- **Planned in the editorial pass (M2):** cite a print edition for each poem,
-  and add meter patterns with citations.
+**How the seed was checked**
+
+- Every verse was compared word for word with a reference page, pinned to its
+  revision id (`oldid`), on 2026-12-01. The references are ar.wikisource.org,
+  or ar.wikipedia.org for شوقي.
+- The stored wording is ours (`text_origin = editorial_transcription`), and so
+  are the diacritics.
+- Where readings differ, the word is left unvowelled rather than guessed (for
+  example حين in ابن زيدون).
+
+**What the check changed or excluded**
+
+- My wording was corrected where the reference differed: «أركانا» (جرير),
+  «لنازلة» (الشافعي), «سألوا» (حافظ إبراهيم).
+- Spelling conventions and evident transcription errors in a reference are
+  kept out, and noted in the poem's editorial note: «سلوا» (the reference has
+  «سلو»), «جفوني» (the reference has «جفوفي»).
+- Verses that could not be found in a reference were left out:
+  - two verses commonly quoted from عنترة's معلقة («ولقد ذكرتك…» and «فوددت تقبيل
+    السيوف…»), which are not in the reference's text of the poem;
+  - a verse of لبيد that was not in the page checked;
+  - كعب بن زهير's «بانت سعاد», for which no reference page was found.
+
+**What is recorded about each verse**
+
+- Line numbers are recorded only for opening verses, counted from the top of
+  the reference. Later verses keep their order but have no number, because a
+  manual count deep into a long poem is not reliable.
+- «دع الأيام تفعل ما تشاء» is marked منسوب (`attributed`). The reference
+  attributes it to الشافعي without comment, but the diwan ascribed to him is a
+  later compilation.
+- Meters come from editorial scansion, except for شوقي, where the reference
+  states the meter. The editorial notes say which.
+
+**Still to do (needs an editor with the editions)**
+
+- Cite a print edition for each poem.
+- Add meter patterns with citations.
+- Proofread the diacritics.
 
 Public-domain reasoning:
 
-- Pre-Islamic and Abbasid poets are in the public domain everywhere.
-- أحمد شوقي (d. 1932) and أبو القاسم الشابي (d. 1934) are in the public domain
+- Pre-Islamic, Umayyad, Abbasid, Andalusian and Mamluk poets are in the public
+  domain everywhere.
+- أحمد شوقي (d. 1932), حافظ إبراهيم (d. 1932) and أبو القاسم الشابي (d. 1934) are in the public domain
   under life+50 and life+70 terms. Re-check before launching in any
   jurisdiction with a longer term.
 
@@ -108,12 +143,39 @@ unknown keys, so typos cannot silently drop data.
 - A classical verse missing a hemistich.
 - A duplicate verse.
 
-Import is idempotent: it upserts by key, and a poem's verses are replaced when
-the poem is re-imported.
+Import is idempotent: it upserts by key.
+
+**Verse ids stay stable across re-imports**, so links, saved verses and future
+posts keep pointing at the right verse:
+
+- A re-imported verse keeps the id of the existing verse with the same
+  normalised text.
+- Failing that, it keeps the id of the verse at the same position, treated as
+  a correction of it.
+- Only verses that are truly gone are removed.
+
+Each poem's `slug` (its URL) defaults to its key. Keep it stable once
+published. The rhyme letter is stored as written, so a hamza رويّ stays «ء».
+Letter equivalences belong to the duel rules, not to the data.
 
 ## Reporting and takedowns
 
-The schema is in place now: `reports` (including `wrong_attribution` and
-`copyright`), `moderation_actions`, `takedown_requests`, and `audit_events`.
-The reporting interface and the moderation queue arrive with the library and
-social milestones.
+- **Reporting errors.** Every poem and verse page has «بلّغ عن خطأ».
+  - Signed-in readers choose a reason: wrong attribution, wording or
+    diacritics, details (meter, rhyme, era, title, order), copyright, or
+    other.
+  - They can add a suggested correction and an https reference link.
+  - Reports are rate-limited (10 per reader per hour), duplicate-aware, and
+    written to `audit_events`.
+- **Takedown requests.** Rights holders use `/about/takedown`.
+  - No account is needed.
+  - Requests are limited per email address per day, and a honeypot field
+    filters bots.
+  - Personal data stays in `takedown_requests`; it is never copied into the
+    audit log.
+- **The moderation queue.** Moderators (granted with `pnpm db:role`) work
+  through both lists at `/moderation`.
+  - Closing an item requires a note, which goes into the audit log.
+  - The page is a 404 for everyone else.
+  - Correcting the corpus itself is still an editorial change to the seed
+    file, followed by a re-import.

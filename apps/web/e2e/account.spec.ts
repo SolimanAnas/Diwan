@@ -86,6 +86,6 @@ test.describe('account: sign in, onboarding, profile, settings', () => {
     await page.goto('/settings');
     await page.getByRole('button', { name: 'الخروج من هذا الجهاز' }).click();
     await expect(page).toHaveURL(/\/$/u);
-    await expect(page.getByRole('link', { name: 'الدخول' })).toBeVisible();
+    await expect(page.getByRole('banner').getByRole('link', { name: 'الدخول' })).toBeVisible();
   });
 });

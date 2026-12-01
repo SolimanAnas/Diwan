@@ -1,0 +1,21 @@
+{
+  "name": "@workspace/matching",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Matches typed or recognised verse text against corpus candidates, with explicit confidence.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@workspace/arabic": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

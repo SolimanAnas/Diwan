@@ -48,7 +48,11 @@ function createAuth() {
       max: 100,
       customRules: {
         '/email-otp/send-verification-otp': { window: 60, max: env.AUTH_CODE_REQUESTS_PER_MINUTE },
-        '/sign-in/email-otp': { window: 60, max: 10 },
+        // Verifying is cheaper to allow than sending (each code also caps its own attempts).
+        '/sign-in/email-otp': {
+          window: 60,
+          max: Math.max(10, env.AUTH_CODE_REQUESTS_PER_MINUTE * 3),
+        },
       },
     },
     plugins: [

@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter web dev",
+    "dev:clean": "pnpm --filter web dev:clean",
     "build": "pnpm --filter web build",
     "start": "pnpm --filter web start",
     "lint": "eslint . --max-warnings=0",
@@ -22,6 +23,7 @@
     "db:migrate": "pnpm --filter @workspace/db migrate",
     "db:seed": "pnpm --filter @workspace/db seed",
     "db:reset": "pnpm --filter @workspace/db reset",
+    "db:role": "pnpm --filter @workspace/db role",
     "bootstrap": "pnpm db:up && pnpm db:migrate && pnpm db:seed"
   },
   "devDependencies": {

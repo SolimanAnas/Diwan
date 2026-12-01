@@ -1,0 +1,103 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { cache } from 'react';
+import { Verse } from '@/components/verse';
+import { formatCount, formatHijriGregorian, VERSE_FORMS } from '@/lib/format';
+import { getPoetPage } from '@/lib/library';
+import { libraryHref } from '@/lib/library-params';
+
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+
+const loadPoet = cache(async (slug: string) => (SLUG_RE.test(slug) ? getPoetPage(slug) : null));
+
+export async function generateMetadata({ params }: PageProps<'/poets/[slug]'>): Promise<Metadata> {
+  const page = await loadPoet((await params).slug);
+  if (!page) return { title: 'شاعر غير موجود' };
+  return {
+    title: page.poet.nameAr,
+    description: `قصائد ${page.poet.nameAr} في المكتبة، بنسبتها ومراجعها.`,
+  };
+}
+
+export default async function PoetPage({ params }: PageProps<'/poets/[slug]'>) {
+  const page = await loadPoet((await params).slug);
+  if (!page) notFound();
+  const { poet, poems } = page;
+  const born = formatHijriGregorian(poet.birthYearAh, poet.birthYearCe);
+  const died = formatHijriGregorian(poet.deathYearAh, poet.deathYearCe);
+
+  return (
+    <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+      <nav aria-label="مسار التصفح" className="text-sm text-ink-soft">
+        <Link href="/library" className="hover:text-ink hover:underline">
+          المكتبة
+        </Link>
+        {poet.eraSlug ? (
+          <>
+            <span aria-hidden="true" className="mx-2">
+              ‹
+            </span>
+            <Link
+              href={libraryHref({ era: poet.eraSlug })}
+              className="hover:text-ink hover:underline"
+            >
+              {poet.eraName}
+            </Link>
+          </>
+        ) : null}
+      </nav>
+
+      <header className="mt-4">
+        <h1 className="font-verse text-4xl font-bold leading-[1.5]">{poet.nameAr}</h1>
+        {poet.fullNameAr ? <p className="mt-1 text-lg text-ink-soft">{poet.fullNameAr}</p> : null}
+        {born || died ? (
+          <p className="mt-2 text-sm text-ink-soft">
+            {[born ? `وُلد ${born}` : null, died ? `تُوفي ${died}` : null].filter(Boolean).join('، ')}
+          </p>
+        ) : null}
+      </header>
+
+      <section aria-labelledby="poems-heading" className="mt-10">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 id="poems-heading" className="font-verse text-2xl font-bold">
+            القصائد في المكتبة
+          </h2>
+          <Link
+            href={libraryHref({ poet: poet.slug })}
+            className="text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline"
+          >
+            كل أبياته
+          </Link>
+        </div>
+        <ul className="mt-4 divide-y divide-line border-y border-line">
+          {poems.map((poem) => (
+            <li key={poem.slug}>
+              <Link href={`/poems/${poem.slug}`} className="block py-6 hover:text-ink">
+                <span className="font-verse text-xl font-bold">
+                  {poem.titleAr ?? 'قصيدة بلا عنوان'}
+                </span>
+                <span className="mt-1 block text-sm text-ink-soft">
+                  {[
+                    poem.meterName,
+                    poem.rhymeLetter ? `رويّها ${poem.rhymeLetter}` : null,
+                    poem.completeness === 'excerpt'
+                      ? `${formatCount(poem.verseCount, VERSE_FORMS)} مختارة`
+                      : formatCount(poem.verseCount, VERSE_FORMS),
+                  ]
+                    .filter(Boolean)
+                    .join('، ')}
+                </span>
+                <Verse sadr={poem.firstSadr} ajuz={poem.firstAjuz} className="verse-compact mt-4" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <p className="mt-10 text-sm text-ink-soft">
+        لم ننشر سيرة للشاعر بعد: لا ننشر سيرة إلا بمرجع موثّق.
+      </p>
+    </div>
+  );
+}

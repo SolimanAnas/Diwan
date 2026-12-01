@@ -39,3 +39,107 @@ export function formatHijriGregorian(ah: number | null, ce: number | null): stri
   if (ce !== null) parts.push(`${formatInteger(ce)} م`);
   return parts.length > 0 ? parts.join(' / ') : null;
 }
+
+interface CountForms {
+  /** e.g. «بيت واحد» */
+  one: string;
+  /** e.g. «بيتان» */
+  two: string;
+  /** 3–10, e.g. «أبيات» */
+  few: string;
+  /** 11–99, e.g. «بيتًا» */
+  many: string;
+  /** 0, 100, 101–102 and the like, e.g. «بيت» */
+  other: string;
+}
+
+const pluralRules = new Intl.PluralRules('ar');
+
+/** A count with the noun in the right Arabic form: «بيتان»، «٣ أبيات»، «١١ بيتًا». */
+export function formatCount(value: number, forms: CountForms): string {
+  switch (pluralRules.select(value)) {
+    case 'one':
+      return forms.one;
+    case 'two':
+      return forms.two;
+    case 'few':
+      return `${formatInteger(value)} ${forms.few}`;
+    case 'many':
+      return `${formatInteger(value)} ${forms.many}`;
+    default:
+      return `${formatInteger(value)} ${forms.other}`;
+  }
+}
+
+export const VERSE_FORMS: CountForms = {
+  one: 'بيت واحد',
+  two: 'بيتان',
+  few: 'أبيات',
+  many: 'بيتًا',
+  other: 'بيت',
+};
+
+export const POEM_FORMS: CountForms = {
+  one: 'قصيدة واحدة',
+  two: 'قصيدتان',
+  few: 'قصائد',
+  many: 'قصيدة',
+  other: 'قصيدة',
+};
+
+export const RESULT_FORMS: CountForms = {
+  one: 'نتيجة واحدة',
+  two: 'نتيجتان',
+  few: 'نتائج',
+  many: 'نتيجة',
+  other: 'نتيجة',
+};
+
+export const REPORT_FORMS: CountForms = {
+  one: 'بلاغ واحد',
+  two: 'بلاغان',
+  few: 'بلاغات',
+  many: 'بلاغًا',
+  other: 'بلاغ',
+};
+
+// The numbering system goes in the locale tag (the options type does not declare it).
+const relativeFormat = new Intl.RelativeTimeFormat(`ar-u-nu-${numberingSystem}`, {
+  numeric: 'auto',
+  style: 'long',
+});
+
+/** «قبل ٥ دقائق»، «أمس»، or a date for anything older than a week. */
+export function formatRelativeTime(date: Date, now: Date = new Date()): string {
+  const seconds = Math.round((date.getTime() - now.getTime()) / 1000);
+  const abs = Math.abs(seconds);
+  if (abs < 45) return 'الآن';
+  if (abs < 3600) return relativeFormat.format(Math.round(seconds / 60), 'minute');
+  if (abs < 86_400) return relativeFormat.format(Math.round(seconds / 3600), 'hour');
+  if (abs < 7 * 86_400) return relativeFormat.format(Math.round(seconds / 86_400), 'day');
+  return formatDate(date);
+}
+
+export const FOLLOWER_FORMS = {
+  one: 'متابِع واحد',
+  two: 'متابِعان',
+  few: 'متابِعين',
+  many: 'متابِعًا',
+  other: 'متابِع',
+};
+
+export const POST_FORMS = {
+  one: 'منشور واحد',
+  two: 'منشوران',
+  few: 'منشورات',
+  many: 'منشورًا',
+  other: 'منشور',
+};
+
+export const REPLY_FORMS = {
+  one: 'ردّ واحد',
+  two: 'ردّان',
+  few: 'ردود',
+  many: 'ردًّا',
+  other: 'ردّ',
+};

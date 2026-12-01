@@ -22,9 +22,24 @@ const nextConfig: NextConfig = {
   // without the two sharing (and corrupting) one Turbopack cache.
   distDir: process.env.NEXT_DIST_DIR || '.next',
   reactStrictMode: true,
+  experimental: {
+    // Off: when on, `next dev` appends every request to <distDir>/dev/logs, and in
+    // this monorepo layout the file watcher picks those writes up, rebuilds, and
+    // reloads open pages, which logs another request: an endless reload loop.
+    mcpServer: false,
+    // Off as a precaution: an intermittent hot-reload loop was seen after the
+    // dev server restarted on a build directory written by another run. If a
+    // loop ever appears, `pnpm dev:clean` starts from a clean build directory.
+    turbopackFileSystemCacheForDev: false,
+  },
   poweredByHeader: false,
   // Workspace packages ship TypeScript source.
-  transpilePackages: ['@workspace/arabic', '@workspace/brand', '@workspace/db'],
+  transpilePackages: [
+    '@workspace/arabic',
+    '@workspace/brand',
+    '@workspace/db',
+    '@workspace/matching',
+  ],
   turbopack: { root: repoRoot },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];

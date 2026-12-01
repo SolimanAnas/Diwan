@@ -2,7 +2,9 @@ import { sql } from 'drizzle-orm';
 import {
   check,
   index,
+  jsonb,
   pgTable,
+  real,
   primaryKey,
   text,
   timestamp,
@@ -10,7 +12,7 @@ import {
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
-import { POST_BODY_MAX } from '../rules';
+import { CLAIMED_POET_MAX, POETRY_LINES_MAX, POST_BODY_MAX, type PoetryLine } from '../rules';
 import { audioAssets } from './audio';
 import { users } from './auth';
 import { poems, verses } from './corpus';
@@ -39,13 +41,25 @@ export const posts = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     kind: postKind().notNull(),
+    /** Prose: a thought, or a caption on poetry. */
     body: text(),
-    verseId: uuid().references(() => verses.id, { onDelete: 'set null' }),
-    poemId: uuid().references(() => poems.id, { onDelete: 'set null' }),
+    /**
+     * Poetry as the author entered it, line by line (صدر and عجز kept apart, so
+     * verses never have to be parsed back out of free text). For a verse post
+     * linked to the corpus, pages show the corpus wording; this is the author's.
+     */
+    poetryLines: jsonb().$type<PoetryLine[]>(),
+    // RESTRICT: removing a verse or poem that posts quote is an editorial decision,
+    // never a silent relabel (a «موثّق» label must always point at its source).
+    verseId: uuid().references(() => verses.id, { onDelete: 'restrict' }),
+    poemId: uuid().references(() => poems.id, { onDelete: 'restrict' }),
     audioAssetId: uuid().references(() => audioAssets.id, { onDelete: 'set null' }),
     /** Poet name as typed by the user when it is not linked to the corpus. */
     claimedPoet: text(),
     attribution: postAttribution().notNull(),
+    /** Matcher confidence when the label was decided, and which matcher decided it. */
+    matchScore: real(),
+    matcherVersion: text(),
     replyToId: uuid().references((): AnyPgColumn => posts.id, { onDelete: 'set null' }),
     threadRootId: uuid().references((): AnyPgColumn => posts.id, { onDelete: 'set null' }),
     visibility: contentVisibility().notNull().default('public'),
@@ -61,6 +75,11 @@ export const posts = pgTable(
   (t) => [
     index('posts_author_created_idx').on(t.authorId, t.createdAt),
     index('posts_created_idx').on(t.createdAt),
+    index('posts_feed_idx')
+      .on(t.createdAt, t.id)
+      .where(
+        sql`${t.replyToId} IS NULL AND ${t.deletedAt} IS NULL AND ${t.moderationState} = 'visible'`,
+      ),
     index('posts_reply_to_idx').on(t.replyToId, t.createdAt),
     index('posts_thread_root_idx').on(t.threadRootId),
     index('posts_verse_idx').on(t.verseId),
@@ -86,7 +105,28 @@ export const posts = pgTable(
     ),
     check(
       'posts_has_content',
-      sql`${t.body} IS NOT NULL OR ${t.verseId} IS NOT NULL OR ${t.audioAssetId} IS NOT NULL`,
+      sql`${t.body} IS NOT NULL OR ${t.verseId} IS NOT NULL OR ${t.audioAssetId} IS NOT NULL OR ${t.poetryLines} IS NOT NULL`,
+    ),
+    check(
+      'posts_corpus_link_matches_label',
+      sql`(${t.attribution} IN ('verified', 'likely')) = (${t.verseId} IS NOT NULL OR ${t.poemId} IS NOT NULL)`,
+    ),
+    check(
+      'posts_poetry_kinds_have_poetry',
+      sql`${t.kind} NOT IN ('verse', 'original') OR ${t.poetryLines} IS NOT NULL OR ${t.verseId} IS NOT NULL`,
+    ),
+    check('posts_thought_has_body', sql`${t.kind} <> 'thought' OR ${t.body} IS NOT NULL`),
+    check(
+      'posts_poetry_lines_shape',
+      sql`${t.poetryLines} IS NULL OR (jsonb_typeof(${t.poetryLines}) = 'array' AND jsonb_array_length(${t.poetryLines}) BETWEEN 1 AND ${sql.raw(String(POETRY_LINES_MAX))})`,
+    ),
+    check(
+      'posts_claimed_poet_length',
+      sql`${t.claimedPoet} IS NULL OR char_length(${t.claimedPoet}) <= ${sql.raw(String(CLAIMED_POET_MAX))}`,
+    ),
+    check(
+      'posts_match_score_range',
+      sql`${t.matchScore} IS NULL OR (${t.matchScore} >= 0 AND ${t.matchScore} <= 1)`,
     ),
     check('posts_not_reply_to_self', sql`${t.replyToId} IS NULL OR ${t.replyToId} <> ${t.id}`),
   ],

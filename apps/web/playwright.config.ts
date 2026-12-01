@@ -1,4 +1,6 @@
 import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 // End-to-end tests run the app against the separate test database (TEST_DATABASE_URL),
@@ -13,6 +15,10 @@ const testDatabaseUrl =
 
 export default defineConfig({
   testDir: './e2e',
+  // Keep run artifacts outside the repository: the dev server watches the whole
+  // monorepo, and files appearing in apps/web/test-results trigger rebuilds and
+  // page reloads in the middle of tests.
+  outputDir: join(tmpdir(), 'poetry-platform-e2e', 'test-results'),
   globalSetup: './e2e/global-setup.ts',
   fullyParallel: false,
   workers: 1,

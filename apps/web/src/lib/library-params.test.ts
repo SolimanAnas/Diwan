@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { hasSearch, libraryHref, parseLibraryQuery } from './library-params';
+
+describe('parseLibraryQuery', () => {
+  it('normalises the query for matching but keeps what the reader typed', () => {
+    const query = parseLibraryQuery({ q: '  الخَيْلُ وَاللَّيْلُ ' });
+    expect(query.q).toBe('الخَيْلُ وَاللَّيْلُ');
+    expect(query.qNorm).toBe('الخيل والليل');
+  });
+
+  it('accepts only kebab-case slugs for filters', () => {
+    const query = parseLibraryQuery({
+      era: 'abbasid',
+      meter: "tawil'; drop",
+      poet: 'al-mutanabbi',
+    });
+    expect(query.era).toBe('abbasid');
+    expect(query.meter).toBeNull();
+    expect(query.poet).toBe('al-mutanabbi');
+  });
+
+  it('accepts a single Arabic rhyme letter as written (a hamza rawi stays ء)', () => {
+    expect(parseLibraryQuery({ rhyme: 'ء' }).rhyme).toBe('ء');
+    expect(parseLibraryQuery({ rhyme: 'م' }).rhyme).toBe('م');
+    expect(parseLibraryQuery({ rhyme: 'مم' }).rhyme).toBeNull();
+    expect(parseLibraryQuery({ rhyme: 'm' }).rhyme).toBeNull();
+  });
+
+  it('clamps the page number', () => {
+    expect(parseLibraryQuery({ page: '0' }).page).toBe(1);
+    expect(parseLibraryQuery({ page: '9999' }).page).toBe(50);
+    expect(parseLibraryQuery({ page: 'x' }).page).toBe(1);
+  });
+
+  it('caps very long queries', () => {
+    expect(parseLibraryQuery({ q: 'ب'.repeat(500) }).q).toHaveLength(200);
+  });
+
+  it('uses the first value when a parameter is repeated', () => {
+    expect(parseLibraryQuery({ era: ['jahili', 'modern'] }).era).toBe('jahili');
+  });
+
+  it('treats punctuation-only queries as no query', () => {
+    const query = parseLibraryQuery({ q: '***' });
+    expect(query.qNorm).toBe('');
+    expect(hasSearch(query)).toBe(false);
+  });
+});
+
+describe('libraryHref', () => {
+  it('builds stable URLs and omits defaults', () => {
+    expect(libraryHref({})).toBe('/library');
+    expect(libraryHref({ q: 'قفا', meter: 'tawil', page: 1 })).toBe(
+      '/library?q=%D9%82%D9%81%D8%A7&meter=tawil',
+    );
+    expect(libraryHref({ rhyme: 'م', page: 2 })).toBe('/library?rhyme=%D9%85&page=2');
+  });
+});

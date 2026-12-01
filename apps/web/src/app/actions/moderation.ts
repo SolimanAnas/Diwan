@@ -1,0 +1,159 @@
+'use server';
+
+import { schema } from '@workspace/db';
+import { eq } from 'drizzle-orm';
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+import { getDb } from '@/lib/db';
+import { getViewer } from '@/lib/viewer';
+
+export interface ModerationState {
+  status: 'idle' | 'done' | 'error';
+  message?: string;
+}
+
+const noteSchema = z
+  .string()
+  .transform((value) => value.trim())
+  .pipe(z.string().max(1000, 'الملاحظة أطول من ١٠٠٠ حرف.'));
+
+async function requireModeratorId(): Promise<string | null> {
+  const viewer = await getViewer();
+  return viewer && viewer.user.role !== 'user' ? viewer.user.id : null;
+}
+
+const reportIntent = z.enum([
+  'reviewing',
+  'resolved',
+  'dismissed',
+  // For reports about a post: act on the post and close the report in one step.
+  'hide_post',
+  'remove_post',
+  'restore_post',
+]);
+
+const POST_ACTIONS = {
+  hide_post: { state: 'hidden', action: 'hide' },
+  remove_post: { state: 'removed', action: 'remove' },
+  restore_post: { state: 'visible', action: 'restore' },
+} as const;
+
+/**
+ * Move a report through review. Closing it (resolved, dismissed, or acting on
+ * the reported post) requires a note, which goes to the audit log.
+ */
+export async function updateReport(
+  _previous: ModerationState,
+  formData: FormData,
+): Promise<ModerationState> {
+  const moderatorId = await requireModeratorId();
+  if (!moderatorId) return { status: 'error', message: 'لا تملك صلاحية المراجعة.' };
+
+  const id = z.uuid().safeParse(formData.get('id'));
+  const intent = reportIntent.safeParse(formData.get('intent'));
+  const note = noteSchema.safeParse(String(formData.get('note') ?? ''));
+  if (!id.success || !intent.success) return { status: 'error', message: 'طلب غير صالح.' };
+  if (!note.success) return { status: 'error', message: note.error.issues[0]?.message };
+  if (intent.data !== 'reviewing' && note.data === '') {
+    return { status: 'error', message: 'اكتب ما فعلته أو سبب الرفض قبل الإغلاق.' };
+  }
+
+  const db = getDb();
+  const [report] = await db
+    .select({ targetType: schema.reports.targetType, targetId: schema.reports.targetId })
+    .from(schema.reports)
+    .where(eq(schema.reports.id, id.data))
+    .limit(1);
+  if (!report) return { status: 'error', message: 'لم نجد البلاغ.' };
+
+  const postAction =
+    intent.data in POST_ACTIONS ? POST_ACTIONS[intent.data as keyof typeof POST_ACTIONS] : null;
+  if (postAction && report.targetType !== 'post') {
+    return { status: 'error', message: 'هذا الإجراء للمنشورات فقط.' };
+  }
+  const status =
+    intent.data === 'reviewing'
+      ? 'reviewing'
+      : intent.data === 'dismissed'
+        ? 'dismissed'
+        : 'resolved';
+  const closing = status !== 'reviewing';
+
+  await db.transaction(async (tx) => {
+    if (postAction) {
+      await tx
+        .update(schema.posts)
+        .set({ moderationState: postAction.state })
+        .where(eq(schema.posts.id, report.targetId));
+      await tx.insert(schema.moderationActions).values({
+        moderatorId,
+        targetType: 'post',
+        targetId: report.targetId,
+        action: postAction.action,
+        reason: note.data,
+        reportId: id.data,
+      });
+    }
+    await tx
+      .update(schema.reports)
+      .set({
+        status,
+        resolutionNote: note.data || null,
+        resolvedBy: closing ? moderatorId : null,
+        resolvedAt: closing ? new Date() : null,
+      })
+      .where(eq(schema.reports.id, id.data));
+    await tx.insert(schema.auditEvents).values({
+      actorId: moderatorId,
+      action: postAction ? `post.${postAction.action}` : `report.${status}`,
+      targetType: postAction ? 'post' : 'report',
+      targetId: postAction ? report.targetId : id.data,
+      metadata: { report: id.data, ...(note.data ? { note: note.data } : {}) },
+    });
+  });
+  revalidatePath('/moderation');
+  revalidatePath('/feed');
+  return { status: 'done' };
+}
+
+const takedownIntent = z.enum(['reviewing', 'actioned', 'rejected']);
+
+/** Move a takedown request through review. Closing it requires a note. */
+export async function updateTakedown(
+  _previous: ModerationState,
+  formData: FormData,
+): Promise<ModerationState> {
+  const moderatorId = await requireModeratorId();
+  if (!moderatorId) return { status: 'error', message: 'لا تملك صلاحية المراجعة.' };
+
+  const id = z.uuid().safeParse(formData.get('id'));
+  const intent = takedownIntent.safeParse(formData.get('intent'));
+  const note = noteSchema.safeParse(String(formData.get('note') ?? ''));
+  if (!id.success || !intent.success) return { status: 'error', message: 'طلب غير صالح.' };
+  if (!note.success) return { status: 'error', message: note.error.issues[0]?.message };
+  if (intent.data !== 'reviewing' && note.data === '') {
+    return { status: 'error', message: 'اكتب ما فعلته أو سبب الرفض قبل الإغلاق.' };
+  }
+
+  const closing = intent.data !== 'reviewing';
+  await getDb().transaction(async (tx) => {
+    await tx
+      .update(schema.takedownRequests)
+      .set({
+        status: intent.data,
+        notes: note.data || null,
+        handledBy: moderatorId,
+        resolvedAt: closing ? new Date() : null,
+      })
+      .where(eq(schema.takedownRequests.id, id.data));
+    await tx.insert(schema.auditEvents).values({
+      actorId: moderatorId,
+      action: `takedown.${intent.data}`,
+      targetType: 'takedown_request',
+      targetId: id.data,
+      metadata: note.data ? { note: note.data } : {},
+    });
+  });
+  revalidatePath('/moderation');
+  return { status: 'done' };
+}

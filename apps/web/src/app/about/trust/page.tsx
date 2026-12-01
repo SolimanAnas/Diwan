@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { ATTRIBUTION_LABELS, POST_ATTRIBUTION_LABELS } from '@/lib/labels';
 
 export const metadata: Metadata = {
@@ -65,6 +66,16 @@ export default function TrustPage() {
         نراجع كل بلاغ عن خطأ في النسبة أو اللفظ أو الحقوق على المرجع الذي استند إليه، ونصحّح السجل
         ونحفظ أثر التصحيح. ونستجيب لطلب صاحب الحق بإزالة أي نص محمي.
       </p>
+      <ul className="mt-4 list-inside list-disc space-y-2">
+        <li>لخطأ في بيت أو قصيدة: افتح «عن هذا النص ومصدره» في صفحته، واختر «بلّغ عن خطأ».</li>
+        <li>
+          لصاحب حق في نص منشور هنا:{' '}
+          <Link href="/about/takedown" className="underline underline-offset-4">
+            طلب إزالة نص محمي
+          </Link>
+          .
+        </li>
+      </ul>
     </article>
   );
 }

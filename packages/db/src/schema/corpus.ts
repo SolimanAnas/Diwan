@@ -122,6 +122,8 @@ export const poems = pgTable(
   {
     id: uuid().primaryKey().defaultRandom(),
     importKey: text().unique(),
+    /** Stable, readable identifier used in URLs (/poems/<slug>). */
+    slug: text().notNull().unique(),
     /** Null when the poet is unknown (مجهول القائل). */
     poetId: uuid().references(() => poets.id, { onDelete: 'restrict' }),
     /** Many classical poems have no title and are known by their first hemistich. */

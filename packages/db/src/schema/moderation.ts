@@ -32,7 +32,12 @@ export const reports = pgTable(
     targetId: text().notNull(),
     reason: reportReason().notNull(),
     details: text(),
+    /** For corpus reports: the wording or value the reporter believes is right. */
+    suggestedCorrection: text(),
+    /** For corpus reports: where the reporter found the correct version. */
+    referenceUrl: text(),
     status: reportStatus().notNull().default('open'),
+    resolutionNote: text(),
     resolvedBy: text().references(() => users.id, { onDelete: 'set null' }),
     resolvedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -41,6 +46,14 @@ export const reports = pgTable(
     index('reports_queue_idx').on(t.status, t.createdAt),
     index('reports_target_idx').on(t.targetType, t.targetId),
     check('reports_details_length', sql`${t.details} IS NULL OR char_length(${t.details}) <= 2000`),
+    check(
+      'reports_suggestion_length',
+      sql`${t.suggestedCorrection} IS NULL OR char_length(${t.suggestedCorrection}) <= 1000`,
+    ),
+    check(
+      'reports_reference_url_https',
+      sql`${t.referenceUrl} IS NULL OR (${t.referenceUrl} ~ '^https://' AND char_length(${t.referenceUrl}) <= 500)`,
+    ),
   ],
 );
 
