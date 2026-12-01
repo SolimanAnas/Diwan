@@ -13,11 +13,13 @@ import { decodeCursor } from '@/lib/feed-cursor';
 import {
   FOLLOWER_FORMS,
   formatCount,
+  formatDate,
   formatInteger,
   formatMonthYear,
   POST_FORMS,
 } from '@/lib/format';
-import { getProfilePosts, getRelationship } from '@/lib/posts';
+import { listPublicRecaps } from '@/lib/duels/recap';
+import { getProfilePosts, getRelationship, type ProfileTab } from '@/lib/posts';
 import { handleSchema } from '@/lib/profile-rules';
 import { getTaste } from '@/lib/taste';
 import { getViewer } from '@/lib/viewer';
@@ -56,7 +58,10 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
   const viewer = await getViewer();
   const viewerId = viewer?.user.id ?? null;
   const isOwner = viewerId === profile.userId;
-  const tab = query.tab === 'original' ? 'original' : 'all';
+  const tab: ProfileTab | 'duels' =
+    query.tab === 'original' || query.tab === 'recitations' || query.tab === 'duels'
+      ? query.tab
+      : 'all';
   const cursor = decodeCursor(typeof query.cursor === 'string' ? query.cursor : null);
 
   const [relationship, taste] = await Promise.all([
@@ -64,9 +69,11 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
     getTaste(profile.userId),
   ]);
   const hidden = relationship.viewerBlocked || relationship.blockedViewer;
-  const feed = hidden
-    ? { posts: [], nextCursor: null }
-    : await getProfilePosts(profile.userId, viewerId, cursor, tab === 'original');
+  const feed =
+    hidden || tab === 'duels'
+      ? { posts: [], nextCursor: null }
+      : await getProfilePosts(profile.userId, viewerId, cursor, tab);
+  const recaps = !hidden && tab === 'duels' ? await listPublicRecaps(profile.userId) : [];
   const initial = [...profile.displayName.trim()][0] ?? '؟';
   const base = `/u/${profile.handle}`;
 
@@ -190,14 +197,78 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
             >
               من نظمه
             </Link>
+            <Link
+              href={`${base}?tab=recitations`}
+              aria-current={tab === 'recitations' ? 'page' : undefined}
+              className={tabClass(tab === 'recitations')}
+            >
+              إلقاءات
+            </Link>
+            <Link
+              href={`${base}?tab=duels`}
+              aria-current={tab === 'duels' ? 'page' : undefined}
+              className={tabClass(tab === 'duels')}
+            >
+              سجالات
+            </Link>
           </nav>
-          {feed.posts.length === 0 ? (
+          {tab === 'duels' ? (
+            recaps.length === 0 ? (
+              <p className="mt-8 text-ink-soft">
+                {isOwner
+                  ? 'لا ملخصات منشورة بعد. تنشر ملخص السجال من صفحته بعد انتهائه، بموافقة خصمك.'
+                  : 'لا سجالات منشورة هنا بعد.'}
+              </p>
+            ) : (
+              <ul className="mt-4 divide-y divide-line">
+                {recaps.map((recap) => (
+                  <li key={recap.id}>
+                    <Link
+                      href={`/duels/${recap.id}/recap`}
+                      className="flex min-h-16 items-center justify-between gap-4 py-3 hover:bg-surface"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">مع {recap.opponentName}</span>
+                        {recap.endedAt ? (
+                          <span className="block text-sm text-ink-soft">
+                            {formatDate(recap.endedAt)}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="shrink-0 text-end">
+                        <span className="block text-sm text-ink-soft">
+                          {recap.result === 'won'
+                            ? 'فاز'
+                            : recap.result === 'draw'
+                              ? 'تعادل'
+                              : recap.result === 'abandoned'
+                                ? 'انسحب'
+                                : 'خسر'}
+                        </span>
+                        <span className="block font-medium tabular-nums">
+                          {formatInteger(recap.myScore)} – {formatInteger(recap.theirScore)}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : feed.posts.length === 0 ? (
             <p className="mt-8 text-ink-soft">
               {isOwner ? (
                 <>
-                  لم تنشر شيئًا {tab === 'original' ? 'من نظمك ' : ''}بعد.{' '}
+                  {tab === 'recitations'
+                    ? 'لم تنشر إلقاءً بعد.'
+                    : `لم تنشر شيئًا ${tab === 'original' ? 'من نظمك ' : ''}بعد.`}{' '}
                   <Link
-                    href={tab === 'original' ? '/compose?kind=original' : '/compose'}
+                    href={
+                      tab === 'original'
+                        ? '/compose?kind=original'
+                        : tab === 'recitations'
+                          ? '/compose?recite=1'
+                          : '/compose'
+                    }
                     className="text-ink underline underline-offset-4"
                   >
                     انشر الآن
@@ -217,7 +288,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
           {feed.nextCursor ? (
             <div className="mt-6 flex justify-center">
               <Link
-                href={`${base}?${new URLSearchParams({ ...(tab === 'original' ? { tab } : {}), cursor: feed.nextCursor }).toString()}`}
+                href={`${base}?${new URLSearchParams({ ...(tab !== 'all' ? { tab } : {}), cursor: feed.nextCursor }).toString()}`}
                 className={buttonClass('secondary')}
               >
                 منشورات أقدم

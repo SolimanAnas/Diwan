@@ -8,9 +8,9 @@ mobile-first, built as a web app (PWA).
 > [`packages/brand`](packages/brand/src/config.ts). Override them per deployment
 > with `NEXT_PUBLIC_BRAND_*` variables. Nothing else hard-codes the name.
 
-**Status: Milestone 4 (voice duels, السجال) is complete.** Speech recognition
-runs on a clearly labelled mock until a real provider has been evaluated. See
-[`docs/product-brief.md`](docs/product-brief.md) for what comes next.
+**Status: Milestone 5 (voice in the مجلس, and public duel recaps) is complete.**
+Speech recognition runs on a clearly labelled mock until a real provider has been
+evaluated. See [`docs/product-brief.md`](docs/product-brief.md) for what comes next.
 
 ## What works today
 
@@ -73,6 +73,17 @@ runs on a clearly labelled mock until a real provider has been evaluated. See
     works without a microphone.
   - Settings → الصوت: consent status, withdraw consent, delete all recordings.
     Recordings are deleted after 30 days (`pnpm audio:purge`).
+- **Recitations and voice replies** (`docs/recitations-and-recaps.md`):
+  - Attach your recitation to a verse or your own poem, in a post or a reply.
+    Attribution still comes from the written text («النص موثّق», never a
+    verified recording).
+  - Others hear it only while the post is visible and you allow public
+    sharing. Make all your published recordings private in one step; deleting
+    a post deletes its recording.
+  - Profiles have «إلقاءات» and «سجالات» tabs.
+- **Public duel recaps:** a finished duel is published only when every human
+  player agrees (either can withdraw). Recordings are included per player, by
+  choice, and every verse keeps its honest duel labels.
 - **Speech recognition, honestly labelled:** the default provider is a mock
   that hears nothing (players type what they recited, and the room says so).
   An adapter for OpenAI-compatible transcription services and an evaluation
@@ -164,18 +175,18 @@ repository root serves every package.
 - [Product brief](docs/product-brief.md): vision, approved decisions, MVP scope, milestones.
 - [Architecture](docs/architecture.md): stack, the real-time decision for السجال, recognition pipeline, security.
 - [Voice and السجال](docs/voice-and-duels.md): duel rules, the turn pipeline, recordings and privacy, evaluating a speech provider.
+- [Recitations and recaps](docs/recitations-and-recaps.md): recitation posts, voice replies, who can hear what, public duel recaps.
 - [Data model](docs/data-model.md): tables and the trust rules they enforce.
 - [Corpus and rights](docs/corpus-and-rights.md): sourcing policy and import format.
 
-## Known limitations (Milestone 4)
+## Known limitations (Milestone 5)
 
 - **No real speech recognition yet.** The mock is labelled everywhere; with it,
   every recorded turn ends in a typed transcript. No provider has been
   evaluated (no credentials or consented recordings yet).
-- **Voice in the feed is not built:** recitation posts and voice replies come
-  next. The interface shows nothing for them: no placeholder buttons.
-- **Duels:** no public matchmaking, spectators or public recap pages yet
-  (recaps are Milestone 5); abandoned duels are settled when someone next opens
+- **Voice replies are recited texts:** spoken commentary without text is not
+  offered (the text carries attribution and moderation).
+- **Duels:** no public matchmaking or spectators; abandoned duels are settled when someone next opens
   them; the library bot knows the 165 seed verses and still passes on rare
   letters.
 - **Recordings are stored on the server's disk (development limitation).**

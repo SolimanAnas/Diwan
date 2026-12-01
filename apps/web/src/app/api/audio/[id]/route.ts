@@ -1,26 +1,12 @@
 import { schema } from '@workspace/db';
 import { and, eq, isNull } from 'drizzle-orm';
+import { mayListen } from '@/lib/audio-access';
 import { getDb } from '@/lib/db';
 import { UUID_RE } from '@/lib/http';
 import { getViewer } from '@/lib/viewer';
 import { getAudioStorage } from '@/lib/voice';
 
-const { audioAssets, duelParticipants, duelTurns } = schema;
-
-/** Who may hear a recording: its owner, and the players of the duel it was recited in. */
-async function mayListen(assetId: string, ownerId: string, viewerId: string) {
-  if (ownerId === viewerId) return true;
-  const [row] = await getDb()
-    .select({ id: duelTurns.id })
-    .from(duelTurns)
-    .innerJoin(
-      duelParticipants,
-      and(eq(duelParticipants.duelId, duelTurns.duelId), eq(duelParticipants.userId, viewerId)),
-    )
-    .where(eq(duelTurns.audioAssetId, assetId))
-    .limit(1);
-  return Boolean(row);
-}
+const { audioAssets } = schema;
 
 /** Parse a single `bytes=start-end` range. */
 function parseRange(header: string | null, size: number): [number, number] | null {
@@ -39,12 +25,14 @@ function parseRange(header: string | null, size: number): [number, number] | nul
 }
 
 /**
- * GET /api/audio/:id — stream a private recording to someone allowed to hear
- * it. Supports byte ranges (Safari needs them for <audio>). Never cached.
+ * GET /api/audio/:id — stream a recording to someone allowed to hear it (see
+ * `mayListen`; signed-out visitors can hear published posts and public
+ * recaps). Anything else is a plain 404, so private recordings are not
+ * revealed. Supports byte ranges (Safari needs them for <audio>). Never
+ * cached, so revoking access takes effect at once.
  */
 export async function GET(request: Request, ctx: RouteContext<'/api/audio/[id]'>) {
   const viewer = await getViewer();
-  if (!viewer) return new Response('Unauthorized', { status: 401 });
   const { id } = await ctx.params;
   if (!UUID_RE.test(id)) return new Response('Not found', { status: 404 });
 
@@ -57,7 +45,7 @@ export async function GET(request: Request, ctx: RouteContext<'/api/audio/[id]'>
     .from(audioAssets)
     .where(and(eq(audioAssets.id, id), isNull(audioAssets.deletedAt)))
     .limit(1);
-  if (!asset || !(await mayListen(id, asset.ownerId, viewer.user.id))) {
+  if (!asset || !(await mayListen({ id, ownerId: asset.ownerId }, viewer))) {
     return new Response('Not found', { status: 404 });
   }
   const bytes = await getAudioStorage().get(asset.storageKey);

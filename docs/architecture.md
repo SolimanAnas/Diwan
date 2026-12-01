@@ -1,7 +1,7 @@
 # Architecture
 
-Status: Milestones 1 (foundation), 2 (library), 3 (social) and 4 (voice duels)
-are implemented. Later milestones are described here so that today's decisions
+Status: Milestones 1 (foundation), 2 (library), 3 (social), 4 (voice duels)
+and 5 (recitations, voice replies, public recaps) are implemented. Later milestones are described here so that today's decisions
 make sense; they are plans, not code. The duel and voice pipeline is described
 in detail in `docs/voice-and-duels.md`.
 
@@ -46,7 +46,8 @@ apps/web (Node.js, Next.js)
   ├─ /api/verses/random            random verified verse with provenance
   ├─ /api/duels/:id/recitation     recorded verse upload (multipart) → recognition → engine
   ├─ /api/duels/:id/stream         Server-Sent Events: the viewer's duel view on every change
-  ├─ /api/audio/:id                private recording playback (owner and duel players only)
+  ├─ /api/recordings               recitation upload for a post or reply (private until published)
+  ├─ /api/audio/:id                recording playback, checked per request (lib/audio-access.ts)
   ├─ /api/health                   readiness (database reachable)
   └─ server actions                profile, posts, social, reports, moderation, duel commands,
                                    recording consent (validated with Zod)

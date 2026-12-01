@@ -52,6 +52,13 @@ const optionalPoet = z
   .pipe(z.string().max(CLAIMED_POET_MAX, 'اسم الشاعر طويل جدًا.'))
   .transform((value) => (value === '' ? null : value));
 
+/** A recording id (absent or empty means none). */
+const optionalRecording = z
+  .string()
+  .optional()
+  .transform((value) => (value ? value : null))
+  .pipe(z.uuid().nullable());
+
 const optionalUuid = z
   .string()
   .transform((value) => (value === '' ? null : value))
@@ -68,12 +75,15 @@ export const postInputSchema = z.discriminatedUnion('kind', [
     claimedPoet: optionalPoet,
     caption: optionalProse,
     replyToId: optionalUuid,
+    /** A recording of the verse: the post becomes a recitation (إلقاء). */
+    audioAssetId: optionalRecording,
   }),
   z.object({
     kind: z.literal('original'),
     lines: poetryLinesSchema,
     caption: optionalProse,
     replyToId: optionalUuid,
+    audioAssetId: optionalRecording,
   }),
   z.object({
     kind: z.literal('thought'),

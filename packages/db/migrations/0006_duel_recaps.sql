@@ -1,0 +1,2 @@
+ALTER TABLE "duel_participants" ADD COLUMN "recap_consent_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "duel_participants" ADD COLUMN "recap_include_audio" boolean DEFAULT false NOT NULL;

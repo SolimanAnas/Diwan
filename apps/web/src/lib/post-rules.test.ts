@@ -59,6 +59,39 @@ describe('postInputSchema', () => {
     expect(parsed).toMatchObject({ kind: 'verse', claimedPoet: 'المتنبي', caption: null });
   });
 
+  it('accepts an optional recording on verses and own poetry, not on thoughts', () => {
+    const id = '00000000-0000-4000-8000-000000000001';
+    expect(
+      postInputSchema.parse({
+        kind: 'original',
+        lines: [{ sadr: 'بيت من نظمي', ajuz: null }],
+        caption: '',
+        replyToId: '',
+        audioAssetId: id,
+      }),
+    ).toMatchObject({ kind: 'original', audioAssetId: id });
+    expect(
+      postInputSchema.parse({
+        kind: 'original',
+        lines: [{ sadr: 'بيت من نظمي', ajuz: null }],
+        caption: '',
+        replyToId: '',
+        audioAssetId: '',
+      }),
+    ).toMatchObject({ audioAssetId: null });
+    expect(
+      postInputSchema.safeParse({
+        kind: 'verse',
+        libraryVerseId: '',
+        lines: [{ sadr: 'صدر', ajuz: 'عجز' }],
+        audioAssetId: 'not-a-uuid',
+      }).success,
+    ).toBe(false);
+    expect(
+      postInputSchema.parse({ kind: 'thought', body: 'خاطرة', replyToId: '', audioAssetId: id }),
+    ).not.toHaveProperty('audioAssetId');
+  });
+
   it('rejects unknown kinds and malformed ids', () => {
     expect(postInputSchema.safeParse({ kind: 'poem', body: 'x' }).success).toBe(false);
     expect(

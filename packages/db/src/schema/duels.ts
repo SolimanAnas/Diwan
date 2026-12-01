@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
   integer,
@@ -90,6 +91,13 @@ export const duelParticipants = pgTable(
     result: participantResult(),
     joinedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     leftAt: timestamp({ withTimezone: true }),
+    /**
+     * This player agreed to publish the duel's recap. The recap is public only
+     * while every human player has agreed; withdrawing makes it private again.
+     */
+    recapConsentAt: timestamp({ withTimezone: true }),
+    /** The public recap may include this player's recordings (needs public-sharing consent too). */
+    recapIncludeAudio: boolean().notNull().default(false),
   },
   (t) => [
     uniqueIndex('duel_participants_seat_idx').on(t.duelId, t.seat),

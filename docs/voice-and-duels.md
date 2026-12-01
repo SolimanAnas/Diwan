@@ -28,7 +28,7 @@ evaluate and switch on a real speech provider.
 - **Manage recordings** in Settings → الصوت: consent status, withdraw consent,
   delete all recordings.
 
-## Rules (engine `sijal-1`)
+## Rules (engine `sijal-2`)
 
 The rules live in `packages/duel-engine`: a pure, deterministic state machine
 with no I/O. Same state + same command → same result. It is tested on its own
@@ -285,6 +285,11 @@ What can make a duel verse «موثّق», and what cannot:
 - **Corrections are kept as corrections.** A typed correction is stored as a
   `user_correction` transcript pointing at what the provider heard; mock
   transcripts are flagged `is_mock`.
+
+## Sharing duels publicly
+
+Finished duels can be shared as public recaps, with each player's consent;
+see `docs/recitations-and-recaps.md`.
 
 ## Known limitations
 

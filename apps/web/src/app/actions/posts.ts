@@ -4,13 +4,16 @@ import { schema } from '@workspace/db';
 import { MATCHER_VERSION, VERIFIED_THRESHOLD } from '@workspace/matching';
 import { and, count, eq, gt, isNull } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
+import { deleteAudio } from '@workspace/recognition/retention';
 import { suggestAttribution, type AttributionSuggestion } from '@/lib/attribution';
+import { unattachedRecording } from '@/lib/audio-access';
 import { getDb } from '@/lib/db';
 import { poetryLinesSchema, POSTS_PER_HOUR, postInputSchema } from '@/lib/post-rules';
 import { isBlockedEitherWay } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
+import { activePublicSharingConsent, getAudioStorage } from '@/lib/voice';
 
-const { posts, verses, poems } = schema;
+const { audioAssets, posts, verses, poems } = schema;
 
 /** Live suggestion while composing a verse post. Signed-in readers only. */
 export async function checkAttribution(
@@ -71,6 +74,7 @@ export async function publishPost(
     caption: String(formData.get('caption') ?? ''),
     body: String(formData.get('body') ?? ''),
     replyToId: String(formData.get('replyToId') ?? ''),
+    audioAssetId: String(formData.get('audioAssetId') ?? ''),
   });
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
@@ -199,7 +203,31 @@ export async function publishPost(
     }
   }
 
-  const [created] = await db.insert(posts).values(values).returning({ id: posts.id });
+  // A recitation: the same text and the same attribution, plus the recording.
+  // The label describes the text; the recording is shown as the author's voice.
+  const audioAssetId = input.kind === 'thought' ? null : input.audioAssetId;
+  if (audioAssetId) {
+    if (!(await unattachedRecording(audioAssetId, viewer.user.id))) {
+      return fail('التسجيل لم يعد متاحًا. سجّل من جديد.');
+    }
+    if (!(await activePublicSharingConsent(viewer.user.id))) {
+      return fail('وافق على نشر تسجيلاتك أولًا، أو انشر دون تسجيل.');
+    }
+    values = { ...values, kind: 'recitation', audioAssetId };
+  }
+
+  const created = await db.transaction(async (tx) => {
+    const [row] = await tx.insert(posts).values(values).returning({ id: posts.id });
+    if (audioAssetId) {
+      // Attached: kept as long as the post (no expiry), heard by others only
+      // while the post is visible and the author allows public sharing.
+      await tx
+        .update(audioAssets)
+        .set({ deleteAfter: null, visibility: 'public', purpose: replyToId ? 'reply' : 'post' })
+        .where(eq(audioAssets.id, audioAssetId));
+    }
+    return row;
+  });
   revalidatePath('/feed');
   if (threadRootId) revalidatePath(`/posts/${threadRootId}`);
   return { status: 'published', postId: created!.id };
@@ -209,11 +237,21 @@ export async function publishPost(
 export async function deletePost(postId: string): Promise<{ ok: boolean }> {
   const viewer = await getViewer();
   if (!viewer) return { ok: false };
-  const updated = await getDb()
+  const db = getDb();
+  const updated = await db
     .update(posts)
     .set({ deletedAt: new Date() })
     .where(and(eq(posts.id, postId), eq(posts.authorId, viewer.user.id), isNull(posts.deletedAt)))
-    .returning({ id: posts.id });
+    .returning({ id: posts.id, audioAssetId: posts.audioAssetId });
+  // A deleted recitation takes its recording with it.
+  const audioId = updated[0]?.audioAssetId;
+  if (audioId) {
+    const [asset] = await db
+      .select({ id: audioAssets.id, storageKey: audioAssets.storageKey })
+      .from(audioAssets)
+      .where(and(eq(audioAssets.id, audioId), isNull(audioAssets.deletedAt)));
+    if (asset) await deleteAudio(db, getAudioStorage(), [asset]);
+  }
   revalidatePath('/feed');
   return { ok: updated.length > 0 };
 }

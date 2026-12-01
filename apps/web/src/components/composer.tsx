@@ -2,10 +2,12 @@
 
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
+import { splitVerse } from '@workspace/arabic';
 import { checkAttribution, publishPost, type PublishState } from '@/app/actions/posts';
 import type { AttributionSuggestion, SuggestedVerse } from '@/lib/attribution';
 import { submitKeepingInput } from '@/lib/forms';
 import { useHydrated } from '@/lib/use-hydrated';
+import { RecitationField, type VoiceStatus } from './recitation-field';
 import { VerifiedSeal } from './trust-marks';
 import { Button } from './ui/button';
 import { FormMessage, TextAreaField, TextField } from './ui/field';
@@ -24,6 +26,10 @@ interface ComposerProps {
   };
   replyTo?: { id: string; handle: string };
   initialKind?: Kind;
+  /** Recording is offered when this is given (signed-in readers). */
+  voice?: VoiceStatus | null;
+  /** Open the recording panel straight away (e.g. «انشر إلقاءً»). */
+  recite?: boolean;
 }
 
 const KINDS: { value: Kind; label: string }[] = [
@@ -35,12 +41,21 @@ const KINDS: { value: Kind; label: string }[] = [
 const inputClass =
   'block w-full rounded-(--radius-control) border border-line bg-surface px-4 py-2.5 font-verse text-xl leading-loose text-ink placeholder:font-sans placeholder:text-base placeholder:text-ink-soft/70 hover:border-ink-soft';
 
-export function Composer({ libraryVerse, replyTo, initialKind = 'verse' }: ComposerProps) {
+export function Composer({
+  libraryVerse,
+  replyTo,
+  initialKind = 'verse',
+  voice,
+  recite = false,
+}: ComposerProps) {
   const router = useRouter();
   const hydrated = useHydrated();
   const [kind, setKind] = useState<Kind>(libraryVerse ? 'verse' : initialKind);
   const [useLibraryVerse, setUseLibraryVerse] = useState(Boolean(libraryVerse));
   const [formKey, setFormKey] = useState(0);
+  // Text heard in a recording, offered to empty verse fields (never over typed text).
+  const [prefill, setPrefill] = useState<{ sadr: string; ajuz: string; n: number } | null>(null);
+  const typed = useRef(false);
   // Navigation after publishing happens inside the action, not in an effect.
   const [state, action, pending] = useActionState<PublishState, FormData>(
     async (previous, formData) => {
@@ -95,7 +110,12 @@ export function Composer({ libraryVerse, replyTo, initialKind = 'verse' }: Compo
         libraryVerse && useLibraryVerse ? (
           <LibraryVerse verse={libraryVerse} onTypeInstead={() => setUseLibraryVerse(false)} />
         ) : (
-          <VerseFields />
+          <VerseFields
+            key={prefill?.n ?? 0}
+            initialSadr={prefill?.sadr ?? ''}
+            initialAjuz={prefill?.ajuz ?? ''}
+            onTyped={() => (typed.current = true)}
+          />
         )
       ) : null}
       {kind === 'original' ? <OriginalFields /> : null}
@@ -117,6 +137,19 @@ export function Composer({ libraryVerse, replyTo, initialKind = 'verse' }: Compo
           error={state.fieldErrors?.caption}
         />
       )}
+
+      {voice && kind !== 'thought' ? (
+        <RecitationField
+          voice={voice}
+          purpose={replyTo ? 'reply' : 'post'}
+          initiallyOpen={recite}
+          onTranscript={(text) => {
+            if (kind !== 'verse' || typed.current) return;
+            const { sadr, ajuz } = splitVerse(text);
+            setPrefill((current) => ({ sadr, ajuz: ajuz ?? '', n: (current?.n ?? 0) + 1 }));
+          }}
+        />
+      ) : null}
 
       {state.status === 'error' && state.message ? (
         <FormMessage tone="error">{state.message}</FormMessage>
@@ -160,9 +193,17 @@ function LibraryVerse({
   );
 }
 
-function VerseFields() {
-  const [sadr, setSadr] = useState('');
-  const [ajuz, setAjuz] = useState('');
+function VerseFields({
+  initialSadr = '',
+  initialAjuz = '',
+  onTyped,
+}: {
+  initialSadr?: string;
+  initialAjuz?: string;
+  onTyped?: () => void;
+}) {
+  const [sadr, setSadr] = useState(initialSadr);
+  const [ajuz, setAjuz] = useState(initialAjuz);
   const [suggestion, setSuggestion] = useState<AttributionSuggestion | null>(null);
   const [checking, startChecking] = useTransition();
   const [confirmed, setConfirmed] = useState<string>('');
@@ -196,7 +237,10 @@ function VerseFields() {
         <span className="text-sm font-medium">صدر البيت</span>
         <input
           value={sadr}
-          onChange={(e) => setSadr(e.target.value)}
+          onChange={(e) => {
+            onTyped?.();
+            setSadr(e.target.value);
+          }}
           className={inputClass}
           dir="rtl"
         />
@@ -205,7 +249,10 @@ function VerseFields() {
         <span className="text-sm font-medium">عجز البيت</span>
         <input
           value={ajuz}
-          onChange={(e) => setAjuz(e.target.value)}
+          onChange={(e) => {
+            onTyped?.();
+            setAjuz(e.target.value);
+          }}
           className={inputClass}
           dir="rtl"
         />

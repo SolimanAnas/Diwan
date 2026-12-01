@@ -73,7 +73,7 @@ test('practice duel: record, type what was recited, the library answers, recordi
   expect(audio.headers()['content-type']).toBe('audio/webm');
   expect(audio.headers()['cache-control']).toContain('no-store');
   const anonymous = await page.context().browser()!.newContext();
-  expect((await anonymous.request.get(new URL(src!, page.url()).toString())).status()).toBe(401);
+  expect((await anonymous.request.get(new URL(src!, page.url()).toString())).status()).toBe(404);
   await anonymous.close();
 
   // Forfeit (two steps), then the result.

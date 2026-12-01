@@ -7,6 +7,7 @@ import { PostCard } from '@/components/post-card';
 import { formatCount, REPLY_FORMS } from '@/lib/format';
 import { getPost, getReplies } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
+import { publishingVoiceStatus } from '@/lib/voice';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
@@ -78,7 +79,11 @@ export default async function PostPage({ params }: PageProps<'/posts/[id]'>) {
         </h2>
         {signedIn ? (
           <div className="mt-4">
-            <Composer replyTo={{ id: post.id, handle: post.author.handle }} initialKind="verse" />
+            <Composer
+              replyTo={{ id: post.id, handle: post.author.handle }}
+              initialKind="verse"
+              voice={viewer ? await publishingVoiceStatus(viewer.user.id) : null}
+            />
           </div>
         ) : (
           <p className="mt-3 text-ink-soft">

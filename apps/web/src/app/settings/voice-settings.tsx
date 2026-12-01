@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import {
   deleteMyRecordings,
   grantRecordingConsent,
+  revokePublicSharingConsent,
   revokeRecordingConsent,
   type VoiceActionResult,
 } from '@/app/actions/voice';
@@ -21,10 +22,12 @@ const RECORDING_FORMS = {
 
 export function VoiceSettings({
   consentedAt,
+  sharingSince,
   recordings,
   retentionDays,
 }: {
   consentedAt: string | null;
+  sharingSince: string | null;
   recordings: number;
   retentionDays: number;
 }) {
@@ -40,8 +43,8 @@ export function VoiceSettings({
   return (
     <div className="space-y-5">
       <p className="text-sm text-ink-soft">
-        تسجيلاتك في السجال خاصة: لا يسمعها إلا أنت ومن ساجلته. نحذفها تلقائيًا بعد{' '}
-        {formatInteger(retentionDays)} يومًا.
+        تسجيلاتك في السجال خاصة: لا يسمعها إلا أنت ومن ساجلته، ونحذفها تلقائيًا بعد{' '}
+        {formatInteger(retentionDays)} يومًا. أما تسجيلات منشوراتك فتبقى ما بقي المنشور.
       </p>
       <p data-testid="consent-status">
         {consentedAt
@@ -61,6 +64,24 @@ export function VoiceSettings({
           <Button variant="secondary" disabled={pending} onClick={() => run(grantRecordingConsent)}>
             أوافق على التسجيل
           </Button>
+        )}
+      </div>
+      <div className="space-y-3 border-t border-line pt-5">
+        <p data-testid="sharing-status">
+          {sharingSince
+            ? 'يسمع الناس تسجيلاتك المنشورة (الإلقاءات والردود، وملخصات السجال إن اخترت ذلك).'
+            : 'تسجيلاتك المنشورة خاصة بك: لا يسمعها غيرك.'}
+        </p>
+        {sharingSince ? (
+          <Button
+            variant="secondary"
+            disabled={pending}
+            onClick={() => run(revokePublicSharingConsent)}
+          >
+            اجعل تسجيلاتي المنشورة خاصة
+          </Button>
+        ) : (
+          <p className="text-sm text-ink-soft">توافق على المشاركة حين تنشر إلقاءً.</p>
         )}
       </div>
       <div className="space-y-3 border-t border-line pt-5">

@@ -1,13 +1,10 @@
-import { baseMimeType, sniffAudioType } from '@workspace/recognition';
 import { NextResponse } from 'next/server';
 import { DUEL_ERROR_MESSAGES, DuelError, submitRecording } from '@/lib/duels/service';
 import { MAX_RECORDING_BYTES, MAX_RECORDING_SECONDS } from '@/lib/duels/shared';
 import { getDuelView } from '@/lib/duels/view';
 import { UUID_RE, isSameOrigin } from '@/lib/http';
+import { readRecordingUpload } from '@/lib/recording-upload';
 import { getViewer } from '@/lib/viewer';
-
-/** Containers MediaRecorder produces in current browsers. */
-const RECORDED_TYPES = new Set(['audio/webm', 'audio/ogg', 'audio/mp4']);
 
 const STATUS: Partial<Record<DuelError['code'], number>> = {
   not_found: 404,
@@ -30,42 +27,16 @@ export async function POST(request: Request, ctx: RouteContext<'/api/duels/[id]/
   const { id } = await ctx.params;
   if (!UUID_RE.test(id)) return failure(DUEL_ERROR_MESSAGES.not_found, 404);
 
-  const declaredLength = Number(request.headers.get('content-length') ?? 0);
-  if (declaredLength > MAX_RECORDING_BYTES + 64_000) {
-    return failure('التسجيل أطول من المسموح.', 413);
-  }
-  let form: FormData;
-  try {
-    form = await request.formData();
-  } catch {
-    return failure('تعذّرت قراءة التسجيل.', 400);
-  }
-  const audio = form.get('audio');
-  const turn = Number(form.get('turn'));
-  const durationMs = Number(form.get('durationMs'));
-  if (!(audio instanceof Blob) || !Number.isInteger(turn) || turn < 1) {
-    return failure('تعذّرت قراءة التسجيل.', 400);
-  }
-  if (audio.size === 0 || audio.size > MAX_RECORDING_BYTES) {
-    return failure('التسجيل فارغ أو أطول من المسموح.', 413);
-  }
-  if (Number.isFinite(durationMs) && durationMs > (MAX_RECORDING_SECONDS + 2) * 1000) {
-    return failure('التسجيل أطول من المسموح.', 413);
-  }
-
-  const bytes = new Uint8Array(await audio.arrayBuffer());
-  const sniffed = sniffAudioType(bytes);
-  const declared = audio.type ? baseMimeType(audio.type) : sniffed;
-  if (!sniffed || !RECORDED_TYPES.has(sniffed) || declared !== sniffed) {
-    return failure('صيغة التسجيل غير مدعومة.', 415);
-  }
+  const upload = await readRecordingUpload(request, {
+    maxBytes: MAX_RECORDING_BYTES,
+    maxSeconds: MAX_RECORDING_SECONDS,
+  });
+  if (!upload.ok) return failure(upload.message, upload.status);
+  const turn = Number(upload.form.get('turn'));
+  if (!Number.isInteger(turn) || turn < 1) return failure('تعذّرت قراءة التسجيل.', 400);
 
   try {
-    await submitRecording(viewer.user.id, id, turn, {
-      bytes,
-      mimeType: sniffed,
-      durationMs: Number.isFinite(durationMs) && durationMs > 0 ? Math.round(durationMs) : null,
-    });
+    await submitRecording(viewer.user.id, id, turn, upload.input);
   } catch (error) {
     if (!(error instanceof DuelError)) throw error;
     const view = await getDuelView(id, viewer.user.id);
