@@ -10,6 +10,7 @@ import type {
   InvalidReason,
   PlayerState,
   RecitedVerse,
+  ReviewOutcome,
   Seat,
   TurnRecord,
   Verdict,
@@ -111,7 +112,12 @@ function byScore(players: readonly [PlayerState, PlayerState]): Seat | null {
 
 function resolve(
   state: DuelState,
-  outcome: { verdict: Verdict; verse: RecitedVerse | null; reason?: InvalidReason },
+  outcome: {
+    verdict: Verdict;
+    verse: RecitedVerse | null;
+    reason?: InvalidReason;
+    review?: ReviewOutcome;
+  },
   at: Date,
   events: DuelEvent[],
 ): void {
@@ -125,6 +131,7 @@ function resolve(
     verdict: outcome.verdict,
     reason: outcome.reason ?? null,
     points: POINTS[outcome.verdict],
+    review: outcome.review ?? null,
     startedAt: turn.startedAt,
     resolvedAt: at.toISOString(),
   };
@@ -147,6 +154,27 @@ function resolve(
   } else {
     beginTurn(state, opponent(turn.seat), nextRequiredLetter(state.rules, record), at, events);
   }
+}
+
+/**
+ * Whether a verse may count without the opponent's review: a verified corpus
+ * verse heard by the speech provider (unedited), or recited by the library
+ * bot. Anything a player typed — the typed fallback or a corrected
+ * transcript — is always reviewed, even when it is a verified corpus verse.
+ */
+export function countsWithoutReview(verse: RecitedVerse): boolean {
+  return (
+    verse.recognition === 'verified' && (verse.source === 'speech' || verse.source === 'library')
+  );
+}
+
+/**
+ * The verdict for a reviewed verse that was accepted: a verified corpus text
+ * is valid (the opponent has vouched for the recitation); anything else is
+ * accepted unverified.
+ */
+function accepted(verse: RecitedVerse | null): Verdict {
+  return verse?.recognition === 'verified' ? 'valid' : 'accepted_unverified';
 }
 
 /** Why a verse breaks the rules for the current turn, or null when it does not. */
@@ -185,11 +213,11 @@ function confirmPending(state: DuelState, at: Date, events: DuelEvent[]): void {
   const problem = ruleProblem(state, verse);
   if (problem) {
     resolve(state, { verdict: 'invalid', verse, reason: problem }, at, events);
-  } else if (verse.recognition === 'verified') {
+  } else if (countsWithoutReview(verse)) {
     resolve(state, { verdict: 'valid', verse }, at, events);
   } else if (state.players[opponent(turn.seat)].kind === 'library_bot') {
     // The practice bot never challenges.
-    resolve(state, { verdict: 'accepted_unverified', verse }, at, events);
+    resolve(state, { verdict: accepted(verse), verse, review: 'library_bot' }, at, events);
   } else {
     turn.phase = 'reviewing';
     turn.deadline = addSeconds(at, state.rules.reviewSeconds);
@@ -229,7 +257,12 @@ function expire(state: DuelState, at: Date, events: DuelEvent[]): void {
       }
       return;
     case 'reviewing':
-      resolve(state, { verdict: 'accepted_unverified', verse: turn.pending }, at, events);
+      resolve(
+        state,
+        { verdict: accepted(turn.pending), verse: turn.pending, review: 'expired' },
+        at,
+        events,
+      );
       return;
   }
 }
@@ -246,7 +279,7 @@ function unrecognised(audioAssetId: string | null): RecitedVerse {
     lastLetter: null,
     keys: [],
     audioAssetId,
-    inputMode: 'voice',
+    source: 'speech',
   };
 }
 
@@ -297,12 +330,13 @@ export function apply(state: DuelState, command: Command): ApplyResult {
       if (command.seat !== turn.seat) return fail('not_your_turn');
       if (turn.phase === 'reviewing') return fail('wrong_phase');
       const verse = command.verse;
-      if (verse.recognition === 'verified' && ruleProblem(draft, verse) === null) {
+      if (countsWithoutReview(verse) && ruleProblem(draft, verse) === null) {
         resolve(draft, { verdict: 'valid', verse }, at, events);
       } else {
         // Everything else goes back to the reciter first, who sees the
-        // transcript and any rule problem, and may correct it, send it on, or
-        // pass. Recognition confidence alone never costs a strike.
+        // transcript, how it was identified and any rule problem, and may
+        // correct it, send it to the opponent, or pass. Recognition
+        // confidence alone never costs a strike.
         enterConfirming(draft, verse, at, events);
       }
       break;
@@ -320,7 +354,9 @@ export function apply(state: DuelState, command: Command): ApplyResult {
       if (turn.phase !== 'reviewing') return fail('wrong_phase');
       resolve(
         draft,
-        { verdict: command.accept ? 'accepted_unverified' : 'disputed', verse: turn.pending },
+        command.accept
+          ? { verdict: accepted(turn.pending), verse: turn.pending, review: 'accepted' }
+          : { verdict: 'disputed', verse: turn.pending, review: 'challenged' },
         at,
         events,
       );

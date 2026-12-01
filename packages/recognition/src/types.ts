@@ -31,5 +31,10 @@ export interface SpeechRecognizer {
    * recognition, and the UI says so.
    */
   readonly isMock: boolean;
+  /**
+   * Who receives the audio outside our servers (e.g. the API host), or
+   * undefined when it never leaves them. Part of what players consent to.
+   */
+  readonly processor?: string | undefined;
   transcribe(clip: AudioClip, signal?: AbortSignal): Promise<RecognitionOutput>;
 }

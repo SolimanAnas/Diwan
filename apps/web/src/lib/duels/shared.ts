@@ -9,11 +9,13 @@ import type {
   InvalidReason,
   Phase,
   RecitedVerse,
+  ReviewOutcome,
   Seat,
+  TextSource,
   Verdict,
 } from '@workspace/duel-engine';
 
-export type { DuelMode, InvalidReason, Phase, Seat, Verdict };
+export type { DuelMode, InvalidReason, Phase, ReviewOutcome, Seat, TextSource, Verdict };
 
 export const TURN_SECONDS_OPTIONS = [45, 60, 90] as const;
 export const STRIKE_OPTIONS = [1, 2, 3] as const;
@@ -62,6 +64,45 @@ export const RECOGNITION_LABELS: Record<RecitedVerse['recognition'], string> = {
   failed: 'لم يُتعرّف على شيء',
 };
 
+/** How the text was obtained. Shown beside every verse, next to its identification. */
+export const SOURCE_LABELS: Record<TextSource, string> = {
+  speech: 'كما سُمع من الإنشاد',
+  corrected: 'نصّ صحّحه المنشد',
+  typed: 'مكتوب',
+  library: 'من المكتبة',
+};
+
+/**
+ * The identification label for a verse's text. A typed or corrected text that
+ * matches a verified corpus verse is «النص موثّق»: the wording and its poet are
+ * verified, but what was recited was vouched for by the opponent, not by
+ * recognition.
+ */
+export function identificationLabel(verse: Pick<VerseView, 'recognition' | 'source'>): string {
+  if (
+    verse.recognition === 'verified' &&
+    (verse.source === 'typed' || verse.source === 'corrected')
+  ) {
+    return 'النص موثّق';
+  }
+  return RECOGNITION_LABELS[verse.recognition];
+}
+
+/** The outcome of a finished turn, including who accepted it. */
+export function verdictLabel(turn: Pick<TurnView, 'verdict' | 'review'>): string {
+  const by: Record<ReviewOutcome, string> = {
+    accepted: 'قبله الخصم',
+    expired: 'قُبل لانتهاء وقت المراجعة',
+    library_bot: 'قبلته المكتبة',
+    challenged: 'اعترض عليه الخصم',
+  };
+  if (turn.verdict === 'valid') return turn.review ? by[turn.review] : VERDICT_LABELS.valid;
+  if (turn.verdict === 'accepted_unverified') {
+    return turn.review ? `${by[turn.review]} دون توثيق` : VERDICT_LABELS.accepted_unverified;
+  }
+  return VERDICT_LABELS[turn.verdict];
+}
+
 export const RESULT_REASON_LABELS: Record<DuelResult['reason'], string> = {
   strikes: 'باستنفاد المحاولات',
   max_turns: 'بعد اكتمال الأدوار',
@@ -93,7 +134,7 @@ export interface VerseView {
   sadr: string;
   ajuz: string | null;
   recognition: RecitedVerse['recognition'];
-  inputMode: RecitedVerse['inputMode'];
+  source: TextSource;
   /** The corpus verse it was identified as (verified or likely). */
   corpus: CorpusRef | null;
   /** Playback URL while the recording exists. */
@@ -109,6 +150,7 @@ export interface TurnView {
   verdict: Verdict;
   reason: InvalidReason | null;
   points: number;
+  review: ReviewOutcome | null;
   verse: VerseView | null;
 }
 
@@ -145,4 +187,5 @@ export interface DuelView {
 }
 
 export type DuelActionResult =
-  { ok: true; view: DuelView } | { ok: false; message: string; view?: DuelView | null };
+  | { ok: true; view: DuelView }
+  | { ok: false; message: string; code?: string; view?: DuelView | null };

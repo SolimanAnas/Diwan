@@ -25,7 +25,7 @@ import {
 } from '@workspace/duel-engine';
 import { MATCHER_VERSION } from '@workspace/matching';
 import { deleteAudio, retentionDeadline } from '@workspace/recognition/retention';
-import { and, asc, count, desc, eq, gt, isNotNull, notInArray, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, isNotNull, isNull, notInArray, sql } from 'drizzle-orm';
 import type { AttributionSuggestion } from '../attribution';
 import { getDb } from '../db';
 import { isBlockedEitherWay } from '../posts';
@@ -188,7 +188,13 @@ async function persist(ctx: Locked, state: DuelState, events: TaggedEvent[], now
       participantId: participantAt(ctx, record.seat).id,
       requiredLetter: record.requiredLetter,
       audioAssetId: verse?.audioAssetId ?? null,
-      verseId: verse?.recognition === 'verified' ? verse.verseId : null,
+      // Attribute the turn to a corpus verse only when it counted as one: the
+      // text was identified as a verified corpus verse and the turn is valid
+      // (heard unedited, recited by the bot, or accepted on review).
+      verseId:
+        record.verdict === 'valid' && verse?.recognition === 'verified' ? verse.verseId : null,
+      textSource: verse?.source ?? null,
+      reviewOutcome: record.review,
       submittedText: verse ? joinVerse(verse) : null,
       verdict: record.verdict,
       verdictReason: record.reason,
@@ -254,7 +260,7 @@ async function pickLibraryVerse(
     lastLetter: row.rhymeLetter ? letterClass(row.rhymeLetter) : finalLetter(row.ajuz ?? row.sadr),
     keys: [`verse:${row.id}`, `text:${row.sadrNorm}`],
     audioAssetId: null,
-    inputMode: 'library',
+    source: 'library',
   };
 }
 
@@ -663,14 +669,21 @@ export async function submitRecording(
       .returning({ id: transcripts.id });
     text = output.text;
     transcriptId = row!.id;
-    await db.update(audioAssets).set({ status: 'ready' }).where(eq(audioAssets.id, assetId));
+    // A recording deleted meanwhile (Settings → delete) stays deleted.
+    await db
+      .update(audioAssets)
+      .set({ status: 'ready' })
+      .where(and(eq(audioAssets.id, assetId), isNull(audioAssets.deletedAt)));
   } catch (error) {
     // The player can still type the verse: the turn moves to confirming.
     console.error('Speech recognition failed', error);
-    await db.update(audioAssets).set({ status: 'failed' }).where(eq(audioAssets.id, assetId));
+    await db
+      .update(audioAssets)
+      .set({ status: 'failed' })
+      .where(and(eq(audioAssets.id, assetId), isNull(audioAssets.deletedAt)));
   }
 
-  const recitation = await recite(text, { inputMode: 'voice', audioAssetId: assetId });
+  const recitation = await recite(text, { source: 'speech', audioAssetId: assetId });
   const recognitionId =
     transcriptId && recitation.suggestion
       ? await saveRecognition(db, transcriptId, recitation.suggestion)
@@ -710,7 +723,9 @@ export async function submitText(
     turn?.number === turnNumber ? (turn.pending?.audioAssetId ?? turn.audioAssetId) : null;
 
   const recitation = await recite(trimmed, {
-    inputMode: audioAssetId ? 'voice' : 'typed',
+    // A correction of this turn's transcript, or the typed fallback. Either
+    // way the player typed it, so the engine sends it to the opponent.
+    source: audioAssetId ? 'corrected' : 'typed',
     audioAssetId,
   });
 

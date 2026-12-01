@@ -1,5 +1,5 @@
 /** Version of the rules implementation, stored with every duel. */
-export const ENGINE_VERSION = 'sijal-1';
+export const ENGINE_VERSION = 'sijal-2';
 
 export type DuelMode = 'last_letter' | 'same_letter';
 export type Seat = 0 | 1;
@@ -45,9 +45,28 @@ export interface RecitedVerse {
    */
   keys: string[];
   audioAssetId: string | null;
-  /** voice: recorded and transcribed; typed: the typed fallback; library: the practice bot. */
-  inputMode: 'voice' | 'typed' | 'library';
+  /** Where the text being judged came from (see `TextSource`). */
+  source: TextSource;
 }
+
+/**
+ * Where a verse's text came from:
+ * - speech: the speech provider's transcript of the recording, unedited;
+ * - corrected: text the reciter typed to correct (or replace) a transcript;
+ * - typed: the typed fallback, with no recording;
+ * - library: the practice bot, reciting a verified corpus verse.
+ *
+ * Only `speech` and `library` text can be accepted without the opponent's
+ * review: text a player typed always goes to the opponent, even when it is
+ * a verified corpus verse.
+ */
+export type TextSource = 'speech' | 'corrected' | 'typed' | 'library';
+
+/**
+ * How an accepted or disputed verse was reviewed: by the opponent, by the
+ * review clock running out, or by the practice bot (which always accepts).
+ */
+export type ReviewOutcome = 'accepted' | 'challenged' | 'expired' | 'library_bot';
 
 export type Verdict =
   'valid' | 'accepted_unverified' | 'disputed' | 'invalid' | 'timed_out' | 'passed';
@@ -62,6 +81,8 @@ export interface TurnRecord {
   verdict: Verdict;
   reason: InvalidReason | null;
   points: number;
+  /** Null when the verse did not need review (or there was no verse). */
+  review: ReviewOutcome | null;
   startedAt: string;
   resolvedAt: string;
 }

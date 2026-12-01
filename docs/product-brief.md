@@ -117,12 +117,22 @@ meter detection, native apps.
 | 2   | **Library** ✓       | Import pipeline with rights metadata and stable verse ids; a cited seed of 70 verses (17 poems, 15 poets, 6 eras); Arabic search with poet/era/meter/rhyme filters; poet, poem and verse pages with provenance and sharing; error reports, copyright takedown requests, and a moderation queue.                                 |
 | 3   | **Social** ✓        | Publishing verses (matched to the library: موثّق / مرجّح / غير موثّق), own poetry (famous verses refused) and thoughts; feed (following and discover); replies; likes, saves, shares, follows, blocks; literary taste on profiles; post and profile reports with hide/remove/restore in the moderation queue.                      |
 | 4   | **Voice duels** ✓   | The voice foundation and السجال together: consent; recorder; private storage and retention; ASR adapter (labelled mock; an OpenAI-compatible adapter ready for evaluation); evaluation harness; pure engine; HTTP + SSE transport; invite-link duels; library bot; timers; validation; correction, review and dispute; results. |
-| 5   | Voice in the مجلس   | Recitation posts and voice replies in the feed (with public-sharing consent); recitations and duels on profiles; shareable duel recaps; provider bake-off once credentials and consented recordings exist. Then quick-match and spectators if cheap.                                                                            |
-| 6   | Daily and hardening | بيت اليوم, أكمل البيت; accessibility pass; phone-size RTL checks; failure and reconnect tests; scheduled duel sweeper; shared audio storage; documentation of known limitations.                                                                                                                                                |
+| 5   | Voice in the مجلس   | Recitation posts and voice replies in the feed (with public-sharing consent); recitations and duels on profiles; **shareable public duel recaps (in scope)**; provider bake-off once credentials and consented recordings exist. Then quick-match and spectators if cheap.                                                      |
+| 6   | Daily and hardening | بيت اليوم, أكمل البيت; accessibility pass; phone-size RTL checks; failure and reconnect tests; scheduled duel sweeper; durable shared audio storage (required before public launch); documentation of known limitations.                                                                                                        |
 
 Milestones 4 and 5 were re-cut when Milestone 4 started: the approved priority
-is the voice duel, so the voice foundation was built together with السجال, and
-voice in the feed moved to Milestone 5.
+is the voice duel, so the voice foundation was built together with السجال.
+Approved after review: recitation posts, voice replies and shareable public duel
+recaps move to Milestone 5, and the recap stays explicitly in scope.
+
+Approved duel decisions after Milestone 4 review:
+
+- Typed or corrected verses always go to the opponent for review; they never
+  bypass the challenge process, even when the library verifies the text.
+- The scoring and challenge rules stay as proposed (verified 2, accepted
+  unverified 1, a challenge costs no strike).
+- Local audio storage is a development limitation; durable shared storage is
+  required before public launch.
 
 **After the MVP:** provider bake-off and selection → streaming partial transcripts →
 LiveKit live rooms and مجالس → more duel modes → circles → ranked play → native

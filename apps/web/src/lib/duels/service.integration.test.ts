@@ -55,6 +55,27 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     return row!.state as DuelState;
   }
 
+  async function friendDuel() {
+    const host = await user('مضيف');
+    const guest = await user('ضيف');
+    const duelId = await service.createDuel(host, {
+      opponent: 'friend',
+      mode: 'last_letter',
+      letter: null,
+      turnSeconds: 60,
+      strikesToLose: 3,
+    });
+    await service.joinDuel(guest, (await views.getDuelView(duelId, host))!.inviteCode!);
+    return { host, guest, duelId };
+  }
+
+  function turnRow(duelId: string, turnNumber: number) {
+    return handle.db
+      .select()
+      .from(schema.duelTurns)
+      .where(and(eq(schema.duelTurns.duelId, duelId), eq(schema.duelTurns.turnNumber, turnNumber)));
+  }
+
   async function expectCode(promise: Promise<unknown>, code: string) {
     await expect(promise).rejects.toMatchObject({ code });
   }
@@ -102,7 +123,10 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
       strikesToLose: 3,
     });
 
+    // Typed, so it is not accepted on its own: confirm, then the bot accepts it.
     await service.submitText(player, duelId, 1, CORPUS.qifa);
+    expect((await state(duelId)).turn).toMatchObject({ phase: 'confirming' });
+    await service.confirmVerse(player, duelId, 1);
     const after = await state(duelId);
     expect(after.history.map((turn) => [turn.seat, turn.verdict])).toEqual([
       [0, 'valid'],
@@ -111,7 +135,7 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     const bot = after.history[1]!;
     expect(bot.requiredLetter).toBe('ل');
     expect(bot.verse).toMatchObject({
-      inputMode: 'library',
+      source: 'library',
       recognition: 'verified',
       firstLetter: 'ل',
     });
@@ -132,6 +156,14 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
       .where(eq(schema.duelTurns.duelId, duelId));
     expect(turns).toHaveLength(2);
     expect(turns.every((turn) => turn.verdict === 'valid' && turn.verseId !== null)).toBe(true);
+    expect(
+      turns
+        .sort((a, b) => a.turnNumber - b.turnNumber)
+        .map((turn) => [turn.textSource, turn.reviewOutcome]),
+    ).toEqual([
+      ['typed', 'library_bot'],
+      ['library', null],
+    ]);
 
     const view = await views.getDuelView(duelId, player);
     expect(view).toMatchObject({ viewerSeat: 0, mockRecognizer: true, canRecord: false });
@@ -205,14 +237,14 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     await handle.db.insert(schema.consents).values({
       userId: player,
       kind: 'audio_recording',
-      policyVersion: voice.AUDIO_POLICY_VERSION,
+      policyVersion: voice.recordingPolicyVersion(),
     });
     await service.submitRecording(player, duelId, 1, clip);
 
     // The mock hears nothing: the player is asked to type what they recited.
     let current = await state(duelId);
     expect(current.turn).toMatchObject({ phase: 'confirming' });
-    expect(current.turn!.pending).toMatchObject({ recognition: 'failed', inputMode: 'voice' });
+    expect(current.turn!.pending).toMatchObject({ recognition: 'failed', source: 'speech' });
     const assetId = current.turn!.pending!.audioAssetId!;
     const [asset] = await handle.db
       .select()
@@ -228,10 +260,16 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     expect(heard).toMatchObject({ source: 'asr', provider: 'mock', isMock: true, text: '' });
     await expectCode(service.confirmVerse(player, duelId, 1), 'empty_verse');
 
+    // The typed correction is identified, but it is the player's text: it is
+    // confirmed and reviewed (here by the bot) like any typed verse.
     await service.submitText(player, duelId, 1, CORPUS.ala);
     current = await state(duelId);
-    expect(current.history[0]).toMatchObject({ verdict: 'valid', seat: 0 });
-    expect(current.history[0]!.verse).toMatchObject({ inputMode: 'voice', audioAssetId: assetId });
+    expect(current.turn).toMatchObject({ phase: 'confirming' });
+    expect(current.turn!.pending).toMatchObject({ recognition: 'verified', source: 'corrected' });
+    await service.confirmVerse(player, duelId, 1);
+    current = await state(duelId);
+    expect(current.history[0]).toMatchObject({ verdict: 'valid', seat: 0, review: 'library_bot' });
+    expect(current.history[0]!.verse).toMatchObject({ source: 'corrected', audioAssetId: assetId });
     const [correction] = await handle.db
       .select()
       .from(schema.transcripts)
@@ -250,11 +288,97 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
       verdict: 'valid',
       audioAssetId: assetId,
       transcriptId: correction!.id,
+      textSource: 'corrected',
+      reviewOutcome: 'library_bot',
     });
     expect(turn!.recognitionId).not.toBeNull();
 
     const view = await views.getDuelView(duelId, player);
     expect(view!.history.at(-1)?.verse?.audioUrl).toBe(`/api/audio/${assetId}`);
+  });
+
+  it('sends a typed library verse to the opponent: challenged, it is never attributed', async () => {
+    const { host, guest, duelId } = await friendDuel();
+    await service.submitText(guest, duelId, 1, CORPUS.qifa);
+    await service.confirmVerse(guest, duelId, 1);
+    let current = await state(duelId);
+    expect(current.history).toHaveLength(0);
+    expect(current.turn).toMatchObject({ phase: 'reviewing' });
+    const reviewing = await views.getDuelView(duelId, host);
+    expect(reviewing!.turn!.pending).toMatchObject({ recognition: 'verified', source: 'typed' });
+
+    await service.reviewVerse(host, duelId, 1, false);
+    current = await state(duelId);
+    expect(current.history[0]).toMatchObject({ verdict: 'disputed', review: 'challenged' });
+    const [row] = await turnRow(duelId, 1);
+    expect(row).toMatchObject({
+      verdict: 'disputed',
+      verseId: null,
+      textSource: 'typed',
+      reviewOutcome: 'challenged',
+    });
+
+    // The database itself refuses to attribute a turn that did not count.
+    const [anyVerse] = await handle.db
+      .select({ id: schema.verses.id })
+      .from(schema.verses)
+      .limit(1);
+    await expect(
+      handle.db
+        .update(schema.duelTurns)
+        .set({ verseId: anyVerse!.id })
+        .where(eq(schema.duelTurns.id, row!.id)),
+    ).rejects.toThrow();
+    // …and a valid turn of typed text that nobody reviewed.
+    await expect(
+      handle.db
+        .update(schema.duelTurns)
+        .set({ verdict: 'valid', reviewOutcome: null })
+        .where(eq(schema.duelTurns.id, row!.id)),
+    ).rejects.toThrow();
+  });
+
+  it('accepted on review, a typed library verse counts and is attributed', async () => {
+    const { host, guest, duelId } = await friendDuel();
+    await service.submitText(guest, duelId, 1, CORPUS.qifa);
+    await service.confirmVerse(guest, duelId, 1);
+    await service.reviewVerse(host, duelId, 1, true);
+    const current = await state(duelId);
+    expect(current.history[0]).toMatchObject({ verdict: 'valid', points: 2, review: 'accepted' });
+    const [row] = await turnRow(duelId, 1);
+    expect(row).toMatchObject({ verdict: 'valid', textSource: 'typed', reviewOutcome: 'accepted' });
+    expect(row!.verseId).not.toBeNull();
+    const view = await views.getDuelView(duelId, host);
+    expect(view!.history[0]).toMatchObject({ verdict: 'valid', review: 'accepted' });
+    expect(view!.history[0]!.verse).toMatchObject({ recognition: 'verified', source: 'typed' });
+  });
+
+  it('never verifies the exact text of a corpus record that is not editorially verified', async () => {
+    const [qifa] = await handle.db
+      .select({ poemId: schema.verses.poemId })
+      .from(schema.verses)
+      .where(sql`${schema.verses.textNorm} LIKE 'قفا نبك%'`);
+    await handle.db
+      .update(schema.poems)
+      .set({ verificationStatus: 'unreviewed' })
+      .where(eq(schema.poems.id, qifa!.poemId));
+    try {
+      const { host, guest, duelId } = await friendDuel();
+      await service.submitText(guest, duelId, 1, CORPUS.qifa);
+      const pending = (await state(duelId)).turn!.pending!;
+      expect(pending.recognition).not.toBe('verified');
+      await service.confirmVerse(guest, duelId, 1);
+      await service.reviewVerse(host, duelId, 1, true);
+      const current = await state(duelId);
+      expect(current.history[0]).toMatchObject({ verdict: 'accepted_unverified', points: 1 });
+      const [row] = await turnRow(duelId, 1);
+      expect(row!.verseId).toBeNull();
+    } finally {
+      await handle.db
+        .update(schema.poems)
+        .set({ verificationStatus: 'verified' })
+        .where(eq(schema.poems.id, qifa!.poemId));
+    }
   });
 
   it('times a turn out when its deadline has passed', async () => {

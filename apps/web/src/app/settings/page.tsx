@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { getDb } from '@/lib/db';
 import { getTaste, getTasteOptions, TASTE_MAX } from '@/lib/taste';
 import { requireProfile } from '@/lib/viewer';
-import { AUDIO_POLICY_VERSION } from '@/lib/voice';
+import { recordingPolicyVersion } from '@/lib/voice';
 import { AppearanceSettings } from './appearance-settings';
 import { ProfileForm } from './profile-form';
 import { SignOutButton } from './sign-out-button';
@@ -24,7 +24,7 @@ async function getVoiceStatus(userId: string) {
         and(
           eq(consents.userId, userId),
           eq(consents.kind, 'audio_recording'),
-          eq(consents.policyVersion, AUDIO_POLICY_VERSION),
+          eq(consents.policyVersion, recordingPolicyVersion()),
           isNull(consents.revokedAt),
         ),
       )

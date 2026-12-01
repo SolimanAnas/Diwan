@@ -6,7 +6,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { getDb } from '@/lib/db';
 import { getViewer } from '@/lib/viewer';
-import { AUDIO_POLICY_VERSION, activeRecordingConsent, getAudioStorage } from '@/lib/voice';
+import { activeRecordingConsent, getAudioStorage, recordingPolicyVersion } from '@/lib/voice';
 
 const { audioAssets, consents } = schema;
 
@@ -23,7 +23,7 @@ export async function grantRecordingConsent(): Promise<VoiceActionResult> {
     await getDb().insert(consents).values({
       userId: viewer.user.id,
       kind: 'audio_recording',
-      policyVersion: AUDIO_POLICY_VERSION,
+      policyVersion: recordingPolicyVersion(),
     });
   }
   revalidatePath('/settings');

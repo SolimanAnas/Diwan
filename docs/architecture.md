@@ -268,7 +268,9 @@ hemistich.
   - Builds need no secrets: configuration is validated lazily at the first
     request.
 - **Audio:**
-  - No recording before versioned consent (`consents`, `AUDIO_POLICY_VERSION`).
+  - No recording before versioned consent (`consents`). The version combines
+    the terms (`AUDIO_TERMS_VERSION`) and who processes the audio, so
+    switching speech provider asks everyone again.
     Publishing a recording and using it for evaluation each need their own
     consent.
   - Private storage; playback only through `/api/audio/:id`, which checks the
@@ -284,10 +286,10 @@ hemistich.
 
 ## Deployment
 
-| Component | Recommendation                                                          | Notes                                                                                             |
-| --------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Web app   | Container (Fly.io, Railway, Render, or a VM)                            | Long-lived Node.js process (SSE). `pnpm build && pnpm start`.                                     |
-| Database  | Managed PostgreSQL 16                                                   | Must allow `pg_trgm` and use a UTF-8 non-C locale.                                                |
-| Mail      | Any SMTP provider                                                       | `SMTP_URL`, `EMAIL_FROM_ADDRESS`.                                                                 |
-| Audio     | A persistent volume at `AUDIO_STORAGE_DIR` (one instance)               | Several instances need S3-compatible storage behind `AudioStorage`. Run `pnpm audio:purge` daily. |
-| Region    | Start in Frankfurt (good latency to the Gulf, Levant, and North Africa) | Revisit if data-residency rules apply in a launch market.                                         |
+| Component | Recommendation                                                                                                                                                    | Notes                                                                                                                                                                           |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web app   | Container (Fly.io, Railway, Render, or a VM)                                                                                                                      | Long-lived Node.js process (SSE). `pnpm build && pnpm start`.                                                                                                                   |
+| Database  | Managed PostgreSQL 16                                                                                                                                             | Must allow `pg_trgm` and use a UTF-8 non-C locale.                                                                                                                              |
+| Mail      | Any SMTP provider                                                                                                                                                 | `SMTP_URL`, `EMAIL_FROM_ADDRESS`.                                                                                                                                               |
+| Audio     | **Before public launch: S3-compatible private storage** behind `AudioStorage`. Development/private beta: a persistent volume at `AUDIO_STORAGE_DIR`, one instance | Local disk loses recordings on a redeploy without a volume and is not shared between instances (`/api/health` reports `durableAndShared: false`). Run `pnpm audio:purge` daily. |
+| Region    | Start in Frankfurt (good latency to the Gulf, Levant, and North Africa)                                                                                           | Revisit if data-residency rules apply in a launch market.                                                                                                                       |

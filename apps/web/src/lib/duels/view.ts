@@ -1,6 +1,12 @@
 import 'server-only';
 import { schema } from '@workspace/db';
-import { ruleProblem, type DuelState, type RecitedVerse, type Seat } from '@workspace/duel-engine';
+import {
+  ruleProblem,
+  type DuelState,
+  type RecitedVerse,
+  type Seat,
+  type TextSource,
+} from '@workspace/duel-engine';
 import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { getDb } from '../db';
 import { activeRecordingConsent, getRecognizer } from '../voice';
@@ -9,6 +15,18 @@ import type { CorpusRef, DuelStatus, DuelView, PlayerView, TurnView, VerseView }
 const { audioAssets, duelParticipants, duels, poems, poets, profiles, verses } = schema;
 
 const LIBRARY_BOT_NAME = 'المكتبة (تدريب)';
+
+/**
+ * The verse's text source. Duels saved before sources were recorded (engine
+ * sijal-1) only said voice/typed/library; read them conservatively, never as
+ * unedited speech.
+ */
+function sourceOf(verse: RecitedVerse): TextSource {
+  if (verse.source) return verse.source;
+  const legacy = (verse as { inputMode?: string }).inputMode;
+  if (legacy === 'library') return 'library';
+  return verse.audioAssetId ? 'corrected' : 'typed';
+}
 
 /**
  * Everything one participant may see of a duel. Null when the duel does not
@@ -96,7 +114,7 @@ export async function getDuelView(duelId: string, viewerId: string): Promise<Due
     sadr: verse.sadr,
     ajuz: verse.ajuz,
     recognition: verse.recognition,
-    inputMode: verse.inputMode,
+    source: sourceOf(verse),
     corpus:
       verse.verseId && (verse.recognition === 'verified' || verse.recognition === 'likely')
         ? (corpus.get(verse.verseId) ?? null)
@@ -116,6 +134,7 @@ export async function getDuelView(duelId: string, viewerId: string): Promise<Due
       verdict: record.verdict,
       reason: record.reason,
       points: record.points,
+      review: record.review ?? null,
       verse: record.verse ? toVerseView(record.verse) : null,
     }))
     .reverse();

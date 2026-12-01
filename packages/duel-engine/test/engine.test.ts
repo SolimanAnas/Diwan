@@ -7,6 +7,7 @@ import {
   advance,
   apply,
   checkRules,
+  countsWithoutReview,
   currentDeadline,
   startDuel,
   type ApplyResult,
@@ -32,7 +33,7 @@ function verse(first: string, last: string, overrides: Partial<RecitedVerse> = {
     lastLetter: last,
     keys: [`verse:${id}`],
     audioAssetId: null,
-    inputMode: 'voice',
+    source: 'speech',
     ...overrides,
   };
 }
@@ -159,12 +160,89 @@ describe('rule breaks', () => {
     expect(state.history[1]).toMatchObject({ verdict: 'invalid', reason: 'repeated' });
   });
 
-  it('let the reciter correct the transcript before confirming', () => {
+  it('let the reciter correct the transcript, which then goes to the opponent', () => {
     let { state } = start();
     state = run(state, submit(0, verse('ق', 'ل')), submit(1, verse('ب', 'ر'), later(10)));
-    const corrected = ok(apply(state, submit(1, verse('ل', 'م'), later(15))));
-    expect(corrected.state.history[1]).toMatchObject({ verdict: 'valid', seat: 1 });
-    expect(corrected.state.turn).toMatchObject({ seat: 0, requiredLetter: 'م' });
+    const corrected = ok(
+      apply(state, submit(1, verse('ل', 'م', { source: 'corrected' }), later(15))),
+    );
+    expect(corrected.state.turn).toMatchObject({ seat: 1, phase: 'confirming' });
+    state = run(corrected.state, { type: 'confirm', seat: 1, at: later(16) });
+    expect(state.turn).toMatchObject({ seat: 1, phase: 'reviewing' });
+  });
+});
+
+describe('typed and corrected verses always go to the opponent', () => {
+  for (const source of ['typed', 'corrected'] as const) {
+    it(`a verified corpus verse that was ${source} is not accepted without review`, () => {
+      let { state } = start();
+      const typed = verse('ق', 'ل', { source });
+      const submitted = ok(apply(state, submit(0, typed)));
+      expect(submitted.state.history).toHaveLength(0);
+      expect(submitted.state.turn).toMatchObject({ phase: 'confirming' });
+      state = run(submitted.state, { type: 'confirm', seat: 0, at: later(6) });
+      expect(state.turn).toMatchObject({ phase: 'reviewing', seat: 0 });
+      expect(state.history).toHaveLength(0);
+    });
+  }
+
+  it('a challenged typed verse is disputed: no points, no strike, the letter stays', () => {
+    let { state } = start();
+    state = run(
+      state,
+      submit(0, verse('ق', 'ل', { source: 'typed' })),
+      { type: 'confirm', seat: 0, at: later(6) },
+      { type: 'review', seat: 1, accept: false, at: later(7) },
+    );
+    expect(state.history[0]).toMatchObject({
+      verdict: 'disputed',
+      points: 0,
+      review: 'challenged',
+    });
+    expect(state.players[0]).toMatchObject({ strikes: 0, score: 0 });
+    expect(state.turn).toMatchObject({ seat: 1, requiredLetter: null });
+    expect(state.usedKeys).toEqual([]);
+  });
+
+  it('an accepted verified text keeps the scoring (2), and records who accepted it', () => {
+    let { state } = start();
+    state = run(
+      state,
+      submit(0, verse('ق', 'ل', { source: 'typed' })),
+      { type: 'confirm', seat: 0, at: later(6) },
+      { type: 'review', seat: 1, accept: true, at: later(7) },
+    );
+    expect(state.history[0]).toMatchObject({ verdict: 'valid', points: 2, review: 'accepted' });
+    expect(state.turn).toMatchObject({ seat: 1, requiredLetter: 'ل' });
+  });
+
+  it('an unreviewed typed verse is accepted when the review time runs out', () => {
+    let { state } = start();
+    state = run(state, submit(0, verse('ق', 'ل', { source: 'corrected' })), {
+      type: 'confirm',
+      seat: 0,
+      at: later(6),
+    });
+    state = advance(state, later(6 + DEFAULT_RULES.reviewSeconds + 3)).state;
+    expect(state.history[0]).toMatchObject({ verdict: 'valid', review: 'expired' });
+  });
+
+  it('the practice bot accepts typed verses after confirmation', () => {
+    let { state } = start({}, ['human', 'library_bot']);
+    state = run(state, submit(0, verse('ق', 'ل', { source: 'typed' })), {
+      type: 'confirm',
+      seat: 0,
+      at: later(6),
+    });
+    expect(state.history[0]).toMatchObject({ verdict: 'valid', review: 'library_bot' });
+  });
+
+  it('only unedited speech and library verses count without review', () => {
+    expect(countsWithoutReview(verse('ق', 'ل', { source: 'speech' }))).toBe(true);
+    expect(countsWithoutReview(verse('ق', 'ل', { source: 'library' }))).toBe(true);
+    expect(countsWithoutReview(verse('ق', 'ل', { source: 'typed' }))).toBe(false);
+    expect(countsWithoutReview(verse('ق', 'ل', { source: 'corrected' }))).toBe(false);
+    expect(countsWithoutReview(verse('ق', 'ل', { recognition: 'likely' }))).toBe(false);
   });
 });
 
@@ -260,9 +338,14 @@ describe('recognition window', () => {
       audioAssetId: 'a1',
     });
     expect(state.players[0].strikes).toBe(0);
-    // The reciter types the verse instead.
-    state = run(state, submit(0, verse('ق', 'ل', { inputMode: 'voice' }), later(40)));
-    expect(state.history[0]?.verdict).toBe('valid');
+    // The reciter types the verse instead; it goes to the opponent.
+    state = run(
+      state,
+      submit(0, verse('ق', 'ل', { source: 'corrected', audioAssetId: 'a1' }), later(40)),
+      { type: 'confirm', seat: 0, at: later(41) },
+      { type: 'review', seat: 1, accept: true, at: later(42) },
+    );
+    expect(state.history[0]).toMatchObject({ verdict: 'valid', review: 'accepted' });
   });
 
   it('accepts one recording per turn, from the reciter only', () => {

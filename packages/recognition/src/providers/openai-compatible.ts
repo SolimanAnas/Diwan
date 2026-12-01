@@ -31,12 +31,14 @@ export class OpenAICompatibleRecognizer implements SpeechRecognizer {
   readonly id: string;
   readonly model: string;
   readonly isMock = false;
+  readonly processor: string;
   private readonly options: OpenAICompatibleOptions;
 
   constructor(options: OpenAICompatibleOptions) {
     this.options = options;
     this.id = options.id ?? 'openai-compatible';
     this.model = options.model;
+    this.processor = new URL(options.baseUrl).host;
   }
 
   async transcribe(clip: AudioClip, signal?: AbortSignal): Promise<RecognitionOutput> {

@@ -128,6 +128,7 @@ async function command(
     return {
       ok: false,
       message: DUEL_ERROR_MESSAGES[error.code],
+      code: error.code,
       view: await getDuelView(id, viewer.user.id),
     };
   }

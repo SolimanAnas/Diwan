@@ -46,11 +46,20 @@ test('practice duel: record, type what was recited, the library answers, recordi
   await page.getByLabel('نص البيت').fill(QIFA);
   await page.getByRole('button', { name: 'تحقّق من النص' }).click();
 
-  // Verified at once; the bot answers with a corpus verse starting with ل.
+  // The text is a verified corpus verse, but the player typed it, so it is not
+  // accepted on its own: it is confirmed, then reviewed (the bot accepts).
+  await expect(page.getByTestId('pending-verse')).toContainText('النص موثّق');
+  await expect(page.getByTestId('pending-verse')).toContainText('نصّ صحّحه المنشد');
+  await expect(page.getByTestId('typed-review-notice')).toBeVisible();
+  await expect(page.getByTestId('duel-turn')).toHaveCount(0);
+  await page.getByRole('button', { name: 'أرسله إلى خصمك' }).click();
+
+  // The bot answers with a corpus verse starting with ل.
   const turns = page.getByTestId('duel-turn');
   await expect(turns).toHaveCount(2);
-  await expect(turns.nth(1)).toContainText('مقبول وموثّق');
+  await expect(turns.nth(1)).toContainText('قبلته المكتبة');
   await expect(turns.nth(1)).toContainText('امرؤ القيس');
+  await expect(turns.nth(0)).toContainText('مقبول وموثّق');
   await expect(turns.nth(0)).toContainText('من المكتبة');
   await expect(turns.nth(0)).toContainText('بحرف ل');
   await expect(page.getByTestId('my-score')).toContainText('٢');
@@ -87,6 +96,11 @@ test('practice duel: record, type what was recited, the library answers, recordi
 
   await page.goto(duelUrl);
   await expect(page.getByText('حُذف التسجيل.')).toBeVisible();
+
+  // Withdrawn consent: the next recording asks again.
+  await startDuel(page, 'تدريب مع المكتبة');
+  await expect(page.getByRole('button', { name: 'أوافق، لنسجّل' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'سجّل بيتك' })).toHaveCount(0);
 });
 
 test('friend duel over an invite link: live turns, an unverified verse is challenged', async ({
@@ -118,7 +132,7 @@ test('friend duel over an invite link: live turns, an unverified verse is challe
     // The guest types an original verse: not in the library, so it goes to review.
     await guest.getByRole('button', { name: 'اكتب البيت بدلًا من التسجيل' }).click();
     await guest.getByLabel('البيت مكتوبًا').fill(ORIGINAL);
-    await guest.getByRole('button', { name: 'أرسل البيت' }).click();
+    await guest.getByRole('button', { name: 'تحقّق من النص' }).click();
     await expect(guest.getByTestId('pending-verse')).toContainText('غير موثّق');
     await guest.getByRole('button', { name: 'أرسله إلى خصمك' }).click();
     await expect(guest.getByTestId('turn-status')).toHaveText('يراجع المضيف بيتك.');
@@ -134,8 +148,14 @@ test('friend duel over an invite link: live turns, an unverified verse is challe
 
     await host.getByRole('button', { name: 'اكتب البيت بدلًا من التسجيل' }).click();
     await host.getByLabel('البيت مكتوبًا').fill(ALA);
-    await host.getByRole('button', { name: 'أرسل البيت' }).click();
-    await expect(host.getByTestId('duel-turn').first()).toContainText('مقبول وموثّق');
+    await host.getByRole('button', { name: 'تحقّق من النص' }).click();
+    // A typed verse goes to the opponent even when the library verifies its text.
+    await expect(host.getByTestId('pending-verse')).toContainText('النص موثّق');
+    await expect(host.getByTestId('pending-verse')).toContainText('مكتوب');
+    await host.getByRole('button', { name: 'أرسله إلى خصمك' }).click();
+    await expect(guest.getByTestId('review-panel')).toContainText('لكن خصمك كتبه بنفسه');
+    await guest.getByRole('button', { name: 'اقبله' }).click();
+    await expect(host.getByTestId('duel-turn').first()).toContainText('قبله الخصم');
     await expect(guest.getByTestId('duel-turn').first()).toContainText('المتنبي');
     await expect(guest.getByTestId('required-letter')).toContainText('يبدأ البيت بحرف م');
     await expect(guest.getByTestId('their-score')).toContainText('٢');

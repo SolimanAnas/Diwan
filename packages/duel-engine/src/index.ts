@@ -5,6 +5,7 @@ export {
   actingSeat,
   advance,
   apply,
+  countsWithoutReview,
   currentDeadline,
   opponent,
   ruleProblem,
@@ -27,7 +28,9 @@ export {
   type Phase,
   type PlayerState,
   type RecitedVerse,
+  type ReviewOutcome,
   type Seat,
+  type TextSource,
   type TurnRecord,
   type Verdict,
 } from './types';

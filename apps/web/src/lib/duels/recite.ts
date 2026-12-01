@@ -7,7 +7,7 @@ import {
   normalizeForSearch,
   splitVerse,
 } from '@workspace/arabic';
-import type { RecitedVerse } from '@workspace/duel-engine';
+import type { RecitedVerse, TextSource } from '@workspace/duel-engine';
 import { suggestAttribution, type AttributionSuggestion } from '../attribution';
 
 export interface Recitation {
@@ -27,7 +27,7 @@ export interface Recitation {
  */
 export async function recite(
   text: string,
-  options: { inputMode: RecitedVerse['inputMode']; audioAssetId: string | null },
+  options: { source: TextSource; audioAssetId: string | null },
 ): Promise<Recitation> {
   const trimmed = text.trim();
   const { sadr, ajuz } = splitVerse(trimmed);
@@ -43,7 +43,7 @@ export async function recite(
         lastLetter: null,
         keys: [],
         audioAssetId: options.audioAssetId,
-        inputMode: options.inputMode,
+        source: options.source,
       },
       suggestion: null,
     };
@@ -71,7 +71,7 @@ export async function recite(
       lastLetter: best?.rhymeLetter ? letterClass(best.rhymeLetter) : finalLetter(ajuz ?? sadr),
       keys: [...keys],
       audioAssetId: options.audioAssetId,
-      inputMode: options.inputMode,
+      source: options.source,
     },
     suggestion,
   };

@@ -90,7 +90,7 @@ runs on a clearly labelled mock until a real provider has been evaluated. See
 - **Database schema** for identity, corpus, social, audio, duels and
   moderation, with trust rules enforced as constraints.
 - **A cited public-domain seed:**
-  - 70 verses, 17 poems and 15 poets across six eras.
+  - 165 verses, 17 poems and 15 poets across six eras.
   - Each poem is pinned to the reference revision it was checked against.
   - Loaded through a validated, rights-aware import pipeline that keeps verse
     ids stable across re-imports.
@@ -174,12 +174,15 @@ repository root serves every package.
   evaluated (no credentials or consented recordings yet).
 - **Voice in the feed is not built:** recitation posts and voice replies come
   next. The interface shows nothing for them: no placeholder buttons.
-- **Duels:** no public matchmaking, spectators or public recap pages; abandoned
-  duels are settled when someone next opens them; the library bot knows only
-  the 70 seed verses. Typed and corrected verses are trusted like recognised
-  speech (see `docs/voice-and-duels.md` → _Known limitations_).
-- **Recordings are stored on the server's disk:** fine for one instance;
-  several instances need S3-compatible storage behind the same interface.
+- **Duels:** no public matchmaking, spectators or public recap pages yet
+  (recaps are Milestone 5); abandoned duels are settled when someone next opens
+  them; the library bot knows the 165 seed verses and still passes on rare
+  letters.
+- **Recordings are stored on the server's disk (development limitation).**
+  They survive restarts in the same directory but not a redeploy onto a fresh
+  filesystem, and are not shared between instances. **Durable shared storage
+  (S3-compatible, private) is required before public launch**; see
+  `docs/voice-and-duels.md` → _Storage across restarts and redeploys_.
 - **No notifications yet:** replies, likes and follows are not announced.
 - **Posts cannot be edited**, only deleted. Editing would let a post's wording
   drift away from the attribution decided at publish time.

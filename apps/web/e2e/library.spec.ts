@@ -18,7 +18,7 @@ test.describe('library', () => {
     await page.getByRole('link', { name: /على قدر أهل العزم/u }).click();
     await expect(page).toHaveURL(/\/poems\/mutanabbi-ala-qadr$/u);
     await expect(page.getByText('موثّق').first()).toBeVisible();
-    await expect(page.getByRole('list', { name: 'الأبيات' }).locator('.verse')).toHaveCount(4);
+    await expect(page.getByRole('list', { name: 'الأبيات' }).locator('.verse')).toHaveCount(13);
     await expectNoHorizontalOverflow(page);
 
     await page.getByRole('link', { name: 'افتح البيت ١' }).click();
@@ -49,7 +49,7 @@ test.describe('library', () => {
     await page.goto('/library');
     await page.getByLabel('البحر').selectOption({ label: 'المتقارب' });
     await expect(page).toHaveURL(/meter=mutaqarib/u);
-    await expect(page.locator('#results-heading')).toHaveText('٥ نتائج');
+    await expect(page.locator('#results-heading')).toHaveText('٨ نتائج');
   });
 
   test('browses by rhyme letter, including a hamza rhyme, and shows a disputed-style attribution', async ({
@@ -57,7 +57,7 @@ test.describe('library', () => {
   }) => {
     await page.goto('/library');
     await page.getByRole('link', { name: /^قافية ء/u }).click();
-    await expect(page.locator('#results-heading')).toHaveText('نتيجتان');
+    await expect(page.locator('#results-heading')).toHaveText('٣ نتائج');
     await page.getByRole('link', { name: '«دع الأيام تفعل ما تشاء»' }).first().click();
     await expect(page.getByText('منسوب').first()).toBeVisible();
   });

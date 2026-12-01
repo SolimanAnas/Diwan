@@ -121,10 +121,21 @@ export const duelTurns = pgTable(
     audioAssetId: uuid().references(() => audioAssets.id, { onDelete: 'set null' }),
     transcriptId: uuid().references(() => transcripts.id, { onDelete: 'set null' }),
     recognitionId: uuid().references(() => recognitionResults.id, { onDelete: 'set null' }),
-    /** Corpus verse the turn was matched to (or recited by the library bot). */
+    /**
+     * Corpus verse the turn counted as: set only for a valid turn whose text
+     * was identified as a verified corpus verse (heard unedited, recited by
+     * the library bot, or typed and then accepted on review).
+     */
     verseId: uuid().references(() => verses.id, { onDelete: 'set null' }),
     /** Final text of the turn after any correction. */
     submittedText: text(),
+    /**
+     * Where the final text came from: speech (unedited transcript), corrected
+     * (typed over a transcript), typed (no recording), library (the bot).
+     */
+    textSource: text(),
+    /** How the verse was reviewed: accepted, challenged, expired, library_bot; null if not reviewed. */
+    reviewOutcome: text(),
     verdict: turnVerdict().notNull().default('pending'),
     verdictReason: text(),
     deadlineAt: timestamp({ withTimezone: true }).notNull(),
@@ -138,6 +149,21 @@ export const duelTurns = pgTable(
     check(
       'duel_turns_required_letter_single',
       sql`${t.requiredLetter} IS NULL OR char_length(${t.requiredLetter}) = 1`,
+    ),
+    check(
+      'duel_turns_text_source_known',
+      sql`${t.textSource} IS NULL OR ${t.textSource} IN ('speech', 'corrected', 'typed', 'library')`,
+    ),
+    check(
+      'duel_turns_review_outcome_known',
+      sql`${t.reviewOutcome} IS NULL OR ${t.reviewOutcome} IN ('accepted', 'challenged', 'expired', 'library_bot')`,
+    ),
+    // Only a valid turn can be attributed to a corpus verse.
+    check('duel_turns_verse_only_when_valid', sql`${t.verseId} IS NULL OR ${t.verdict} = 'valid'`),
+    // Typed or corrected text never counts without a review.
+    check(
+      'duel_turns_typed_text_reviewed',
+      sql`${t.verdict} <> 'valid' OR ${t.textSource} IS NULL OR ${t.textSource} IN ('speech', 'library') OR coalesce(${t.reviewOutcome}, '') IN ('accepted', 'expired', 'library_bot')`,
     ),
   ],
 );

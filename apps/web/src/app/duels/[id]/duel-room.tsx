@@ -427,7 +427,14 @@ function RecitePanel({
   pending: boolean;
   onResult: (result: DuelActionResult) => void;
 }) {
-  const [consented, setConsented] = useState(view.canRecord);
+  // Consent given in this room, until the server says it is no longer there
+  // (withdrawn in Settings, or the terms or speech provider changed).
+  const [grantedHere, setGrantedHere] = useState(false);
+  const consented = view.canRecord || grantedHere;
+  const onRecorded = (result: DuelActionResult) => {
+    if (!result.ok && result.code === 'consent_required') setGrantedHere(false);
+    onResult(result);
+  };
   const [typing, setTyping] = useState(false);
   return (
     <div className="mt-4 space-y-4">
@@ -438,9 +445,9 @@ function RecitePanel({
         </p>
       ) : null}
       {consented ? (
-        <Recorder duelId={view.id} turnNumber={turn.number} onResult={onResult} />
+        <Recorder duelId={view.id} turnNumber={turn.number} onResult={onRecorded} />
       ) : (
-        <ConsentPanel mock={view.mockRecognizer} onGranted={() => setConsented(true)} />
+        <ConsentPanel mock={view.mockRecognizer} onGranted={() => setGrantedHere(true)} />
       )}
       <div className="flex flex-wrap gap-3">
         <Button variant="quiet" onClick={() => setTyping((value) => !value)} aria-expanded={typing}>
@@ -457,9 +464,9 @@ function RecitePanel({
       {typing ? (
         <VerseTextForm
           label="البيت مكتوبًا"
-          hint="افصل الشطرين بـ *** أو بسطر جديد. يظهر لخصمك أنه مكتوب لا مسجّل."
+          hint="افصل الشطرين بـ *** أو بسطر جديد. يظهر لخصمك أنه مكتوب، ويُعرض عليه ليقبله أو يعترض."
           initialText=""
-          submitLabel="أرسل البيت"
+          submitLabel="تحقّق من النص"
           pending={pending}
           onSubmit={(text) => run(() => submitVerseTextAction(view.id, turn.number, text))}
         />
@@ -490,7 +497,7 @@ function ConfirmPanel({
 
   return (
     <div className="mt-4 space-y-4">
-      {verse ? <VerseAudio verse={verse} label="تسجيلك" /> : null}
+      {verse ? <VerseAudio verse={verse} label="تسجيلك" preload="metadata" /> : null}
       {empty ? (
         <p className="text-sm">
           {view.mockRecognizer
@@ -508,6 +515,10 @@ function ConfirmPanel({
           ) : verse!.recognition !== 'verified' ? (
             <p className="text-sm text-ink-soft">
               لم نوثّقه في المكتبة. صحّح النص إن أخطأنا السماع، أو أرسله ليقبله خصمك أو يعترض عليه.
+            </p>
+          ) : verse!.source === 'typed' || verse!.source === 'corrected' ? (
+            <p className="text-sm text-ink-soft" data-testid="typed-review-notice">
+              النص بيت موثّق في المكتبة، لكنك كتبته بنفسك، فيُعرض على خصمك ليقبله أو يعترض عليه.
             </p>
           ) : null}
         </div>
@@ -569,7 +580,9 @@ function ReviewPanel({
       ) : (
         <>
           <p className="text-sm text-ink-soft">
-            لم نوثّق هذا البيت في المكتبة، فالحكم لك. القبول يمنحه نقطة ويكمل السلسلة من آخر حرف فيه.
+            {verse.recognition === 'verified'
+              ? 'النص بيت موثّق في المكتبة، لكن خصمك كتبه بنفسه ولم يُسمع من إنشاده، فالحكم لك: استمع إلى التسجيل إن وُجد. القبول يمنحه نقطتين ويكمل السلسلة من رويّه.'
+              : 'لم نوثّق هذا البيت في المكتبة، فالحكم لك. القبول يمنحه نقطة ويكمل السلسلة من آخر حرف فيه.'}{' '}
             الاعتراض يُسقط البيت دون أن يُحتسب على صاحبه خطأ، ويبقى الحرف كما كان. إن لم تراجعه قبل
             انتهاء الوقت يُقبل.
           </p>
