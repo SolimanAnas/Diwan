@@ -1,0 +1,146 @@
+import { expect, test, type Page } from '@playwright/test';
+import { expectNoHorizontalOverflow, signInWithProfile, uniqueEmail } from './helpers';
+
+const QIFA = 'قفا نبك من ذكرى حبيب ومنزل *** بسقط اللوى بين الدخول فحومل';
+const ALA = 'على قدر أهل العزم تأتي العزائم *** وتأتي على قدر الكرام المكارم';
+const ORIGINAL = 'سأكتب في المساء قصيدة للنخيل *** وأهدي الحروف إلى صديقي الجميل';
+
+function handleFor(prefix: string) {
+  return `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+}
+
+async function startDuel(page: Page, opponent: 'صديق' | 'تدريب مع المكتبة') {
+  await page.goto('/duels');
+  await expect(page.getByRole('heading', { name: 'السجال', level: 1 })).toBeVisible();
+  await page.getByRole('radio', { name: new RegExp(opponent, 'u') }).check();
+  await page.getByRole('button', { name: 'ابدأ السجال' }).click();
+  await page.waitForURL(/\/duels\/[0-9a-f-]{36}$/u);
+}
+
+test('practice duel: record, type what was recited, the library answers, recordings stay private', async ({
+  page,
+}) => {
+  const email = uniqueEmail('duel-practice');
+  await signInWithProfile(page, email, handleFor('dp'), 'منشد التدريب');
+  await startDuel(page, 'تدريب مع المكتبة');
+
+  await expect(page.getByTestId('required-letter')).toContainText('البيت الأول حرّ');
+  await expect(page.getByText('خصم آلي بأبيات المكتبة')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+
+  // Consent comes first, then the microphone (Chromium's fake device).
+  await expect(page.getByRole('button', { name: 'سجّل بيتك' })).toHaveCount(0);
+  await expect(page.getByText('لا يُرسل صوتك إلى أي جهة خارجية')).toBeVisible();
+  await page.getByRole('button', { name: 'أوافق، لنسجّل' }).click();
+  await expect(page.getByTestId('mock-notice')).toBeVisible();
+  await page.getByRole('button', { name: 'سجّل بيتك' }).click();
+  await page.getByRole('button', { name: 'أوقف التسجيل' }).waitFor();
+  await page.waitForTimeout(1_500);
+  await page.getByRole('button', { name: 'أوقف التسجيل' }).click();
+  await expect(page.getByLabel('استمع إلى تسجيلك')).toBeVisible();
+  await page.getByRole('button', { name: 'أرسل البيت' }).click();
+
+  // The mock hears nothing, so the player types the verse.
+  await expect(page.getByText('وصل تسجيلك. اكتب نص البيت الذي أنشدته')).toBeVisible();
+  await expect(page.getByLabel('تسجيلك')).toBeVisible();
+  await page.getByLabel('نص البيت').fill(QIFA);
+  await page.getByRole('button', { name: 'تحقّق من النص' }).click();
+
+  // Verified at once; the bot answers with a corpus verse starting with ل.
+  const turns = page.getByTestId('duel-turn');
+  await expect(turns).toHaveCount(2);
+  await expect(turns.nth(1)).toContainText('مقبول وموثّق');
+  await expect(turns.nth(1)).toContainText('امرؤ القيس');
+  await expect(turns.nth(0)).toContainText('من المكتبة');
+  await expect(turns.nth(0)).toContainText('بحرف ل');
+  await expect(page.getByTestId('my-score')).toContainText('٢');
+  await expect(page.getByTestId('turn-status')).toHaveText('دورك: أنشِد بيتًا.');
+
+  // The recording is private: playable by its owner, with no caching.
+  const src = await turns.nth(1).locator('audio').getAttribute('src');
+  expect(src).toMatch(/^\/api\/audio\/[0-9a-f-]{36}$/u);
+  const audio = await page.request.get(src!);
+  expect(audio.status()).toBe(200);
+  expect(audio.headers()['content-type']).toBe('audio/webm');
+  expect(audio.headers()['cache-control']).toContain('no-store');
+  const anonymous = await page.context().browser()!.newContext();
+  expect((await anonymous.request.get(new URL(src!, page.url()).toString())).status()).toBe(401);
+  await anonymous.close();
+
+  // Forfeit (two steps), then the result.
+  await page.getByRole('button', { name: 'انسحب من السجال' }).click();
+  await page.getByRole('button', { name: 'نعم، انسحب' }).click();
+  await expect(page.getByTestId('duel-result')).toHaveText('خسرت');
+  const duelUrl = page.url();
+
+  // Settings: delete my recordings; the duel keeps the text but not the audio.
+  await page.goto('/settings');
+  await expect(page.getByTestId('consent-status')).toContainText('وافقت على التسجيل الصوتي');
+  await expect(page.getByTestId('recording-count')).toHaveText('تسجيل واحد');
+  await page.getByRole('button', { name: 'احذف تسجيلاتي' }).click();
+  await page.getByRole('button', { name: 'نعم، احذفها' }).click();
+  await expect(page.getByText('حُذفت تسجيلاتك.')).toBeVisible();
+  await expect(page.getByTestId('recording-count')).toHaveText('لا تسجيلات');
+  expect((await page.request.get(src!)).status()).toBe(404);
+  await page.getByRole('button', { name: 'اسحب موافقتي' }).click();
+  await expect(page.getByTestId('consent-status')).toContainText('لم توافق');
+
+  await page.goto(duelUrl);
+  await expect(page.getByText('حُذف التسجيل.')).toBeVisible();
+});
+
+test('friend duel over an invite link: live turns, an unverified verse is challenged', async ({
+  browser,
+}) => {
+  const hostContext = await browser.newContext();
+  const guestContext = await browser.newContext();
+  const host = await hostContext.newPage();
+  const guest = await guestContext.newPage();
+  try {
+    await signInWithProfile(host, uniqueEmail('duel-host'), handleFor('dh'), 'المضيف');
+    await signInWithProfile(guest, uniqueEmail('duel-guest'), handleFor('dg'), 'الضيف');
+
+    await startDuel(host, 'صديق');
+    await expect(host.getByRole('heading', { name: 'ادعُ صديقك' })).toBeVisible();
+    const invite = await host.getByTestId('invite-link').textContent();
+    const invitePath = new URL(invite!.trim()).pathname;
+    expect(invitePath).toMatch(/^\/duels\/join\/[\w-]+$/u);
+
+    await guest.goto(invitePath);
+    await expect(guest.getByRole('heading', { name: /المضيف يدعوك/u })).toBeVisible();
+    await guest.getByRole('button', { name: 'انضم وابدأ' }).click();
+    await guest.waitForURL(/\/duels\/[0-9a-f-]{36}$/u);
+    await expect(guest.getByTestId('turn-status')).toHaveText('دورك: أنشِد بيتًا.');
+
+    // The host's page follows over the event stream.
+    await expect(host.getByTestId('turn-status')).toHaveText('دور الضيف: ينشد الآن.');
+
+    // The guest types an original verse: not in the library, so it goes to review.
+    await guest.getByRole('button', { name: 'اكتب البيت بدلًا من التسجيل' }).click();
+    await guest.getByLabel('البيت مكتوبًا').fill(ORIGINAL);
+    await guest.getByRole('button', { name: 'أرسل البيت' }).click();
+    await expect(guest.getByTestId('pending-verse')).toContainText('غير موثّق');
+    await guest.getByRole('button', { name: 'أرسله إلى خصمك' }).click();
+    await expect(guest.getByTestId('turn-status')).toHaveText('يراجع المضيف بيتك.');
+
+    const review = host.getByTestId('review-panel');
+    await expect(review).toContainText('سأكتب في المساء');
+    await host.getByRole('button', { name: 'اعترض' }).click();
+
+    // Disputed: no points, no strike, and the turn passes with the letter unchanged.
+    await expect(guest.getByTestId('duel-turn').first()).toContainText('اعترض عليه الخصم');
+    await expect(guest.getByTestId('turn-status')).toHaveText('دور المضيف: ينشد الآن.');
+    await expect(host.getByTestId('required-letter')).toContainText('البيت الأول حرّ');
+
+    await host.getByRole('button', { name: 'اكتب البيت بدلًا من التسجيل' }).click();
+    await host.getByLabel('البيت مكتوبًا').fill(ALA);
+    await host.getByRole('button', { name: 'أرسل البيت' }).click();
+    await expect(host.getByTestId('duel-turn').first()).toContainText('مقبول وموثّق');
+    await expect(guest.getByTestId('duel-turn').first()).toContainText('المتنبي');
+    await expect(guest.getByTestId('required-letter')).toContainText('يبدأ البيت بحرف م');
+    await expect(guest.getByTestId('their-score')).toContainText('٢');
+  } finally {
+    await hostContext.close();
+    await guestContext.close();
+  }
+});

@@ -24,9 +24,9 @@ import {
 import { consents } from './identity';
 
 /**
- * A recorded clip. Audio is private by default and lives in a private bucket,
- * reachable only through short-lived signed URLs. Every clip is linked to the
- * consent it was recorded under. `deleteAfter` drives the retention job.
+ * A recorded clip. Audio is private: it lives in private storage and is only
+ * streamed by the app after checking who is asking. Every clip is linked to
+ * the consent it was recorded under. `deleteAfter` drives the retention job.
  */
 export const audioAssets = pgTable(
   'audio_assets',

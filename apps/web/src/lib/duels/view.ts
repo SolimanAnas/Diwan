@@ -1,0 +1,272 @@
+import 'server-only';
+import { schema } from '@workspace/db';
+import { ruleProblem, type DuelState, type RecitedVerse, type Seat } from '@workspace/duel-engine';
+import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm';
+import { getDb } from '../db';
+import { activeRecordingConsent, getRecognizer } from '../voice';
+import type { CorpusRef, DuelStatus, DuelView, PlayerView, TurnView, VerseView } from './shared';
+
+const { audioAssets, duelParticipants, duels, poems, poets, profiles, verses } = schema;
+
+const LIBRARY_BOT_NAME = 'المكتبة (تدريب)';
+
+/**
+ * Everything one participant may see of a duel. Null when the duel does not
+ * exist or the viewer is not in it (duels are private).
+ */
+export async function getDuelView(duelId: string, viewerId: string): Promise<DuelView | null> {
+  const db = getDb();
+  const [duel] = await db.select().from(duels).where(eq(duels.id, duelId)).limit(1);
+  if (!duel) return null;
+
+  const participants = await db
+    .select({
+      seat: duelParticipants.seat,
+      kind: duelParticipants.kind,
+      userId: duelParticipants.userId,
+      strikes: duelParticipants.strikes,
+      score: duelParticipants.score,
+      result: duelParticipants.result,
+      name: profiles.displayName,
+      handle: profiles.handle,
+    })
+    .from(duelParticipants)
+    .leftJoin(profiles, eq(profiles.userId, duelParticipants.userId))
+    .where(eq(duelParticipants.duelId, duelId));
+  const me = participants.find((row) => row.userId === viewerId);
+  if (!me) return null;
+
+  const state = duel.state as DuelState | null;
+  const players = [0, 1].map((seat): PlayerView | null => {
+    const row = participants.find((participant) => participant.seat === seat);
+    if (!row) return null;
+    const live = state?.players[seat as Seat];
+    return {
+      seat: seat as Seat,
+      kind: row.kind,
+      name: row.kind === 'library_bot' ? LIBRARY_BOT_NAME : (row.name ?? 'قارئ'),
+      handle: row.kind === 'library_bot' ? null : (row.handle ?? null),
+      strikes: live?.strikes ?? row.strikes,
+      score: live?.score ?? row.score,
+      result: row.result,
+    };
+  }) as [PlayerView, PlayerView | null];
+
+  // Corpus details and recording status for every verse on screen.
+  const recited: RecitedVerse[] = [
+    ...(state?.history.map((record) => record.verse) ?? []),
+    state?.turn?.pending ?? null,
+  ].filter((verse): verse is RecitedVerse => verse !== null);
+  const verseIds = [...new Set(recited.map((verse) => verse.verseId).filter((id) => id !== null))];
+  const audioIds = [
+    ...new Set(recited.map((verse) => verse.audioAssetId).filter((id) => id !== null)),
+  ];
+
+  const corpusRows =
+    verseIds.length === 0
+      ? []
+      : await db
+          .select({
+            verseId: verses.id,
+            sadr: verses.sadr,
+            ajuz: verses.ajuz,
+            poetName: poets.nameAr,
+            poemTitle: poems.titleAr,
+            poemSlug: poems.slug,
+          })
+          .from(verses)
+          .innerJoin(poems, eq(poems.id, verses.poemId))
+          .leftJoin(poets, eq(poets.id, poems.poetId))
+          .where(inArray(verses.id, verseIds));
+  const corpus = new Map<string, CorpusRef>(corpusRows.map((row) => [row.verseId, row]));
+
+  const liveAudio =
+    audioIds.length === 0
+      ? new Set<string>()
+      : new Set(
+          (
+            await db
+              .select({ id: audioAssets.id })
+              .from(audioAssets)
+              .where(and(inArray(audioAssets.id, audioIds), isNull(audioAssets.deletedAt)))
+          ).map((row) => row.id),
+        );
+
+  const toVerseView = (verse: RecitedVerse): VerseView => ({
+    sadr: verse.sadr,
+    ajuz: verse.ajuz,
+    recognition: verse.recognition,
+    inputMode: verse.inputMode,
+    corpus:
+      verse.verseId && (verse.recognition === 'verified' || verse.recognition === 'likely')
+        ? (corpus.get(verse.verseId) ?? null)
+        : null,
+    audioUrl:
+      verse.audioAssetId && liveAudio.has(verse.audioAssetId)
+        ? `/api/audio/${verse.audioAssetId}`
+        : null,
+    audioDeleted: verse.audioAssetId !== null && !liveAudio.has(verse.audioAssetId),
+  });
+
+  const history: TurnView[] = (state?.history ?? [])
+    .map((record) => ({
+      number: record.number,
+      seat: record.seat,
+      requiredLetter: record.requiredLetter,
+      verdict: record.verdict,
+      reason: record.reason,
+      points: record.points,
+      verse: record.verse ? toVerseView(record.verse) : null,
+    }))
+    .reverse();
+
+  const turn = state?.status === 'active' ? state.turn : null;
+  const isCreator = duel.createdBy === viewerId;
+
+  return {
+    id: duel.id,
+    status: duel.status as DuelStatus,
+    mode: duel.mode,
+    rules: (state?.rules ?? duel.rules) as DuelView['rules'],
+    seq: duel.lastEventSeq,
+    serverNow: new Date().toISOString(),
+    viewerSeat: me.seat as Seat,
+    isCreator,
+    inviteCode: isCreator && duel.status === 'lobby' ? duel.inviteCode : null,
+    players,
+    turn: turn
+      ? {
+          number: turn.number,
+          seat: turn.seat,
+          requiredLetter: turn.requiredLetter,
+          phase: turn.phase,
+          deadline: turn.deadline,
+          pending: turn.pending
+            ? {
+                ...toVerseView(turn.pending),
+                problem: turn.pending.firstLetter ? ruleProblem(state!, turn.pending) : null,
+              }
+            : null,
+        }
+      : null,
+    history,
+    result: state?.result ?? null,
+    mockRecognizer: getRecognizer().isMock,
+    canRecord: (await activeRecordingConsent(viewerId)) !== null,
+  };
+}
+
+export interface DuelListItem {
+  id: string;
+  status: DuelStatus;
+  mode: DuelView['mode'];
+  opponentName: string | null;
+  opponentIsBot: boolean;
+  myScore: number;
+  theirScore: number;
+  result: PlayerView['result'];
+  myTurn: boolean;
+  updatedAt: Date;
+}
+
+/** The viewer's duels, most recently active first. */
+export async function listMyDuels(viewerId: string, limit = 20): Promise<DuelListItem[]> {
+  const db = getDb();
+  const mine = await db
+    .select({
+      id: duels.id,
+      status: duels.status,
+      mode: duels.mode,
+      state: duels.state,
+      updatedAt: duels.updatedAt,
+      seat: duelParticipants.seat,
+      score: duelParticipants.score,
+      result: duelParticipants.result,
+    })
+    .from(duelParticipants)
+    .innerJoin(duels, eq(duels.id, duelParticipants.duelId))
+    .where(
+      and(
+        eq(duelParticipants.userId, viewerId),
+        or(eq(duels.status, 'lobby'), eq(duels.status, 'active'), eq(duels.status, 'finished')),
+      ),
+    )
+    .orderBy(desc(duels.updatedAt))
+    .limit(limit);
+  if (mine.length === 0) return [];
+
+  const others = await db
+    .select({
+      duelId: duelParticipants.duelId,
+      seat: duelParticipants.seat,
+      kind: duelParticipants.kind,
+      score: duelParticipants.score,
+      name: profiles.displayName,
+    })
+    .from(duelParticipants)
+    .leftJoin(profiles, eq(profiles.userId, duelParticipants.userId))
+    .where(
+      inArray(
+        duelParticipants.duelId,
+        mine.map((row) => row.id),
+      ),
+    );
+
+  return mine.map((row) => {
+    const opponent = others.find((other) => other.duelId === row.id && other.seat !== row.seat);
+    const state = row.state as DuelState | null;
+    const turn = state?.status === 'active' ? state.turn : null;
+    const acting = turn ? (turn.phase === 'reviewing' ? 1 - turn.seat : turn.seat) : null;
+    return {
+      id: row.id,
+      status: row.status as DuelStatus,
+      mode: row.mode,
+      opponentName: opponent
+        ? opponent.kind === 'library_bot'
+          ? LIBRARY_BOT_NAME
+          : (opponent.name ?? 'قارئ')
+        : null,
+      opponentIsBot: opponent?.kind === 'library_bot',
+      myScore: row.score,
+      theirScore: opponent?.score ?? 0,
+      result: row.result,
+      myTurn: acting === row.seat,
+      updatedAt: row.updatedAt,
+    };
+  });
+}
+
+export interface InviteSummary {
+  id: string;
+  status: DuelStatus;
+  hostName: string;
+  hostHandle: string;
+  hostId: string;
+  rules: DuelView['rules'];
+}
+
+/** What an invite link shows before joining. */
+export async function getInvite(code: string): Promise<InviteSummary | null> {
+  const [row] = await getDb()
+    .select({
+      id: duels.id,
+      status: duels.status,
+      rules: duels.rules,
+      hostId: duels.createdBy,
+      hostName: profiles.displayName,
+      hostHandle: profiles.handle,
+    })
+    .from(duels)
+    .innerJoin(profiles, eq(profiles.userId, duels.createdBy))
+    .where(eq(duels.inviteCode, code))
+    .limit(1);
+  if (!row) return null;
+  return {
+    id: row.id,
+    status: row.status as DuelStatus,
+    hostName: row.hostName,
+    hostHandle: row.hostHandle,
+    hostId: row.hostId,
+    rules: row.rules as DuelView['rules'],
+  };
+}

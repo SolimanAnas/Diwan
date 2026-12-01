@@ -38,7 +38,9 @@ const nextConfig: NextConfig = {
     '@workspace/arabic',
     '@workspace/brand',
     '@workspace/db',
+    '@workspace/duel-engine',
     '@workspace/matching',
+    '@workspace/recognition',
   ],
   turbopack: { root: repoRoot },
   async headers() {

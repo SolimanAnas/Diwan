@@ -1,0 +1,31 @@
+{
+  "name": "@workspace/recognition",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Speech-recognition adapters (a labelled mock first), audio checks, and the provider evaluation harness.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./retention": "./src/retention.ts",
+    "./policy": "./src/policy.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json",
+    "evaluate": "tsx src/scripts/evaluate.ts",
+    "purge-audio": "tsx src/scripts/purge-audio.ts"
+  },
+  "dependencies": {
+    "@workspace/arabic": "workspace:*",
+    "@workspace/db": "workspace:*",
+    "@workspace/matching": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

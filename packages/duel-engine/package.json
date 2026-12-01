@@ -1,0 +1,21 @@
+{
+  "name": "@workspace/duel-engine",
+  "version": "0.0.0",
+  "private": true,
+  "description": "السجال rules as a pure, deterministic state machine. No I/O, network, database or speech provider code.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@workspace/arabic": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

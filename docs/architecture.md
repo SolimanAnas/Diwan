@@ -1,8 +1,9 @@
 # Architecture
 
-Status: Milestones 1 (foundation), 2 (library) and 3 (social) are implemented. Later
-milestones are described here so that today's decisions make sense; they are
-plans, not code.
+Status: Milestones 1 (foundation), 2 (library), 3 (social) and 4 (voice duels)
+are implemented. Later milestones are described here so that today's decisions
+make sense; they are plans, not code. The duel and voice pipeline is described
+in detail in `docs/voice-and-duels.md`.
 
 ## Stack
 
@@ -20,18 +21,19 @@ plans, not code.
 ### Packages
 
 ```
-apps/web          Next.js app: pages, server actions, route handlers
-packages/arabic   Arabic text: normalisation, letter rules, verse splitting (no dependencies)
-packages/brand    Product name, tagline, colour tokens, assets
-packages/db       Drizzle schema, migrations, client, corpus import and seed
+apps/web               Next.js app: pages, server actions, route handlers
+packages/arabic        Arabic text: normalisation, letter rules, verse splitting (no dependencies)
+packages/brand         Product name, tagline, colour tokens, assets
+packages/db            Drizzle schema, migrations, client, corpus import, seed, candidate retrieval
+packages/matching      Verse matching with explicit confidence (word + phonetic alignment)
+packages/duel-engine   السجال rules: a pure state machine (no I/O)
+packages/recognition   Speech-provider adapters (labelled mock first), audio checks,
+                       private storage, retention, provider evaluation harness
 ```
 
-`packages/matching` scores verse matches (word alignment plus phonetic
-alignment) and makes conservative decisions; see _Attribution of posts_.
-
-Planned, each created when its milestone starts (no speculative packages):
-`packages/duel-engine` (pure rules, M5), `packages/recognition` (ASR adapters
-and evaluation harness, M4; it reuses `packages/matching`).
+`packages/matching` makes conservative decisions; see _Attribution of posts_.
+`packages/duel-engine` depends only on `packages/arabic`, so the rules can be
+tested and reasoned about without a database, network or provider.
 
 ## Request flow (today)
 
@@ -40,12 +42,18 @@ Browser (PWA)
   │  HTTPS: pages (server-rendered), server actions, /api/*
   ▼
 apps/web (Node.js, Next.js)
-  ├─ /api/auth/*          Better Auth (email codes, Google, sessions, rate limits)
-  ├─ /api/verses/random   random verified verse with provenance
-  ├─ /api/health          readiness (database reachable)
-  └─ server actions       onboarding, profile updates (validated with Zod)
+  ├─ /api/auth/*                   Better Auth (email codes, Google, sessions, rate limits)
+  ├─ /api/verses/random            random verified verse with provenance
+  ├─ /api/duels/:id/recitation     recorded verse upload (multipart) → recognition → engine
+  ├─ /api/duels/:id/stream         Server-Sent Events: the viewer's duel view on every change
+  ├─ /api/audio/:id                private recording playback (owner and duel players only)
+  ├─ /api/health                   readiness (database reachable)
+  └─ server actions                profile, posts, social, reports, moderation, duel commands,
+                                   recording consent (validated with Zod)
   ▼
-PostgreSQL ── users, sessions, profiles, corpus, (social, audio, duels, moderation: schema ready)
+PostgreSQL ── users, profiles, corpus, social, moderation, audio metadata, duels
+Disk ──────── recordings (AUDIO_STORAGE_DIR, private)
+Speech API ── none by default (labelled mock); see docs/voice-and-duels.md
 SMTP ───────── sign-in codes
 ```
 
@@ -53,7 +61,20 @@ SMTP ───────── sign-in codes
 
 **Decision: no separate WebSocket service for the MVP.** Use HTTP commands
 (server actions or route handlers) plus **Server-Sent Events**, with
-**PostgreSQL as the source of truth** and `LISTEN/NOTIFY` for fan-out.
+**PostgreSQL as the source of truth**.
+
+**As built (Milestone 4)**, simpler than the plan below in two places:
+
+- The stream **polls the duel's event counter once a second** instead of
+  `LISTEN/NOTIFY`. It works unchanged across instances; the cost is one small
+  query per open stream per second.
+- A (re)connecting client receives the **current view** rather than a replay
+  of events after `Last-Event-ID`. Views are small, and the event log stays
+  available for audits and recaps.
+- Expired phases are resolved by the next command, by an open stream, or when
+  the duel page is opened. There is no scheduled job yet.
+
+The original plan follows; move to it when load is measurable.
 
 Why this fits:
 
@@ -101,12 +122,12 @@ Hosting implication: the web app runs as a **long-lived Node.js process**
 (container on Fly.io, Railway, Render, or a VM), not as short-lived serverless
 functions, because SSE streams stay open.
 
-## Recognition pipeline (Milestone 4 plan)
+## Recognition pipeline (Milestone 4)
 
 ```
-record (consent gate, client VAD trim, ≤ 20 s)
-  → upload to private bucket (signed URL)
-  → ASR adapter  (mock by default; real providers behind the same interface)
+record (consent gate, ≤ 20 s, listen back before sending)
+  → upload to the app (POST /api/duels/:id/recitation), stored privately on disk
+  → ASR adapter  (labelled mock by default; real providers behind the same interface)
   → normalise    (packages/arabic: normalizeForSearch + phoneticKey)
   → retrieve     (pg_trgm on verses.text_norm and verses.phonetic_key; also each hemistich)
   → re-rank      (word alignment, coverage, order, phonetic similarity)
@@ -122,12 +143,16 @@ Rules:
 - Low confidence never disqualifies a player. It leads to transcript
   correction, then opponent acceptance, then `disputed` or
   `accepted_unverified`.
-- Providers are compared with the evaluation harness on consented recordings:
+- Providers are compared with the evaluation harness (`pnpm eval:asr`) on
+  consented recordings:
   - character and word error rate, ignoring diacritics;
   - top-1 and top-5 verse match;
   - false-attribution rate;
   - p50 and p95 latency;
-  - cost per minute.
+  - cost per minute (from price lists).
+
+Not built yet: client-side silence trimming, and a production provider (none
+has been evaluated).
 
 ## Search
 
@@ -236,25 +261,33 @@ hemistich.
 - **Headers:**
   - `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, HSTS.
   - `Permissions-Policy` limits the microphone to this origin.
-  - A strict CSP with nonces is planned once the audio pipeline lands.
+  - A strict CSP with nonces is still planned.
 - **Secrets:**
   - Environment variables only; `.env` is git-ignored and `.env.example` is
     documented.
   - Builds need no secrets: configuration is validated lazily at the first
     request.
-- **Audio (planned, schema ready):**
-  - Private bucket and short-lived signed URLs.
-  - Versioned consent records (`consents`); a separate consent is needed to
-    publish a recording.
-  - `audio_assets.delete_after` drives a retention job.
+- **Audio:**
+  - No recording before versioned consent (`consents`, `AUDIO_POLICY_VERSION`).
+    Publishing a recording and using it for evaluation each need their own
+    consent.
+  - Private storage; playback only through `/api/audio/:id`, which checks the
+    viewer and sends `no-store`.
+  - Uploads: same-origin check, size and duration limits, container type
+    sniffed from the bytes (the declared type must agree), per-user rate limit.
+  - `audio_assets.delete_after` (30 days) drives `pnpm audio:purge`. Players
+    can delete all their recordings in Settings.
   - Account deletion cascades.
+- **Duels:** private by default; only participants can load a duel, its
+  stream, or its recordings. Commands are checked by the server-side engine;
+  the client only renders.
 
 ## Deployment
 
-| Component  | Recommendation                                                          | Notes                                                              |
-| ---------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Web app    | Container (Fly.io, Railway, Render, or a VM)                            | Long-lived Node.js process: SSE in M5. `pnpm build && pnpm start`. |
-| Database   | Managed PostgreSQL 16                                                   | Must allow `pg_trgm` and use a UTF-8 non-C locale.                 |
-| Mail       | Any SMTP provider                                                       | `SMTP_URL`, `EMAIL_FROM_ADDRESS`.                                  |
-| Audio (M4) | S3-compatible storage (Cloudflare R2 suggested: no egress fees)         | Private bucket.                                                    |
-| Region     | Start in Frankfurt (good latency to the Gulf, Levant, and North Africa) | Revisit if data-residency rules apply in a launch market.          |
+| Component | Recommendation                                                          | Notes                                                                                             |
+| --------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Web app   | Container (Fly.io, Railway, Render, or a VM)                            | Long-lived Node.js process (SSE). `pnpm build && pnpm start`.                                     |
+| Database  | Managed PostgreSQL 16                                                   | Must allow `pg_trgm` and use a UTF-8 non-C locale.                                                |
+| Mail      | Any SMTP provider                                                       | `SMTP_URL`, `EMAIL_FROM_ADDRESS`.                                                                 |
+| Audio     | A persistent volume at `AUDIO_STORAGE_DIR` (one instance)               | Several instances need S3-compatible storage behind `AudioStorage`. Run `pnpm audio:purge` daily. |
+| Region    | Start in Frankfurt (good latency to the Gulf, Levant, and North Africa) | Revisit if data-residency rules apply in a launch market.                                         |

@@ -3,9 +3,9 @@
 Source of truth: `packages/db/src/schema/*.ts`. Migrations: `packages/db/migrations`.
 Column names are snake_case in Postgres and camelCase in TypeScript.
 
-Milestone 1 uses the identity and corpus tables. The social, audio, duel, and
-moderation tables are created now so that their trust rules are fixed early.
-Each will be refined in the milestone that builds on it.
+Milestone 1 created every table so that the trust rules were fixed early;
+each milestone since has refined the tables it builds on. All of them are in
+use as of Milestone 4 (voice duels).
 
 ## Identity
 
@@ -88,12 +88,16 @@ ajuz }]`, 1–60 lines), so a verse never has to be parsed back out of free
 
 ## Duels
 
-| Table               | Purpose                                                                                                                                         |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `duels`             | Mode, house rules (JSON), visibility, invite code (required when private), status, engine version, latest snapshot, `last_event_seq`.           |
-| `duel_participants` | Seats; human or `library_bot` (a bot never has a user); strikes, score, result.                                                                 |
-| `duel_turns`        | Required letter, audio, transcript, recognition, matched verse, final text, verdict (including `disputed` and `accepted_unverified`), deadline. |
-| `duel_events`       | Append-only log keyed by `(duel_id, seq)`. Used for state rebuilds, SSE replay, audits, and recaps.                                             |
+| Table               | Purpose                                                                                                                                                                                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `duels`             | Mode, house rules (JSON), visibility, invite code (required when private), status, engine version, latest snapshot, `last_event_seq`, `deadline_at` (when the current phase expires; indexed for active duels).                                           |
+| `duel_participants` | Seats; human or `library_bot` (a bot never has a user); strikes, score, result.                                                                                                                                                                           |
+| `duel_turns`        | One row per turn: required letter, audio, latest transcript and recognition, matched verse (verified only), final text, verdict (including `disputed` and `accepted_unverified`), deadline. A `pending` row exists while a recording is being recognised. |
+| `duel_events`       | Append-only log keyed by `(duel_id, seq)`, gap-free: every engine event with its actor. Used for audits, disputes, and recaps.                                                                                                                            |
+
+`duels.state` holds the engine snapshot (`packages/duel-engine → DuelState`).
+Commands lock the duel row, so the snapshot, the log, scores and turn rows
+always change together.
 
 ## Trust and safety
 

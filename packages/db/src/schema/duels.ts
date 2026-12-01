@@ -51,6 +51,8 @@ export const duels = pgTable(
     /** Latest engine snapshot (a cache: the event log is the source of truth). */
     state: jsonb(),
     lastEventSeq: integer().notNull().default(0),
+    /** When the current phase expires (from the engine state), for timers and sweeps. */
+    deadlineAt: timestamp({ withTimezone: true }),
     startedAt: timestamp({ withTimezone: true }),
     endedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -62,6 +64,9 @@ export const duels = pgTable(
   (t) => [
     index('duels_status_idx').on(t.status, t.createdAt),
     index('duels_created_by_idx').on(t.createdBy, t.createdAt),
+    index('duels_deadline_idx')
+      .on(t.deadlineAt)
+      .where(sql`${t.status} = 'active'`),
     check(
       'duels_private_has_invite',
       sql`${t.visibility} <> 'private' OR ${t.inviteCode} IS NOT NULL`,

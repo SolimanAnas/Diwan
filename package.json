@@ -24,6 +24,8 @@
     "db:seed": "pnpm --filter @workspace/db seed",
     "db:reset": "pnpm --filter @workspace/db reset",
     "db:role": "pnpm --filter @workspace/db role",
+    "eval:asr": "pnpm --filter @workspace/recognition evaluate",
+    "audio:purge": "pnpm --filter @workspace/recognition purge-audio",
     "bootstrap": "pnpm db:up && pnpm db:migrate && pnpm db:seed"
   },
   "devDependencies": {

@@ -38,6 +38,8 @@ jobs:
       BETTER_AUTH_SECRET: ci-only-secret-for-ephemeral-test-database
       SMTP_URL: smtp://localhost:1025
       EMAIL_FROM_ADDRESS: ci@example.com
+      # Private recordings from the duel tests (required by the production server).
+      AUDIO_STORAGE_DIR: /tmp/poetry-platform-audio
 
     steps:
       - uses: actions/checkout@v4
