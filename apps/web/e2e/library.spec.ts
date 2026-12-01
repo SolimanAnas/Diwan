@@ -1,5 +1,16 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { expectNoHorizontalOverflow } from './helpers';
+
+/** The number in the results heading («٣٠ نتيجة», «نتيجتان», «نتيجة واحدة»). */
+async function resultCount(page: Page): Promise<number> {
+  const heading = page.locator('#results-heading');
+  await expect(heading).toHaveText(/نتيج|نتائج/u);
+  const text = (await heading.textContent()) ?? '';
+  if (text.includes('نتيجة واحدة')) return 1;
+  if (text.includes('نتيجتان')) return 2;
+  const digits = text.replace(/[٠-٩]/gu, (d) => String(d.charCodeAt(0) - 0x0660)).match(/\d+/u);
+  return digits ? Number(digits[0]) : 0;
+}
 
 test.describe('library', () => {
   test('browses from the library to a poet, a poem and a single verse', async ({ page }) => {
@@ -49,7 +60,9 @@ test.describe('library', () => {
     await page.goto('/library');
     await page.getByLabel('البحر').selectOption({ label: 'المتقارب' });
     await expect(page).toHaveURL(/meter=mutaqarib/u);
-    await expect(page.locator('#results-heading')).toHaveText('٨ نتائج');
+    // The corpus grows, so check a lower bound (the original seed's verses on
+    // this meter), not an exact count.
+    expect(await resultCount(page)).toBeGreaterThanOrEqual(8);
   });
 
   test('browses by rhyme letter, including a hamza rhyme, and shows a disputed-style attribution', async ({
@@ -57,7 +70,7 @@ test.describe('library', () => {
   }) => {
     await page.goto('/library');
     await page.getByRole('link', { name: /^قافية ء/u }).click();
-    await expect(page.locator('#results-heading')).toHaveText('٣ نتائج');
+    expect(await resultCount(page)).toBeGreaterThanOrEqual(3);
     await page.getByRole('link', { name: '«دع الأيام تفعل ما تشاء»' }).first().click();
     await expect(page.getByText('منسوب').first()).toBeVisible();
   });
