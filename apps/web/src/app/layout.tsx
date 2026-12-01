@@ -52,7 +52,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           >
             تخطَّ إلى المحتوى
           </a>
-          <div className="flex min-h-dvh flex-col">
+          <div className="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pb-0">
             <SiteHeader />
             <main id="content" className="flex-1">
               {children}
@@ -60,12 +60,26 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <footer className="border-t border-line">
               <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-6 text-sm text-ink-soft sm:px-6">
                 <p>{brand.name}</p>
-                <Link
-                  href="/about/trust"
-                  className="underline-offset-4 hover:text-ink hover:underline"
-                >
-                  كيف نوثّق الشعر
-                </Link>
+                <div className="flex flex-wrap gap-x-5 gap-y-2">
+                  <Link
+                    href="/library"
+                    className="underline-offset-4 hover:text-ink hover:underline"
+                  >
+                    المكتبة
+                  </Link>
+                  <Link
+                    href="/about/trust"
+                    className="underline-offset-4 hover:text-ink hover:underline"
+                  >
+                    كيف نوثّق الشعر
+                  </Link>
+                  <Link
+                    href="/about/takedown"
+                    className="underline-offset-4 hover:text-ink hover:underline"
+                  >
+                    طلب إزالة نص محمي
+                  </Link>
+                </div>
               </div>
             </footer>
           </div>

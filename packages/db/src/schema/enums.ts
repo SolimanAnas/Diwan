@@ -147,6 +147,8 @@ export const reportReason = pgEnum('report_reason', [
   'wrong_attribution',
   'inappropriate',
   'other',
+  'wrong_text', // the wording or diacritics differ from the sources
+  'wrong_metadata', // meter, rhyme letter, era, title or other details are wrong
 ]);
 export const reportStatus = pgEnum('report_status', ['open', 'reviewing', 'resolved', 'dismissed']);
 export const moderationActionKind = pgEnum('moderation_action_kind', [

@@ -1,7 +1,8 @@
 # Architecture
 
-Status: Milestone 1 (foundation) is implemented. Later milestones are described
-here so that today's decisions make sense; they are plans, not code.
+Status: Milestones 1 (foundation) and 2 (library) are implemented. Later
+milestones are described here so that today's decisions make sense; they are
+plans, not code.
 
 ## Stack
 
@@ -132,12 +133,39 @@ Rules:
   `packages/arabic` at import time.
 - `pg_trgm` GIN indexes back partial, diacritics-insensitive and
   spelling-variant-tolerant search (`similarity`, `word_similarity`, `%`).
+- **Library search (`apps/web/src/lib/library.ts`).**
+  - The query is normalised with the same function as the corpus.
+  - A verse matches when its `text_norm` contains the query, or when it is a
+    close fuzzy match (`query <% text_norm`). It also matches when the poet's
+    name or the poem's title contains the query.
+  - Ranking: text containment first, then word similarity, then poet and poem
+    order.
+  - Filters (poet, era, meter, rhyme letter) are plain `WHERE` clauses.
+  - Pagination is by offset (at most 50 pages of 20), with a window count for
+    the total.
+  - Only published, non-rejected poems are ever returned.
+- **URLs carry the whole search** (`/library?q=&poet=&era=&meter=&rhyme=`). The
+  form is a GET form, so results can be shared and the filters work without
+  JavaScript.
 - **Locale requirement:** `pg_trgm` only treats Arabic letters as word
   characters when the database `LC_CTYPE` is a real UTF-8 locale (for example
   `en_US.UTF-8`), not `C`.
   - Docker Compose and CI create the database this way.
   - An integration test (`show_trgm` on Arabic) guards it.
   - Check this when choosing a managed Postgres provider.
+
+## Development notes
+
+- **`experimental.mcpServer` is off** in `next.config.ts`.
+  - When on (the default in Next.js 16), `next dev` appends every request to
+    `<distDir>/dev/logs/next-development.log`.
+  - With the Turbopack root at the monorepo root, the watcher picks up those
+    writes, rebuilds, and reloads open pages. Each reload logs another request,
+    so the loop never ends.
+- **End-to-end tests write their artifacts outside the repository**
+  (`playwright.config.ts → outputDir`) for the same reason.
+- **The test server uses its own build directory** (`NEXT_DIST_DIR=.next-e2e`),
+  so it can run beside `pnpm dev`.
 
 ## Security and privacy
 

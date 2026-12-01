@@ -47,3 +47,30 @@ export async function expectNoHorizontalOverflow(page: Page) {
   );
   expect(overflow).toBeLessThanOrEqual(0);
 }
+
+/** Grant a role directly in the test database (the app never lets users set roles). */
+export async function setRole(email: string, role: 'user' | 'moderator' | 'admin'): Promise<void> {
+  const { createDatabase, schema } = await import('@workspace/db');
+  const { eq } = await import('drizzle-orm');
+  const url =
+    process.env.TEST_DATABASE_URL ?? 'postgres://poetry:poetry@localhost:5432/poetry_test';
+  const handle = createDatabase(url, { max: 1 });
+  try {
+    await handle.db.update(schema.users).set({ role }).where(eq(schema.users.email, email));
+  } finally {
+    await handle.close();
+  }
+}
+
+/** Sign in, and create a profile if this is a new account. */
+export async function signInWithProfile(page: Page, email: string, handle: string, name: string) {
+  await signInWithEmail(page, email);
+  const heading = page.getByRole('heading', { name: 'عرّف بنفسك' });
+  await page.waitForURL(/\/(onboarding|u\/)/u);
+  if (await heading.isVisible()) {
+    await page.getByLabel('الاسم').fill(name);
+    await page.getByLabel('المعرّف').fill(handle);
+    await page.getByRole('button', { name: 'احفظ وادخل' }).click();
+    await page.waitForURL(new RegExp(`/u/${handle}$`, 'u'));
+  }
+}

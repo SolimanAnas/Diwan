@@ -10,7 +10,15 @@ const item =
   'flex min-h-11 cursor-pointer select-none items-center rounded-lg px-3 text-base text-ink outline-none ' +
   'data-[highlighted]:bg-paper data-[disabled]:opacity-50';
 
-export function AccountMenu({ displayName, handle }: { displayName: string; handle: string }) {
+export function AccountMenu({
+  displayName,
+  handle,
+  canModerate = false,
+}: {
+  displayName: string;
+  handle: string;
+  canModerate?: boolean;
+}) {
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
   const initial = [...displayName.trim()][0] ?? '؟';
@@ -48,6 +56,11 @@ export function AccountMenu({ displayName, handle }: { displayName: string; hand
           <DropdownMenu.Item asChild className={item}>
             <Link href="/settings">الإعدادات</Link>
           </DropdownMenu.Item>
+          {canModerate ? (
+            <DropdownMenu.Item asChild className={item}>
+              <Link href="/moderation">المراجعة</Link>
+            </DropdownMenu.Item>
+          ) : null}
           <DropdownMenu.Separator className="my-1 h-px bg-line" />
           <DropdownMenu.Item
             className={item}

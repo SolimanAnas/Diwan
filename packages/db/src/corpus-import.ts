@@ -2,11 +2,10 @@ import {
   containsArabic,
   firstLetter,
   isArabicLetter,
-  letterClass,
   normalizeForSearch,
   phoneticKey,
 } from '@workspace/arabic';
-import { eq } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from './client';
 import { poems, poets, sources, verses } from './schema';
@@ -63,6 +62,8 @@ const verseSchema = z.strictObject({
 
 const poemSchema = z.strictObject({
   key,
+  /** URL slug; defaults to the key. Keep it stable once published (links depend on it). */
+  slug: key.optional(),
   /** Poet key, or omitted when the poet is unknown. */
   poet: key.optional(),
   titleAr: arabicText.optional(),
@@ -136,6 +137,8 @@ export function validateCorpus(corpus: CorpusFile, reference: ReferenceKeys): st
     problems.push(`duplicate poet key "${key}"`);
   for (const slug of duplicates(corpus.poets.map((p) => p.slug)))
     problems.push(`duplicate poet slug "${slug}"`);
+  for (const slug of duplicates(corpus.poems.map((p) => p.slug ?? p.key)))
+    problems.push(`duplicate poem slug "${slug}"`);
   for (const key of duplicates(corpus.poems.map((p) => p.key)))
     problems.push(`duplicate poem key "${key}"`);
 
@@ -219,6 +222,59 @@ export function deriveVerseColumns(sadr: string, ajuz: string | undefined) {
   };
 }
 
+export interface ExistingVerse {
+  readonly id: string;
+  readonly position: number;
+  readonly textNorm: string;
+}
+
+export interface VerseIdentityPlan {
+  /** For each incoming verse (by index): the existing verse id it keeps, or null for a new verse. */
+  readonly keep: (string | null)[];
+  /** Existing verses that are no longer in the poem. */
+  readonly remove: string[];
+}
+
+/**
+ * Keep verse ids stable across re-imports, so links, saved verses and posts that
+ * point at a verse survive editorial changes. An incoming verse keeps the id of
+ * an existing verse with the same normalised text; failing that, the id of the
+ * verse at the same position (treated as a correction of that verse).
+ */
+export function planVerseIdentities(
+  existing: readonly ExistingVerse[],
+  incoming: readonly { textNorm: string }[],
+): VerseIdentityPlan {
+  const unused = new Map(existing.map((verse) => [verse.id, verse]));
+  const keep: (string | null)[] = incoming.map(() => null);
+
+  incoming.forEach((verse, index) => {
+    for (const candidate of unused.values()) {
+      if (candidate.textNorm === verse.textNorm) {
+        keep[index] = candidate.id;
+        unused.delete(candidate.id);
+        return;
+      }
+    }
+  });
+
+  incoming.forEach((_verse, index) => {
+    if (keep[index] !== null) return;
+    for (const candidate of unused.values()) {
+      if (candidate.position === index + 1) {
+        keep[index] = candidate.id;
+        unused.delete(candidate.id);
+        return;
+      }
+    }
+  });
+
+  return { keep, remove: [...unused.keys()] };
+}
+
+/** Positions are moved out of the way by this offset while a poem is re-ordered. */
+const POSITION_SHIFT = 10_000;
+
 export interface ImportSummary {
   sources: number;
   poets: number;
@@ -281,9 +337,11 @@ export async function importCorpus(db: Database, corpus: CorpusFile): Promise<Im
 
     let verseCount = 0;
     for (const poem of corpus.poems) {
-      const rhymeLetter = poem.rhymeLetter ? letterClass(poem.rhymeLetter) : null;
+      // Stored as written (a hamza rawi stays ء); duel rules apply letter classes when comparing.
+      const rhymeLetter = poem.rhymeLetter ?? null;
       const values = {
         importKey: poem.key,
+        slug: poem.slug ?? poem.key,
         poetId: poem.poet ? poetIds.get(poem.poet)! : null,
         titleAr: poem.titleAr ?? null,
         titleNorm: poem.titleAr ? normalizeForSearch(poem.titleAr) : null,
@@ -313,18 +371,37 @@ export async function importCorpus(db: Database, corpus: CorpusFile): Promise<Im
         .returning({ id: poems.id });
       const poemId = row!.id;
 
-      await tx.delete(verses).where(eq(verses.poemId, poemId));
-      await tx.insert(verses).values(
-        poem.verses.map((verse, index) => ({
-          poemId,
-          position: index + 1,
-          sourceLine: verse.sourceLine ?? null,
-          sadr: verse.sadr,
-          ajuz: verse.ajuz ?? null,
-          rhymeLetter: poem.form === 'classical' ? rhymeLetter : null,
-          ...deriveVerseColumns(verse.sadr, verse.ajuz),
-        })),
-      );
+      const incoming = poem.verses.map((verse, index) => ({
+        poemId,
+        position: index + 1,
+        sourceLine: verse.sourceLine ?? null,
+        sadr: verse.sadr,
+        ajuz: verse.ajuz ?? null,
+        rhymeLetter: poem.form === 'classical' ? rhymeLetter : null,
+        ...deriveVerseColumns(verse.sadr, verse.ajuz),
+      }));
+      const existing = await tx
+        .select({ id: verses.id, position: verses.position, textNorm: verses.textNorm })
+        .from(verses)
+        .where(eq(verses.poemId, poemId));
+      const plan = planVerseIdentities(existing, incoming);
+
+      if (plan.remove.length > 0) {
+        await tx.delete(verses).where(inArray(verses.id, plan.remove));
+      }
+      // Free every position before re-numbering (positions are unique per poem).
+      await tx
+        .update(verses)
+        .set({ position: sql`${verses.position} + ${POSITION_SHIFT}` })
+        .where(eq(verses.poemId, poemId));
+      for (const [index, values] of incoming.entries()) {
+        const keptId = plan.keep[index];
+        if (keptId) {
+          await tx.update(verses).set(values).where(eq(verses.id, keptId));
+        } else {
+          await tx.insert(verses).values(values);
+        }
+      }
       verseCount += poem.verses.length;
     }
 

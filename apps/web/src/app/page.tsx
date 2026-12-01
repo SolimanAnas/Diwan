@@ -3,7 +3,7 @@ import { connection } from 'next/server';
 import { ButtonLink } from '@/components/ui/button';
 import { VerseShowcase } from '@/components/verse-showcase';
 import { getViewer } from '@/lib/viewer';
-import { getRandomVerifiedVerse } from '@/lib/verses';
+import { getRandomVerifiedVerse } from '@/lib/library';
 
 export default async function HomePage() {
   await connection(); // A fresh verse on every visit.
@@ -28,13 +28,20 @@ export default async function HomePage() {
           كل بيت هنا منسوب إلى قائله ومرجعه. وما لم نتحقق منه نقول ذلك صراحة، ولا ننسبه إلى أحد
           بالظن.
         </p>
-        <div className="mt-8 flex justify-center">
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <ButtonLink href="/library">تصفّح المكتبة</ButtonLink>
           {viewer?.profile ? (
-            <ButtonLink href={`/u/${viewer.profile.handle}`}>افتح ملفّك</ButtonLink>
+            <ButtonLink href={`/u/${viewer.profile.handle}`} variant="secondary">
+              افتح ملفّك
+            </ButtonLink>
           ) : viewer ? (
-            <ButtonLink href="/onboarding">أكمل ملفك</ButtonLink>
+            <ButtonLink href="/onboarding" variant="secondary">
+              أكمل ملفك
+            </ButtonLink>
           ) : (
-            <ButtonLink href="/sign-in">ادخل المجلس</ButtonLink>
+            <ButtonLink href="/sign-in" variant="secondary">
+              ادخل المجلس
+            </ButtonLink>
           )}
         </div>
       </section>

@@ -37,6 +37,10 @@ eras ─┐            meters ─┐        themes ─┐
   - `text_origin`: copied from the source, or our own editorial
     transcription;
   - `is_published`.
+- `poems.slug` is the stable URL identifier (`/poems/<slug>`).
+  `poems.rhyme_letter` and `verses.rhyme_letter` are stored as written; a
+  hamza رويّ stays «ء».
+- Verse ids are kept stable by the importer across re-imports.
 - `verses` keep the canonical `sadr` and `ajuz` exactly as entered, plus derived
   `sadr_norm`, `ajuz_norm`, `text_norm`, `phonetic_key`, `first_letter`, and
   `rhyme_letter`.
@@ -82,9 +86,9 @@ Constraints on posts:
 
 ## Trust and safety
 
-| Table                | Purpose                                                                                                               |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `reports`            | Target type and id (survives deletion of the target), reason (including `wrong_attribution` and `copyright`), status. |
-| `moderation_actions` | Who did what to which target, and why.                                                                                |
-| `takedown_requests`  | Copyright claims; claimants need no account. A good-faith statement is required.                                      |
-| `audit_events`       | Append-only security and trust log.                                                                                   |
+| Table                | Purpose                                                                                                                                                                                                  |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reports`            | Target type and id (survives deletion of the target); reason (`wrong_attribution`, `wrong_text`, `wrong_metadata`, `copyright`, …); suggested correction; https reference link; status; resolution note. |
+| `moderation_actions` | Who did what to which target, and why.                                                                                                                                                                   |
+| `takedown_requests`  | Copyright claims; claimants need no account. A good-faith statement is required.                                                                                                                         |
+| `audit_events`       | Append-only security and trust log.                                                                                                                                                                      |

@@ -19,7 +19,8 @@
     "reset": "tsx src/scripts/reset.ts",
     "studio": "drizzle-kit studio",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "role": "tsx src/scripts/set-role.ts"
   },
   "dependencies": {
     "@workspace/arabic": "workspace:*",

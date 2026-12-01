@@ -172,3 +172,11 @@
     translate: 0 0;
   }
 }
+
+@layer components {
+  /* A smaller verse for lists and search results; still follows the reader's size. */
+  .verse-compact {
+    font-size: calc(var(--verse-size) * 0.8);
+    line-height: 1.9;
+  }
+}

@@ -1,0 +1,234 @@
+import { schema } from '@workspace/db';
+import { desc, eq, inArray } from 'drizzle-orm';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Verse } from '@/components/verse';
+import { getDb } from '@/lib/db';
+import { formatCount, formatDate, REPORT_FORMS } from '@/lib/format';
+import { CORPUS_REPORT_REASONS } from '@/lib/report-rules';
+import { requireModerator } from '@/lib/viewer';
+import { ReviewActions } from './review-actions';
+
+export const metadata: Metadata = { title: 'المراجعة', robots: { index: false } };
+
+const REASON_LABELS: Record<string, string> = {
+  ...Object.fromEntries(CORPUS_REPORT_REASONS.map((r) => [r.value, r.label])),
+  harassment: 'إساءة',
+  spam: 'إزعاج',
+  inappropriate: 'محتوى غير لائق',
+};
+const STATUS_LABELS: Record<string, string> = {
+  open: 'جديد',
+  reviewing: 'قيد المراجعة',
+  received: 'جديد',
+};
+
+async function loadQueue() {
+  const db = getDb();
+  const { reports, profiles, verses, poems, takedownRequests } = schema;
+
+  const reportRows = await db
+    .select({
+      id: reports.id,
+      targetType: reports.targetType,
+      targetId: reports.targetId,
+      reason: reports.reason,
+      details: reports.details,
+      suggestedCorrection: reports.suggestedCorrection,
+      referenceUrl: reports.referenceUrl,
+      status: reports.status,
+      createdAt: reports.createdAt,
+      reporterHandle: profiles.handle,
+    })
+    .from(reports)
+    .leftJoin(profiles, eq(profiles.userId, reports.reporterId))
+    .where(inArray(reports.status, ['open', 'reviewing']))
+    .orderBy(desc(reports.createdAt))
+    .limit(100);
+
+  const verseIds = reportRows.filter((r) => r.targetType === 'verse').map((r) => r.targetId);
+  const poemIds = reportRows.filter((r) => r.targetType === 'poem').map((r) => r.targetId);
+  const [verseRows, poemRows] = await Promise.all([
+    verseIds.length
+      ? db
+          .select({
+            id: verses.id,
+            sadr: verses.sadr,
+            ajuz: verses.ajuz,
+            poemTitle: poems.titleAr,
+            poemSlug: poems.slug,
+          })
+          .from(verses)
+          .innerJoin(poems, eq(poems.id, verses.poemId))
+          .where(inArray(verses.id, verseIds))
+      : Promise.resolve([]),
+    poemIds.length
+      ? db
+          .select({ id: poems.id, titleAr: poems.titleAr, slug: poems.slug })
+          .from(poems)
+          .where(inArray(poems.id, poemIds))
+      : Promise.resolve([]),
+  ]);
+
+  const takedowns = await db
+    .select()
+    .from(takedownRequests)
+    .where(inArray(takedownRequests.status, ['received', 'reviewing']))
+    .orderBy(desc(takedownRequests.createdAt))
+    .limit(100);
+
+  return {
+    reports: reportRows,
+    verses: new Map(verseRows.map((v) => [v.id, v])),
+    poems: new Map(poemRows.map((p) => [p.id, p])),
+    takedowns,
+  };
+}
+
+export default async function ModerationPage() {
+  await requireModerator();
+  const queue = await loadQueue();
+
+  return (
+    <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+      <h1 className="font-verse text-3xl font-bold">المراجعة</h1>
+      <p className="mt-2 text-ink-soft">
+        بلاغات القرّاء وطلبات الإزالة المفتوحة. كل تغيير يُسجَّل في سجل التدقيق مع ملاحظتك.
+      </p>
+
+      <section aria-labelledby="reports-heading" className="mt-10">
+        <h2 id="reports-heading" className="font-verse text-2xl font-bold">
+          بلاغات عن النصوص{' '}
+          <span className="font-sans text-base font-normal text-ink-soft">
+            (
+            {queue.reports.length === 0
+              ? 'لا شيء'
+              : formatCount(queue.reports.length, REPORT_FORMS)}
+            )
+          </span>
+        </h2>
+        {queue.reports.length === 0 ? (
+          <p className="mt-4 text-ink-soft">لا بلاغات مفتوحة.</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-line border-y border-line">
+            {queue.reports.map((report) => {
+              const verse =
+                report.targetType === 'verse' ? queue.verses.get(report.targetId) : undefined;
+              const poem =
+                report.targetType === 'poem' ? queue.poems.get(report.targetId) : undefined;
+              return (
+                <li key={report.id} className="py-6">
+                  <p className="flex flex-wrap gap-x-3 text-sm">
+                    <span className="font-semibold text-rubric">
+                      {REASON_LABELS[report.reason] ?? report.reason}
+                    </span>
+                    <span className="text-ink-soft">
+                      {STATUS_LABELS[report.status] ?? report.status}
+                    </span>
+                    <span className="text-ink-soft">{formatDate(report.createdAt)}</span>
+                    {report.reporterHandle ? (
+                      <Link
+                        href={`/u/${report.reporterHandle}`}
+                        className="text-ink-soft underline"
+                      >
+                        <bdi dir="ltr">@{report.reporterHandle}</bdi>
+                      </Link>
+                    ) : null}
+                  </p>
+                  <div className="mt-3 rounded-(--radius-control) bg-paper p-4">
+                    {verse ? (
+                      <>
+                        <Verse sadr={verse.sadr} ajuz={verse.ajuz} className="verse-compact" />
+                        <Link
+                          href={`/verses/${verse.id}`}
+                          className="mt-2 inline-block text-sm underline"
+                        >
+                          من «{verse.poemTitle ?? 'القصيدة'}»
+                        </Link>
+                      </>
+                    ) : poem ? (
+                      <Link href={`/poems/${poem.slug}`} className="font-verse text-xl underline">
+                        {poem.titleAr ?? 'قصيدة'}
+                      </Link>
+                    ) : (
+                      <p className="text-sm text-ink-soft">النص المبلَّغ عنه لم يعد موجودًا.</p>
+                    )}
+                  </div>
+                  <dl className="mt-3 space-y-2 text-sm">
+                    {report.suggestedCorrection ? (
+                      <div>
+                        <dt className="text-ink-soft">التصحيح المقترح</dt>
+                        <dd className="whitespace-pre-line">{report.suggestedCorrection}</dd>
+                      </div>
+                    ) : null}
+                    {report.details ? (
+                      <div>
+                        <dt className="text-ink-soft">التفاصيل</dt>
+                        <dd className="whitespace-pre-line">{report.details}</dd>
+                      </div>
+                    ) : null}
+                    {report.referenceUrl ? (
+                      <div>
+                        <dt className="text-ink-soft">المرجع</dt>
+                        <dd>
+                          <a
+                            href={report.referenceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer nofollow"
+                            dir="ltr"
+                            className="break-all underline"
+                          >
+                            {report.referenceUrl}
+                          </a>
+                        </dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                  <ReviewActions kind="report" id={report.id} status={report.status} />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="takedowns-heading" className="mt-14">
+        <h2 id="takedowns-heading" className="font-verse text-2xl font-bold">
+          طلبات الإزالة
+        </h2>
+        {queue.takedowns.length === 0 ? (
+          <p className="mt-4 text-ink-soft">لا طلبات مفتوحة.</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-line border-y border-line">
+            {queue.takedowns.map((request) => (
+              <li key={request.id} className="py-6">
+                <p className="flex flex-wrap gap-x-3 text-sm">
+                  <span className="font-semibold">{request.claimantName}</span>
+                  <bdi dir="ltr" className="text-ink-soft">
+                    {request.claimantEmail}
+                  </bdi>
+                  <span className="text-ink-soft">
+                    {request.claimantRelationship === 'agent' ? 'وكيل' : 'صاحب الحق'}
+                  </span>
+                  <span className="text-ink-soft">
+                    {STATUS_LABELS[request.status] ?? request.status}
+                  </span>
+                  <span className="text-ink-soft">{formatDate(request.createdAt)}</span>
+                </p>
+                <p className="mt-3 whitespace-pre-line text-sm">{request.workDescription}</p>
+                <ul className="mt-2 space-y-1 text-sm" dir="ltr">
+                  {request.targetUrls.map((url) => (
+                    <li key={url} className="break-all">
+                      {url}
+                    </li>
+                  ))}
+                </ul>
+                <ReviewActions kind="takedown" id={request.id} status={request.status} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

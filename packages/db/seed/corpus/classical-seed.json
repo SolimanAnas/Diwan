@@ -6,7 +6,7 @@
       "title": "قفا نبك من ذكرى حبيب ومنزل (معلقة) — ويكي مصدر",
       "url": "https://ar.wikisource.org/w/index.php?oldid=429826",
       "revision": "oldid 429826",
-      "accessedOn": "2026-11-30",
+      "accessedOn": "2026-12-01",
       "license": "CC BY-SA 4.0 (transcription)",
       "rightsStatus": "licensed",
       "notes": "Verification reference only; our text is an editorial transcription. Wikisource lists the page under نصوص مجهولة المصدر (edition not identified)."
@@ -17,7 +17,7 @@
       "title": "معلقة زهير بن أبي سلمى — ويكي مصدر",
       "url": "https://ar.wikisource.org/w/index.php?oldid=532026",
       "revision": "oldid 532026",
-      "accessedOn": "2026-11-30",
+      "accessedOn": "2026-12-01",
       "license": "CC BY-SA 4.0 (transcription)",
       "rightsStatus": "licensed",
       "notes": "Verification reference only; our text is an editorial transcription. Edition not identified on the page."
@@ -28,10 +28,32 @@
       "title": "معلقة عنترة بن شداد — ويكي مصدر",
       "url": "https://ar.wikisource.org/w/index.php?oldid=289701",
       "revision": "oldid 289701",
-      "accessedOn": "2026-11-30",
+      "accessedOn": "2026-12-01",
       "license": "CC BY-SA 4.0 (transcription)",
       "rightsStatus": "licensed",
       "notes": "Verification reference only; our text is an editorial transcription. Edition not identified on the page."
+    },
+    {
+      "key": "ws-tarafa-muallaqa",
+      "kind": "digital_reference",
+      "title": "معلقة طرفة بن العبد — ويكي مصدر",
+      "url": "https://ar.wikisource.org/w/index.php?oldid=597732",
+      "revision": "oldid 597732",
+      "accessedOn": "2026-12-01",
+      "license": "CC BY-SA 4.0 (transcription)",
+      "rightsStatus": "licensed",
+      "notes": "Verification reference only; our text is an editorial transcription."
+    },
+    {
+      "key": "ws-jarir-ban-al-khalit",
+      "kind": "digital_reference",
+      "title": "بان الخليط ولو طوعت ما بنا — ويكي مصدر",
+      "url": "https://ar.wikisource.org/w/index.php?oldid=435793",
+      "revision": "oldid 435793",
+      "accessedOn": "2026-12-01",
+      "license": "CC BY-SA 4.0 (transcription)",
+      "rightsStatus": "licensed",
+      "notes": "Verification reference only; our text is an editorial transcription. The page heading reads «ما بنا»; its first line reads «ما بانا»."
     },
     {
       "key": "ws-mutanabbi-wa-harra-qalbah",
@@ -39,7 +61,7 @@
       "title": "وا حرّ قلباه ممن قلبه شبم — ويكي مصدر",
       "url": "https://ar.wikisource.org/w/index.php?oldid=478546",
       "revision": "oldid 478546",
-      "accessedOn": "2026-11-30",
+      "accessedOn": "2026-12-01",
       "license": "CC BY-SA 4.0 (transcription)",
       "rightsStatus": "licensed",
       "notes": "Verification reference only; our text is an editorial transcription. Edition not identified on the page."
@@ -50,7 +72,18 @@
       "title": "على قدر أهل العزم تأتي العزائم — ويكي مصدر",
       "url": "https://ar.wikisource.org/w/index.php?oldid=447620",
       "revision": "oldid 447620",
-      "accessedOn": "2026-11-30",
+      "accessedOn": "2026-12-01",
+      "license": "CC BY-SA 4.0 (transcription)",
+      "rightsStatus": "licensed",
+      "notes": "Verification reference only; our text is an editorial transcription."
+    },
+    {
+      "key": "ws-mutanabbi-idha-ghamarta",
+      "kind": "digital_reference",
+      "title": "إذا غامرت في شرف مروم — ويكي مصدر",
+      "url": "https://ar.wikisource.org/w/index.php?oldid=447642",
+      "revision": "oldid 447642",
+      "accessedOn": "2026-12-01",
       "license": "CC BY-SA 4.0 (transcription)",
       "rightsStatus": "licensed",
       "notes": "Verification reference only; our text is an editorial transcription."
@@ -61,21 +94,87 @@
       "title": "السيف أصدق أنباء من الكتب — ويكي مصدر",
       "url": "https://ar.wikisource.org/w/index.php?oldid=376610",
       "revision": "oldid 376610",
-      "accessedOn": "2026-11-30",
+      "accessedOn": "2026-12-01",
       "license": "CC BY-SA 4.0 (transcription)",
       "rightsStatus": "licensed",
       "notes": "Verification reference only; our text is an editorial transcription."
     },
     {
+      "key": "ws-abu-firas-araka",
+      "kind": "digital_reference",
+      "title": "أراك عصي الدمع شيمتك الصبر — ويكي مصدر",
+      "url": "https://ar.wikisource.org/w/index.php?oldid=451556",
+      "revision": "oldid 451556",
+      "accessedOn": "2026-12-01",
+      "license": "CC BY-SA 4.0 (transcription)",
+      "rightsStatus": "licensed",
+      "notes": "Verification reference only; our text is an editorial transcription."
+    },
+    {
+      "key": "ws-maarri-fi-sabil-al-majd",
+      "kind": "digital_reference",
+      "title": "ألا في سبيل المجد ما أنا فاعل — ويكي مصدر",
+      "url": "https://ar.wikisource.org/w/index.php?oldid=641336",
+      "revision": "oldid 641336",
+      "accessedOn": "2026-12-01",
+      "license": "CC BY-SA 4.0 (transcription)",
+      "rightsStatus": "licensed",
+      "notes": "Verification reference only; our text is an editorial transcription."
+    },
+    {
+      "key": "ws-ibn-zaydun-nuniyya",
+      "kind": "digital_reference",
+      "title": "نونية ابن زيدون — ويكي مصدر",
+      "url": "https://ar.wikisource.org/w/index.php?oldid=478081",
+      "revision": "oldid 478081",
+      "accessedOn": "2026-12-01",
+      "license": "CC BY-SA 4.0 (transcription)",
+      "rightsStatus": "licensed",
+      "notes": "Verification reference only; our text is an editorial transcription. Wikisource lists the page under نصوص مجهولة المصدر."
+    },
+    {
+      "key": "ws-busiri-burda",
+      "kind": "digital_reference",
+      "title": "أمن تذكر جيران بذي سلم — ويكي مصدر",
+      "url": "https://ar.wikisource.org/w/index.php?oldid=457434",
+      "revision": "oldid 457434",
+      "accessedOn": "2026-12-01",
+      "license": "CC BY-SA 4.0 (transcription)",
+      "rightsStatus": "licensed",
+      "notes": "Verification reference only; our text is an editorial transcription."
+    },
+    {
+      "key": "ws-shafii-da-al-ayyam",
+      "kind": "digital_reference",
+      "title": "دع الأيام تفعل ما تشاء — ويكي مصدر",
+      "url": "https://ar.wikisource.org/w/index.php?oldid=456958",
+      "revision": "oldid 456958",
+      "accessedOn": "2026-12-01",
+      "license": "CC BY-SA 4.0 (transcription)",
+      "rightsStatus": "licensed",
+      "notes": "Verification reference only; our text is an editorial transcription. Wikisource lists the page under نصوص مجهولة المصدر."
+    },
+    {
       "key": "wp-shawqi-salu-qalbi",
       "kind": "digital_reference",
       "title": "سلوا قلبي — ويكيبيديا",
-      "url": "https://ar.wikipedia.org/wiki/%D8%B3%D9%84%D9%88%D8%A7_%D9%82%D9%84%D8%A8%D9%8A",
-      "revision": "page last edited 2024-04-22 (as shown on access)",
-      "accessedOn": "2026-11-30",
+      "url": "https://ar.wikipedia.org/w/index.php?oldid=66716792",
+      "revision": "oldid 66716792",
+      "accessedOn": "2026-12-01",
       "license": "CC BY-SA 4.0",
       "rightsStatus": "licensed",
-      "notes": "Verification reference only; our text is an editorial transcription. The article states the poem is on بحر الوافر."
+      "notes": "Verification reference only; our text is an editorial transcription. The article states the poem is on بحر الوافر. Wikisource has no page for this poem."
+    },
+    {
+      "key": "ws-hafiz-al-lugha",
+      "kind": "digital_reference",
+      "title": "اللغة العربية تنعى حظها — ويكي مصدر",
+      "url": "https://ar.wikisource.org/w/index.php?oldid=478584",
+      "revision": "oldid 478584",
+      "accessedOn": "2026-12-01",
+      "license": "CC BY-SA 4.0 (transcription)",
+      "rightsStatus": "licensed",
+      "notes": "Verification reference only; our text is an editorial transcription. Wikisource lists the page under نصوص مجهولة المصدر."
     },
     {
       "key": "ws-shabbi-iradat-al-hayat",
@@ -83,7 +182,7 @@
       "title": "إرادة الحياة — ويكي مصدر",
       "url": "https://ar.wikisource.org/w/index.php?oldid=478549",
       "revision": "oldid 478549",
-      "accessedOn": "2026-11-30",
+      "accessedOn": "2026-12-01",
       "license": "CC BY-SA 4.0 (transcription)",
       "rightsStatus": "licensed",
       "notes": "Verification reference only; our text is an editorial transcription."
@@ -112,6 +211,20 @@
       "era": "jahili"
     },
     {
+      "key": "tarafa-bin-al-abd",
+      "slug": "tarafa-bin-al-abd",
+      "nameAr": "طرفة بن العبد",
+      "fullNameAr": "طرفة بن العبد البكري",
+      "era": "jahili"
+    },
+    {
+      "key": "jarir",
+      "slug": "jarir",
+      "nameAr": "جرير",
+      "fullNameAr": "جرير بن عطية الخطفي",
+      "era": "umayyad"
+    },
+    {
       "key": "al-mutanabbi",
       "slug": "al-mutanabbi",
       "nameAr": "المتنبي",
@@ -130,11 +243,66 @@
       "era": "abbasid"
     },
     {
+      "key": "abu-firas-al-hamdani",
+      "slug": "abu-firas-al-hamdani",
+      "nameAr": "أبو فراس الحمداني",
+      "fullNameAr": "الحارث بن سعيد بن حمدان",
+      "era": "abbasid",
+      "deathYearAh": 357,
+      "deathYearCe": 968
+    },
+    {
+      "key": "abu-al-ala-al-maarri",
+      "slug": "abu-al-ala-al-maarri",
+      "nameAr": "أبو العلاء المعري",
+      "fullNameAr": "أحمد بن عبد الله بن سليمان التنوخي المعري",
+      "era": "abbasid",
+      "birthYearAh": 363,
+      "birthYearCe": 973,
+      "deathYearAh": 449,
+      "deathYearCe": 1057
+    },
+    {
+      "key": "al-shafii",
+      "slug": "al-shafii",
+      "nameAr": "الإمام الشافعي",
+      "fullNameAr": "محمد بن إدريس الشافعي",
+      "era": "abbasid",
+      "birthYearAh": 150,
+      "birthYearCe": 767,
+      "deathYearAh": 204,
+      "deathYearCe": 820
+    },
+    {
+      "key": "ibn-zaydun",
+      "slug": "ibn-zaydun",
+      "nameAr": "ابن زيدون",
+      "fullNameAr": "أبو الوليد أحمد بن عبد الله بن زيدون",
+      "era": "andalusian",
+      "deathYearAh": 463,
+      "deathYearCe": 1071
+    },
+    {
+      "key": "al-busiri",
+      "slug": "al-busiri",
+      "nameAr": "البوصيري",
+      "fullNameAr": "محمد بن سعيد البوصيري",
+      "era": "mamluk"
+    },
+    {
       "key": "ahmad-shawqi",
       "slug": "ahmad-shawqi",
       "nameAr": "أحمد شوقي",
       "era": "modern",
       "birthYearCe": 1868,
+      "deathYearCe": 1932
+    },
+    {
+      "key": "hafiz-ibrahim",
+      "slug": "hafiz-ibrahim",
+      "nameAr": "حافظ إبراهيم",
+      "era": "modern",
+      "birthYearCe": 1872,
       "deathYearCe": 1932
     },
     {
@@ -156,23 +324,63 @@
       "rhymeLetter": "ل",
       "completeness": "excerpt",
       "source": "ws-imru-al-qays-muallaqa",
-      "sourceLocator": "البيت الأول",
       "textOrigin": "editorial_transcription",
       "rightsStatus": "public_domain",
       "rightsNote": "Pre-Islamic poem; the work is in the public domain.",
       "attributionConfidence": "established",
       "verification": {
         "status": "verified",
-        "date": "2026-11-30",
+        "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
-      "editorialNote": "Meter by editorial scansion; confirm against a print edition in the editorial pass.",
+      "editorialNote": "Meter by editorial scansion. Line numbers are recorded only for the opening verses; later verses are in source order without numbers. The reference spells «شمأل» as «شمال».",
       "publish": true,
       "verses": [
         {
           "sadr": "قِفا نَبْكِ مِنْ ذِكْرى حَبيبٍ وَمَنْزِلِ",
           "ajuz": "بِسِقْطِ اللِّوى بَيْنَ الدَّخولِ فَحَوْمَلِ",
           "sourceLine": 1
+        },
+        {
+          "sadr": "فَتوضِحَ فَالمِقْراةِ لَمْ يَعْفُ رَسْمُها",
+          "ajuz": "لِما نَسَجَتْها مِنْ جَنوبٍ وَشَمْأَلِ",
+          "sourceLine": 2
+        },
+        {
+          "sadr": "تَرى بَعَرَ الآرامِ في عَرَصاتِها",
+          "ajuz": "وَقيعانِها كَأَنَّهُ حَبُّ فُلْفُلِ",
+          "sourceLine": 3
+        },
+        {
+          "sadr": "كَأَنّي غَداةَ البَيْنِ يَوْمَ تَحَمَّلوا",
+          "ajuz": "لَدى سَمُراتِ الحَيِّ ناقِفُ حَنْظَلِ",
+          "sourceLine": 4
+        },
+        {
+          "sadr": "وُقوفًا بِها صَحْبي عَلَيَّ مَطِيَّهُمْ",
+          "ajuz": "يَقولونَ لا تَهْلِكْ أَسًى وَتَجَمَّلِ",
+          "sourceLine": 5
+        },
+        {
+          "sadr": "وَإِنَّ شِفائي عَبْرَةٌ مُهَراقَةٌ",
+          "ajuz": "فَهَلْ عِنْدَ رَسْمٍ دارِسٍ مِنْ مُعَوَّلِ",
+          "sourceLine": 6
+        },
+        {
+          "sadr": "وَلَيْلٍ كَمَوْجِ البَحْرِ أَرْخى سُدولَهُ",
+          "ajuz": "عَلَيَّ بِأَنْواعِ الهُمومِ لِيَبْتَلي"
+        },
+        {
+          "sadr": "فَقُلْتُ لَهُ لَمّا تَمَطّى بِصُلْبِهِ",
+          "ajuz": "وَأَرْدَفَ أَعْجازًا وَناءَ بِكَلْكَلِ"
+        },
+        {
+          "sadr": "أَلا أَيُّها اللَّيْلُ الطَّويلُ أَلا انْجَلي",
+          "ajuz": "بِصُبْحٍ وَما الإِصْباحُ مِنْكَ بِأَمْثَلِ"
+        },
+        {
+          "sadr": "مِكَرٍّ مِفَرٍّ مُقْبِلٍ مُدْبِرٍ مَعًا",
+          "ajuz": "كَجُلْمودِ صَخْرٍ حَطَّهُ السَّيْلُ مِنْ عَلِ"
         }
       ]
     },
@@ -191,15 +399,57 @@
       "attributionConfidence": "established",
       "verification": {
         "status": "verified",
-        "date": "2026-11-30",
+        "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
-      "editorialNote": "Line number in the source not recorded (the reference page is unnumbered). Meter by editorial scansion.",
+      "editorialNote": "Meter by editorial scansion. Line numbers are recorded only for the opening verses; later verses are in source order without numbers.",
       "publish": true,
       "verses": [
         {
+          "sadr": "أَمِنْ أُمِّ أَوْفى دِمْنَةٌ لَمْ تَكَلَّمِ",
+          "ajuz": "بِحَوْمانَةِ الدُّرّاجِ فَالمُتَثَلَّمِ",
+          "sourceLine": 1
+        },
+        {
+          "sadr": "وَدارٌ لَها بِالرَّقْمَتَيْنِ كَأَنَّها",
+          "ajuz": "مَراجيعُ وَشْمٍ في نَواشِرِ مِعْصَمِ",
+          "sourceLine": 2
+        },
+        {
+          "sadr": "بِها العِينُ وَالآرامُ يَمْشينَ خِلْفَةً",
+          "ajuz": "وَأَطْلاؤُها يَنْهَضْنَ مِنْ كُلِّ مَجْثَمِ",
+          "sourceLine": 3
+        },
+        {
+          "sadr": "وَقَفْتُ بِها مِنْ بَعْدِ عِشْرينَ حِجَّةً",
+          "ajuz": "فَلَأْيًا عَرَفْتُ الدّارَ بَعْدَ تَوَهُّمِ",
+          "sourceLine": 4
+        },
+        {
+          "sadr": "أَثافِيَ سُفْعًا في مُعَرَّسِ مِرْجَلٍ",
+          "ajuz": "وَنُؤْيًا كَجِذْمِ الحَوْضِ لَمْ يَتَثَلَّمِ",
+          "sourceLine": 5
+        },
+        {
+          "sadr": "فَلَمّا عَرَفْتُ الدّارَ قُلْتُ لِرَبْعِها",
+          "ajuz": "أَلا انْعِمْ صَباحًا أَيُّها الرَّبْعُ وَاسْلَمِ",
+          "sourceLine": 6
+        },
+        {
           "sadr": "سَئِمْتُ تَكاليفَ الحَياةِ وَمَنْ يَعِشْ",
           "ajuz": "ثَمانينَ حَوْلًا لا أَبا لَكَ يَسْأَمِ"
+        },
+        {
+          "sadr": "رَأَيْتُ المَنايا خَبْطَ عَشْواءَ مَنْ تُصِبْ",
+          "ajuz": "تُمِتْهُ وَمَنْ تُخْطِئْ يُعَمَّرْ فَيَهْرَمِ"
+        },
+        {
+          "sadr": "وَأَعْلَمُ ما في اليَوْمِ وَالأَمْسِ قَبْلَهُ",
+          "ajuz": "وَلَكِنَّني عَنْ عِلْمِ ما في غَدٍ عَمِ"
+        },
+        {
+          "sadr": "وَمَهْما تَكُنْ عِنْدَ امْرِئٍ مِنْ خَليقَةٍ",
+          "ajuz": "وَإِنْ خالَها تَخْفى عَلى النّاسِ تُعْلَمِ"
         }
       ]
     },
@@ -212,23 +462,115 @@
       "rhymeLetter": "م",
       "completeness": "excerpt",
       "source": "ws-antara-muallaqa",
-      "sourceLocator": "البيت الأول",
+      "sourceLocator": "الأبيات الأولى",
       "textOrigin": "editorial_transcription",
       "rightsStatus": "public_domain",
       "rightsNote": "Pre-Islamic poem; the work is in the public domain.",
       "attributionConfidence": "established",
       "verification": {
         "status": "verified",
-        "date": "2026-11-30",
+        "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
-      "editorialNote": "Meter by editorial scansion.",
+      "editorialNote": "Meter by editorial scansion. The verses «ولقد ذكرتك والرماح نواهل…» and «فوددت تقبيل السيوف…» are not in the reference's text of this poem and are left out.",
       "publish": true,
       "verses": [
         {
           "sadr": "هَلْ غادَرَ الشُّعَراءُ مِنْ مُتَرَدَّمِ",
           "ajuz": "أَمْ هَلْ عَرَفْتَ الدّارَ بَعْدَ تَوَهُّمِ",
           "sourceLine": 1
+        },
+        {
+          "sadr": "يا دارَ عَبْلَةَ بِالجِواءِ تَكَلَّمي",
+          "ajuz": "وَعِمي صَباحًا دارَ عَبْلَةَ وَاسْلَمي",
+          "sourceLine": 2
+        },
+        {
+          "sadr": "فَوَقَفْتُ فيها ناقَتي وَكَأَنَّها",
+          "ajuz": "فَدَنٌ لِأَقْضِيَ حاجَةَ المُتَلَوِّمِ",
+          "sourceLine": 3
+        },
+        {
+          "sadr": "وَتَحُلُّ عَبْلَةُ بِالجِواءِ وَأَهْلُنا",
+          "ajuz": "بِالحَزْنِ فَالصَّمّانِ فَالمُتَثَلَّمِ",
+          "sourceLine": 4
+        },
+        {
+          "sadr": "حُيِّيتَ مِنْ طَلَلٍ تَقادَمَ عَهْدُهُ",
+          "ajuz": "أَقْوى وَأَقْفَرَ بَعْدَ أُمِّ الهَيْثَمِ",
+          "sourceLine": 5
+        }
+      ]
+    },
+    {
+      "key": "tarafa-muallaqa",
+      "poet": "tarafa-bin-al-abd",
+      "titleAr": "معلقة طرفة بن العبد",
+      "form": "classical",
+      "meter": "tawil",
+      "rhymeLetter": "د",
+      "completeness": "excerpt",
+      "source": "ws-tarafa-muallaqa",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "Pre-Islamic poem; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-01",
+        "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
+      },
+      "editorialNote": "Meter by editorial scansion. Line numbers are recorded only for the opening verses; later verses are in source order without numbers.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "لِخَوْلَةَ أَطْلالٌ بِبُرْقَةِ ثَهْمَدِ",
+          "ajuz": "تَلوحُ كَباقي الوَشْمِ في ظاهِرِ اليَدِ",
+          "sourceLine": 1
+        },
+        {
+          "sadr": "وُقوفًا بِها صَحْبي عَلَيَّ مَطِيَّهُمْ",
+          "ajuz": "يَقولونَ لا تَهْلِكْ أَسًى وَتَجَلَّدِ",
+          "sourceLine": 3
+        },
+        {
+          "sadr": "وَظُلْمُ ذَوي القُرْبى أَشَدُّ مَضاضَةً",
+          "ajuz": "عَلى المَرْءِ مِنْ وَقْعِ الحُسامِ المُهَنَّدِ"
+        },
+        {
+          "sadr": "سَتُبْدي لَكَ الأَيّامُ ما كُنْتَ جاهِلًا",
+          "ajuz": "وَيَأْتيكَ بِالأَخْبارِ مَنْ لَمْ تُزَوِّدِ"
+        }
+      ]
+    },
+    {
+      "key": "jarir-ban-al-khalit",
+      "poet": "jarir",
+      "titleAr": "بان الخليط ولو طوعت ما بانا",
+      "form": "classical",
+      "meter": "basit",
+      "rhymeLetter": "ن",
+      "completeness": "excerpt",
+      "source": "ws-jarir-ban-al-khalit",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "Umayyad-era poem; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-01",
+        "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
+      },
+      "editorialNote": "Meter by editorial scansion. Line numbers are recorded only for the opening verses; later verses are in source order without numbers.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "إِنَّ العُيونَ الَّتي في طَرْفِها حَوَرٌ",
+          "ajuz": "قَتَلْنَنا ثُمَّ لَمْ يُحْيينَ قَتْلانا"
+        },
+        {
+          "sadr": "يَصْرَعْنَ ذا اللُّبِّ حَتّى لا حَراكَ بِهِ",
+          "ajuz": "وَهُنَّ أَضْعَفُ خَلْقِ اللهِ أَرْكانا"
         }
       ]
     },
@@ -247,12 +589,43 @@
       "attributionConfidence": "established",
       "verification": {
         "status": "verified",
-        "date": "2026-11-30",
+        "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
-      "editorialNote": "Line number in the source not recorded (the reference page is unnumbered). Meter by editorial scansion.",
+      "editorialNote": "Meter by editorial scansion. Line numbers are recorded only for the opening verses; later verses are in source order without numbers. The reference writes «وا حرّ» as two words, and shows «جفوفي» for «جفوني», which we take to be a transcription error.",
       "publish": true,
       "verses": [
+        {
+          "sadr": "واحَرَّ قَلْباهُ مِمَّنْ قَلْبُهُ شَبِمُ",
+          "ajuz": "وَمَنْ بِجِسْمي وَحالي عِنْدَهُ سَقَمُ",
+          "sourceLine": 1
+        },
+        {
+          "sadr": "ما لي أُكَتِّمُ حُبًّا قَدْ بَرى جَسَدي",
+          "ajuz": "وَتَدَّعي حُبَّ سَيْفِ الدَّوْلَةِ الأُمَمُ",
+          "sourceLine": 2
+        },
+        {
+          "sadr": "إِنْ كانَ يَجْمَعُنا حُبٌّ لِغُرَّتِهِ",
+          "ajuz": "فَلَيْتَ أَنّا بِقَدْرِ الحُبِّ نَقْتَسِمُ",
+          "sourceLine": 3
+        },
+        {
+          "sadr": "يا أَعْدَلَ النّاسِ إِلّا في مُعامَلَتي",
+          "ajuz": "فيكَ الخِصامُ وَأَنْتَ الخَصْمُ وَالحَكَمُ"
+        },
+        {
+          "sadr": "أَنا الَّذي نَظَرَ الأَعْمى إِلى أَدَبي",
+          "ajuz": "وَأَسْمَعَتْ كَلِماتي مَنْ بِهِ صَمَمُ"
+        },
+        {
+          "sadr": "أَنامُ مِلْءَ جُفوني عَنْ شَوارِدِها",
+          "ajuz": "وَيَسْهَرُ الخَلْقُ جَرّاها وَيَخْتَصِمُ"
+        },
+        {
+          "sadr": "إِذا رَأَيْتَ نُيوبَ اللَّيْثِ بارِزَةً",
+          "ajuz": "فَلا تَظُنَّنَّ أَنَّ اللَّيْثَ يَبْتَسِمُ"
+        },
         {
           "sadr": "الخَيْلُ وَاللَّيْلُ وَالبَيْداءُ تَعْرِفُني",
           "ajuz": "وَالسَّيْفُ وَالرُّمْحُ وَالقِرْطاسُ وَالقَلَمُ"
@@ -268,14 +641,14 @@
       "rhymeLetter": "م",
       "completeness": "excerpt",
       "source": "ws-mutanabbi-ala-qadr",
-      "sourceLocator": "البيت الأول",
+      "sourceLocator": "الأبيات الأولى",
       "textOrigin": "editorial_transcription",
       "rightsStatus": "public_domain",
       "rightsNote": "The poet died in 354 AH / 965 CE; the work is in the public domain.",
       "attributionConfidence": "established",
       "verification": {
         "status": "verified",
-        "date": "2026-11-30",
+        "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
       "editorialNote": "Meter by editorial scansion.",
@@ -285,6 +658,55 @@
           "sadr": "عَلى قَدْرِ أَهْلِ العَزْمِ تَأْتي العَزائِمُ",
           "ajuz": "وَتَأْتي عَلى قَدْرِ الكِرامِ المَكارِمُ",
           "sourceLine": 1
+        },
+        {
+          "sadr": "وَتَعْظُمُ في عَيْنِ الصَّغيرِ صِغارُها",
+          "ajuz": "وَتَصْغُرُ في عَيْنِ العَظيمِ العَظائِمُ",
+          "sourceLine": 2
+        },
+        {
+          "sadr": "يُكَلِّفُ سَيْفُ الدَّوْلَةِ الجَيْشَ هَمَّهُ",
+          "ajuz": "وَقَدْ عَجَزَتْ عَنْهُ الجُيوشُ الخَضارِمُ",
+          "sourceLine": 3
+        },
+        {
+          "sadr": "وَيَطْلُبُ عِنْدَ النّاسِ ما عِنْدَ نَفْسِهِ",
+          "ajuz": "وَذَلِكَ ما لا تَدَّعيهِ الضَّراغِمُ",
+          "sourceLine": 4
+        }
+      ]
+    },
+    {
+      "key": "mutanabbi-idha-ghamarta",
+      "poet": "al-mutanabbi",
+      "titleAr": "إذا غامرت في شرف مروم",
+      "form": "classical",
+      "meter": "wafir",
+      "rhymeLetter": "م",
+      "completeness": "excerpt",
+      "source": "ws-mutanabbi-idha-ghamarta",
+      "sourceLocator": "الأبيات الأولى",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 354 AH / 965 CE; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-01",
+        "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
+      },
+      "editorialNote": "Meter by editorial scansion.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "إِذا غامَرْتَ في شَرَفٍ مَرومِ",
+          "ajuz": "فَلا تَقْنَعْ بِما دونَ النُّجومِ",
+          "sourceLine": 1
+        },
+        {
+          "sadr": "فَطَعْمُ المَوْتِ في أَمْرٍ حَقيرٍ",
+          "ajuz": "كَطَعْمِ المَوْتِ في أَمْرٍ عَظيمِ",
+          "sourceLine": 2
         }
       ]
     },
@@ -297,14 +719,14 @@
       "rhymeLetter": "ب",
       "completeness": "excerpt",
       "source": "ws-abu-tammam-amuriyya",
-      "sourceLocator": "البيت الأول",
+      "sourceLocator": "الأبيات الأولى",
       "textOrigin": "editorial_transcription",
       "rightsStatus": "public_domain",
       "rightsNote": "Abbasid-era poem; the work is in the public domain.",
       "attributionConfidence": "established",
       "verification": {
         "status": "verified",
-        "date": "2026-11-30",
+        "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
       "editorialNote": "Diacritised here as «أَنْباءً»; the reference page vowels the word «إِنْبَاءً». Both readings are reported. Meter by editorial scansion.",
@@ -314,6 +736,192 @@
           "sadr": "السَّيْفُ أَصْدَقُ أَنْباءً مِنَ الكُتُبِ",
           "ajuz": "في حَدِّهِ الحَدُّ بَيْنَ الجِدِّ وَاللَّعِبِ",
           "sourceLine": 1
+        },
+        {
+          "sadr": "بيضُ الصَّفائِحِ لا سودُ الصَّحائِفِ في",
+          "ajuz": "مُتونِهِنَّ جَلاءُ الشَّكِّ وَالرِّيَبِ",
+          "sourceLine": 2
+        },
+        {
+          "sadr": "وَالعِلْمُ في شُهُبِ الأَرْماحِ لامِعَةً",
+          "ajuz": "بَيْنَ الخَميسَيْنِ لا في السَّبْعَةِ الشُّهُبِ",
+          "sourceLine": 3
+        },
+        {
+          "sadr": "أَيْنَ الرِّوايَةُ بَلْ أَيْنَ النُّجومُ وَما",
+          "ajuz": "صاغوهُ مِنْ زُخْرُفٍ فيها وَمِنْ كَذِبِ",
+          "sourceLine": 4
+        }
+      ]
+    },
+    {
+      "key": "abu-firas-araka",
+      "poet": "abu-firas-al-hamdani",
+      "titleAr": "أراك عصي الدمع",
+      "form": "classical",
+      "meter": "tawil",
+      "rhymeLetter": "ر",
+      "completeness": "excerpt",
+      "source": "ws-abu-firas-araka",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 357 AH / 968 CE; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-01",
+        "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
+      },
+      "editorialNote": "Meter by editorial scansion. Line numbers are recorded only for the opening verses; later verses are in source order without numbers.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "أَراكَ عَصِيَّ الدَّمْعِ شيمَتُكَ الصَّبْرُ",
+          "ajuz": "أَما لِلْهَوى نَهْيٌ عَلَيْكَ وَلا أَمْرُ",
+          "sourceLine": 1
+        },
+        {
+          "sadr": "بَلى أَنا مُشْتاقٌ وَعِنْدِيَ لَوْعَةٌ",
+          "ajuz": "وَلَكِنَّ مِثْلي لا يُذاعُ لَهُ سِرُّ",
+          "sourceLine": 2
+        },
+        {
+          "sadr": "سَيَذْكُرُني قَوْمي إِذا جَدَّ جِدُّهُمْ",
+          "ajuz": "وَفي اللَّيْلَةِ الظَّلْماءِ يُفْتَقَدُ البَدْرُ"
+        }
+      ]
+    },
+    {
+      "key": "maarri-fi-sabil-al-majd",
+      "poet": "abu-al-ala-al-maarri",
+      "titleAr": "ألا في سبيل المجد ما أنا فاعل",
+      "form": "classical",
+      "meter": "tawil",
+      "rhymeLetter": "ل",
+      "completeness": "excerpt",
+      "source": "ws-maarri-fi-sabil-al-majd",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 449 AH / 1057 CE; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-01",
+        "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
+      },
+      "editorialNote": "Meter by editorial scansion. Line numbers are recorded only for the opening verses; later verses are in source order without numbers.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "أَلا في سَبيلِ المَجْدِ ما أَنا فاعِلُ",
+          "ajuz": "عَفافٌ وَإِقْدامٌ وَحَزْمٌ وَنائِلُ",
+          "sourceLine": 1
+        },
+        {
+          "sadr": "وَإِنّي وَإِنْ كُنْتُ الأَخيرَ زَمانُهُ",
+          "ajuz": "لَآتٍ بِما لَمْ تَسْتَطِعْهُ الأَوائِلُ"
+        }
+      ]
+    },
+    {
+      "key": "shafii-da-al-ayyam",
+      "poet": "al-shafii",
+      "titleAr": "دع الأيام تفعل ما تشاء",
+      "form": "classical",
+      "meter": "wafir",
+      "rhymeLetter": "ء",
+      "completeness": "excerpt",
+      "source": "ws-shafii-da-al-ayyam",
+      "sourceLocator": "الأبيات الأولى",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 204 AH / 820 CE; the work is in the public domain.",
+      "attributionConfidence": "attributed",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-01",
+        "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
+      },
+      "editorialNote": "The reference attributes the poem to al-Shafi'i without comment; the diwan ascribed to him is a later compilation, so it is marked منسوب until a scholarly source settles it. Some words are left unvowelled where readings differ. Meter by editorial scansion.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "دَعِ الأَيّامَ تَفْعَل ما تَشاءُ",
+          "ajuz": "وَطِبْ نَفْسًا إِذا حَكَمَ القَضاءُ",
+          "sourceLine": 1
+        },
+        {
+          "sadr": "وَلا تَجْزَعْ لِنازِلَةِ اللَّيالي",
+          "ajuz": "فَما لِحَوادِثِ الدُّنْيا بَقاءُ",
+          "sourceLine": 2
+        }
+      ]
+    },
+    {
+      "key": "ibn-zaydun-nuniyya",
+      "poet": "ibn-zaydun",
+      "titleAr": "أضحى التنائي بديلا من تدانينا",
+      "form": "classical",
+      "meter": "basit",
+      "rhymeLetter": "ن",
+      "completeness": "excerpt",
+      "source": "ws-ibn-zaydun-nuniyya",
+      "sourceLocator": "الأبيات الأولى",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 463 AH / 1071 CE; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-01",
+        "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
+      },
+      "editorialNote": "Words whose vocalisation differs between readings (ألا، حين) are left unvowelled. Meter by editorial scansion.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "أَضْحى التَّنائي بَديلًا مِنْ تَدانينا",
+          "ajuz": "وَنابَ عَنْ طيبِ لُقْيانا تَجافينا",
+          "sourceLine": 1
+        },
+        {
+          "sadr": "ألا وَقَدْ حانَ صُبْحُ البَيْنِ صَبَّحَنا",
+          "ajuz": "حين فَقامَ بِنا لِلْحين ناعينا",
+          "sourceLine": 2
+        }
+      ]
+    },
+    {
+      "key": "busiri-burda",
+      "poet": "al-busiri",
+      "titleAr": "البردة",
+      "form": "classical",
+      "meter": "basit",
+      "rhymeLetter": "م",
+      "completeness": "excerpt",
+      "source": "ws-busiri-burda",
+      "sourceLocator": "الأبيات الأولى",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "Mamluk-era poem; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-01",
+        "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
+      },
+      "editorialNote": "Meter by editorial scansion.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "أَمِنْ تَذَكُّرِ جيرانٍ بِذي سَلَمِ",
+          "ajuz": "مَزَجْتَ دَمْعًا جَرى مِنْ مُقْلَةٍ بِدَمِ",
+          "sourceLine": 1
+        },
+        {
+          "sadr": "أَمْ هَبَّتِ الرّيحُ مِنْ تِلْقاءِ كاظِمَةٍ",
+          "ajuz": "وَأَوْمَضَ البَرْقُ في الظَّلْماءِ مِنْ إِضَمِ",
+          "sourceLine": 2
         }
       ]
     },
@@ -332,14 +940,57 @@
       "attributionConfidence": "established",
       "verification": {
         "status": "verified",
-        "date": "2026-11-30",
-        "note": "Wording and attribution checked against the cited reference; the reference states the meter. Diacritics are editorial."
+        "date": "2026-12-01",
+        "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial. The reference states the meter."
       },
+      "editorialNote": "The reference writes «سلو» without the final alef; we keep the standard spelling «سلوا». Line numbers are recorded only for the opening verses; later verses are in source order without numbers.",
       "publish": true,
       "verses": [
         {
+          "sadr": "سَلوا قَلْبي غَداةَ سَلا وَثابا",
+          "ajuz": "لَعَلَّ عَلى الجَمالِ لَهُ عِتابا",
+          "sourceLine": 1
+        },
+        {
           "sadr": "وَما نَيْلُ المَطالِبِ بِالتَّمَنّي",
           "ajuz": "وَلَكِنْ تُؤْخَذُ الدُّنْيا غِلابا"
+        },
+        {
+          "sadr": "وَما اسْتَعْصى عَلى قَوْمٍ مَنالٌ",
+          "ajuz": "إِذا الإِقْدامُ كانَ لَهُمْ رِكابا"
+        }
+      ]
+    },
+    {
+      "key": "hafiz-al-lugha",
+      "poet": "hafiz-ibrahim",
+      "titleAr": "اللغة العربية تنعى حظها",
+      "form": "classical",
+      "meter": "tawil",
+      "rhymeLetter": "ت",
+      "completeness": "excerpt",
+      "source": "ws-hafiz-al-lugha",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 1932; public domain under life+50 and life+70 terms. Re-check for any jurisdiction with a longer term before launch there.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-01",
+        "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
+      },
+      "editorialNote": "Meter by editorial scansion.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "رَجَعْتُ لِنَفْسي فَاتَّهَمْتُ حَصاتي",
+          "ajuz": "وَنادَيْتُ قَوْمي فَاحْتَسَبْتُ حَياتي",
+          "sourceLine": 1
+        },
+        {
+          "sadr": "أَنا البَحْرُ في أَحْشائِهِ الدُّرُّ كامِنٌ",
+          "ajuz": "فَهَلْ سَأَلوا الغَوّاصَ عَنْ صَدَفاتي",
+          "sourceLine": 6
         }
       ]
     },
@@ -352,14 +1003,14 @@
       "rhymeLetter": "ر",
       "completeness": "excerpt",
       "source": "ws-shabbi-iradat-al-hayat",
-      "sourceLocator": "البيت الأول",
+      "sourceLocator": "الأبيات الأولى",
       "textOrigin": "editorial_transcription",
       "rightsStatus": "public_domain",
       "rightsNote": "The poet died in 1934; public domain under life+50 and life+70 terms. Re-check for any jurisdiction with a longer term before launch there.",
       "attributionConfidence": "established",
       "verification": {
         "status": "verified",
-        "date": "2026-11-30",
+        "date": "2026-12-01",
         "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
       },
       "editorialNote": "Meter by editorial scansion.",
@@ -369,6 +1020,26 @@
           "sadr": "إِذا الشَّعْبُ يَوْمًا أَرادَ الحَياةَ",
           "ajuz": "فَلا بُدَّ أَنْ يَسْتَجيبَ القَدَرْ",
           "sourceLine": 1
+        },
+        {
+          "sadr": "وَلا بُدَّ لِلَّيْلِ أَنْ يَنْجَلي",
+          "ajuz": "وَلا بُدَّ لِلْقَيْدِ أَنْ يَنْكَسِرْ",
+          "sourceLine": 2
+        },
+        {
+          "sadr": "وَمَنْ لَمْ يُعانِقْهُ شَوْقُ الحَياةِ",
+          "ajuz": "تَبَخَّرَ في جَوِّها وَانْدَثَرْ",
+          "sourceLine": 3
+        },
+        {
+          "sadr": "فَوَيْلٌ لِمَنْ لَمْ تَشُقْهُ الحَياةُ",
+          "ajuz": "مِنْ صَفْعَةِ العَدَمِ المُنْتَصِرْ",
+          "sourceLine": 4
+        },
+        {
+          "sadr": "كَذَلِكَ قالَتْ لِيَ الكائِناتُ",
+          "ajuz": "وَحَدَّثَني روحُها المُسْتَتِرْ",
+          "sourceLine": 5
         }
       ]
     }
