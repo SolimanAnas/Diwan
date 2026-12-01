@@ -8,14 +8,18 @@ import { VerifiedSeal } from './trust-marks';
  * corpus verse; «غير موثّق» says plainly that nothing was verified.
  */
 export function PostAttribution({ post }: { post: PostView }) {
-  const label = POST_ATTRIBUTION_LABELS[post.attribution];
+  // On a recitation the label is about the written text, never the recording.
+  const label =
+    post.kind === 'recitation' && post.attribution === 'verified'
+      ? 'النص موثّق'
+      : POST_ATTRIBUTION_LABELS[post.attribution];
   const linkClass = 'underline decoration-line underline-offset-4 hover:decoration-ink';
 
   if (post.attribution === 'original') {
     return (
       <p className="text-sm text-ink-soft">
         <span className="font-medium text-ink">{label}</span>
-        {post.kind === 'original' ? ' من نظم صاحبه' : null}
+        {post.kind === 'original' || post.kind === 'recitation' ? ' من نظم صاحبه' : null}
       </p>
     );
   }

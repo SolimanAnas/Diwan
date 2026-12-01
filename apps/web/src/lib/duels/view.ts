@@ -9,7 +9,7 @@ import {
 } from '@workspace/duel-engine';
 import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { getDb } from '../db';
-import { activeRecordingConsent, getRecognizer } from '../voice';
+import { activePublicSharingConsent, activeRecordingConsent, getRecognizer } from '../voice';
 import type { CorpusRef, DuelStatus, DuelView, PlayerView, TurnView, VerseView } from './shared';
 
 const { audioAssets, duelParticipants, duels, poems, poets, profiles, verses } = schema;
@@ -32,49 +32,15 @@ function sourceOf(verse: RecitedVerse): TextSource {
  * Everything one participant may see of a duel. Null when the duel does not
  * exist or the viewer is not in it (duels are private).
  */
-export async function getDuelView(duelId: string, viewerId: string): Promise<DuelView | null> {
+/**
+ * Corpus details and recording status for a set of recited verses, as a
+ * function from verse to its view.
+ */
+export async function verseViewer(
+  verses_: readonly (RecitedVerse | null)[],
+): Promise<(verse: RecitedVerse) => VerseView> {
   const db = getDb();
-  const [duel] = await db.select().from(duels).where(eq(duels.id, duelId)).limit(1);
-  if (!duel) return null;
-
-  const participants = await db
-    .select({
-      seat: duelParticipants.seat,
-      kind: duelParticipants.kind,
-      userId: duelParticipants.userId,
-      strikes: duelParticipants.strikes,
-      score: duelParticipants.score,
-      result: duelParticipants.result,
-      name: profiles.displayName,
-      handle: profiles.handle,
-    })
-    .from(duelParticipants)
-    .leftJoin(profiles, eq(profiles.userId, duelParticipants.userId))
-    .where(eq(duelParticipants.duelId, duelId));
-  const me = participants.find((row) => row.userId === viewerId);
-  if (!me) return null;
-
-  const state = duel.state as DuelState | null;
-  const players = [0, 1].map((seat): PlayerView | null => {
-    const row = participants.find((participant) => participant.seat === seat);
-    if (!row) return null;
-    const live = state?.players[seat as Seat];
-    return {
-      seat: seat as Seat,
-      kind: row.kind,
-      name: row.kind === 'library_bot' ? LIBRARY_BOT_NAME : (row.name ?? 'قارئ'),
-      handle: row.kind === 'library_bot' ? null : (row.handle ?? null),
-      strikes: live?.strikes ?? row.strikes,
-      score: live?.score ?? row.score,
-      result: row.result,
-    };
-  }) as [PlayerView, PlayerView | null];
-
-  // Corpus details and recording status for every verse on screen.
-  const recited: RecitedVerse[] = [
-    ...(state?.history.map((record) => record.verse) ?? []),
-    state?.turn?.pending ?? null,
-  ].filter((verse): verse is RecitedVerse => verse !== null);
+  const recited = verses_.filter((verse): verse is RecitedVerse => verse !== null);
   const verseIds = [...new Set(recited.map((verse) => verse.verseId).filter((id) => id !== null))];
   const audioIds = [
     ...new Set(recited.map((verse) => verse.audioAssetId).filter((id) => id !== null)),
@@ -126,6 +92,54 @@ export async function getDuelView(duelId: string, viewerId: string): Promise<Due
     audioDeleted: verse.audioAssetId !== null && !liveAudio.has(verse.audioAssetId),
   });
 
+  return toVerseView;
+}
+
+export async function getDuelView(duelId: string, viewerId: string): Promise<DuelView | null> {
+  const db = getDb();
+  const [duel] = await db.select().from(duels).where(eq(duels.id, duelId)).limit(1);
+  if (!duel) return null;
+
+  const participants = await db
+    .select({
+      seat: duelParticipants.seat,
+      kind: duelParticipants.kind,
+      userId: duelParticipants.userId,
+      strikes: duelParticipants.strikes,
+      score: duelParticipants.score,
+      result: duelParticipants.result,
+      name: profiles.displayName,
+      handle: profiles.handle,
+      recapConsentAt: duelParticipants.recapConsentAt,
+      recapIncludeAudio: duelParticipants.recapIncludeAudio,
+    })
+    .from(duelParticipants)
+    .leftJoin(profiles, eq(profiles.userId, duelParticipants.userId))
+    .where(eq(duelParticipants.duelId, duelId));
+  const me = participants.find((row) => row.userId === viewerId);
+  if (!me) return null;
+
+  const state = duel.state as DuelState | null;
+  const players = [0, 1].map((seat): PlayerView | null => {
+    const row = participants.find((participant) => participant.seat === seat);
+    if (!row) return null;
+    const live = state?.players[seat as Seat];
+    return {
+      seat: seat as Seat,
+      kind: row.kind,
+      name: row.kind === 'library_bot' ? LIBRARY_BOT_NAME : (row.name ?? 'قارئ'),
+      handle: row.kind === 'library_bot' ? null : (row.handle ?? null),
+      strikes: live?.strikes ?? row.strikes,
+      score: live?.score ?? row.score,
+      result: row.result,
+    };
+  }) as [PlayerView, PlayerView | null];
+
+  const toVerseView = await verseViewer([
+    ...(state?.history.map((record) => record.verse) ?? []),
+    state?.turn?.pending ?? null,
+  ]);
+
   const history: TurnView[] = (state?.history ?? [])
     .map((record) => ({
       number: record.number,
@@ -172,6 +186,19 @@ export async function getDuelView(duelId: string, viewerId: string): Promise<Due
     result: state?.result ?? null,
     mockRecognizer: getRecognizer().isMock,
     canRecord: (await activeRecordingConsent(viewerId)) !== null,
+    recap:
+      duel.status === 'finished'
+        ? {
+            mine: { consented: me.recapConsentAt !== null, includeAudio: me.recapIncludeAudio },
+            opponentConsented: participants
+              .filter((row) => row.userId !== viewerId && row.kind === 'human')
+              .every((row) => row.recapConsentAt !== null),
+            isPublic: participants
+              .filter((row) => row.kind === 'human')
+              .every((row) => row.recapConsentAt !== null),
+            sharesRecordings: (await activePublicSharingConsent(viewerId)) !== null,
+          }
+        : null,
   };
 }
 

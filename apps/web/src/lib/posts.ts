@@ -3,6 +3,7 @@ import { schema } from '@workspace/db';
 import type { PoetryLine } from '@workspace/db/rules';
 import { and, asc, count, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { columns, sharesPublicly } from './audio-access';
 import { getDb } from './db';
 import { encodeCursor, type FeedCursor } from './feed-cursor';
 
@@ -34,6 +35,17 @@ export interface PostView {
     poemTitle: string | null;
   } | null;
   replyTo: { postId: string; handle: string | null } | null;
+  /**
+   * The author's recitation, for recitation posts. `url` is set only when this
+   * viewer may hear it (the same rule as /api/audio): the author always, others
+   * while the author allows public sharing.
+   */
+  audio: {
+    url: string | null;
+    state: 'playable' | 'deleted' | 'private';
+    /** Only the author can hear it: public sharing is withdrawn. */
+    onlyAuthor: boolean;
+  } | null;
   likeCount: number;
   replyCount: number;
   viewer: { liked: boolean; saved: boolean; isAuthor: boolean };
@@ -73,6 +85,9 @@ function postSelect(viewerId: string | null) {
       poemTitle: poems.titleAr,
       replyToId: posts.replyToId,
       replyToHandle: parentAuthor.handle,
+      audioAssetId: posts.audioAssetId,
+      audioDeleted: sql<boolean>`EXISTS (SELECT 1 FROM audio_assets AS clip WHERE clip.id = "posts"."audio_asset_id" AND clip.deleted_at IS NOT NULL)`,
+      audioShared: sharesPublicly(columns.postAuthor),
       likeCount:
         sql<number>`(SELECT count(*) FROM ${postReactions} WHERE ${postReactions.postId} = ${posts.id})`.mapWith(
           Number,
@@ -95,6 +110,20 @@ function postSelect(viewerId: string | null) {
 }
 
 type PostRow = Awaited<ReturnType<ReturnType<typeof postSelect>['execute']>>[number];
+
+function audioView(row: PostRow, viewerId: string | null): PostView['audio'] {
+  if (!row.audioAssetId) return null;
+  if (row.audioDeleted) return { url: null, state: 'deleted', onlyAuthor: false };
+  const isAuthor = viewerId === row.authorId;
+  if (row.audioShared || isAuthor) {
+    return {
+      url: `/api/audio/${row.audioAssetId}`,
+      state: 'playable',
+      onlyAuthor: !row.audioShared,
+    };
+  }
+  return { url: null, state: 'private', onlyAuthor: false };
+}
 
 function toView(row: PostRow, viewerId: string | null): PostView {
   return {
@@ -120,6 +149,7 @@ function toView(row: PostRow, viewerId: string | null): PostView {
           }
         : null,
     replyTo: row.replyToId ? { postId: row.replyToId, handle: row.replyToHandle } : null,
+    audio: audioView(row, viewerId),
     likeCount: row.likeCount,
     replyCount: row.replyCount,
     viewer: {
@@ -180,19 +210,27 @@ export function getFollowingFeed(viewerId: string, cursor: FeedCursor | null) {
   );
 }
 
-/** A reader's top-level posts; optionally only their original poetry. */
+export type ProfileTab = 'all' | 'original' | 'recitations';
+
+/**
+ * A reader's top-level posts: all, their own poetry (written or recited), or
+ * their recitations (إلقاءات).
+ */
 export function getProfilePosts(
   authorId: string,
   viewerId: string | null,
   cursor: FeedCursor | null,
-  onlyOriginal = false,
+  tab: ProfileTab = 'all',
 ) {
   return page(
     viewerId,
     [
       isNull(posts.replyToId),
       eq(posts.authorId, authorId),
-      onlyOriginal ? eq(posts.kind, 'original') : undefined,
+      tab === 'original'
+        ? and(eq(posts.attribution, 'original'), sql`${posts.kind} <> 'thought'`)
+        : undefined,
+      tab === 'recitations' ? eq(posts.kind, 'recitation') : undefined,
     ],
     cursor,
   );

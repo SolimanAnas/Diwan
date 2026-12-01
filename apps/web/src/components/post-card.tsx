@@ -4,6 +4,7 @@ import type { PostView } from '@/lib/posts';
 import { Poetry } from './poetry';
 import { PostActions } from './post-actions';
 import { PostAttribution } from './post-attribution';
+import { PostAudio } from './post-audio';
 import { Verse } from './verse';
 
 const KIND_LABELS: Record<PostView['kind'], string> = {
@@ -43,7 +44,11 @@ export function PostCard({ post, signedIn, linkToPost = true, compact = false }:
         <bdi dir="ltr" className="text-ink-soft">
           @{post.author.handle}
         </bdi>
-        <span className="text-ink-soft">{KIND_LABELS[post.kind]}</span>
+        <span className="text-ink-soft">
+          {post.kind === 'recitation' && post.attribution === 'original'
+            ? 'إلقاء من نظمه'
+            : KIND_LABELS[post.kind]}
+        </span>
         <span className="text-ink-soft">
           {linkToPost ? (
             <Link href={`/posts/${post.id}`} className="hover:underline">
@@ -69,7 +74,9 @@ export function PostCard({ post, signedIn, linkToPost = true, compact = false }:
           <p className="max-w-[62ch] whitespace-pre-line text-lg leading-loose">{post.body}</p>
         ) : null}
 
-        {post.kind === 'verse' && post.verse && post.attribution !== 'unverified' ? (
+        {(post.kind === 'verse' || post.kind === 'recitation') &&
+        post.verse &&
+        post.attribution !== 'unverified' ? (
           // Linked to the corpus: show the corpus wording, not the typed one.
           <Verse
             sadr={post.verse.sadr}
@@ -79,6 +86,8 @@ export function PostCard({ post, signedIn, linkToPost = true, compact = false }:
         ) : post.poetryLines ? (
           <Poetry lines={post.poetryLines} compact={compact} />
         ) : null}
+
+        {post.audio ? <PostAudio audio={post.audio} authorName={post.author.displayName} /> : null}
 
         {post.kind !== 'thought' && post.body ? (
           <p className="max-w-[62ch] whitespace-pre-line text-ink-soft">{post.body}</p>

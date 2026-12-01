@@ -184,6 +184,19 @@ export interface DuelView {
   mockRecognizer: boolean;
   /** The viewer may record (consent given under the current terms). */
   canRecord: boolean;
+  /** Sharing a finished duel as a public recap (null until it ends). */
+  recap: RecapStatus | null;
+}
+
+export interface RecapStatus {
+  /** The viewer agreed to publish, and whether with their recordings. */
+  mine: { consented: boolean; includeAudio: boolean };
+  /** Every other human player agreed (the library bot always does). */
+  opponentConsented: boolean;
+  /** Public now: every human player agreed. */
+  isPublic: boolean;
+  /** The viewer allows public sharing of recordings (needed to include audio). */
+  sharesRecordings: boolean;
 }
 
 export type DuelActionResult =

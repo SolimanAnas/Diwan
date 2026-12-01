@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import {
@@ -21,6 +22,7 @@ import {
   TURN_SECONDS_OPTIONS,
   type DuelActionResult,
 } from '@/lib/duels/shared';
+import { RECAP_ERROR_MESSAGES, RecapFailure, setRecapSharing } from '@/lib/duels/recap';
 import { getDuelView } from '@/lib/duels/view';
 import { getViewer } from '@/lib/viewer';
 
@@ -171,4 +173,32 @@ export async function passTurnAction(id: string, turn: number): Promise<DuelActi
 
 export async function forfeitDuelAction(id: string): Promise<DuelActionResult> {
   return command(id, (userId) => forfeitDuel(userId, id));
+}
+
+/** Agree (or no longer agree) to publish the finished duel's recap, with or without your recordings. */
+export async function setRecapSharingAction(
+  id: string,
+  publish: boolean,
+  includeAudio: boolean,
+): Promise<DuelActionResult> {
+  const viewer = await getViewer();
+  if (!viewer?.profile || !duelId.safeParse(id).success) {
+    return { ok: false, message: 'سجّل الدخول أولًا.' };
+  }
+  if (typeof publish !== 'boolean' || typeof includeAudio !== 'boolean') {
+    return { ok: false, message: 'طلب غير صالح.' };
+  }
+  try {
+    await setRecapSharing(viewer.user.id, id, { publish, includeAudio });
+  } catch (error) {
+    if (!(error instanceof RecapFailure)) throw error;
+    return {
+      ok: false,
+      message: RECAP_ERROR_MESSAGES[error.code],
+      view: await getDuelView(id, viewer.user.id),
+    };
+  }
+  revalidatePath(`/duels/${id}/recap`);
+  const view = await getDuelView(id, viewer.user.id);
+  return view ? { ok: true, view } : { ok: false, message: DUEL_ERROR_MESSAGES.not_found };
 }

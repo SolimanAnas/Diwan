@@ -1,5 +1,5 @@
 import 'server-only';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import {
   containsArabic,
   finalLetter,
@@ -25,16 +25,21 @@ import {
 } from '@workspace/duel-engine';
 import { MATCHER_VERSION } from '@workspace/matching';
 import { deleteAudio, retentionDeadline } from '@workspace/recognition/retention';
-import { and, asc, count, desc, eq, gt, isNotNull, isNull, notInArray, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, isNotNull, notInArray, sql } from 'drizzle-orm';
 import type { AttributionSuggestion } from '../attribution';
 import { getDb } from '../db';
 import { isBlockedEitherWay } from '../posts';
-import { activeRecordingConsent, getAudioStorage, getRecognizer } from '../voice';
+import {
+  recordingRateLimited,
+  storeRecording,
+  transcribeRecording,
+  type RecordingInput,
+} from '../recordings';
+import { activeRecordingConsent, getAudioStorage } from '../voice';
 import { recite } from './recite';
 import { MAX_VERSE_CHARS, STRIKE_OPTIONS, TURN_SECONDS_OPTIONS } from './shared';
 
 const {
-  audioAssets,
   duelEvents,
   duelParticipants,
   duelTurns,
@@ -506,15 +511,6 @@ export async function cancelDuel(userId: string, duelId: string): Promise<void> 
 /* Recitations                                                                  */
 /* -------------------------------------------------------------------------- */
 
-const RECORDINGS_PER_MINUTE = 6;
-
-const EXTENSIONS: Record<string, string> = {
-  'audio/webm': 'webm',
-  'audio/ogg': 'ogg',
-  'audio/mp4': 'm4a',
-  'audio/wav': 'wav',
-};
-
 async function saveRecognition(
   executor: Db | Tx,
   transcriptId: string,
@@ -552,13 +548,6 @@ function linkTurnEvidence(
   };
 }
 
-export interface RecordingInput {
-  bytes: Uint8Array;
-  /** Sniffed container type, e.g. "audio/webm". */
-  mimeType: string;
-  durationMs: number | null;
-}
-
 /**
  * A recorded verse for the current turn: store it privately, stop the turn
  * clock, transcribe, identify, and hand the result to the engine.
@@ -574,16 +563,7 @@ export async function submitRecording(
   const consent = await activeRecordingConsent(userId);
   if (!consent) throw new DuelError('consent_required');
 
-  const [recent] = await db
-    .select({ value: count() })
-    .from(audioAssets)
-    .where(
-      and(
-        eq(audioAssets.ownerId, userId),
-        gt(audioAssets.createdAt, new Date(receivedAt.getTime() - 60_000)),
-      ),
-    );
-  if ((recent?.value ?? 0) >= RECORDINGS_PER_MINUTE) throw new DuelError('rate_limited');
+  if (await recordingRateLimited(userId, receivedAt)) throw new DuelError('rate_limited');
 
   // Cheap check before storing anything.
   const [duel] = await db
@@ -599,21 +579,13 @@ export async function submitRecording(
   }
 
   const storage = getAudioStorage();
-  const assetId = randomUUID();
-  const storageKey = `duels/${duelId}/${assetId}.${EXTENSIONS[input.mimeType] ?? 'bin'}`;
-  await storage.put(storageKey, input.bytes);
-  await db.insert(audioAssets).values({
-    id: assetId,
+  const { assetId, storageKey } = await storeRecording({
     ownerId: userId,
     purpose: 'duel_turn',
-    storageKey,
-    mimeType: input.mimeType,
-    byteSize: input.bytes.byteLength,
-    durationMs: input.durationMs,
-    status: 'processing',
-    visibility: 'private',
+    folder: `duels/${duelId}`,
     consentId: consent.id,
     deleteAfter: retentionDeadline(receivedAt),
+    input,
   });
 
   // Claim the turn: from here the clock waits for recognition.
@@ -646,42 +618,7 @@ export async function submitRecording(
     throw error;
   }
 
-  let text = '';
-  let transcriptId: string | null = null;
-  try {
-    const recognizer = getRecognizer();
-    const started = performance.now();
-    const output = await recognizer.transcribe(input);
-    const [row] = await db
-      .insert(transcripts)
-      .values({
-        audioAssetId: assetId,
-        source: 'asr',
-        provider: recognizer.id,
-        providerModel: recognizer.model,
-        text: output.text,
-        textNorm: normalizeForSearch(output.text),
-        confidence: output.confidence,
-        latencyMs: Math.round(performance.now() - started),
-        raw: output.raw,
-        isMock: recognizer.isMock,
-      })
-      .returning({ id: transcripts.id });
-    text = output.text;
-    transcriptId = row!.id;
-    // A recording deleted meanwhile (Settings → delete) stays deleted.
-    await db
-      .update(audioAssets)
-      .set({ status: 'ready' })
-      .where(and(eq(audioAssets.id, assetId), isNull(audioAssets.deletedAt)));
-  } catch (error) {
-    // The player can still type the verse: the turn moves to confirming.
-    console.error('Speech recognition failed', error);
-    await db
-      .update(audioAssets)
-      .set({ status: 'failed' })
-      .where(and(eq(audioAssets.id, assetId), isNull(audioAssets.deletedAt)));
-  }
+  const { text, transcriptId } = await transcribeRecording(assetId, input);
 
   const recitation = await recite(text, { source: 'speech', audioAssetId: assetId });
   const recognitionId =

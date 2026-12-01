@@ -3,21 +3,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { formatInteger } from '@/lib/format';
-import {
-  MAX_RECORDING_BYTES,
-  MAX_RECORDING_SECONDS,
-  type DuelActionResult,
-} from '@/lib/duels/shared';
 
 /** Preferred containers, in order. Safari records MP4; Chrome and Firefox Opus. */
 const TYPES = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm'];
 
 type Status = 'idle' | 'starting' | 'recording' | 'recorded' | 'sending';
 
-interface RecorderProps {
-  duelId: string;
-  turnNumber: number;
-  onResult: (result: DuelActionResult) => void;
+/** What an upload endpoint answers: ok, or a message (and an optional error code). */
+export type UploadAnswer = { ok: boolean; message?: string; code?: string };
+
+interface RecorderProps<T extends UploadAnswer> {
+  /** Upload URL (multipart: `audio`, `durationMs`, plus `fields`). */
+  endpoint: string;
+  fields?: Record<string, string>;
+  maxSeconds: number;
+  maxBytes: number;
+  sendLabel?: string;
+  onResult: (result: T) => void;
 }
 
 function supported() {
@@ -29,10 +31,17 @@ function supported() {
 }
 
 /**
- * Record one verse (up to MAX_RECORDING_SECONDS), listen back, re-record or
+ * Record one verse (up to maxSeconds), listen back, re-record or
  * send. Nothing leaves the browser until the player presses send.
  */
-export function Recorder({ duelId, turnNumber, onResult }: RecorderProps) {
+export function Recorder<T extends UploadAnswer>({
+  endpoint,
+  fields = {},
+  maxSeconds,
+  maxBytes,
+  sendLabel = 'أرسل البيت',
+  onResult,
+}: RecorderProps<T>) {
   const [status, setStatus] = useState<Status>('idle');
   const [problem, setProblem] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -68,10 +77,10 @@ export function Recorder({ duelId, turnNumber, onResult }: RecorderProps) {
     const timer = setInterval(() => {
       const seconds = (Date.now() - startedAt.current) / 1000;
       setElapsed(seconds);
-      if (seconds >= MAX_RECORDING_SECONDS) recorder.current?.stop();
+      if (seconds >= maxSeconds) recorder.current?.stop();
     }, 200);
     return () => clearInterval(timer);
-  }, [status]);
+  }, [status, maxSeconds]);
 
   async function start() {
     setProblem(null);
@@ -109,7 +118,7 @@ export function Recorder({ duelId, turnNumber, onResult }: RecorderProps) {
         setProblem('لم يُسجَّل شيء. حاول مرة أخرى.');
         return;
       }
-      if (blob.size > MAX_RECORDING_BYTES) {
+      if (blob.size > maxBytes) {
         setStatus('idle');
         setProblem('التسجيل أكبر من المسموح. سجّل بيتًا واحدًا.');
         return;
@@ -144,14 +153,14 @@ export function Recorder({ duelId, turnNumber, onResult }: RecorderProps) {
         ? 'ogg'
         : 'webm';
     body.append('audio', clip.blob, `recitation.${extension}`);
-    body.append('turn', String(turnNumber));
     body.append('durationMs', String(clip.durationMs));
+    for (const [name, value] of Object.entries(fields)) body.append(name, value);
     try {
-      const response = await fetch(`/api/duels/${duelId}/recitation`, { method: 'POST', body });
-      const result = (await response.json()) as DuelActionResult;
+      const response = await fetch(endpoint, { method: 'POST', body });
+      const result = (await response.json()) as T;
       if (!result.ok) {
         setStatus('recorded');
-        setProblem(result.message);
+        setProblem(result.message ?? 'تعذّر الإرسال.');
       } else {
         setClip(null);
         setStatus('idle');
@@ -172,7 +181,7 @@ export function Recorder({ duelId, turnNumber, onResult }: RecorderProps) {
             أوقف التسجيل
           </Button>
           <span className="tabular-nums text-ink-soft" aria-live="off">
-            {formatInteger(Math.floor(elapsed))} / {formatInteger(MAX_RECORDING_SECONDS)} ث
+            {formatInteger(Math.floor(elapsed))} / {formatInteger(maxSeconds)} ث
           </span>
           <span role="status" className="sr-only">
             يجري التسجيل
@@ -183,7 +192,7 @@ export function Recorder({ duelId, turnNumber, onResult }: RecorderProps) {
           <audio controls src={clip?.url} className="w-full" aria-label="استمع إلى تسجيلك" />
           <div className="flex flex-wrap gap-3">
             <Button onClick={send} disabled={status === 'sending'}>
-              {status === 'sending' ? 'نرسل ونتعرّف…' : 'أرسل البيت'}
+              {status === 'sending' ? 'نرسل ونتعرّف…' : sendLabel}
             </Button>
             <Button variant="secondary" onClick={discard} disabled={status === 'sending'}>
               أعد التسجيل

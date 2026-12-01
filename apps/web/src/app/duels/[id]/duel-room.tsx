@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState, useTransition } from 'react';
 import {
   cancelDuelAction,
+  setRecapSharingAction,
   confirmVerseAction,
   forfeitDuelAction,
   passTurnAction,
@@ -17,6 +18,8 @@ import { Verse } from '@/components/verse';
 import { formatInteger } from '@/lib/format';
 import { AUDIO_RETENTION_DAYS } from '@workspace/recognition/policy';
 import {
+  MAX_RECORDING_BYTES,
+  MAX_RECORDING_SECONDS,
   MAX_VERSE_CHARS,
   MODE_LABELS,
   REASON_LABELS,
@@ -26,7 +29,7 @@ import {
   type DuelView,
 } from '@/lib/duels/shared';
 import { DuelHistory, VerseAudio, VerseSource } from './duel-history';
-import { Recorder } from './recorder';
+import { Recorder } from '@/components/recorder';
 import { useDuel, useRemaining } from './use-duel';
 
 type Run = (action: () => Promise<DuelActionResult | void>) => void;
@@ -89,7 +92,7 @@ export function DuelRoom({ initial, inviteUrl }: { initial: DuelView; inviteUrl:
             </ButtonLink>
           </Panel>
         ) : (
-          <ResultPanel view={view} />
+          <ResultPanel view={view} run={run} pending={pending} />
         )}
       </div>
 
@@ -445,7 +448,13 @@ function RecitePanel({
         </p>
       ) : null}
       {consented ? (
-        <Recorder duelId={view.id} turnNumber={turn.number} onResult={onRecorded} />
+        <Recorder<DuelActionResult>
+          endpoint={`/api/duels/${view.id}/recitation`}
+          fields={{ turn: String(turn.number) }}
+          maxSeconds={MAX_RECORDING_SECONDS}
+          maxBytes={MAX_RECORDING_BYTES}
+          onResult={onRecorded}
+        />
       ) : (
         <ConsentPanel mock={view.mockRecognizer} onGranted={() => setGrantedHere(true)} />
       )}
@@ -607,7 +616,7 @@ function ReviewPanel({
   );
 }
 
-function ResultPanel({ view }: { view: DuelView }) {
+function ResultPanel({ view, run, pending }: { view: DuelView; run: Run; pending: boolean }) {
   const result = view.result;
   let headline = 'انتهى السجال';
   if (result) {
@@ -623,7 +632,102 @@ function ResultPanel({ view }: { view: DuelView }) {
       <div className="mt-5 flex flex-wrap gap-3">
         <ButtonLink href="/duels">سجال جديد</ButtonLink>
       </div>
+      {view.recap ? (
+        <RecapSharing view={view} recap={view.recap} run={run} pending={pending} />
+      ) : null}
     </Panel>
+  );
+}
+
+/**
+ * Publishing the recap needs every human player's agreement; recordings are
+ * included per player, and only with public sharing allowed.
+ */
+function RecapSharing({
+  view,
+  recap,
+  run,
+  pending,
+}: {
+  view: DuelView;
+  recap: NonNullable<DuelView['recap']>;
+  run: Run;
+  pending: boolean;
+}) {
+  const [includeAudio, setIncludeAudio] = useState(recap.mine.includeAudio);
+  const path = `/duels/${view.id}/recap`;
+  const againstBot = view.players.some((player) => player?.kind === 'library_bot');
+  return (
+    <section
+      aria-labelledby="recap-sharing"
+      className="mt-6 space-y-3 border-t border-line pt-5"
+      data-testid="recap-sharing"
+    >
+      <h3 id="recap-sharing" className="font-medium">
+        ملخص السجال
+      </h3>
+      <p className="text-sm text-ink-soft" data-testid="recap-status">
+        {recap.isPublic
+          ? 'الملخص منشور: يراه كل من معه الرابط.'
+          : recap.mine.consented
+            ? 'وافقت على النشر. ينتظر موافقة خصمك.'
+            : againstBot
+              ? 'الملخص خاص بك. انشره ليراه كل من معه الرابط.'
+              : recap.opponentConsented
+                ? 'وافق خصمك على نشر الملخص. لا يُنشر إلا بموافقتك.'
+                : 'الملخص خاص بكما. لا يُنشر إلا إذا وافق كل منكما.'}
+      </p>
+      <label className="flex items-start gap-3 text-sm">
+        <input
+          type="checkbox"
+          checked={includeAudio}
+          disabled={pending || !recap.sharesRecordings}
+          onChange={(event) => setIncludeAudio(event.target.checked)}
+          className="mt-1.5"
+        />
+        <span>
+          أدرج تسجيلاتي في الملخص المنشور
+          <span className="block text-ink-soft">
+            {recap.sharesRecordings
+              ? `يسمعها كل من يرى الملخص، ما دمت موافقًا على مشاركة تسجيلاتك. تُحذف تسجيلات السجال بعد ${formatInteger(AUDIO_RETENTION_DAYS)} يومًا.`
+              : 'يتطلب موافقتك على مشاركة تسجيلاتك المنشورة (تُعطى عند نشر إلقاء). دونها يُنشر النص وحده.'}
+          </span>
+        </span>
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        {recap.mine.consented ? (
+          <>
+            <Button
+              variant="secondary"
+              disabled={pending}
+              onClick={() => run(() => setRecapSharingAction(view.id, true, includeAudio))}
+            >
+              احفظ الاختيار
+            </Button>
+            <Button
+              variant="quiet"
+              disabled={pending}
+              onClick={() => run(() => setRecapSharingAction(view.id, false, false))}
+            >
+              أوقف النشر
+            </Button>
+          </>
+        ) : (
+          <Button
+            disabled={pending}
+            onClick={() => run(() => setRecapSharingAction(view.id, true, includeAudio))}
+          >
+            وافق على نشر الملخص
+          </Button>
+        )}
+        <Link href={path} className="text-sm underline underline-offset-4">
+          {recap.isPublic ? 'افتح الملخص' : 'عاين الملخص'}
+        </Link>
+        {recap.isPublic ? (
+          <ShareButton title="ملخص سجال" text="ملخص سجال شعري" path={path} />
+        ) : null}
+      </div>
+    </section>
   );
 }
 

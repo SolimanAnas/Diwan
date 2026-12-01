@@ -17,7 +17,14 @@ const { consents } = schema;
  * hear recordings, retention, deletion): everyone is asked again before their
  * next recording.
  */
-export const AUDIO_TERMS_VERSION = '2026-12-1';
+export const AUDIO_TERMS_VERSION = '2026-12-2';
+
+/**
+ * Version of the public-sharing terms (recordings attached to published posts
+ * and public duel recaps). Withdrawing this consent makes every such recording
+ * private again at once: playback checks it on every request.
+ */
+export const PUBLIC_SHARING_TERMS_VERSION = '2026-12-1';
 
 const globalForVoice = globalThis as unknown as {
   __recognizer?: SpeechRecognizer;
@@ -55,20 +62,62 @@ export function getAudioStorage(): AudioStorage {
   return globalForVoice.__audioStorage;
 }
 
-/** The user's current consent to record, under the current terms, or null. */
-export async function activeRecordingConsent(userId: string): Promise<{ id: string } | null> {
+type ConsentKind = 'audio_recording' | 'audio_public_sharing';
+
+async function activeConsent(
+  userId: string,
+  kind: ConsentKind,
+  policyVersion: string,
+): Promise<{ id: string; grantedAt: Date } | null> {
   const [row] = await getDb()
-    .select({ id: consents.id })
+    .select({ id: consents.id, grantedAt: consents.grantedAt })
     .from(consents)
     .where(
       and(
         eq(consents.userId, userId),
-        eq(consents.kind, 'audio_recording'),
-        eq(consents.policyVersion, recordingPolicyVersion()),
+        eq(consents.kind, kind),
+        eq(consents.policyVersion, policyVersion),
         isNull(consents.revokedAt),
       ),
     )
     .orderBy(desc(consents.grantedAt))
     .limit(1);
   return row ?? null;
+}
+
+/** The user's current consent to record, under the current terms, or null. */
+export function activeRecordingConsent(userId: string) {
+  return activeConsent(userId, 'audio_recording', recordingPolicyVersion());
+}
+
+/** The user's current consent to let others hear their published recordings, or null. */
+export function activePublicSharingConsent(userId: string) {
+  return activeConsent(userId, 'audio_public_sharing', PUBLIC_SHARING_TERMS_VERSION);
+}
+
+/** Grant a consent under its current terms (idempotent). */
+export async function grantConsent(userId: string, kind: ConsentKind): Promise<void> {
+  const version =
+    kind === 'audio_recording' ? recordingPolicyVersion() : PUBLIC_SHARING_TERMS_VERSION;
+  if (await activeConsent(userId, kind, version)) return;
+  await getDb().insert(consents).values({ userId, kind, policyVersion: version });
+}
+
+/** Withdraw every active consent of a kind. */
+export async function revokeConsent(userId: string, kind: ConsentKind): Promise<void> {
+  await getDb()
+    .update(consents)
+    .set({ revokedAt: new Date() })
+    .where(and(eq(consents.userId, userId), eq(consents.kind, kind), isNull(consents.revokedAt)));
+}
+
+/** What the composer needs to offer recording: consents in place, and whether recognition is the mock. */
+export async function publishingVoiceStatus(
+  userId: string,
+): Promise<{ canPublish: boolean; mock: boolean }> {
+  const [recording, sharing] = await Promise.all([
+    activeRecordingConsent(userId),
+    activePublicSharingConsent(userId),
+  ]);
+  return { canPublish: Boolean(recording && sharing), mock: getRecognizer().isMock };
 }

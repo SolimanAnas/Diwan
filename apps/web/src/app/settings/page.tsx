@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { getDb } from '@/lib/db';
 import { getTaste, getTasteOptions, TASTE_MAX } from '@/lib/taste';
 import { requireProfile } from '@/lib/viewer';
-import { recordingPolicyVersion } from '@/lib/voice';
+import { activePublicSharingConsent, activeRecordingConsent } from '@/lib/voice';
 import { AppearanceSettings } from './appearance-settings';
 import { ProfileForm } from './profile-form';
 import { SignOutButton } from './sign-out-button';
@@ -14,27 +14,20 @@ import { TasteForm } from './taste-form';
 import { VoiceSettings } from './voice-settings';
 
 async function getVoiceStatus(userId: string) {
-  const { audioAssets, consents } = schema;
-  const db = getDb();
-  const [[consent], [stored]] = await Promise.all([
-    db
-      .select({ grantedAt: consents.grantedAt })
-      .from(consents)
-      .where(
-        and(
-          eq(consents.userId, userId),
-          eq(consents.kind, 'audio_recording'),
-          eq(consents.policyVersion, recordingPolicyVersion()),
-          isNull(consents.revokedAt),
-        ),
-      )
-      .limit(1),
-    db
+  const { audioAssets } = schema;
+  const [recording, sharing, [stored]] = await Promise.all([
+    activeRecordingConsent(userId),
+    activePublicSharingConsent(userId),
+    getDb()
       .select({ value: count() })
       .from(audioAssets)
       .where(and(eq(audioAssets.ownerId, userId), isNull(audioAssets.deletedAt))),
   ]);
-  return { consentedAt: consent?.grantedAt.toISOString() ?? null, recordings: stored?.value ?? 0 };
+  return {
+    consentedAt: recording?.grantedAt.toISOString() ?? null,
+    sharingSince: sharing?.grantedAt.toISOString() ?? null,
+    recordings: stored?.value ?? 0,
+  };
 }
 
 export const metadata: Metadata = { title: 'الإعدادات' };
@@ -83,6 +76,7 @@ export default async function SettingsPage() {
       <Section id="settings-voice" title="الصوت">
         <VoiceSettings
           consentedAt={voice.consentedAt}
+          sharingSince={voice.sharingSince}
           recordings={voice.recordings}
           retentionDays={AUDIO_RETENTION_DAYS}
         />
