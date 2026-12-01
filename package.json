@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter web dev",
+    "dev:clean": "pnpm --filter web dev:clean",
     "build": "pnpm --filter web build",
     "start": "pnpm --filter web start",
     "lint": "eslint . --max-warnings=0",

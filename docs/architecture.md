@@ -1,6 +1,6 @@
 # Architecture
 
-Status: Milestones 1 (foundation) and 2 (library) are implemented. Later
+Status: Milestones 1 (foundation), 2 (library) and 3 (social) are implemented. Later
 milestones are described here so that today's decisions make sense; they are
 plans, not code.
 
@@ -26,9 +26,12 @@ packages/brand    Product name, tagline, colour tokens, assets
 packages/db       Drizzle schema, migrations, client, corpus import and seed
 ```
 
+`packages/matching` scores verse matches (word alignment plus phonetic
+alignment) and makes conservative decisions; see _Attribution of posts_.
+
 Planned, each created when its milestone starts (no speculative packages):
-`packages/duel-engine` (pure rules, M5), `packages/recognition` (ASR adapters,
-matcher, evaluation harness, M4).
+`packages/duel-engine` (pure rules, M5), `packages/recognition` (ASR adapters
+and evaluation harness, M4; it reuses `packages/matching`).
 
 ## Request flow (today)
 
@@ -154,8 +157,45 @@ Rules:
   - An integration test (`show_trgm` on Arabic) guards it.
   - Check this when choosing a managed Postgres provider.
 
+## Attribution of posts (Milestone 3)
+
+**Retrieval** (`apps/web/src/lib/attribution.ts`): up to 12 corpus verses are
+found by trigram similarity on `text_norm` and on `phonetic_key`, using both
+whole-string and word similarity.
+
+**Scoring** (`packages/matching`):
+
+- Each candidate is compared with an order-preserving word alignment (weighted
+  LCS). Each aligned word counts by its edit similarity, if that is at least
+  0.7.
+- The phonetic key is aligned the same way, weighted at 0.95.
+- When a single line is given, it is tried as the whole verse and as each
+  hemistich, with a small penalty for a partial match.
+
+**Decision:**
+
+| Outcome  | Conditions                                                                                                       |
+| -------- | ---------------------------------------------------------------------------------------------------------------- |
+| verified | score ≥ 0.9, an unambiguous best (lead ≥ 0.04 over the runner-up, or ≥ 0.985), and the corpus record is verified |
+| likely   | otherwise, if any candidate scores ≥ 0.7                                                                         |
+| none     | no candidate scores ≥ 0.7                                                                                        |
+
+Thirteen tests cover the edge cases, including two poems that share a
+hemistich.
+
+**Publishing** (`publishPost`):
+
+- The server always re-runs the match. The client only reports which
+  suggested verse the reader confirmed.
+- A confirmed suggestion is labelled «مرجّح», never «موثّق».
+- Original poetry is refused if any line matches the corpus at the verified
+  threshold.
+
 ## Development notes
 
+- **`turbopackFileSystemCacheForDev` is off** as a precaution against an
+  intermittent hot-reload loop that was not reliably reproducible.
+  `pnpm dev:clean` clears the build directories if a loop appears.
 - **`experimental.mcpServer` is off** in `next.config.ts`.
   - When on (the default in Next.js 16), `next dev` appends every request to
     `<distDir>/dev/logs/next-development.log`.

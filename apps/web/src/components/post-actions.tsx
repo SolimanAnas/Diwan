@@ -1,0 +1,205 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Dialog, DropdownMenu } from 'radix-ui';
+import { useOptimistic, useState, useTransition } from 'react';
+import { deletePost } from '@/app/actions/posts';
+import { toggleLike, toggleSavePost } from '@/app/actions/social';
+import { formatInteger } from '@/lib/format';
+import type { PostView } from '@/lib/posts';
+import { SocialReportDialog } from './social-report-dialog';
+import { Button } from './ui/button';
+
+const actionClass =
+  'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2 text-sm text-ink-soft hover:bg-ink/5 hover:text-ink disabled:opacity-50';
+const iconProps = {
+  viewBox: '0 0 24 24',
+  'aria-hidden': true,
+  className: 'size-5',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.6,
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+};
+const menuItem =
+  'flex min-h-11 cursor-pointer select-none items-center rounded-lg px-3 text-base text-ink outline-none data-[highlighted]:bg-paper';
+
+export function PostActions({ post, signedIn }: { post: PostView; signedIn: boolean }) {
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  const [like, setLike] = useState({ liked: post.viewer.liked, count: post.likeCount });
+  const [optimisticLike, applyOptimisticLike] = useOptimistic(like, (current, liked: boolean) => ({
+    liked,
+    count: current.count + (liked ? 1 : -1),
+  }));
+  const [saved, setSaved] = useState(post.viewer.saved);
+  const [optimisticSaved, applyOptimisticSaved] = useOptimistic(saved, (_c, next: boolean) => next);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const signInHref = `/sign-in?next=${encodeURIComponent(`/posts/${post.id}`)}`;
+
+  function onLike() {
+    startTransition(async () => {
+      applyOptimisticLike(!optimisticLike.liked);
+      const result = await toggleLike(post.id);
+      if (result) setLike(result);
+      else setNotice('تعذّر تسجيل الإعجاب.');
+    });
+  }
+
+  function onSave() {
+    startTransition(async () => {
+      applyOptimisticSaved(!optimisticSaved);
+      const result = await toggleSavePost(post.id);
+      if (result) setSaved(result.saved);
+      else setNotice('تعذّر الحفظ.');
+    });
+  }
+
+  async function onShare() {
+    const url = new URL(`/posts/${post.id}`, window.location.origin).toString();
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ url, title: post.author.displayName });
+        return;
+      } catch (error) {
+        if ((error as DOMException)?.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setNotice('نُسخ الرابط.');
+    } catch {
+      setNotice('تعذّر نسخ الرابط.');
+    }
+  }
+
+  async function onDelete() {
+    const result = await deletePost(post.id);
+    setConfirmDelete(false);
+    if (result.ok) router.refresh();
+    else setNotice('تعذّر حذف المنشور.');
+  }
+
+  return (
+    <div className="mt-4">
+      <div className="-ms-2 flex flex-wrap items-center gap-1">
+        {signedIn ? (
+          <button
+            type="button"
+            onClick={onLike}
+            aria-pressed={optimisticLike.liked}
+            aria-label={optimisticLike.liked ? 'ألغِ الإعجاب' : 'أعجبني'}
+            className={`${actionClass} ${optimisticLike.liked ? 'text-rubric hover:text-rubric' : ''}`}
+          >
+            <svg {...iconProps} fill={optimisticLike.liked ? 'currentColor' : 'none'}>
+              <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
+            </svg>
+            {optimisticLike.count > 0 ? formatInteger(optimisticLike.count) : null}
+          </button>
+        ) : (
+          <Link href={signInHref} className={actionClass} aria-label="سجّل الدخول لتبدي إعجابك">
+            <svg {...iconProps}>
+              <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
+            </svg>
+            {post.likeCount > 0 ? formatInteger(post.likeCount) : null}
+          </Link>
+        )}
+
+        <Link href={`/posts/${post.id}#reply`} className={actionClass} aria-label="ردّ">
+          <svg {...iconProps}>
+            <path d="M20 12a7 7 0 0 1-10.4 6.1L5 19.5l1.3-4.1A7 7 0 1 1 20 12z" />
+          </svg>
+          {post.replyCount > 0 ? formatInteger(post.replyCount) : null}
+        </Link>
+
+        {signedIn ? (
+          <button
+            type="button"
+            onClick={onSave}
+            aria-pressed={optimisticSaved}
+            aria-label={optimisticSaved ? 'ألغِ الحفظ' : 'احفظ'}
+            className={`${actionClass} ${optimisticSaved ? 'text-ink' : ''}`}
+          >
+            <svg {...iconProps} fill={optimisticSaved ? 'currentColor' : 'none'}>
+              <path d="M7 4h10v16l-5-3.5L7 20z" />
+            </svg>
+          </button>
+        ) : null}
+
+        <button type="button" onClick={onShare} className={actionClass} aria-label="شارك">
+          <svg {...iconProps}>
+            <path d="M12 4v11M8 8l4-4 4 4M5 13v6h14v-6" />
+          </svg>
+        </button>
+
+        {signedIn ? (
+          <DropdownMenu.Root dir="rtl">
+            <DropdownMenu.Trigger className={actionClass} aria-label="خيارات أخرى">
+              <svg {...iconProps}>
+                <circle cx="6" cy="12" r="1" fill="currentColor" />
+                <circle cx="12" cy="12" r="1" fill="currentColor" />
+                <circle cx="18" cy="12" r="1" fill="currentColor" />
+              </svg>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                align="end"
+                sideOffset={6}
+                className="z-40 min-w-48 rounded-(--radius-sheet) border border-line bg-surface p-1.5 shadow-lg shadow-ink/10"
+              >
+                {post.viewer.isAuthor ? (
+                  <DropdownMenu.Item className={menuItem} onSelect={() => setConfirmDelete(true)}>
+                    احذف المنشور
+                  </DropdownMenu.Item>
+                ) : (
+                  <DropdownMenu.Item className={menuItem} onSelect={() => setReportOpen(true)}>
+                    بلّغ عن المنشور
+                  </DropdownMenu.Item>
+                )}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+        ) : null}
+      </div>
+
+      <p role="status" className="min-h-0 text-sm text-ink-soft">
+        {notice}
+      </p>
+
+      {signedIn && !post.viewer.isAuthor ? (
+        <SocialReportDialog
+          target={{ type: 'post', id: post.id }}
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+        />
+      ) : null}
+
+      <Dialog.Root open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/40" />
+          <Dialog.Content
+            dir="rtl"
+            className="fixed start-1/2 top-1/2 z-50 w-[min(26rem,calc(100vw-2rem))] translate-x-1/2 -translate-y-1/2 rounded-(--radius-sheet) border border-line bg-surface p-5 shadow-xl"
+          >
+            <Dialog.Title className="font-verse text-xl font-bold">احذف المنشور؟</Dialog.Title>
+            <Dialog.Description className="mt-2 text-sm text-ink-soft">
+              يختفي المنشور من المجلس ومن ملفك. تبقى الردود عليه في مكانها.
+            </Dialog.Description>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Button variant="danger" onClick={onDelete}>
+                احذف
+              </Button>
+              <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
+                تراجع
+              </Button>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </div>
+  );
+}

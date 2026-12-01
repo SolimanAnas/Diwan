@@ -22,9 +22,26 @@ async function requireModeratorId(): Promise<string | null> {
   return viewer && viewer.user.role !== 'user' ? viewer.user.id : null;
 }
 
-const reportIntent = z.enum(['reviewing', 'resolved', 'dismissed']);
+const reportIntent = z.enum([
+  'reviewing',
+  'resolved',
+  'dismissed',
+  // For reports about a post: act on the post and close the report in one step.
+  'hide_post',
+  'remove_post',
+  'restore_post',
+]);
 
-/** Move a report through review. Closing it (resolved or dismissed) requires a note. */
+const POST_ACTIONS = {
+  hide_post: { state: 'hidden', action: 'hide' },
+  remove_post: { state: 'removed', action: 'remove' },
+  restore_post: { state: 'visible', action: 'restore' },
+} as const;
+
+/**
+ * Move a report through review. Closing it (resolved, dismissed, or acting on
+ * the reported post) requires a note, which goes to the audit log.
+ */
 export async function updateReport(
   _previous: ModerationState,
   formData: FormData,
@@ -41,12 +58,46 @@ export async function updateReport(
     return { status: 'error', message: 'اكتب ما فعلته أو سبب الرفض قبل الإغلاق.' };
   }
 
-  const closing = intent.data !== 'reviewing';
-  await getDb().transaction(async (tx) => {
+  const db = getDb();
+  const [report] = await db
+    .select({ targetType: schema.reports.targetType, targetId: schema.reports.targetId })
+    .from(schema.reports)
+    .where(eq(schema.reports.id, id.data))
+    .limit(1);
+  if (!report) return { status: 'error', message: 'لم نجد البلاغ.' };
+
+  const postAction =
+    intent.data in POST_ACTIONS ? POST_ACTIONS[intent.data as keyof typeof POST_ACTIONS] : null;
+  if (postAction && report.targetType !== 'post') {
+    return { status: 'error', message: 'هذا الإجراء للمنشورات فقط.' };
+  }
+  const status =
+    intent.data === 'reviewing'
+      ? 'reviewing'
+      : intent.data === 'dismissed'
+        ? 'dismissed'
+        : 'resolved';
+  const closing = status !== 'reviewing';
+
+  await db.transaction(async (tx) => {
+    if (postAction) {
+      await tx
+        .update(schema.posts)
+        .set({ moderationState: postAction.state })
+        .where(eq(schema.posts.id, report.targetId));
+      await tx.insert(schema.moderationActions).values({
+        moderatorId,
+        targetType: 'post',
+        targetId: report.targetId,
+        action: postAction.action,
+        reason: note.data,
+        reportId: id.data,
+      });
+    }
     await tx
       .update(schema.reports)
       .set({
-        status: intent.data,
+        status,
         resolutionNote: note.data || null,
         resolvedBy: closing ? moderatorId : null,
         resolvedAt: closing ? new Date() : null,
@@ -54,13 +105,14 @@ export async function updateReport(
       .where(eq(schema.reports.id, id.data));
     await tx.insert(schema.auditEvents).values({
       actorId: moderatorId,
-      action: `report.${intent.data}`,
-      targetType: 'report',
-      targetId: id.data,
-      metadata: note.data ? { note: note.data } : {},
+      action: postAction ? `post.${postAction.action}` : `report.${status}`,
+      targetType: postAction ? 'post' : 'report',
+      targetId: postAction ? report.targetId : id.data,
+      metadata: { report: id.data, ...(note.data ? { note: note.data } : {}) },
     });
   });
   revalidatePath('/moderation');
+  revalidatePath('/feed');
   return { status: 'done' };
 }
 

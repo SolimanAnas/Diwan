@@ -102,3 +102,44 @@ export const REPORT_FORMS: CountForms = {
   many: 'بلاغًا',
   other: 'بلاغ',
 };
+
+// The numbering system goes in the locale tag (the options type does not declare it).
+const relativeFormat = new Intl.RelativeTimeFormat(`ar-u-nu-${numberingSystem}`, {
+  numeric: 'auto',
+  style: 'long',
+});
+
+/** «قبل ٥ دقائق»، «أمس»، or a date for anything older than a week. */
+export function formatRelativeTime(date: Date, now: Date = new Date()): string {
+  const seconds = Math.round((date.getTime() - now.getTime()) / 1000);
+  const abs = Math.abs(seconds);
+  if (abs < 45) return 'الآن';
+  if (abs < 3600) return relativeFormat.format(Math.round(seconds / 60), 'minute');
+  if (abs < 86_400) return relativeFormat.format(Math.round(seconds / 3600), 'hour');
+  if (abs < 7 * 86_400) return relativeFormat.format(Math.round(seconds / 86_400), 'day');
+  return formatDate(date);
+}
+
+export const FOLLOWER_FORMS = {
+  one: 'متابِع واحد',
+  two: 'متابِعان',
+  few: 'متابِعين',
+  many: 'متابِعًا',
+  other: 'متابِع',
+};
+
+export const POST_FORMS = {
+  one: 'منشور واحد',
+  two: 'منشوران',
+  few: 'منشورات',
+  many: 'منشورًا',
+  other: 'منشور',
+};
+
+export const REPLY_FORMS = {
+  one: 'ردّ واحد',
+  two: 'ردّان',
+  few: 'ردود',
+  many: 'ردًّا',
+  other: 'ردّ',
+};

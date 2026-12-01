@@ -29,12 +29,11 @@ export default async function HomePage() {
           بالظن.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <ButtonLink href="/library">تصفّح المكتبة</ButtonLink>
-          {viewer?.profile ? (
-            <ButtonLink href={`/u/${viewer.profile.handle}`} variant="secondary">
-              افتح ملفّك
-            </ButtonLink>
-          ) : viewer ? (
+          {viewer?.profile ? <ButtonLink href="/feed">ادخل المجلس</ButtonLink> : null}
+          <ButtonLink href="/library" variant={viewer?.profile ? 'secondary' : 'primary'}>
+            تصفّح المكتبة
+          </ButtonLink>
+          {viewer?.profile ? null : viewer ? (
             <ButtonLink href="/onboarding" variant="secondary">
               أكمل ملفك
             </ButtonLink>

@@ -1,0 +1,68 @@
+import Link from 'next/link';
+import { POST_ATTRIBUTION_LABELS } from '@/lib/labels';
+import type { PostView } from '@/lib/posts';
+import { VerifiedSeal } from './trust-marks';
+
+/**
+ * The label on a post, and what it rests on. «موثّق» and «مرجّح» link to the
+ * corpus verse; «غير موثّق» says plainly that nothing was verified.
+ */
+export function PostAttribution({ post }: { post: PostView }) {
+  const label = POST_ATTRIBUTION_LABELS[post.attribution];
+  const linkClass = 'underline decoration-line underline-offset-4 hover:decoration-ink';
+
+  if (post.attribution === 'original') {
+    return (
+      <p className="text-sm text-ink-soft">
+        <span className="font-medium text-ink">{label}</span>
+        {post.kind === 'original' ? ' من نظم صاحبه' : null}
+      </p>
+    );
+  }
+
+  if (post.verse && (post.attribution === 'verified' || post.attribution === 'likely')) {
+    return (
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
+        {post.attribution === 'verified' ? (
+          <span className="inline-flex items-center gap-1.5 font-semibold text-gilt">
+            <VerifiedSeal className="size-4" />
+            {label}
+          </span>
+        ) : (
+          <span
+            className="font-semibold text-ink"
+            title="تطابق قوي لكنه لا يكفي للجزم، أو أكده الناشر"
+          >
+            {label}
+          </span>
+        )}
+        <span>
+          {post.verse.poetSlug && post.verse.poetName ? (
+            <Link href={`/poets/${post.verse.poetSlug}`} className={linkClass}>
+              {post.verse.poetName}
+            </Link>
+          ) : (
+            'مجهول القائل'
+          )}
+          {post.verse.poemTitle ? (
+            <>
+              ، من{' '}
+              <Link href={`/verses/${post.verse.id}`} className={linkClass}>
+                «{post.verse.poemTitle}»
+              </Link>
+            </>
+          ) : null}
+        </span>
+      </p>
+    );
+  }
+
+  return (
+    <p className="text-sm text-ink-soft">
+      <span className="font-medium">{label}</span>
+      {post.claimedPoet
+        ? `: يذكر الناشر أنه لـ${post.claimedPoet}، ولم نتحقق من ذلك.`
+        : ': لم نجده في المكتبة.'}
+    </p>
+  );
+}

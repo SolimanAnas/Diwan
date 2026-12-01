@@ -37,6 +37,18 @@ function items(account: { href: string; label: string }): NavItem[] {
       ),
     },
     {
+      href: '/feed',
+      label: 'المجلس',
+      isActive: (path) =>
+        ['/feed', '/posts', '/compose', '/saved'].some((prefix) => path.startsWith(prefix)),
+      icon: (
+        <svg {...iconProps}>
+          <path d="M4 6.5h11M4 11h16M4 15.5h9" />
+          <path d="M17 15.5l2 2 3-3.5" />
+        </svg>
+      ),
+    },
+    {
       href: '/library',
       label: 'المكتبة',
       isActive: (path) => LIBRARY_PATHS.some((prefix) => path.startsWith(prefix)),
@@ -69,7 +81,7 @@ export function HeaderNav() {
   return (
     <ul className="hidden items-center gap-1 sm:flex">
       {items({ href: '/', label: '' })
-        .slice(0, 2)
+        .slice(0, 3)
         .map((item) => {
           const active = item.isActive(path);
           return (
@@ -98,7 +110,7 @@ export function MobileTabBar({ account }: { account: { href: string; label: stri
       aria-label="التنقل الرئيسي"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
     >
-      <ul className="grid grid-cols-3">
+      <ul className="grid grid-cols-4">
         {items(account).map((item) => {
           const active = item.isActive(path);
           return (

@@ -2,16 +2,18 @@ import { schema } from '@workspace/db';
 import { desc, eq, inArray } from 'drizzle-orm';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Poetry } from '@/components/poetry';
 import { Verse } from '@/components/verse';
 import { getDb } from '@/lib/db';
 import { formatCount, formatDate, REPORT_FORMS } from '@/lib/format';
-import { CORPUS_REPORT_REASONS } from '@/lib/report-rules';
+import { CORPUS_REPORT_REASONS, SOCIAL_REPORT_REASONS } from '@/lib/report-rules';
 import { requireModerator } from '@/lib/viewer';
 import { ReviewActions } from './review-actions';
 
 export const metadata: Metadata = { title: 'المراجعة', robots: { index: false } };
 
 const REASON_LABELS: Record<string, string> = {
+  ...Object.fromEntries(SOCIAL_REPORT_REASONS.map((r) => [r.value, r.label])),
   ...Object.fromEntries(CORPUS_REPORT_REASONS.map((r) => [r.value, r.label])),
   harassment: 'إساءة',
   spam: 'إزعاج',
@@ -48,6 +50,36 @@ async function loadQueue() {
 
   const verseIds = reportRows.filter((r) => r.targetType === 'verse').map((r) => r.targetId);
   const poemIds = reportRows.filter((r) => r.targetType === 'poem').map((r) => r.targetId);
+  const postIds = reportRows.filter((r) => r.targetType === 'post').map((r) => r.targetId);
+  const profileIds = reportRows.filter((r) => r.targetType === 'profile').map((r) => r.targetId);
+  const [postRows, profileRows] = await Promise.all([
+    postIds.length
+      ? db
+          .select({
+            id: schema.posts.id,
+            kind: schema.posts.kind,
+            body: schema.posts.body,
+            poetryLines: schema.posts.poetryLines,
+            moderationState: schema.posts.moderationState,
+            deletedAt: schema.posts.deletedAt,
+            authorHandle: profiles.handle,
+          })
+          .from(schema.posts)
+          .leftJoin(profiles, eq(profiles.userId, schema.posts.authorId))
+          .where(inArray(schema.posts.id, postIds))
+      : Promise.resolve([]),
+    profileIds.length
+      ? db
+          .select({
+            userId: profiles.userId,
+            handle: profiles.handle,
+            displayName: profiles.displayName,
+            bio: profiles.bio,
+          })
+          .from(profiles)
+          .where(inArray(profiles.userId, profileIds))
+      : Promise.resolve([]),
+  ]);
   const [verseRows, poemRows] = await Promise.all([
     verseIds.length
       ? db
@@ -81,6 +113,8 @@ async function loadQueue() {
     reports: reportRows,
     verses: new Map(verseRows.map((v) => [v.id, v])),
     poems: new Map(poemRows.map((p) => [p.id, p])),
+    posts: new Map(postRows.map((p) => [p.id, p])),
+    profiles: new Map(profileRows.map((p) => [p.userId, p])),
     takedowns,
   };
 }
@@ -116,6 +150,10 @@ export default async function ModerationPage() {
                 report.targetType === 'verse' ? queue.verses.get(report.targetId) : undefined;
               const poem =
                 report.targetType === 'poem' ? queue.poems.get(report.targetId) : undefined;
+              const post =
+                report.targetType === 'post' ? queue.posts.get(report.targetId) : undefined;
+              const profile =
+                report.targetType === 'profile' ? queue.profiles.get(report.targetId) : undefined;
               return (
                 <li key={report.id} className="py-6">
                   <p className="flex flex-wrap gap-x-3 text-sm">
@@ -150,8 +188,34 @@ export default async function ModerationPage() {
                       <Link href={`/poems/${poem.slug}`} className="font-verse text-xl underline">
                         {poem.titleAr ?? 'قصيدة'}
                       </Link>
+                    ) : post ? (
+                      <div className="space-y-2">
+                        <p className="text-sm text-ink-soft">
+                          منشور{' '}
+                          {post.authorHandle ? <bdi dir="ltr">@{post.authorHandle}</bdi> : null}
+                          {post.deletedAt
+                            ? '، حذفه صاحبه'
+                            : post.moderationState !== 'visible'
+                              ? `، ${post.moderationState === 'hidden' ? 'مخفي' : 'مُزال'}`
+                              : ''}
+                        </p>
+                        {post.poetryLines ? <Poetry lines={post.poetryLines} compact /> : null}
+                        {post.body ? <p className="whitespace-pre-line">{post.body}</p> : null}
+                        <Link href={`/posts/${post.id}`} className="inline-block text-sm underline">
+                          افتح المنشور
+                        </Link>
+                      </div>
+                    ) : profile ? (
+                      <div className="space-y-1">
+                        <Link href={`/u/${profile.handle}`} className="font-semibold underline">
+                          {profile.displayName} <bdi dir="ltr">@{profile.handle}</bdi>
+                        </Link>
+                        {profile.bio ? (
+                          <p className="whitespace-pre-line text-sm">{profile.bio}</p>
+                        ) : null}
+                      </div>
                     ) : (
-                      <p className="text-sm text-ink-soft">النص المبلَّغ عنه لم يعد موجودًا.</p>
+                      <p className="text-sm text-ink-soft">ما بُلِّغ عنه لم يعد موجودًا.</p>
                     )}
                   </div>
                   <dl className="mt-3 space-y-2 text-sm">
@@ -184,7 +248,12 @@ export default async function ModerationPage() {
                       </div>
                     ) : null}
                   </dl>
-                  <ReviewActions kind="report" id={report.id} status={report.status} />
+                  <ReviewActions
+                    kind="report"
+                    id={report.id}
+                    status={report.status}
+                    postState={post && !post.deletedAt ? post.moderationState : undefined}
+                  />
                 </li>
               );
             })}

@@ -1,12 +1,25 @@
 import { schema } from '@workspace/db';
 import { eq } from 'drizzle-orm';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { ButtonLink } from '@/components/ui/button';
+import { FollowButton } from '@/components/follow-button';
+import { PostCard } from '@/components/post-card';
+import { ProfileMenu } from '@/components/profile-menu';
+import { ButtonLink, buttonClass } from '@/components/ui/button';
 import { getDb } from '@/lib/db';
-import { formatMonthYear } from '@/lib/format';
+import { decodeCursor } from '@/lib/feed-cursor';
+import {
+  FOLLOWER_FORMS,
+  formatCount,
+  formatInteger,
+  formatMonthYear,
+  POST_FORMS,
+} from '@/lib/format';
+import { getProfilePosts, getRelationship } from '@/lib/posts';
 import { handleSchema } from '@/lib/profile-rules';
+import { getTaste } from '@/lib/taste';
 import { getViewer } from '@/lib/viewer';
 
 const getProfile = cache(async (rawHandle: string) => {
@@ -35,13 +48,34 @@ export async function generateMetadata({ params }: PageProps<'/u/[handle]'>): Pr
   };
 }
 
-export default async function ProfilePage({ params }: PageProps<'/u/[handle]'>) {
+export default async function ProfilePage({ params, searchParams }: PageProps<'/u/[handle]'>) {
   const profile = await getProfile((await params).handle);
   if (!profile) notFound();
+  const query = await searchParams;
 
   const viewer = await getViewer();
-  const isOwner = viewer?.user.id === profile.userId;
+  const viewerId = viewer?.user.id ?? null;
+  const isOwner = viewerId === profile.userId;
+  const tab = query.tab === 'original' ? 'original' : 'all';
+  const cursor = decodeCursor(typeof query.cursor === 'string' ? query.cursor : null);
+
+  const [relationship, taste] = await Promise.all([
+    getRelationship(profile.userId, viewerId),
+    getTaste(profile.userId),
+  ]);
+  const hidden = relationship.viewerBlocked || relationship.blockedViewer;
+  const feed = hidden
+    ? { posts: [], nextCursor: null }
+    : await getProfilePosts(profile.userId, viewerId, cursor, tab === 'original');
   const initial = [...profile.displayName.trim()][0] ?? '؟';
+  const base = `/u/${profile.handle}`;
+
+  const tabClass = (active: boolean) =>
+    `inline-flex min-h-11 items-center border-b-2 px-1 ${
+      active
+        ? 'border-ink font-semibold text-ink'
+        : 'border-transparent text-ink-soft hover:text-ink'
+    }`;
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
@@ -62,18 +96,136 @@ export default async function ProfilePage({ params }: PageProps<'/u/[handle]'>) 
             </p>
             <p>في المجلس منذ {formatMonthYear(profile.createdAt)}</p>
           </div>
+          <p className="flex flex-wrap gap-x-4 text-sm">
+            <span>
+              {relationship.followers === 0
+                ? 'لا متابِعين بعد'
+                : formatCount(relationship.followers, FOLLOWER_FORMS)}
+            </span>
+            <span className="text-ink-soft">يتابع {formatInteger(relationship.following)}</span>
+            <span className="text-ink-soft">
+              {relationship.posts === 0
+                ? 'لا منشورات'
+                : formatCount(relationship.posts, POST_FORMS)}
+            </span>
+          </p>
           {profile.bio ? (
             <p className="max-w-[60ch] whitespace-pre-line pt-2 text-lg">{profile.bio}</p>
           ) : isOwner ? (
             <p className="pt-2 text-ink-soft">لم تكتب نبذة بعد. أضف سطرًا عن ذائقتك الشعرية.</p>
           ) : null}
+
+          {taste.favoritePoets.length > 0 || taste.interests.length > 0 ? (
+            <dl className="space-y-2 pt-2 text-sm">
+              {taste.favoritePoets.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <dt className="text-ink-soft">شعراؤه:</dt>
+                  {taste.favoritePoets.map((poet) => (
+                    <dd key={poet.slug}>
+                      <Link
+                        href={`/poets/${poet.slug}`}
+                        className="inline-flex min-h-8 items-center rounded-full border border-line bg-surface px-3 hover:border-ink-soft"
+                      >
+                        {poet.nameAr}
+                      </Link>
+                    </dd>
+                  ))}
+                </div>
+              ) : null}
+              {taste.interests.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <dt className="text-ink-soft">يحب:</dt>
+                  {taste.interests.map((theme) => (
+                    <dd
+                      key={theme.slug}
+                      className="inline-flex min-h-8 items-center rounded-full border border-line px-3"
+                    >
+                      {theme.nameAr}
+                    </dd>
+                  ))}
+                </div>
+              ) : null}
+            </dl>
+          ) : null}
         </div>
-        {isOwner ? (
-          <ButtonLink href="/settings" variant="secondary" className="self-start">
-            عدّل ملفك
-          </ButtonLink>
-        ) : null}
+        <div className="flex items-start gap-2 self-start">
+          {isOwner ? (
+            <ButtonLink href="/settings" variant="secondary">
+              عدّل ملفك
+            </ButtonLink>
+          ) : viewer?.profile ? (
+            <>
+              {!hidden ? (
+                <FollowButton
+                  userId={profile.userId}
+                  initiallyFollowing={relationship.viewerFollows}
+                />
+              ) : null}
+              <ProfileMenu userId={profile.userId} blocked={relationship.viewerBlocked} />
+            </>
+          ) : null}
+        </div>
       </section>
+
+      {hidden ? (
+        <p className="mt-10 rounded-(--radius-sheet) border border-line bg-surface p-5 text-ink-soft">
+          {relationship.viewerBlocked
+            ? 'حظرت هذا الحساب، فلا ترى منشوراته ولا يرى منشوراتك. تستطيع إلغاء الحظر من القائمة.'
+            : 'لا يمكنك رؤية منشورات هذا الحساب.'}
+        </p>
+      ) : (
+        <section aria-label="المنشورات" className="mt-10">
+          <nav aria-label="أقسام الملف" className="flex gap-6 border-b border-line">
+            <Link
+              href={base}
+              aria-current={tab === 'all' ? 'page' : undefined}
+              className={tabClass(tab === 'all')}
+            >
+              المنشورات
+            </Link>
+            <Link
+              href={`${base}?tab=original`}
+              aria-current={tab === 'original' ? 'page' : undefined}
+              className={tabClass(tab === 'original')}
+            >
+              من نظمه
+            </Link>
+          </nav>
+          {feed.posts.length === 0 ? (
+            <p className="mt-8 text-ink-soft">
+              {isOwner ? (
+                <>
+                  لم تنشر شيئًا {tab === 'original' ? 'من نظمك ' : ''}بعد.{' '}
+                  <Link
+                    href={tab === 'original' ? '/compose?kind=original' : '/compose'}
+                    className="text-ink underline underline-offset-4"
+                  >
+                    انشر الآن
+                  </Link>
+                </>
+              ) : (
+                'لا منشورات هنا بعد.'
+              )}
+            </p>
+          ) : (
+            <div className="divide-y divide-line">
+              {feed.posts.map((post) => (
+                <PostCard key={post.id} post={post} signedIn={Boolean(viewer?.profile)} />
+              ))}
+            </div>
+          )}
+          {feed.nextCursor ? (
+            <div className="mt-6 flex justify-center">
+              <Link
+                href={`${base}?${new URLSearchParams({ ...(tab === 'original' ? { tab } : {}), cursor: feed.nextCursor }).toString()}`}
+                className={buttonClass('secondary')}
+              >
+                منشورات أقدم
+              </Link>
+            </div>
+          ) : null}
+        </section>
+      )}
     </div>
   );
 }

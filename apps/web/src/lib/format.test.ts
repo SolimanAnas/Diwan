@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  POEM_FORMS,
+  VERSE_FORMS,
   formatCount,
   formatHijriGregorian,
   formatInteger,
-  POEM_FORMS,
-  VERSE_FORMS,
+  formatRelativeTime,
 } from './format';
 
 describe('formatInteger', () => {
@@ -38,5 +39,17 @@ describe('formatHijriGregorian', () => {
     expect(formatHijriGregorian(354, 965)).toBe('٣٥٤ هـ / ٩٦٥ م');
     expect(formatHijriGregorian(null, 1932)).toBe('١٩٣٢ م');
     expect(formatHijriGregorian(null, null)).toBeNull();
+  });
+});
+
+describe('formatRelativeTime', () => {
+  const now = new Date('2026-12-01T12:00:00Z');
+  it('reads naturally in Arabic', () => {
+    expect(formatRelativeTime(new Date('2026-12-01T11:59:50Z'), now)).toBe('الآن');
+    expect(formatRelativeTime(new Date('2026-12-01T11:55:00Z'), now)).toContain('٥');
+    expect(formatRelativeTime(new Date('2026-11-30T12:00:00Z'), now)).toBe('أمس');
+    expect(formatRelativeTime(new Date('2026-11-01T12:00:00Z'), now)).toBe(
+      formatRelativeTime(new Date('2026-11-01T12:00:00Z'), new Date('2027-01-01T00:00:00Z')),
+    );
   });
 });

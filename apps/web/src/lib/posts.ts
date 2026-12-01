@@ -1,0 +1,350 @@
+import 'server-only';
+import { schema } from '@workspace/db';
+import type { PoetryLine } from '@workspace/db/rules';
+import { and, asc, count, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import { getDb } from './db';
+import { encodeCursor, type FeedCursor } from './feed-cursor';
+
+const { posts, profiles, verses, poems, poets, postReactions, savedItems, follows, blocks } =
+  schema;
+
+const parent = alias(posts, 'parent_post');
+const parentAuthor = alias(profiles, 'parent_author');
+
+export const FEED_PAGE_SIZE = 20;
+
+export interface PostView {
+  id: string;
+  kind: 'verse' | 'poem' | 'original' | 'thought' | 'recitation';
+  body: string | null;
+  poetryLines: PoetryLine[] | null;
+  attribution: 'verified' | 'likely' | 'unverified' | 'original';
+  claimedPoet: string | null;
+  createdAt: string;
+  threadRootId: string | null;
+  author: { userId: string; handle: string; displayName: string };
+  verse: {
+    id: string;
+    sadr: string;
+    ajuz: string | null;
+    poetSlug: string | null;
+    poetName: string | null;
+    poemSlug: string;
+    poemTitle: string | null;
+  } | null;
+  replyTo: { postId: string; handle: string | null } | null;
+  likeCount: number;
+  replyCount: number;
+  viewer: { liked: boolean; saved: boolean; isAuthor: boolean };
+}
+
+/** Not deleted, not hidden by moderation, and no block between author and viewer. */
+function visibleTo(viewerId: string | null): SQL {
+  const base = and(isNull(posts.deletedAt), eq(posts.moderationState, 'visible'))!;
+  if (!viewerId) return base;
+  return and(
+    base,
+    sql`NOT EXISTS (SELECT 1 FROM ${blocks} WHERE (${blocks.blockerId} = ${viewerId} AND ${blocks.blockedId} = ${posts.authorId}) OR (${blocks.blockerId} = ${posts.authorId} AND ${blocks.blockedId} = ${viewerId}))`,
+  )!;
+}
+
+function postSelect(viewerId: string | null) {
+  const viewer = viewerId ?? '';
+  return getDb()
+    .select({
+      id: posts.id,
+      kind: posts.kind,
+      body: posts.body,
+      poetryLines: posts.poetryLines,
+      attribution: posts.attribution,
+      claimedPoet: posts.claimedPoet,
+      createdAt: posts.createdAt,
+      threadRootId: posts.threadRootId,
+      authorId: posts.authorId,
+      authorHandle: profiles.handle,
+      authorName: profiles.displayName,
+      verseId: verses.id,
+      verseSadr: verses.sadr,
+      verseAjuz: verses.ajuz,
+      poetSlug: poets.slug,
+      poetName: poets.nameAr,
+      poemSlug: poems.slug,
+      poemTitle: poems.titleAr,
+      replyToId: posts.replyToId,
+      replyToHandle: parentAuthor.handle,
+      likeCount:
+        sql<number>`(SELECT count(*) FROM ${postReactions} WHERE ${postReactions.postId} = ${posts.id})`.mapWith(
+          Number,
+        ),
+      replyCount:
+        sql<number>`(SELECT count(*) FROM ${posts} AS r WHERE r.thread_root_id = ${posts.id} AND r.deleted_at IS NULL AND r.moderation_state = 'visible')`.mapWith(
+          Number,
+        ),
+      liked: sql<boolean>`EXISTS (SELECT 1 FROM ${postReactions} WHERE ${postReactions.postId} = ${posts.id} AND ${postReactions.userId} = ${viewer})`,
+      saved: sql<boolean>`EXISTS (SELECT 1 FROM ${savedItems} WHERE ${savedItems.postId} = ${posts.id} AND ${savedItems.userId} = ${viewer})`,
+    })
+    .from(posts)
+    .innerJoin(profiles, eq(profiles.userId, posts.authorId))
+    .leftJoin(verses, eq(verses.id, posts.verseId))
+    .leftJoin(poems, eq(poems.id, verses.poemId))
+    .leftJoin(poets, eq(poets.id, poems.poetId))
+    .leftJoin(parent, eq(parent.id, posts.replyToId))
+    .leftJoin(parentAuthor, eq(parentAuthor.userId, parent.authorId))
+    .$dynamic();
+}
+
+type PostRow = Awaited<ReturnType<ReturnType<typeof postSelect>['execute']>>[number];
+
+function toView(row: PostRow, viewerId: string | null): PostView {
+  return {
+    id: row.id,
+    kind: row.kind,
+    body: row.body,
+    poetryLines: row.poetryLines ?? null,
+    attribution: row.attribution,
+    claimedPoet: row.claimedPoet,
+    createdAt: row.createdAt.toISOString(),
+    threadRootId: row.threadRootId,
+    author: { userId: row.authorId, handle: row.authorHandle, displayName: row.authorName },
+    verse:
+      row.verseId && row.verseSadr && row.poemSlug
+        ? {
+            id: row.verseId,
+            sadr: row.verseSadr,
+            ajuz: row.verseAjuz,
+            poetSlug: row.poetSlug,
+            poetName: row.poetName,
+            poemSlug: row.poemSlug,
+            poemTitle: row.poemTitle,
+          }
+        : null,
+    replyTo: row.replyToId ? { postId: row.replyToId, handle: row.replyToHandle } : null,
+    likeCount: row.likeCount,
+    replyCount: row.replyCount,
+    viewer: {
+      liked: Boolean(row.liked),
+      saved: Boolean(row.saved),
+      isAuthor: viewerId === row.authorId,
+    },
+  };
+}
+
+export interface PostPage {
+  posts: PostView[];
+  nextCursor: string | null;
+}
+
+function afterCursor(cursor: FeedCursor | null): SQL | undefined {
+  if (!cursor) return undefined;
+  return sql`(${posts.createdAt}, ${posts.id}) < (${cursor.createdAt}, ${cursor.id})`;
+}
+
+async function page(
+  viewerId: string | null,
+  conditions: (SQL | undefined)[],
+  cursor: FeedCursor | null,
+): Promise<PostPage> {
+  const rows = await postSelect(viewerId)
+    .where(and(visibleTo(viewerId), afterCursor(cursor), ...conditions))
+    .orderBy(desc(posts.createdAt), desc(posts.id))
+    .limit(FEED_PAGE_SIZE + 1);
+  const shown = rows.slice(0, FEED_PAGE_SIZE);
+  const last = shown.at(-1);
+  return {
+    posts: shown.map((row) => toView(row, viewerId)),
+    nextCursor:
+      rows.length > FEED_PAGE_SIZE && last
+        ? encodeCursor({ createdAt: last.createdAt, id: last.id })
+        : null,
+  };
+}
+
+/** Everyone's recent top-level posts. */
+export function getDiscoverFeed(viewerId: string | null, cursor: FeedCursor | null) {
+  return page(viewerId, [isNull(posts.replyToId)], cursor);
+}
+
+/** Top-level posts by people the viewer follows, and the viewer's own. */
+export function getFollowingFeed(viewerId: string, cursor: FeedCursor | null) {
+  return page(
+    viewerId,
+    [
+      isNull(posts.replyToId),
+      or(
+        eq(posts.authorId, viewerId),
+        sql`${posts.authorId} IN (SELECT ${follows.followeeId} FROM ${follows} WHERE ${follows.followerId} = ${viewerId})`,
+      ),
+    ],
+    cursor,
+  );
+}
+
+/** A reader's top-level posts; optionally only their original poetry. */
+export function getProfilePosts(
+  authorId: string,
+  viewerId: string | null,
+  cursor: FeedCursor | null,
+  onlyOriginal = false,
+) {
+  return page(
+    viewerId,
+    [
+      isNull(posts.replyToId),
+      eq(posts.authorId, authorId),
+      onlyOriginal ? eq(posts.kind, 'original') : undefined,
+    ],
+    cursor,
+  );
+}
+
+export async function getPost(id: string, viewerId: string | null): Promise<PostView | null> {
+  const [row] = await postSelect(viewerId)
+    .where(and(eq(posts.id, id), visibleTo(viewerId)))
+    .limit(1);
+  return row ? toView(row, viewerId) : null;
+}
+
+/** All visible replies in a thread, oldest first. */
+export async function getReplies(rootId: string, viewerId: string | null): Promise<PostView[]> {
+  const rows = await postSelect(viewerId)
+    .where(and(eq(posts.threadRootId, rootId), visibleTo(viewerId)))
+    .orderBy(asc(posts.createdAt), asc(posts.id))
+    .limit(200);
+  return rows.map((row) => toView(row, viewerId));
+}
+
+/* -------------------------------------------------------------------------- */
+/* Social graph                                                               */
+/* -------------------------------------------------------------------------- */
+
+export interface Relationship {
+  followers: number;
+  following: number;
+  posts: number;
+  viewerFollows: boolean;
+  viewerBlocked: boolean;
+  blockedViewer: boolean;
+}
+
+export async function getRelationship(
+  userId: string,
+  viewerId: string | null,
+): Promise<Relationship> {
+  const db = getDb();
+  const viewer = viewerId ?? '';
+  const [[followers], [following], [postCount], [flags]] = await Promise.all([
+    db.select({ value: count() }).from(follows).where(eq(follows.followeeId, userId)),
+    db.select({ value: count() }).from(follows).where(eq(follows.followerId, userId)),
+    db
+      .select({ value: count() })
+      .from(posts)
+      .where(and(eq(posts.authorId, userId), isNull(posts.replyToId), visibleTo(null))),
+    db.execute<{ follows: boolean; blocked: boolean; blocked_by: boolean }>(sql`
+      SELECT
+        EXISTS (SELECT 1 FROM ${follows} WHERE ${follows.followerId} = ${viewer} AND ${follows.followeeId} = ${userId}) AS follows,
+        EXISTS (SELECT 1 FROM ${blocks} WHERE ${blocks.blockerId} = ${viewer} AND ${blocks.blockedId} = ${userId}) AS blocked,
+        EXISTS (SELECT 1 FROM ${blocks} WHERE ${blocks.blockerId} = ${userId} AND ${blocks.blockedId} = ${viewer}) AS blocked_by
+    `),
+  ]);
+  return {
+    followers: followers?.value ?? 0,
+    following: following?.value ?? 0,
+    posts: postCount?.value ?? 0,
+    viewerFollows: Boolean(flags?.follows),
+    viewerBlocked: Boolean(flags?.blocked),
+    blockedViewer: Boolean(flags?.blocked_by),
+  };
+}
+
+/** True when either reader has blocked the other. */
+export async function isBlockedEitherWay(a: string, b: string): Promise<boolean> {
+  const rows = await getDb()
+    .select({ id: blocks.blockerId })
+    .from(blocks)
+    .where(
+      or(
+        and(eq(blocks.blockerId, a), eq(blocks.blockedId, b)),
+        and(eq(blocks.blockerId, b), eq(blocks.blockedId, a)),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Saved items                                                                */
+/* -------------------------------------------------------------------------- */
+
+export type SavedEntry =
+  | { type: 'post'; savedAt: string; post: PostView }
+  | {
+      type: 'verse';
+      savedAt: string;
+      verse: {
+        id: string;
+        sadr: string;
+        ajuz: string | null;
+        poetName: string | null;
+        poemTitle: string | null;
+        poemSlug: string;
+      };
+    };
+
+export async function getSaved(viewerId: string): Promise<SavedEntry[]> {
+  const db = getDb();
+  const saved = await db
+    .select({
+      postId: savedItems.postId,
+      verseId: savedItems.verseId,
+      createdAt: savedItems.createdAt,
+    })
+    .from(savedItems)
+    .where(eq(savedItems.userId, viewerId))
+    .orderBy(desc(savedItems.createdAt))
+    .limit(200);
+
+  const postIds = saved.flatMap((s) => (s.postId ? [s.postId] : []));
+  const verseIds = saved.flatMap((s) => (s.verseId ? [s.verseId] : []));
+  const [postRows, verseRows] = await Promise.all([
+    postIds.length
+      ? postSelect(viewerId).where(and(inArray(posts.id, postIds), visibleTo(viewerId)))
+      : Promise.resolve([]),
+    verseIds.length
+      ? db
+          .select({
+            id: verses.id,
+            sadr: verses.sadr,
+            ajuz: verses.ajuz,
+            poetName: poets.nameAr,
+            poemTitle: poems.titleAr,
+            poemSlug: poems.slug,
+          })
+          .from(verses)
+          .innerJoin(poems, eq(poems.id, verses.poemId))
+          .leftJoin(poets, eq(poets.id, poems.poetId))
+          .where(and(inArray(verses.id, verseIds), eq(poems.isPublished, true)))
+      : Promise.resolve([]),
+  ]);
+  const postsById = new Map(postRows.map((row) => [row.id, toView(row, viewerId)]));
+  const versesById = new Map(verseRows.map((row) => [row.id, row]));
+
+  return saved.flatMap((item): SavedEntry[] => {
+    const savedAt = item.createdAt.toISOString();
+    if (item.postId) {
+      const post = postsById.get(item.postId);
+      return post ? [{ type: 'post', savedAt, post }] : [];
+    }
+    const verse = item.verseId ? versesById.get(item.verseId) : undefined;
+    return verse ? [{ type: 'verse', savedAt, verse }] : [];
+  });
+}
+
+export async function isVerseSaved(viewerId: string, verseId: string): Promise<boolean> {
+  const rows = await getDb()
+    .select({ id: savedItems.id })
+    .from(savedItems)
+    .where(and(eq(savedItems.userId, viewerId), eq(savedItems.verseId, verseId)))
+    .limit(1);
+  return rows.length > 0;
+}

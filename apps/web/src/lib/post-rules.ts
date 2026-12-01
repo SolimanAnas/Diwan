@@ -1,0 +1,90 @@
+import { containsArabic } from '@workspace/arabic';
+import {
+  CLAIMED_POET_MAX,
+  HEMISTICH_MAX,
+  POETRY_LINES_MAX,
+  POST_BODY_MAX,
+} from '@workspace/db/rules';
+import { z } from 'zod';
+
+/** Collapse whitespace and strip invisible direction marks. */
+function clean(value: string): string {
+  return value
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/gu, '')
+    .replace(/[^\S\n]+/gu, ' ')
+    .trim();
+}
+
+const hemistich = z
+  .string()
+  .transform(clean)
+  .pipe(z.string().max(HEMISTICH_MAX, `الشطر أطول من ${HEMISTICH_MAX} حرف.`));
+
+export const poetryLineSchema = z
+  .object({ sadr: hemistich, ajuz: hemistich.nullable() })
+  .transform((line) => ({ sadr: line.sadr, ajuz: line.ajuz ? line.ajuz : null }));
+
+/** Lines with nothing in them are dropped; at least one line must remain. */
+export const poetryLinesSchema = z
+  .array(poetryLineSchema)
+  .transform((lines) => lines.filter((line) => line.sadr !== '' || line.ajuz))
+  .pipe(
+    z
+      .array(z.object({ sadr: z.string(), ajuz: z.string().nullable() }))
+      .min(1, 'اكتب بيتًا واحدًا على الأقل.')
+      .max(POETRY_LINES_MAX, `${POETRY_LINES_MAX} بيتًا على الأكثر في المنشور الواحد.`),
+  )
+  .refine((lines) => lines.every((line) => line.sadr !== ''), 'لكل بيت صدرٌ على الأقل.')
+  .refine(
+    (lines) => lines.every((line) => containsArabic(line.sadr + (line.ajuz ?? ''))),
+    'الشعر هنا بالعربية.',
+  );
+
+const optionalProse = z
+  .string()
+  .transform((value) => value.replace(/\r\n/gu, '\n').trim())
+  .pipe(z.string().max(POST_BODY_MAX, `النص أطول من ${POST_BODY_MAX} حرف.`))
+  .transform((value) => (value === '' ? null : value));
+
+const optionalPoet = z
+  .string()
+  .transform(clean)
+  .pipe(z.string().max(CLAIMED_POET_MAX, 'اسم الشاعر طويل جدًا.'))
+  .transform((value) => (value === '' ? null : value));
+
+const optionalUuid = z
+  .string()
+  .transform((value) => (value === '' ? null : value))
+  .pipe(z.uuid().nullable());
+
+export const postInputSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('verse'),
+    /** A verse chosen from the library (its id), or typed lines to be matched. */
+    libraryVerseId: optionalUuid,
+    lines: poetryLinesSchema.optional(),
+    /** The reader confirmed this suggested corpus verse («نعم، هذا هو»). */
+    confirmedVerseId: optionalUuid,
+    claimedPoet: optionalPoet,
+    caption: optionalProse,
+    replyToId: optionalUuid,
+  }),
+  z.object({
+    kind: z.literal('original'),
+    lines: poetryLinesSchema,
+    caption: optionalProse,
+    replyToId: optionalUuid,
+  }),
+  z.object({
+    kind: z.literal('thought'),
+    body: optionalProse.refine((value) => value !== null, 'اكتب شيئًا قبل النشر.'),
+    replyToId: optionalUuid,
+  }),
+]);
+
+export type PostInput = z.output<typeof postInputSchema>;
+
+/** Posts (including replies) one reader may publish per hour. */
+export const POSTS_PER_HOUR = 20;
+/** Follows one reader may make per day. */
+export const FOLLOWS_PER_DAY = 200;

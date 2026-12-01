@@ -54,6 +54,9 @@ export function AccountMenu({
             <Link href={`/u/${handle}`}>ملفّي</Link>
           </DropdownMenu.Item>
           <DropdownMenu.Item asChild className={item}>
+            <Link href="/saved">المحفوظات</Link>
+          </DropdownMenu.Item>
+          <DropdownMenu.Item asChild className={item}>
             <Link href="/settings">الإعدادات</Link>
           </DropdownMenu.Item>
           {canModerate ? (

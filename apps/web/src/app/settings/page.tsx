@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { getTaste, getTasteOptions, TASTE_MAX } from '@/lib/taste';
 import { requireProfile } from '@/lib/viewer';
 import { AppearanceSettings } from './appearance-settings';
 import { ProfileForm } from './profile-form';
 import { SignOutButton } from './sign-out-button';
+import { TasteForm } from './taste-form';
 
 export const metadata: Metadata = { title: 'الإعدادات' };
 
@@ -23,6 +25,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 
 export default async function SettingsPage() {
   const viewer = await requireProfile('/settings');
+  const [taste, options] = await Promise.all([getTaste(viewer.user.id), getTasteOptions()]);
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
@@ -30,6 +33,17 @@ export default async function SettingsPage() {
 
       <Section id="settings-profile" title="الملف">
         <ProfileForm displayName={viewer.profile.displayName} bio={viewer.profile.bio ?? ''} />
+      </Section>
+
+      <Section id="settings-taste" title="ذائقتك">
+        <p className="mb-5 text-sm text-ink-soft">تظهر في ملفك، ليعرف أهل المجلس ما تحب.</p>
+        <TasteForm
+          themes={options.themes}
+          poets={options.poets}
+          initialThemes={taste.interests.map((t) => t.slug)}
+          initialPoets={taste.favoritePoets.map((p) => p.slug)}
+          max={TASTE_MAX}
+        />
       </Section>
 
       <Section id="settings-appearance" title="المظهر">

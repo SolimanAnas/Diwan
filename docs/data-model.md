@@ -62,10 +62,21 @@ Constraints that encode the trust policy:
 
 Constraints on posts:
 
-- Own writing (original, thought) is always labelled original.
-- The original label is only allowed on own writing or a recitation of it.
-- _Verified_ requires a corpus verse or poem link.
-- A recitation requires audio.
+- `poetry_lines` holds the author's poetry as structured lines (`[{ sadr,
+ajuz }]`, 1–60 lines), so a verse never has to be parsed back out of free
+  text. `body` is prose: a thought, or a caption.
+- `match_score` and `matcher_version` record how the label was decided.
+- «موثّق» and «مرجّح» carry a corpus link; «غير موثّق» and «نص أصلي» do not
+  (`posts_corpus_link_matches_label`).
+- Own writing (original, thought) is always labelled original. The original
+  label is only allowed on own writing or a recitation of it.
+- Verse and original posts need poetry; a thought needs prose; a recitation
+  needs audio.
+- `verse_id` and `poem_id` are `ON DELETE RESTRICT`. Removing a quoted verse is
+  an editorial decision, never a silent relabel.
+- Replies have `reply_to_id` and `thread_root_id`.
+- Deletion is soft (`deleted_at`). Moderation sets `moderation_state` to
+  hidden or removed.
 
 ## Audio and recognition
 

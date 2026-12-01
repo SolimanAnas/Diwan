@@ -172,18 +172,60 @@ describe.skipIf(!url)('database (integration)', () => {
     });
 
     it('labels own writing as original and never lets it claim verification', async () => {
+      const [anyVerse] = await handle.db.select({ id: verses.id }).from(verses).limit(1);
+      // Even with a corpus link, a reader's own writing cannot carry «موثّق».
       await rejects(
-        handle.db
-          .insert(posts)
-          .values({ authorId: 'test-user', kind: 'original', body: 'نص', attribution: 'verified' }),
+        handle.db.insert(posts).values({
+          authorId: 'test-user',
+          kind: 'original',
+          body: 'نص',
+          verseId: anyVerse!.id,
+          attribution: 'verified',
+        }),
         'posts_own_writing_is_original',
       );
       await rejects(
         handle.db
           .insert(posts)
           .values({ authorId: 'test-user', kind: 'verse', body: 'بيت', attribution: 'verified' }),
-        'posts_verified_needs_corpus_link',
+        'posts_corpus_link_matches_label',
       );
+    });
+
+    it('ties labels to corpus links and requires content for each kind', async () => {
+      // «مرجّح» without a corpus link is not allowed…
+      await rejects(
+        handle.db.insert(posts).values({
+          authorId: 'test-user',
+          kind: 'verse',
+          poetryLines: [{ sadr: 'صدر', ajuz: 'عجز' }],
+          attribution: 'likely',
+        }),
+        'posts_corpus_link_matches_label',
+      );
+      // …and a thought needs prose.
+      await rejects(
+        handle.db.insert(posts).values({
+          authorId: 'test-user',
+          kind: 'thought',
+          poetryLines: [{ sadr: 'صدر', ajuz: null }],
+          attribution: 'original',
+        }),
+        'posts_thought_has_body',
+      );
+    });
+
+    it('refuses to delete a verse that posts quote', async () => {
+      const [verse] = await handle.db.select().from(verses).limit(1);
+      await handle.db.insert(posts).values({
+        authorId: 'test-user',
+        kind: 'verse',
+        verseId: verse!.id,
+        attribution: 'verified',
+      });
+      await expect(handle.db.delete(verses).where(eq(verses.id, verse!.id))).rejects.toMatchObject({
+        cause: expect.objectContaining({ constraint_name: 'posts_verse_id_verses_id_fk' }),
+      });
     });
 
     it('saves exactly one target per saved item', async () => {
