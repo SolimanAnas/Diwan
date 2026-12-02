@@ -25,7 +25,7 @@ import {
 } from '@workspace/duel-engine';
 import { MATCHER_VERSION } from '@workspace/matching';
 import { deleteAudio, retentionDeadline } from '@workspace/recognition/retention';
-import { and, asc, count, desc, eq, gt, isNotNull, notInArray, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, isNotNull, lte, notInArray, sql } from 'drizzle-orm';
 import type { AttributionSuggestion } from '../attribution';
 import { getDb } from '../db';
 import { isBlockedEitherWay } from '../posts';
@@ -38,6 +38,7 @@ import {
 import { activeRecordingConsent, getAudioStorage } from '../voice';
 import { recite } from './recite';
 import { chooseBotVerse } from './bot';
+import { ensureActiveSeasonId, settleFinishedDuel } from './settlement';
 import {
   BOT_LEVELS,
   MAX_VERSE_CHARS,
@@ -219,6 +220,15 @@ async function persist(ctx: Locked, state: DuelState, events: TaggedEvent[], now
       .values({ duelId: duel.id, turnNumber: record.number, ...values })
       .onConflictDoUpdate({ target: [duelTurns.duelId, duelTurns.turnNumber], set: values });
   }
+
+  if (finished && state.result) {
+    await settleFinishedDuel(tx, {
+      duel,
+      participants: ctx.participants,
+      state,
+      now,
+    });
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -398,6 +408,40 @@ export async function tickDuel(duelId: string): Promise<void> {
   });
 }
 
+/**
+ * Scheduled sweeper: advance every active duel whose phase deadline has passed.
+ * Safe to run from cron or a background job even when no players are connected.
+ */
+export async function sweepExpiredDuels(
+  now: Date = new Date(),
+  limit: number = 100,
+): Promise<{ checked: number; errors: number }> {
+  const rows = await getDb()
+    .select({ id: duels.id })
+    .from(duels)
+    .where(
+      and(
+        eq(duels.status, 'active'),
+        eq(duels.engineVersion, ENGINE_VERSION),
+        isNotNull(duels.deadlineAt),
+        lte(duels.deadlineAt, now),
+      ),
+    )
+    .orderBy(asc(duels.deadlineAt))
+    .limit(limit);
+
+  let errors = 0;
+  for (const row of rows) {
+    try {
+      await tickDuel(row.id);
+    } catch (err) {
+      errors++;
+      console.error(`sweepExpiredDuels failed for ${row.id}:`, err);
+    }
+  }
+  return { checked: rows.length, errors };
+}
+
 export function confirmVerse(userId: string, duelId: string, turnNumber: number) {
   return runCommand(userId, duelId, (seat, at) => ({ type: 'confirm', seat, at }), {
     turnNumber,
@@ -428,6 +472,8 @@ export interface NewDuelInput {
   opponent: 'friend' | 'library';
   /** The practice opponent's level (library only). */
   botLevel?: BotLevel;
+  /** Competitive ranked flag (human friend duels only; forced false for bot duels). */
+  isRanked?: boolean;
   mode: DuelMode;
   letter: string | null;
   turnSeconds: number;
@@ -460,13 +506,17 @@ export async function createDuel(userId: string, input: NewDuelInput): Promise<s
   if ((recent?.value ?? 0) >= DUELS_PER_HOUR) throw new DuelError('rate_limited');
 
   const now = new Date();
+  const isRanked = input.opponent === 'friend' && Boolean(input.isRanked);
   return db.transaction(async (tx) => {
+    const seasonId = isRanked ? await ensureActiveSeasonId(tx, now) : null;
     const [duel] = await tx
       .insert(duels)
       .values({
         mode: rules.mode,
         rules,
         visibility: 'private',
+        isRanked,
+        seasonId,
         inviteCode: randomBytes(9).toString('base64url'),
         status: input.opponent === 'library' ? 'active' : 'lobby',
         createdBy: userId,

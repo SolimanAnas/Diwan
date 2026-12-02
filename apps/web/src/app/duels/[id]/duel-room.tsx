@@ -13,6 +13,8 @@ import {
 } from '@/app/actions/duels';
 import { grantRecordingConsent } from '@/app/actions/voice';
 import { BotLevelDot } from '@/components/bot-level';
+import { progressToNextRank } from '@workspace/duel-engine';
+import { RankBadge } from '@/components/rank-badge';
 import { ShareButton } from '@/components/share-button';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Verse } from '@/components/verse';
@@ -706,17 +708,82 @@ function ReviewPanel({
 
 function ResultPanel({ view, run, pending }: { view: DuelView; run: Run; pending: boolean }) {
   const result = view.result;
+  const prog = view.progression;
   let headline = 'انتهى السجال';
   if (result) {
     if (result.winner === null) headline = 'تعادل';
     else headline = result.winner === view.viewerSeat ? 'فزت' : 'خسرت';
   }
+  const rankInfo = prog ? progressToNextRank(prog.ratingAfter) : null;
+
   return (
     <Panel>
       <h2 className="font-verse text-3xl font-bold" data-testid="duel-result">
         {headline}
       </h2>
       {result ? <p className="mt-1 text-ink-soft">{RESULT_REASON_LABELS[result.reason]}</p> : null}
+
+      {prog && rankInfo ? (
+        <div
+          className="mt-5 space-y-3 rounded-(--radius-control) border border-line/80 bg-paper/70 p-4"
+          data-testid="duel-progression"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <RankBadge rating={prog.ratingAfter} showRating />
+              {prog.seasonNameAr ? (
+                <span className="text-xs text-ink-soft">{prog.seasonNameAr}</span>
+              ) : null}
+            </div>
+            <span className="text-xs font-medium text-gilt tabular-nums">
+              +{formatInteger(prog.xpEarned)} XP
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
+            <div>
+              <span className="block text-xs text-ink-soft">التصنيف</span>
+              <span className="font-semibold tabular-nums">
+                {view.isRanked
+                  ? prog.ratingDelta > 0
+                    ? `+${formatInteger(prog.ratingDelta)}`
+                    : prog.ratingDelta < 0
+                      ? formatInteger(prog.ratingDelta)
+                      : 'دون تغيير'
+                  : 'سجال ودّي'}
+              </span>
+            </div>
+            <div>
+              <span className="block text-xs text-ink-soft">سلسلة الفوز</span>
+              <span className="font-semibold tabular-nums">
+                {formatInteger(prog.currentStreak)}
+              </span>
+            </div>
+            <div className="col-span-2 sm:col-span-1">
+              <span className="block text-xs text-ink-soft">مجموع الخبرة</span>
+              <span className="font-semibold tabular-nums">{formatInteger(prog.totalXp)}</span>
+            </div>
+          </div>
+
+          {rankInfo.next ? (
+            <div className="space-y-1.5 pt-1">
+              <div className="flex items-center justify-between text-xs text-ink-soft">
+                <span>نحو رتبة {rankInfo.next.nameAr}</span>
+                <span className="tabular-nums">
+                  متبقي {formatInteger(rankInfo.pointsToNext)} نقطة
+                </span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-line/60">
+                <div
+                  className="h-full rounded-full bg-gilt transition-all duration-300"
+                  style={{ width: `${rankInfo.progressPct}%` }}
+                />
+              </div>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="mt-5 flex flex-wrap gap-3">
         <ButtonLink href="/duels">سجال جديد</ButtonLink>
       </div>

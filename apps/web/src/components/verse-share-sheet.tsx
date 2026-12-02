@@ -2,8 +2,12 @@
 
 import { Dialog } from 'radix-ui';
 import { useState } from 'react';
+import { copyToClipboard } from '@/lib/clipboard';
+import { useMyLibrary } from './my-library-provider';
+import { UiIcon } from './ui-icon';
 
 export interface ShareableVerse {
+  verseId?: string;
   sadr: string;
   ajuz: string | null;
   poetName?: string | null;
@@ -187,6 +191,8 @@ export function VerseShareSheet({
 }) {
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { isVerseSaved, toggleVerse } = useMyLibrary();
+  const saved = verse.verseId ? isVerseSaved(verse.verseId) : false;
 
   function flashStatus(msg: string) {
     setStatus(msg);
@@ -211,21 +217,13 @@ export function VerseShareSheet({
         if ((err as DOMException)?.name === 'AbortError') return;
       }
     }
-    try {
-      await navigator.clipboard.writeText(url ? `${text}\n\n${url}` : text);
-      flashStatus('تم نسخ نص البيت.');
-    } catch {
-      flashStatus('تعذّر نسخ النص.');
-    }
+    const copied = await copyToClipboard(url ? `${text}\n\n${url}` : text);
+    flashStatus(copied ? 'تم نسخ نص البيت.' : 'تعذّر نسخ النص.');
   }
 
   async function handleCopyTextOnly() {
-    try {
-      await navigator.clipboard.writeText(formatVerseText(verse));
-      flashStatus('تم نسخ نص البيت.');
-    } catch {
-      flashStatus('تعذّر نسخ النص.');
-    }
+    const copied = await copyToClipboard(formatVerseText(verse));
+    flashStatus(copied ? 'تم نسخ نص البيت.' : 'تعذّر نسخ النص.');
   }
 
   async function handleShareImage() {
@@ -267,12 +265,8 @@ export function VerseShareSheet({
   async function handleCopyLink() {
     if (!verse.sharePath) return;
     const url = new URL(verse.sharePath, window.location.origin).toString();
-    try {
-      await navigator.clipboard.writeText(url);
-      flashStatus('تم نسخ الرابط.');
-    } catch {
-      flashStatus('تعذّر نسخ الرابط.');
-    }
+    const copied = await copyToClipboard(url);
+    flashStatus(copied ? 'تم نسخ الرابط.' : 'تعذّر نسخ الرابط.');
   }
 
   return (
@@ -304,12 +298,36 @@ export function VerseShareSheet({
           </div>
 
           <div className="mt-5 grid gap-2.5">
+            {verse.verseId ? (
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!verse.verseId) return;
+                  const nowSaved = await toggleVerse(verse.verseId);
+                  flashStatus(nowSaved ? 'حُفظ البيت في مكتبتي.' : 'أُزيل البيت من مكتبتي.');
+                }}
+                data-testid="verse-menu-save"
+                className="flex min-h-12 w-full cursor-pointer items-center justify-between rounded-(--radius-control) border border-gilt/50 bg-gilt/10 px-4 text-sm font-medium text-ink transition-all duration-150 hover:border-gilt active:scale-[0.98]"
+              >
+                <span>
+                  <span className="inline-flex items-center gap-2">
+                    <UiIcon name={saved ? 'bookmark-star' : 'bookmark'} size="sm" />
+                    <span>{saved ? 'إزالة من مكتبتي' : 'حفظ في مكتبتي'}</span>
+                  </span>
+                </span>
+                <span className="text-xs text-ink-soft">{saved ? 'في مكتبتي' : 'مكتبتي'}</span>
+              </button>
+            ) : null}
+
             <button
               type="button"
               onClick={handleShareText}
               className="flex min-h-12 w-full cursor-pointer items-center justify-between rounded-(--radius-control) bg-action px-4 text-sm font-medium text-on-action transition-all duration-150 hover:bg-action/90 active:scale-[0.98]"
             >
-              <span>مشاركة النص</span>
+              <span className="inline-flex items-center gap-2">
+                <UiIcon name="share" size="sm" />
+                <span>مشاركة النص</span>
+              </span>
               <span className="text-xs opacity-80">نص منسّق</span>
             </button>
 
@@ -319,7 +337,10 @@ export function VerseShareSheet({
               disabled={busy}
               className="flex min-h-12 w-full cursor-pointer items-center justify-between rounded-(--radius-control) border border-line bg-surface px-4 text-sm font-medium text-ink transition-all duration-150 hover:border-rubric/60 active:scale-[0.98] disabled:opacity-55"
             >
-              <span>{busy ? 'جارٍ تجهيز الصورة…' : 'مشاركة كصورة'}</span>
+              <span className="inline-flex items-center gap-2">
+                <UiIcon name="image" size="sm" />
+                <span>{busy ? 'جارٍ تجهيز الصورة…' : 'مشاركة كصورة'}</span>
+              </span>
               <span className="text-xs text-ink-soft">بطاقة PNG</span>
             </button>
 
@@ -327,17 +348,19 @@ export function VerseShareSheet({
               <button
                 type="button"
                 onClick={handleCopyTextOnly}
-                className="flex min-h-11 cursor-pointer items-center justify-center rounded-(--radius-control) border border-line bg-paper/75 px-3 text-sm text-ink transition-colors hover:border-ink-soft"
+                className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-(--radius-control) border border-line bg-paper/75 px-3 text-sm text-ink transition-colors hover:border-ink-soft"
               >
-                نسخ النص
+                <UiIcon name="copy" size="xs" />
+                <span>نسخ النص</span>
               </button>
               {verse.sharePath ? (
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="flex min-h-11 cursor-pointer items-center justify-center rounded-(--radius-control) border border-line bg-paper/75 px-3 text-sm text-ink transition-colors hover:border-ink-soft"
+                  className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-(--radius-control) border border-line bg-paper/75 px-3 text-sm text-ink transition-colors hover:border-ink-soft"
                 >
-                  نسخ الرابط
+                  <UiIcon name="external" size="xs" />
+                  <span>نسخ الرابط</span>
                 </button>
               ) : null}
             </div>

@@ -195,6 +195,11 @@
     line-height: 1.9;
   }
 
+  /* Reading view zoom (- / +) scales the computed verse font size across all viewports. */
+  .reading-font-scope .verse {
+    font-size: calc(clamp(1.125rem, 5cqi, var(--verse-size)) * var(--reading-font-scale, 1));
+  }
+
   @media (min-width: 48rem) {
     .verse-hero {
       font-size: clamp(1.45rem, 3.2cqi, calc(var(--verse-size) * 1.45));

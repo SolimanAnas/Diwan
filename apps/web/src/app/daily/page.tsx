@@ -1,0 +1,123 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { connection } from 'next/server';
+import { CompleteVerseGame } from '@/components/complete-verse-game';
+import { ProvenancePanel } from '@/components/provenance-panel';
+import { ShareButton } from '@/components/share-button';
+import { TrustMarks } from '@/components/trust-marks';
+import { Verse } from '@/components/verse';
+import { getCompleteVersePuzzle, getDailyVerse } from '@/lib/daily';
+import { buildDayKey } from '@/lib/daily-rules';
+import { formatDate } from '@/lib/format';
+
+export const metadata: Metadata = {
+  title: 'بيت اليوم وأكمل البيت',
+  description: 'بيت اليوم من الشعر العربي الموثّق وتحدّي أكمل البيت اليومي.',
+};
+
+export default async function DailyPage() {
+  await connection();
+  const now = new Date();
+  const dayKey = buildDayKey(now);
+  const [daily, puzzle] = await Promise.all([
+    getDailyVerse(now),
+    getCompleteVersePuzzle({ dayKey }),
+  ]);
+
+  return (
+    <div className="mx-auto w-full max-w-3xl space-y-12 px-4 py-10 sm:px-6 sm:py-14">
+      <header className="space-y-2">
+        <p className="text-sm text-ink-soft">{formatDate(now)}</p>
+        <h1 className="font-verse text-3xl font-bold sm:text-4xl">الورد اليومي</h1>
+        <p className="text-ink-soft">بيتٌ موثّق يتجدّد كل يوم، وتحدّي «أكمل البيت» من محفوظ الديوان.</p>
+      </header>
+
+      <section aria-labelledby="daily-verse-heading" className="space-y-6">
+        <div className="flex items-center gap-2">
+          <span aria-hidden="true" className="size-1.5 rotate-45 bg-rubric" />
+          <h2 id="daily-verse-heading" className="font-verse text-2xl font-bold">
+            بيت اليوم
+          </h2>
+        </div>
+
+        {daily ? (
+          <div className="manuscript-frame space-y-6 p-6 sm:p-10">
+            <Verse
+              sadr={daily.verse.sadr}
+              ajuz={daily.verse.ajuz}
+              className="verse-hero"
+              poetName={daily.verse.poet?.nameAr}
+              poemTitle={daily.verse.poem.titleAr}
+              sharePath={`/verses/${daily.verse.id}`}
+            />
+
+            <div className="border-t border-line/70 pt-5 text-center">
+              <p className="font-verse text-2xl font-bold">
+                {daily.verse.poet ? (
+                  <Link
+                    href={`/poets/${daily.verse.poet.slug}`}
+                    className="underline-offset-8 hover:underline"
+                  >
+                    {daily.verse.poet.nameAr}
+                  </Link>
+                ) : (
+                  'مجهول القائل'
+                )}
+              </p>
+              {daily.verse.poem.titleAr ? (
+                <p className="mt-1 text-ink-soft">
+                  من{' '}
+                  <Link
+                    href={`/poems/${daily.verse.poem.slug}`}
+                    className="underline-offset-4 hover:text-ink hover:underline"
+                  >
+                    «{daily.verse.poem.titleAr}»
+                  </Link>
+                </p>
+              ) : null}
+              <TrustMarks provenance={daily.verse.provenance} className="justify-center pt-2" />
+
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                <ShareButton
+                  title={daily.verse.poet?.nameAr ?? 'بيت اليوم'}
+                  text={`${daily.verse.sadr} … ${daily.verse.ajuz ?? ''}`}
+                  path={`/verses/${daily.verse.id}`}
+                  verse={{
+                    sadr: daily.verse.sadr,
+                    ajuz: daily.verse.ajuz,
+                    poetName: daily.verse.poet?.nameAr,
+                    poemTitle: daily.verse.poem.titleAr,
+                  }}
+                />
+                <Link
+                  href={`/verses/${daily.verse.id}`}
+                  className="text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline"
+                >
+                  صفحة البيت ←
+                </Link>
+              </div>
+            </div>
+
+            <ProvenancePanel
+              poet={daily.verse.poet}
+              poem={daily.verse.poem}
+              rhymeLetter={daily.verse.rhymeLetter}
+              provenance={daily.verse.provenance}
+              summary="عن بيت اليوم ومصدره"
+            />
+          </div>
+        ) : (
+          <p className="manuscript-frame p-6 text-center text-ink-soft">
+            لا توجد أبيات موثّقة بعد لعرض بيت اليوم.
+          </p>
+        )}
+      </section>
+
+      {puzzle ? (
+        <section aria-label="أكمل البيت">
+          <CompleteVerseGame initialPuzzle={puzzle} />
+        </section>
+      ) : null}
+    </div>
+  );
+}

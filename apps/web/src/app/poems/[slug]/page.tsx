@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache, Fragment } from 'react';
+import { FavoriteButton } from '@/components/favorite-button';
 import { ProvenancePanel } from '@/components/provenance-panel';
+import { ReadingFontScope } from '@/components/reading-font-scope';
 import { ShareButton } from '@/components/share-button';
 import { TrustMarks } from '@/components/trust-marks';
 import { Verse } from '@/components/verse';
@@ -53,9 +55,12 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
           <span className="size-1.5 rotate-45 bg-rubric" />
           <span className="h-px flex-1 bg-line/70" />
         </div>
-        <h1 className="font-verse text-3xl font-bold leading-[1.5] sm:text-4xl">
-          {poem.titleAr ?? 'قصيدة بلا عنوان'}
-        </h1>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h1 className="font-verse text-3xl font-bold leading-[1.5] sm:text-4xl">
+            {poem.titleAr ?? 'قصيدة بلا عنوان'}
+          </h1>
+          <FavoriteButton kind="poem" targetId={poem.id} label={poem.titleAr ?? 'القصيدة'} />
+        </div>
         <p className="text-lg">
           {poem.poet ? (
             <Link href={`/poets/${poem.poet.slug}`} className="hover:underline underline-offset-4">
@@ -95,57 +100,60 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
         </p>
       ) : null}
 
-      <ol
-        className="mt-8 space-y-5 rounded-(--radius-sheet) border border-line bg-surface/75 px-4 py-6 sm:px-8 sm:py-8"
-        aria-label="الأبيات"
-      >
-        {poem.verses.map((verse, index) => {
-          const previous = poem.verses[index - 1];
-          const gap =
-            index > 0 &&
-            !(
-              verse.sourceLine !== null &&
-              previous?.sourceLine !== null &&
-              verse.sourceLine === (previous?.sourceLine ?? 0) + 1
-            );
-          return (
-            <Fragment key={verse.id}>
-              {gap ? (
+      <ReadingFontScope baseRem={1.65}>
+        <ol
+          className="mt-4 space-y-5 rounded-(--radius-sheet) border border-line bg-surface/75 px-4 py-6 sm:px-8 sm:py-8"
+          aria-label="الأبيات"
+        >
+          {poem.verses.map((verse, index) => {
+            const previous = poem.verses[index - 1];
+            const gap =
+              index > 0 &&
+              !(
+                verse.sourceLine !== null &&
+                previous?.sourceLine !== null &&
+                verse.sourceLine === (previous?.sourceLine ?? 0) + 1
+              );
+            return (
+              <Fragment key={verse.id}>
+                {gap ? (
+                  <li
+                    aria-hidden="true"
+                    className="text-center text-xl tracking-[0.6em] text-ink-soft"
+                  >
+                    ⋯
+                  </li>
+                ) : null}
                 <li
-                  aria-hidden="true"
-                  className="text-center text-xl tracking-[0.6em] text-ink-soft"
+                  key={verse.id}
+                  id={`v${verse.position}`}
+                  className="grid grid-cols-[2.25rem_1fr] items-start gap-2 rounded-xl px-2 -mx-2 py-2 transition-colors duration-150 hover:bg-surface/80 sm:grid-cols-[3rem_1fr]"
                 >
-                  ⋯
+                  <Link
+                    href={`/verses/${verse.id}`}
+                    className="mt-3 text-sm text-ink-soft tabular-nums hover:text-rubric"
+                    aria-label={
+                      verse.sourceLine !== null
+                        ? `افتح البيت ${formatInteger(verse.sourceLine)}`
+                        : 'افتح صفحة البيت'
+                    }
+                  >
+                    {verse.sourceLine !== null ? formatInteger(verse.sourceLine) : '•'}
+                  </Link>
+                  <Verse
+                    verseId={verse.id}
+                    sadr={verse.sadr}
+                    ajuz={verse.ajuz}
+                    poetName={poem.poet?.nameAr}
+                    poemTitle={poem.titleAr}
+                    sharePath={`/verses/${verse.id}`}
+                  />
                 </li>
-              ) : null}
-              <li
-                key={verse.id}
-                id={`v${verse.position}`}
-                className="grid grid-cols-[2.25rem_1fr] items-start gap-2 rounded-xl px-2 -mx-2 py-2 transition-colors duration-150 hover:bg-surface/80 sm:grid-cols-[3rem_1fr]"
-              >
-                <Link
-                  href={`/verses/${verse.id}`}
-                  className="mt-3 text-sm text-ink-soft tabular-nums hover:text-rubric"
-                  aria-label={
-                    verse.sourceLine !== null
-                      ? `افتح البيت ${formatInteger(verse.sourceLine)}`
-                      : 'افتح صفحة البيت'
-                  }
-                >
-                  {verse.sourceLine !== null ? formatInteger(verse.sourceLine) : '•'}
-                </Link>
-                <Verse
-                  sadr={verse.sadr}
-                  ajuz={verse.ajuz}
-                  poetName={poem.poet?.nameAr}
-                  poemTitle={poem.titleAr}
-                  sharePath={`/verses/${verse.id}`}
-                />
-              </li>
-            </Fragment>
-          );
-        })}
-      </ol>
+              </Fragment>
+            );
+          })}
+        </ol>
+      </ReadingFontScope>
 
       <div className="mt-10 flex flex-wrap items-center gap-3">
         <ShareButton

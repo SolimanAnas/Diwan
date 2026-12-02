@@ -7,8 +7,11 @@ import { cache } from 'react';
 import { FollowButton } from '@/components/follow-button';
 import { PostCard } from '@/components/post-card';
 import { ProfileMenu } from '@/components/profile-menu';
+import { RankBadge } from '@/components/rank-badge';
 import { ButtonLink, buttonClass } from '@/components/ui/button';
 import { getDb } from '@/lib/db';
+import { getPlayerDuelCareer } from '@/lib/duels/career';
+import { MODE_LABELS } from '@/lib/duels/shared';
 import { decodeCursor } from '@/lib/feed-cursor';
 import {
   FOLLOWER_FORMS,
@@ -18,14 +21,19 @@ import {
   formatMonthYear,
   POST_FORMS,
 } from '@/lib/format';
-import { listPublicRecaps } from '@/lib/duels/recap';
 import { getProfilePosts, getRelationship, type ProfileTab } from '@/lib/posts';
 import { handleSchema } from '@/lib/profile-rules';
 import { getTaste } from '@/lib/taste';
 import { getViewer } from '@/lib/viewer';
 
 const getProfile = cache(async (rawHandle: string) => {
-  const parsed = handleSchema.safeParse(decodeURIComponent(rawHandle));
+  let decoded = rawHandle;
+  try {
+    decoded = decodeURIComponent(rawHandle);
+  } catch {
+    return null;
+  }
+  const parsed = handleSchema.safeParse(decoded);
   if (!parsed.success) return null;
   const [profile] = await getDb()
     .select({
@@ -64,16 +72,16 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
       : 'all';
   const cursor = decodeCursor(typeof query.cursor === 'string' ? query.cursor : null);
 
-  const [relationship, taste] = await Promise.all([
+  const [relationship, taste, career] = await Promise.all([
     getRelationship(profile.userId, viewerId),
     getTaste(profile.userId),
+    getPlayerDuelCareer(profile.userId, viewerId),
   ]);
   const hidden = relationship.viewerBlocked || relationship.blockedViewer;
   const feed =
     hidden || tab === 'duels'
       ? { posts: [], nextCursor: null }
       : await getProfilePosts(profile.userId, viewerId, cursor, tab);
-  const recaps = !hidden && tab === 'duels' ? await listPublicRecaps(profile.userId) : [];
   const initial = [...profile.displayName.trim()][0] ?? '؟';
   const base = `/u/${profile.handle}`;
 
@@ -94,9 +102,14 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
           {initial}
         </span>
         <div className="min-w-0 flex-1 space-y-2">
-          <h1 className="font-verse text-3xl font-bold leading-[1.5] sm:text-4xl">
-            {profile.displayName}
-          </h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="font-verse text-3xl font-bold leading-[1.5] sm:text-4xl">
+              {profile.displayName}
+            </h1>
+            {!hidden && career.totalDuels > 0 ? (
+              <RankBadge rating={career.rating} showRating size="sm" />
+            ) : null}
+          </div>
           <div className="space-y-0.5 text-ink-soft">
             <p>
               <bdi dir="ltr">@{profile.handle}</bdi>
@@ -213,47 +226,130 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
             </Link>
           </nav>
           {tab === 'duels' ? (
-            recaps.length === 0 ? (
-              <p className="mt-8 text-ink-soft">
-                {isOwner
-                  ? 'لا ملخصات منشورة بعد. تنشر ملخص السجال من صفحته بعد انتهائه، بموافقة خصمك.'
-                  : 'لا سجالات منشورة هنا بعد.'}
-              </p>
-            ) : (
-              <ul className="mt-4 divide-y divide-line">
-                {recaps.map((recap) => (
-                  <li key={recap.id}>
-                    <Link
-                      href={`/duels/${recap.id}/recap`}
-                      className="flex min-h-16 items-center justify-between gap-4 py-3 hover:bg-surface"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate font-medium">مع {recap.opponentName}</span>
-                        {recap.endedAt ? (
+            <div className="mt-6 space-y-6">
+              <div className="manuscript-frame p-5 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <RankBadge rating={career.rating} showRating size="md" />
+                    <span className="text-xs text-ink-soft tabular-nums">
+                      أعلى تصنيف: {formatInteger(career.peakRating)}
+                    </span>
+                  </div>
+                  <span className="text-sm font-semibold text-gilt tabular-nums">
+                    {formatInteger(career.xp)} XP
+                  </span>
+                </div>
+
+                <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-line/70 pt-4 text-sm sm:grid-cols-4">
+                  <div>
+                    <dt className="text-xs text-ink-soft">السجالات</dt>
+                    <dd className="font-semibold tabular-nums">
+                      {formatInteger(career.totalDuels)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-ink-soft">ف / خ / ت</dt>
+                    <dd className="font-semibold tabular-nums">
+                      {formatInteger(career.wins)} / {formatInteger(career.losses)} /{' '}
+                      {formatInteger(career.draws)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-ink-soft">نسبة الفوز</dt>
+                    <dd className="font-semibold tabular-nums">{formatInteger(career.winRate)}٪</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-ink-soft">أفضل سلسلة</dt>
+                    <dd className="font-semibold tabular-nums">
+                      {formatInteger(career.bestStreak)}
+                    </dd>
+                  </div>
+                </dl>
+
+                {career.favoriteMode ? (
+                  <p className="mt-3 text-xs text-ink-soft">
+                    النمط المفضّل:{' '}
+                    <span className="font-medium text-ink">{MODE_LABELS[career.favoriteMode]}</span>
+                  </p>
+                ) : null}
+
+                {career.achievements.length > 0 ? (
+                  <div className="mt-4 border-t border-line/70 pt-4">
+                    <h3 className="text-xs font-medium text-ink-soft">الإنجازات</h3>
+                    <ul className="mt-2 flex flex-wrap gap-2">
+                      {career.achievements.map((ach) => (
+                        <li
+                          key={ach.key}
+                          title={ach.descriptionAr}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-gilt/40 bg-gilt/10 px-3 py-1 text-xs font-medium text-ink"
+                        >
+                          <span aria-hidden="true" className="size-1.5 rotate-45 bg-rubric" />
+                          <span>{ach.titleAr}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </div>
+
+              {career.recentDuels.length === 0 ? (
+                <p className="text-ink-soft">
+                  {isOwner ? 'لم تُكمل أي سجال بعد.' : 'لا سجالات مكتملة هنا بعد.'}
+                </p>
+              ) : (
+                <ul className="divide-y divide-line border-y border-line">
+                  {career.recentDuels.map((duel) => {
+                    const rowContent = (
+                      <>
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">مع {duel.opponentName}</span>
                           <span className="block text-sm text-ink-soft">
-                            {formatDate(recap.endedAt)}
+                            {MODE_LABELS[duel.mode]}
+                            {duel.isRanked ? ' · مُصنّف' : ' · ودّي'}
+                            {duel.endedAt ? ` · ${formatDate(duel.endedAt)}` : ''}
                           </span>
-                        ) : null}
-                      </span>
-                      <span className="shrink-0 text-end">
-                        <span className="block text-sm text-ink-soft">
-                          {recap.result === 'won'
-                            ? 'فاز'
-                            : recap.result === 'draw'
-                              ? 'تعادل'
-                              : recap.result === 'abandoned'
-                                ? 'انسحب'
-                                : 'خسر'}
                         </span>
-                        <span className="block font-medium tabular-nums">
-                          {formatInteger(recap.myScore)} – {formatInteger(recap.theirScore)}
+                        <span className="shrink-0 text-end">
+                          <span className="block text-sm text-ink-soft">
+                            {duel.result === 'won'
+                              ? 'فاز'
+                              : duel.result === 'draw'
+                                ? 'تعادل'
+                                : duel.result === 'abandoned'
+                                  ? 'انسحب'
+                                  : 'خسر'}
+                          </span>
+                          <span className="block text-xs font-medium tabular-nums">
+                            {duel.isRanked && duel.ratingDelta !== null
+                              ? duel.ratingDelta > 0
+                                ? `+${formatInteger(duel.ratingDelta)}`
+                                : formatInteger(duel.ratingDelta)
+                              : `+${formatInteger(duel.xpEarned ?? 0)} XP`}
+                          </span>
                         </span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )
+                      </>
+                    );
+
+                    return (
+                      <li key={duel.id}>
+                        {duel.recapVisible ? (
+                          <Link
+                            href={`/duels/${duel.id}/recap`}
+                            className="flex min-h-16 items-center justify-between gap-4 py-3 transition-colors hover:bg-surface"
+                          >
+                            {rowContent}
+                          </Link>
+                        ) : (
+                          <div className="flex min-h-16 items-center justify-between gap-4 py-3">
+                            {rowContent}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
           ) : feed.posts.length === 0 ? (
             <p className="mt-8 text-ink-soft">
               {isOwner ? (

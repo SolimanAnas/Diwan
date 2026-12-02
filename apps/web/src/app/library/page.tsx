@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { FavoriteButton } from '@/components/favorite-button';
 import { FilterSelect } from '@/components/filter-select';
-import { RhymesIndexSection } from '@/components/rhymes-index-section';
+import { LetterToggleIndexSection, RhymesIndexSection } from '@/components/rhymes-index-section';
 import { VerifiedSeal } from '@/components/trust-marks';
 import { buttonClass } from '@/components/ui/button';
 import { Verse } from '@/components/verse';
@@ -11,7 +12,6 @@ import {
   formatInteger,
   POEM_FORMS,
   RESULT_FORMS,
-  VERSE_FORMS,
 } from '@/lib/format';
 import {
   getLibraryFacets,
@@ -185,6 +185,7 @@ function ResultItem({ hit }: { hit: VerseHit }) {
         aria-label={`افتح البيت: ${hit.sadr}`}
       >
         <Verse
+          verseId={hit.id}
           sadr={hit.sadr}
           ajuz={hit.ajuz}
           className="verse-compact"
@@ -224,17 +225,18 @@ function ResultItem({ hit }: { hit: VerseHit }) {
 function PoetLine({ poet }: { poet: PoetSummary }) {
   const years = formatHijriGregorian(poet.deathYearAh, poet.deathYearCe);
   return (
-    <li>
+    <li className="flex items-center justify-between gap-2 py-1">
       <Link
         href={`/poets/${poet.slug}`}
-        className="flex min-h-12 items-baseline justify-between gap-4 rounded-lg px-3 -mx-3 py-2 transition-colors duration-150 hover:bg-surface hover:text-ink"
+        className="flex min-h-11 min-w-0 flex-1 items-baseline justify-between gap-4 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-surface hover:text-ink"
       >
-        <span className="font-verse text-xl font-bold">{poet.nameAr}</span>
+        <span className="truncate font-verse text-xl font-bold">{poet.nameAr}</span>
         <span className="shrink-0 text-sm text-ink-soft">
           {years ? `ت ${years}، ` : ''}
           {formatCount(poet.poemCount, POEM_FORMS)}
         </span>
       </Link>
+      <FavoriteButton kind="poet" targetId={poet.id} label={poet.nameAr} variant="icon" />
     </li>
   );
 }
@@ -310,45 +312,6 @@ async function Results({ query }: { query: LibraryQuery }) {
           )}
         </nav>
       ) : null}
-    </section>
-  );
-}
-
-function LetterIndexSection({
-  headingId,
-  title,
-  subtitle,
-  items,
-  hrefFor,
-  labelFor,
-}: {
-  headingId: string;
-  title: string;
-  subtitle: string;
-  items: { letter: string; verseCount: number }[];
-  hrefFor: (letter: string) => string;
-  labelFor: (letter: string, verseCount: number) => string;
-}) {
-  return (
-    <section aria-labelledby={headingId}>
-      <h2 id={headingId} className="font-verse text-2xl font-bold">
-        {title}
-      </h2>
-      <p className="mt-1 text-sm text-ink-soft">{subtitle}</p>
-      <ul className="mt-4 grid grid-cols-5 gap-2">
-        {items.map((item) => (
-          <li key={item.letter}>
-            <Link
-              href={hrefFor(item.letter)}
-              className="flex aspect-square flex-col items-center justify-center rounded-(--radius-control) border border-line bg-surface shadow-[0_6px_18px_-14px_color-mix(in_srgb,var(--color-ink)_25%,transparent)] transition-all duration-150 hover:border-rubric hover:shadow-md motion-safe:active:scale-[0.97]"
-              aria-label={labelFor(item.letter, item.verseCount)}
-            >
-              <span className="font-verse text-2xl leading-none text-rubric">{item.letter}</span>
-              <span className="mt-1 text-xs text-ink-soft">{formatInteger(item.verseCount)}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }
@@ -560,15 +523,15 @@ async function Browse({
 
         <RhymesIndexSection allRhymes={facets.rhymes} popularRhymes={facets.popularRhymes} />
 
-        <LetterIndexSection
+        <LetterToggleIndexSection
           headingId="starts-heading"
           title="أوائل الأبيات"
-          subtitle="حسب حرف بداية البيت"
-          items={facets.starts}
-          hrefFor={(letter) => libraryHref({ start: letter })}
-          labelFor={(letter, verseCount) =>
-            `بداية البيت بحرف ${letter}: ${formatCount(verseCount, VERSE_FORMS)}`
-          }
+          toggleAriaLabel="نطاق أوائل الأبيات"
+          allSubtitle="حسب حرف بداية البيت"
+          popularSubtitle="الأبيات الموثّقة والمشهورة فقط"
+          kind="start"
+          allItems={facets.starts}
+          popularItems={facets.popularStarts}
         />
       </div>
     </div>
@@ -646,10 +609,18 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-      <h1 className="font-verse text-3xl font-bold sm:text-4xl">المكتبة</h1>
-      <p className="mt-2 max-w-[60ch] text-ink-soft">
-        شعر موثّق بنسبته ومرجعه. ابحث بالكلمة مشكولةً أو غير مشكولة، أو تصفّح بالشاعر والبحر والقافية.
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="font-verse text-3xl font-bold sm:text-4xl">المكتبة</h1>
+          <p className="mt-2 max-w-[60ch] text-ink-soft">
+            شعر موثّق بنسبته ومرجعه. ابحث بالكلمة مشكولةً أو غير مشكولة، أو تصفّح بالشاعر والبحر
+            والقافية.
+          </p>
+        </div>
+        <Link href="/saved" className={buttonClass('secondary', 'shrink-0')}>
+          مكتبتي
+        </Link>
+      </div>
       <div className="manuscript-frame mt-8 p-4 sm:p-6">
         <SearchForm query={query} facets={facets} />
       </div>

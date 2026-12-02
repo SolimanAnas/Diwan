@@ -83,6 +83,48 @@ export async function toggleSaveVerse(verseId: string): Promise<{ saved: boolean
   return { saved: removed.length === 0 };
 }
 
+export async function toggleSavePoet(poetId: string): Promise<{ saved: boolean } | null> {
+  const viewer = await getViewer();
+  if (!viewer?.profile || !uuid.safeParse(poetId).success) return null;
+  const db = getDb();
+  const [poet] = await db
+    .select({ id: schema.poets.id })
+    .from(schema.poets)
+    .where(eq(schema.poets.id, poetId))
+    .limit(1);
+  if (!poet) return null;
+  const removed = await db
+    .delete(savedItems)
+    .where(and(eq(savedItems.userId, viewer.user.id), eq(savedItems.poetId, poetId)))
+    .returning({ id: savedItems.id });
+  if (removed.length === 0) {
+    await db.insert(savedItems).values({ userId: viewer.user.id, poetId }).onConflictDoNothing();
+  }
+  revalidatePath('/saved');
+  return { saved: removed.length === 0 };
+}
+
+export async function toggleSavePoem(poemId: string): Promise<{ saved: boolean } | null> {
+  const viewer = await getViewer();
+  if (!viewer?.profile || !uuid.safeParse(poemId).success) return null;
+  const db = getDb();
+  const [poem] = await db
+    .select({ id: schema.poems.id })
+    .from(schema.poems)
+    .where(and(eq(schema.poems.id, poemId), eq(schema.poems.isPublished, true)))
+    .limit(1);
+  if (!poem) return null;
+  const removed = await db
+    .delete(savedItems)
+    .where(and(eq(savedItems.userId, viewer.user.id), eq(savedItems.poemId, poemId)))
+    .returning({ id: savedItems.id });
+  if (removed.length === 0) {
+    await db.insert(savedItems).values({ userId: viewer.user.id, poemId }).onConflictDoNothing();
+  }
+  revalidatePath('/saved');
+  return { saved: removed.length === 0 };
+}
+
 export interface FollowResult {
   following: boolean;
   message?: string;

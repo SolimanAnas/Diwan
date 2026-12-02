@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
@@ -85,24 +85,188 @@ export class LocalDiskStorage implements AudioStorage {
   }
 }
 
-export interface StorageEnv {
-  NODE_ENV?: string | undefined;
-  AUDIO_STORAGE_DIR?: string | undefined;
+export interface S3StorageOptions {
+  endpoint: string;
+  bucket: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  region?: string;
+  fetchImpl?: typeof fetch;
+}
+
+function sha256Hex(data: Uint8Array | string): string {
+  return createHash('sha256').update(data).digest('hex');
+}
+
+function hmacSha256(key: Buffer | string, data: string): Buffer {
+  return createHmac('sha256', key).update(data).digest();
 }
 
 /**
- * Storage configured by `AUDIO_STORAGE_DIR` (an absolute path). Development
- * and tests default to a folder in the system temp directory, outside the
- * source tree; production must set it.
+ * Durable, shared object storage over S3-compatible HTTP (AWS S3, Cloudflare R2,
+ * MinIO, Spaces) signed with AWS Signature V4. Zero external SDK dependencies.
  */
-export function audioStorageFromEnv(env: StorageEnv): LocalDiskStorage {
+export class S3AudioStorage implements AudioStorage {
+  readonly durableAndShared = true;
+  private readonly endpoint: URL;
+  private readonly bucket: string;
+  private readonly accessKeyId: string;
+  private readonly secretAccessKey: string;
+  private readonly region: string;
+  private readonly fetchImpl: typeof fetch;
+
+  constructor(options: S3StorageOptions) {
+    this.endpoint = new URL(options.endpoint.replace(/\/+$/, ''));
+    this.bucket = options.bucket.replace(/^\/+|\/+$/g, '');
+    this.accessKeyId = options.accessKeyId;
+    this.secretAccessKey = options.secretAccessKey;
+    this.region = options.region?.trim() || 'auto';
+    this.fetchImpl = options.fetchImpl ?? fetch;
+  }
+
+  private async signedRequest(
+    method: 'PUT' | 'GET' | 'DELETE',
+    key: string,
+    body?: Uint8Array,
+    extraHeaders?: Record<string, string>,
+  ): Promise<Response> {
+    assertStorageKey(key);
+    const now = new Date();
+    const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
+    const dateStamp = amzDate.slice(0, 8);
+    const basePath = this.endpoint.pathname.replace(/\/+$/, '');
+    const canonicalUri = `${basePath}/${this.bucket}/${key}`
+      .split('/')
+      .map((seg) => encodeURIComponent(seg))
+      .join('/')
+      .replace(/^%2F/, '/');
+    const url = new URL(this.endpoint.origin + canonicalUri);
+    const payloadHash = sha256Hex(body ?? '');
+
+    const headers: Record<string, string> = {
+      host: url.host,
+      'x-amz-content-sha256': payloadHash,
+      'x-amz-date': amzDate,
+      ...extraHeaders,
+    };
+
+    const sortedKeys = Object.keys(headers)
+      .map((k) => k.toLowerCase())
+      .sort();
+    const canonicalHeaders = sortedKeys.map((k) => `${k}:${headers[k]!.trim()}\n`).join('');
+    const signedHeaders = sortedKeys.join(';');
+    const canonicalRequest = [
+      method,
+      canonicalUri,
+      '',
+      canonicalHeaders,
+      signedHeaders,
+      payloadHash,
+    ].join('\n');
+
+    const scope = `${dateStamp}/${this.region}/s3/aws4_request`;
+    const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256Hex(canonicalRequest)].join(
+      '\n',
+    );
+    const kDate = hmacSha256(`AWS4${this.secretAccessKey}`, dateStamp);
+    const kRegion = hmacSha256(kDate, this.region);
+    const kService = hmacSha256(kRegion, 's3');
+    const kSigning = hmacSha256(kService, 'aws4_request');
+    const signature = createHmac('sha256', kSigning).update(stringToSign).digest('hex');
+
+    headers.authorization =
+      `AWS4-HMAC-SHA256 Credential=${this.accessKeyId}/${scope}, ` +
+      `SignedHeaders=${signedHeaders}, Signature=${signature}`;
+
+    return this.fetchImpl(url, {
+      method,
+      headers,
+      body: body ? new Uint8Array(body).buffer : undefined,
+    });
+  }
+
+  async put(key: string, bytes: Uint8Array): Promise<void> {
+    const response = await this.signedRequest('PUT', key, bytes, {
+      'if-none-match': '*',
+      'content-type': 'application/octet-stream',
+    });
+    if (!response.ok) {
+      throw new Error(`S3AudioStorage.put failed (${response.status})`);
+    }
+  }
+
+  async get(key: string): Promise<Uint8Array<ArrayBuffer> | null> {
+    const response = await this.signedRequest('GET', key);
+    if (response.status === 404) return null;
+    if (!response.ok) {
+      throw new Error(`S3AudioStorage.get failed (${response.status})`);
+    }
+    return new Uint8Array(await response.arrayBuffer());
+  }
+
+  async delete(key: string): Promise<void> {
+    const response = await this.signedRequest('DELETE', key);
+    if (response.status === 404) return;
+    if (!response.ok) {
+      throw new Error(`S3AudioStorage.delete failed (${response.status})`);
+    }
+  }
+
+  async check(): Promise<void> {
+    const key = `health/${randomUUID()}.txt`;
+    const probe = new Uint8Array([1]);
+    await this.put(key, probe);
+    try {
+      const back = await this.get(key);
+      if (!back || back.byteLength !== 1) throw new Error('Audio storage read-back failed');
+    } finally {
+      await this.delete(key);
+    }
+  }
+}
+
+export interface StorageEnv {
+  NODE_ENV?: string | undefined;
+  AUDIO_STORAGE_DIR?: string | undefined;
+  AUDIO_S3_ENDPOINT?: string | undefined;
+  AUDIO_S3_BUCKET?: string | undefined;
+  AUDIO_S3_ACCESS_KEY_ID?: string | undefined;
+  AUDIO_S3_SECRET_ACCESS_KEY?: string | undefined;
+  AUDIO_S3_REGION?: string | undefined;
+}
+
+/**
+ * Storage configured by `AUDIO_S3_*` (durable shared object storage) or
+ * `AUDIO_STORAGE_DIR` (local disk). Development and tests default to a folder
+ * in the system temp directory; production requires one of them.
+ */
+export function audioStorageFromEnv(env: StorageEnv): AudioStorage {
+  const endpoint = env.AUDIO_S3_ENDPOINT?.trim();
+  const bucket = env.AUDIO_S3_BUCKET?.trim();
+  const accessKeyId = env.AUDIO_S3_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = env.AUDIO_S3_SECRET_ACCESS_KEY?.trim();
+  if (endpoint || bucket || accessKeyId || secretAccessKey) {
+    if (!endpoint || !bucket || !accessKeyId || !secretAccessKey) {
+      throw new Error(
+        'AUDIO_S3_ENDPOINT, AUDIO_S3_BUCKET, AUDIO_S3_ACCESS_KEY_ID, and AUDIO_S3_SECRET_ACCESS_KEY must all be set together',
+      );
+    }
+    return new S3AudioStorage({
+      endpoint,
+      bucket,
+      accessKeyId,
+      secretAccessKey,
+      region: env.AUDIO_S3_REGION,
+    });
+  }
+
   const dir = env.AUDIO_STORAGE_DIR?.trim();
   if (dir) {
     if (!isAbsolute(dir)) throw new Error('AUDIO_STORAGE_DIR must be an absolute path');
     return new LocalDiskStorage(dir);
   }
   if (env.NODE_ENV === 'production') {
-    throw new Error('AUDIO_STORAGE_DIR is required in production');
+    throw new Error('AUDIO_STORAGE_DIR or AUDIO_S3_* is required in production');
   }
   return new LocalDiskStorage(join(tmpdir(), 'poetry-platform-audio'));
 }

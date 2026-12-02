@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
+import { FavoriteButton } from '@/components/favorite-button';
 import { Verse } from '@/components/verse';
 import { formatCount, formatHijriGregorian, VERSE_FORMS } from '@/lib/format';
 import { getPoetPage, type PoemListItem, type PoetPoemSort } from '@/lib/library';
@@ -93,14 +94,17 @@ export default async function PoetPage({ params, searchParams }: PageProps<'/poe
               <p className="mt-1 text-lg text-ink-soft">{poet.fullNameAr}</p>
             ) : null}
           </div>
-          {poet.eraSlug && poet.eraName ? (
-            <Link
-              href={libraryHref({ era: poet.eraSlug })}
-              className="inline-flex min-h-9 items-center rounded-full border border-line bg-paper px-3.5 text-sm text-ink-soft transition-colors duration-150 hover:border-ink-soft hover:text-ink"
-            >
-              {poet.eraName}
-            </Link>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <FavoriteButton kind="poet" targetId={poet.id} label={poet.nameAr} />
+            {poet.eraSlug && poet.eraName ? (
+              <Link
+                href={libraryHref({ era: poet.eraSlug })}
+                className="inline-flex min-h-9 items-center rounded-full border border-line bg-paper px-3.5 text-sm text-ink-soft transition-colors duration-150 hover:border-ink-soft hover:text-ink"
+              >
+                {poet.eraName}
+              </Link>
+            ) : null}
+          </div>
         </div>
         {born || died ? (
           <p className="mt-3 text-sm text-ink-soft">
@@ -148,27 +152,39 @@ export default async function PoetPage({ params, searchParams }: PageProps<'/poe
         </div>
         <ul className="mt-4 divide-y divide-line border-y border-line">
           {poems.map((poem) => (
-            <li key={poem.slug}>
-              <Link
-                href={`/poems/${poem.slug}`}
-                className="block rounded-(--radius-sheet) px-4 -mx-4 py-6 transition-colors duration-150 hover:bg-surface hover:text-ink"
-              >
-                <span className="font-verse text-xl font-bold">
-                  {poem.titleAr ?? 'قصيدة بلا عنوان'}
-                </span>
-                <span className="mt-1 block text-sm text-ink-soft">
-                  {[
-                    poem.meterName,
-                    poem.rhymeLetter ? `قافيتها ${poem.rhymeLetter}` : null,
-                    poem.completeness === 'excerpt'
-                      ? `${formatCount(poem.verseCount, VERSE_FORMS)} مختارة`
-                      : formatCount(poem.verseCount, VERSE_FORMS),
-                  ]
-                    .filter(Boolean)
-                    .join('، ')}
-                </span>
-                <Verse sadr={poem.firstSadr} ajuz={poem.firstAjuz} className="verse-compact mt-4" />
-              </Link>
+            <li key={poem.slug} className="py-6">
+              <div className="flex items-start justify-between gap-3">
+                <Link
+                  href={`/poems/${poem.slug}`}
+                  className="min-w-0 flex-1 rounded-(--radius-sheet) px-2 -mx-2 py-1 transition-colors duration-150 hover:bg-surface hover:text-ink"
+                >
+                  <span className="font-verse text-xl font-bold">
+                    {poem.titleAr ?? 'قصيدة بلا عنوان'}
+                  </span>
+                  <span className="mt-1 block text-sm text-ink-soft">
+                    {[
+                      poem.meterName,
+                      poem.rhymeLetter ? `قافيتها ${poem.rhymeLetter}` : null,
+                      poem.completeness === 'excerpt'
+                        ? `${formatCount(poem.verseCount, VERSE_FORMS)} مختارة`
+                        : formatCount(poem.verseCount, VERSE_FORMS),
+                    ]
+                      .filter(Boolean)
+                      .join('، ')}
+                  </span>
+                  <Verse
+                    sadr={poem.firstSadr}
+                    ajuz={poem.firstAjuz}
+                    className="verse-compact mt-4"
+                  />
+                </Link>
+                <FavoriteButton
+                  kind="poem"
+                  targetId={poem.id}
+                  label={poem.titleAr ?? 'القصيدة'}
+                  variant="icon"
+                />
+              </div>
             </li>
           ))}
         </ul>

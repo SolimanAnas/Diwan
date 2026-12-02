@@ -5,31 +5,43 @@ import { useState } from 'react';
 import { formatCount, formatInteger, VERSE_FORMS } from '@/lib/format';
 import { libraryHref } from '@/lib/library-params';
 
-interface RhymeItem {
+interface LetterItem {
   letter: string;
   verseCount: number;
 }
 
-export function RhymesIndexSection({
-  allRhymes,
-  popularRhymes,
+export function LetterToggleIndexSection({
+  headingId,
+  title,
+  toggleAriaLabel,
+  allSubtitle,
+  popularSubtitle,
+  kind,
+  allItems,
+  popularItems,
 }: {
-  allRhymes: RhymeItem[];
-  popularRhymes: RhymeItem[];
+  headingId: string;
+  title: string;
+  toggleAriaLabel: string;
+  allSubtitle: string;
+  popularSubtitle: string;
+  kind: 'rhyme' | 'start';
+  allItems: LetterItem[];
+  popularItems: LetterItem[];
 }) {
   const [mode, setMode] = useState<'all' | 'popular'>('all');
-  const items = mode === 'popular' ? popularRhymes : allRhymes;
+  const items = mode === 'popular' ? popularItems : allItems;
 
   return (
-    <section aria-labelledby="rhymes-heading">
+    <section aria-labelledby={headingId}>
       <div className="flex items-center justify-between gap-2">
-        <h2 id="rhymes-heading" className="font-verse text-2xl font-bold">
-          القوافي
+        <h2 id={headingId} className="font-verse text-2xl font-bold">
+          {title}
         </h2>
 
         <div
           role="group"
-          aria-label="نطاق القوافي"
+          aria-label={toggleAriaLabel}
           className="relative grid shrink-0 grid-cols-2 rounded-full border border-line bg-paper/80 p-1 backdrop-blur-sm"
         >
           <span
@@ -62,28 +74,60 @@ export function RhymesIndexSection({
       </div>
 
       <p className="mt-1 text-sm text-ink-soft">
-        {mode === 'popular' ? 'الأبيات الموثّقة والمشهورة فقط' : 'حسب حرف نهاية البيت'}
+        {mode === 'popular' ? popularSubtitle : allSubtitle}
       </p>
 
       <ul
         key={mode}
         className="mt-4 grid grid-cols-5 gap-2 motion-safe:animate-[verse-in_280ms_cubic-bezier(0.22,1,0.36,1)_both]"
       >
-        {items.map((item) => (
-          <li key={item.letter}>
-            <Link
-              href={libraryHref({ rhyme: item.letter, verified: mode === 'popular' })}
-              className="flex aspect-square flex-col items-center justify-center rounded-(--radius-control) border border-line bg-surface shadow-[0_6px_18px_-14px_color-mix(in_srgb,var(--color-ink)_25%,transparent)] transition-all duration-150 hover:border-rubric hover:shadow-md motion-safe:active:scale-[0.97]"
-              aria-label={`قافية ${item.letter}: ${formatCount(item.verseCount, VERSE_FORMS)}`}
-            >
-              <span className="font-verse text-2xl leading-none text-rubric">{item.letter}</span>
-              <span className="mt-1 text-xs text-ink-soft tabular-nums">
-                {formatInteger(item.verseCount)}
-              </span>
-            </Link>
-          </li>
-        ))}
+        {items.map((item) => {
+          const href =
+            kind === 'rhyme'
+              ? libraryHref({ rhyme: item.letter, verified: mode === 'popular' })
+              : libraryHref({ start: item.letter, verified: mode === 'popular' });
+          const ariaLabel =
+            kind === 'rhyme'
+              ? `قافية ${item.letter}: ${formatCount(item.verseCount, VERSE_FORMS)}`
+              : `بداية البيت بحرف ${item.letter}: ${formatCount(item.verseCount, VERSE_FORMS)}`;
+
+          return (
+            <li key={item.letter}>
+              <Link
+                href={href}
+                className="flex aspect-square flex-col items-center justify-center rounded-(--radius-control) border border-line bg-surface shadow-[0_6px_18px_-14px_color-mix(in_srgb,var(--color-ink)_25%,transparent)] transition-all duration-150 hover:border-rubric hover:shadow-md motion-safe:active:scale-[0.97]"
+                aria-label={ariaLabel}
+              >
+                <span className="font-verse text-2xl leading-none text-rubric">{item.letter}</span>
+                <span className="mt-1 text-xs text-ink-soft tabular-nums">
+                  {formatInteger(item.verseCount)}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </section>
+  );
+}
+
+export function RhymesIndexSection({
+  allRhymes,
+  popularRhymes,
+}: {
+  allRhymes: LetterItem[];
+  popularRhymes: LetterItem[];
+}) {
+  return (
+    <LetterToggleIndexSection
+      headingId="rhymes-heading"
+      title="القوافي"
+      toggleAriaLabel="نطاق القوافي"
+      allSubtitle="حسب حرف نهاية البيت"
+      popularSubtitle="الأبيات الموثّقة والمشهورة فقط"
+      kind="rhyme"
+      allItems={allRhymes}
+      popularItems={popularRhymes}
+    />
   );
 }

@@ -75,6 +75,30 @@ export function NewDuelForm() {
         </label>
       </fieldset>
 
+      {opponent === 'friend' ? (
+        <fieldset className="space-y-2">
+          <legend className="mb-1 text-sm font-medium">نوع السجال</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className={levelCard}>
+              <span className="flex items-center gap-2">
+                <input type="radio" name="isRanked" value="0" defaultChecked />
+                <span className="font-medium">سجال ودّي</span>
+              </span>
+              <span className="text-xs text-ink-soft">نقاط خبرة فقط، دون تأثير على التصنيف.</span>
+            </label>
+            <label className={levelCard}>
+              <span className="flex items-center gap-2">
+                <input type="radio" name="isRanked" value="1" />
+                <span className="font-medium">سجال مُصنّف</span>
+              </span>
+              <span className="text-xs text-ink-soft">
+                يحتسب في التصنيف التنافسي (ELO) والموسم.
+              </span>
+            </label>
+          </div>
+        </fieldset>
+      ) : null}
+
       {opponent === 'library' ? (
         <fieldset>
           <legend className="mb-2 text-sm font-medium">اختر خصمك</legend>

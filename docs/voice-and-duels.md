@@ -325,3 +325,16 @@ see `docs/recitations-and-recaps.md`.
 - Recordings are stored on local disk: **durable shared storage is required
   before public launch** (see _Storage across restarts and redeploys_).
 - Recordings are not trimmed for silence before upload.
+
+## Competitive progression
+
+- **Pure engine (`packages/duel-engine/src/progression.ts`)**: computes ELO deltas, 6 rank tiers (`مبتدئ` through `أسطورة الديوان`), provisional `K = 40` for the first 10 ranked duels (`K = 24` thereafter), 24-hour repeat-opponent decay (`1.0 / 0.5 / 0.25 / 0`), and participation XP.
+- **Fairness rules**: only completed human ranked duels (`is_ranked = true` with at least 1 completed turn) affect competitive rating; library-bot duels, casual friend duels, and 0-turn forfeits award XP only.
+- **Lifetime vs. seasonal separation**: lifetime career stats live in `player_duel_stats`, while seasonal standings live in `season_standings` linked to `duel_seasons`.
+- **Idempotent settlement**: `settleFinishedDuel` (`apps/web/src/lib/duels/settlement.ts`) claims `duels.settled_at` atomically inside the same transaction used by normal duel completion and `sweepExpiredDuels`, and records unlocked `player_achievements`.
+- **Ranked matchmaking (`apps/web/src/lib/duels/matchmaking.ts`)**: persistent `duel_queue` table with `GET/POST/DELETE /api/duels/queue`, `FOR UPDATE SKIP LOCKED` atomic opponent matching across `last_letter` and `same_letter`, `±150` to `±400` expanding rating window over 30 seconds, 90s timeout, 25s stale-heartbeat cleanup, and block/self-match protection.
+- **Career, leaderboard & badges**: `RankBadge` renders each tier from `/brand/rank-badges.png` (`apps/web/src/components/rank-badge.tsx`); `/u/[handle]?tab=duels` shows Duel Career stats, achievements, and last 10 duels; `/duels/leaderboard` shows seasonal and all-time rankings.
+- **Operations & scheduling**:
+  - **Expired duel sweep**: schedule `POST /api/duels/sweep` (with `Authorization: Bearer <CRON_SECRET>`) or `pnpm duels:sweep` every 1–5 minutes to settle abandoned/timed-out duels. Stale `duel_queue` entries (`last_heartbeat_at` older than 25s or past `expires_at`) are cleaned inline on every queue `enqueue` and `poll` transaction.
+  - **Season rollover**: run `pnpm duels:season-rollover` manually (or on a 6–8 week maintenance window after a DB backup) to close the active season, activate the next themed season, and soft-reset `season_standings` toward `1000` while preserving `player_duel_stats`.
+- **Full roadmap**: see [`docs/competitive-duels-plan.md`](./competitive-duels-plan.md) for the complete phased competitive progression plan.

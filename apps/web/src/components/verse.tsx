@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { VerseShareSheet } from './verse-share-sheet';
 
 interface VerseProps {
+  verseId?: string;
   sadr: string;
   ajuz: string | null;
   className?: string;
@@ -20,7 +21,15 @@ const MOVE_THRESHOLD_PX = 10;
  * separator keeps the two hemistichs distinct for screen readers and when the
  * verse is copied. Long-pressing a verse opens the share sheet (text / image).
  */
-export function Verse({ sadr, ajuz, className, poetName, poemTitle, sharePath }: VerseProps) {
+export function Verse({
+  verseId,
+  sadr,
+  ajuz,
+  className,
+  poetName,
+  poemTitle,
+  sharePath,
+}: VerseProps) {
   const [shareOpen, setShareOpen] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startPosRef = useRef<{ x: number; y: number } | null>(null);
@@ -99,7 +108,7 @@ export function Verse({ sadr, ajuz, className, poetName, poemTitle, sharePath }:
         <VerseShareSheet
           open={shareOpen}
           onOpenChange={setShareOpen}
-          verse={{ sadr, ajuz, poetName, poemTitle, sharePath }}
+          verse={{ verseId, sadr, ajuz, poetName, poemTitle, sharePath }}
         />
       ) : null}
     </>

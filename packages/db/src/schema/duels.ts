@@ -16,6 +16,7 @@ import {
 import { audioAssets, recognitionResults, transcripts } from './audio';
 import { users } from './auth';
 import { verses } from './corpus';
+import { duelSeasons } from './progression';
 import {
   duelMode,
   duelStatus,
@@ -42,6 +43,11 @@ export const duels = pgTable(
       .notNull()
       .default(sql`'{}'::jsonb`),
     visibility: duelVisibility().notNull().default('private'),
+    /** True for human competitive duels that affect rating; bot/casual duels are false. */
+    isRanked: boolean().notNull().default(false),
+    seasonId: uuid().references(() => duelSeasons.id, { onDelete: 'set null' }),
+    /** Non-null once competitive progression (rating/XP) has been settled for this duel. */
+    settledAt: timestamp({ withTimezone: true }),
     /** Unguessable code for private invite links. */
     inviteCode: text().unique(),
     status: duelStatus().notNull().default('lobby'),
@@ -100,6 +106,11 @@ export const duelParticipants = pgTable(
     recapIncludeAudio: boolean().notNull().default(false),
     /** The practice opponent's level (easy, medium, hard); null for people. */
     botLevel: text(),
+    /** Persisted progression snapshot settled when the duel ends. */
+    ratingBefore: integer(),
+    ratingAfter: integer(),
+    ratingDelta: integer(),
+    xpEarned: integer(),
   },
   (t) => [
     uniqueIndex('duel_participants_seat_idx').on(t.duelId, t.seat),

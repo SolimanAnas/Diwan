@@ -22,7 +22,17 @@ import {
   type VerseView,
 } from './shared';
 
-const { audioAssets, duelParticipants, duels, poems, poets, profiles, verses } = schema;
+const {
+  audioAssets,
+  duelParticipants,
+  duelSeasons,
+  duels,
+  playerDuelStats,
+  poems,
+  poets,
+  profiles,
+  verses,
+} = schema;
 
 function levelOf(level: string | null): BotLevel {
   return (BOT_LEVELS as readonly string[]).includes(level ?? '') ? (level as BotLevel) : 'medium';
@@ -125,9 +135,17 @@ export async function getDuelView(duelId: string, viewerId: string): Promise<Due
       recapConsentAt: duelParticipants.recapConsentAt,
       recapIncludeAudio: duelParticipants.recapIncludeAudio,
       botLevel: duelParticipants.botLevel,
+      ratingBefore: duelParticipants.ratingBefore,
+      ratingAfter: duelParticipants.ratingAfter,
+      ratingDelta: duelParticipants.ratingDelta,
+      xpEarned: duelParticipants.xpEarned,
+      lifetimeRating: playerDuelStats.rating,
+      lifetimeXp: playerDuelStats.xp,
+      currentStreak: playerDuelStats.currentStreak,
     })
     .from(duelParticipants)
     .leftJoin(profiles, eq(profiles.userId, duelParticipants.userId))
+    .leftJoin(playerDuelStats, eq(playerDuelStats.userId, duelParticipants.userId))
     .where(eq(duelParticipants.duelId, duelId));
   const me = participants.find((row) => row.userId === viewerId);
   if (!me) return null;
@@ -146,6 +164,7 @@ export async function getDuelView(duelId: string, viewerId: string): Promise<Due
       strikes: live?.strikes ?? row.strikes,
       score: live?.score ?? row.score,
       result: row.result,
+      rating: row.kind === 'library_bot' ? null : (row.ratingAfter ?? row.lifetimeRating ?? 1000),
     };
   }) as [PlayerView, PlayerView | null];
 
@@ -169,11 +188,21 @@ export async function getDuelView(duelId: string, viewerId: string): Promise<Due
 
   const turn = state?.status === 'active' ? state.turn : null;
   const isCreator = duel.createdBy === viewerId;
+  let seasonNameAr: string | null = null;
+  if (duel.seasonId) {
+    const [season] = await db
+      .select({ nameAr: duelSeasons.nameAr })
+      .from(duelSeasons)
+      .where(eq(duelSeasons.id, duel.seasonId))
+      .limit(1);
+    seasonNameAr = season?.nameAr ?? null;
+  }
 
   return {
     id: duel.id,
     status: duel.status as DuelStatus,
     mode: duel.mode,
+    isRanked: duel.isRanked,
     rules: (state?.rules ?? duel.rules) as DuelView['rules'],
     seq: duel.lastEventSeq,
     serverNow: new Date().toISOString(),
@@ -198,6 +227,18 @@ export async function getDuelView(duelId: string, viewerId: string): Promise<Due
       : null,
     history,
     result: state?.result ?? null,
+    progression:
+      duel.status === 'finished' && me.ratingAfter !== null && me.xpEarned !== null
+        ? {
+            ratingBefore: me.ratingBefore ?? me.ratingAfter,
+            ratingAfter: me.ratingAfter,
+            ratingDelta: me.ratingDelta ?? 0,
+            xpEarned: me.xpEarned,
+            currentStreak: me.currentStreak ?? 0,
+            totalXp: me.lifetimeXp ?? me.xpEarned,
+            seasonNameAr,
+          }
+        : null,
     mockRecognizer: getRecognizer().isMock,
     canRecord: (await activeRecordingConsent(viewerId)) !== null,
     recap:

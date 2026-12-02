@@ -35,8 +35,10 @@ export {
 export type { AudioClip, RecognitionOutput, SpeechRecognizer } from './types';
 export {
   LocalDiskStorage,
+  S3AudioStorage,
   assertStorageKey,
   audioStorageFromEnv,
   type AudioStorage,
+  type S3StorageOptions,
   type StorageEnv,
 } from './storage';

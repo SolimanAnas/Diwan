@@ -1,0 +1,52 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { cancelRankedQueue, enqueueRankedMatch, pollRankedQueue } from '@/lib/duels/matchmaking';
+import { getViewer } from '@/lib/viewer';
+
+const headers = { 'Cache-Control': 'no-store' };
+
+const enqueueSchema = z.object({
+  mode: z.enum(['last_letter', 'same_letter']),
+});
+
+export async function GET() {
+  const viewer = await getViewer();
+  if (!viewer?.profile) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401, headers });
+  }
+  const result = await pollRankedQueue(viewer.user.id);
+  return NextResponse.json(result, { headers });
+}
+
+export async function POST(request: Request) {
+  const viewer = await getViewer();
+  if (!viewer?.profile) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401, headers });
+  }
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'invalid_body' }, { status: 400, headers });
+  }
+  const parsed = enqueueSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'invalid_mode' }, { status: 400, headers });
+  }
+  try {
+    const result = await enqueueRankedMatch(viewer.user.id, parsed.data.mode);
+    return NextResponse.json(result, { headers });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'matchmaking_failed';
+    return NextResponse.json({ error: message }, { status: 409, headers });
+  }
+}
+
+export async function DELETE() {
+  const viewer = await getViewer();
+  if (!viewer?.profile) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401, headers });
+  }
+  const result = await cancelRankedQueue(viewer.user.id);
+  return NextResponse.json(result, { headers });
+}

@@ -2,7 +2,7 @@ import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { LocalDiskStorage, audioStorageFromEnv } from '../src';
+import { LocalDiskStorage, S3AudioStorage, audioStorageFromEnv } from '../src';
 
 const root = await mkdtemp(join(tmpdir(), 'audio-test-'));
 afterAll(() => rm(root, { recursive: true, force: true }));
@@ -65,12 +65,73 @@ describe('LocalDiskStorage', () => {
 
 describe('audioStorageFromEnv', () => {
   it('uses the configured absolute directory', () => {
-    expect(audioStorageFromEnv({ AUDIO_STORAGE_DIR: root }).root).toBe(root);
+    const s = audioStorageFromEnv({ AUDIO_STORAGE_DIR: root });
+    expect(s).toBeInstanceOf(LocalDiskStorage);
+    expect((s as LocalDiskStorage).root).toBe(root);
     expect(() => audioStorageFromEnv({ AUDIO_STORAGE_DIR: 'relative/dir' })).toThrow(/absolute/);
   });
 
   it('defaults to the temp directory outside production only', () => {
-    expect(audioStorageFromEnv({ NODE_ENV: 'development' }).root.startsWith(tmpdir())).toBe(true);
+    const dev = audioStorageFromEnv({ NODE_ENV: 'development' });
+    expect(dev).toBeInstanceOf(LocalDiskStorage);
+    expect((dev as LocalDiskStorage).root.startsWith(tmpdir())).toBe(true);
     expect(() => audioStorageFromEnv({ NODE_ENV: 'production' })).toThrow(/required/);
+  });
+
+  it('uses S3AudioStorage when AUDIO_S3_* variables are configured', () => {
+    const s3 = audioStorageFromEnv({
+      NODE_ENV: 'production',
+      AUDIO_S3_ENDPOINT: 'https://s3.example.test',
+      AUDIO_S3_BUCKET: 'diwan-audio',
+      AUDIO_S3_ACCESS_KEY_ID: 'key',
+      AUDIO_S3_SECRET_ACCESS_KEY: 'secret',
+    });
+    expect(s3).toBeInstanceOf(S3AudioStorage);
+    expect(s3.durableAndShared).toBe(true);
+  });
+});
+
+describe('S3AudioStorage', () => {
+  it('signs requests, enforces non-overwrite, and handles 404s', async () => {
+    const store = new Map<string, Uint8Array>();
+    const mockFetch: typeof fetch = async (input, init) => {
+      const url = typeof input === 'string' ? new URL(input) : new URL(input.toString());
+      const headers = (init?.headers ?? {}) as Record<string, string>;
+      expect(headers.authorization).toMatch(/^AWS4-HMAC-SHA256 Credential=key\//);
+      const key = url.pathname;
+      if (init?.method === 'PUT') {
+        if (headers['if-none-match'] === '*' && store.has(key)) {
+          return new Response(null, { status: 412 });
+        }
+        store.set(key, init.body as Uint8Array);
+        return new Response(null, { status: 200 });
+      }
+      if (init?.method === 'GET') {
+        const val = store.get(key);
+        return val
+          ? new Response(Buffer.from(val.buffer, val.byteOffset, val.byteLength), { status: 200 })
+          : new Response(null, { status: 404 });
+      }
+      if (init?.method === 'DELETE') {
+        const existed = store.delete(key);
+        return new Response(null, { status: existed ? 204 : 404 });
+      }
+      return new Response(null, { status: 405 });
+    };
+
+    const s3 = new S3AudioStorage({
+      endpoint: 'https://s3.example.test',
+      bucket: 'diwan-audio',
+      accessKeyId: 'key',
+      secretAccessKey: 'secret',
+      fetchImpl: mockFetch,
+    });
+
+    await expect(s3.check()).resolves.toBeUndefined();
+    await s3.put('duel/1/clip.webm', new Uint8Array([4, 5]));
+    expect(await s3.get('duel/1/clip.webm')).toEqual(new Uint8Array([4, 5]));
+    await expect(s3.put('duel/1/clip.webm', new Uint8Array([6]))).rejects.toThrow(/412/);
+    await s3.delete('duel/1/clip.webm');
+    expect(await s3.get('duel/1/clip.webm')).toBeNull();
   });
 });

@@ -5,5 +5,6 @@ export * from './identity';
 export * from './audio';
 export * from './social';
 export * from './duels';
+export * from './progression';
 export * from './moderation';
 export * from './relations';

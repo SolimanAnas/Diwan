@@ -98,6 +98,7 @@ export async function searchVerses(query: LibraryQuery): Promise<VerseSearchResu
 }
 
 export interface PoetSummary {
+  id: string;
   slug: string;
   nameAr: string;
   fullNameAr: string | null;
@@ -111,6 +112,7 @@ export interface PoetSummary {
 function poetSummaryQuery() {
   return getDb()
     .select({
+      id: poets.id,
       slug: poets.slug,
       nameAr: poets.nameAr,
       fullNameAr: poets.fullNameAr,
@@ -176,59 +178,70 @@ export interface LibraryFacets {
   rhymes: { letter: string; verseCount: number }[];
   popularRhymes: { letter: string; verseCount: number }[];
   starts: { letter: string; verseCount: number }[];
+  popularStarts: { letter: string; verseCount: number }[];
   poets: { slug: string; nameAr: string }[];
 }
 
 /** Options for the filters, limited to what the published corpus actually contains. */
 export async function getLibraryFacets(): Promise<LibraryFacets> {
   const db = getDb();
-  const [eraRows, meterRows, rhymeRows, popularRhymeRows, startRows, poetRows] = await Promise.all([
-    db
-      .selectDistinct({ slug: eras.slug, nameAr: eras.nameAr, sortOrder: eras.sortOrder })
-      .from(eras)
-      .innerJoin(poets, eq(poets.eraSlug, eras.slug))
-      .innerJoin(poems, and(eq(poems.poetId, poets.id), visiblePoem))
-      .orderBy(asc(eras.sortOrder)),
-    db
-      .select({
-        slug: meters.slug,
-        nameAr: meters.nameAr,
-        verseCount: count(verses.id),
-      })
-      .from(meters)
-      .innerJoin(poems, and(eq(poems.meterSlug, meters.slug), visiblePoem))
-      .innerJoin(verses, eq(verses.poemId, poems.id))
-      .groupBy(meters.slug)
-      .orderBy(asc(meters.sortOrder)),
-    db
-      .select({ letter: verses.rhymeLetter, verseCount: count(verses.id) })
-      .from(verses)
-      .innerJoin(poems, and(eq(poems.id, verses.poemId), visiblePoem))
-      .where(sql`${verses.rhymeLetter} IS NOT NULL`)
-      .groupBy(verses.rhymeLetter)
-      .orderBy(asc(verses.rhymeLetter)),
-    db
-      .select({ letter: verses.rhymeLetter, verseCount: count(verses.id) })
-      .from(verses)
-      .innerJoin(
-        poems,
-        and(eq(poems.id, verses.poemId), visiblePoem, eq(poems.verificationStatus, 'verified')),
-      )
-      .where(sql`${verses.rhymeLetter} IS NOT NULL`)
-      .groupBy(verses.rhymeLetter)
-      .orderBy(desc(count(verses.id)), asc(verses.rhymeLetter)),
-    db
-      .select({ letter: verses.firstLetter, verseCount: count(verses.id) })
-      .from(verses)
-      .innerJoin(poems, and(eq(poems.id, verses.poemId), visiblePoem))
-      .groupBy(verses.firstLetter)
-      .orderBy(asc(verses.firstLetter)),
-    db
-      .selectDistinct({ slug: poets.slug, nameAr: poets.nameAr, nameNorm: poets.nameNorm })
-      .from(poets)
-      .innerJoin(poems, and(eq(poems.poetId, poets.id), visiblePoem))
-      .orderBy(asc(poets.nameNorm)),
-  ]);
+  const [eraRows, meterRows, rhymeRows, popularRhymeRows, startRows, popularStartRows, poetRows] =
+    await Promise.all([
+      db
+        .selectDistinct({ slug: eras.slug, nameAr: eras.nameAr, sortOrder: eras.sortOrder })
+        .from(eras)
+        .innerJoin(poets, eq(poets.eraSlug, eras.slug))
+        .innerJoin(poems, and(eq(poems.poetId, poets.id), visiblePoem))
+        .orderBy(asc(eras.sortOrder)),
+      db
+        .select({
+          slug: meters.slug,
+          nameAr: meters.nameAr,
+          verseCount: count(verses.id),
+        })
+        .from(meters)
+        .innerJoin(poems, and(eq(poems.meterSlug, meters.slug), visiblePoem))
+        .innerJoin(verses, eq(verses.poemId, poems.id))
+        .groupBy(meters.slug)
+        .orderBy(asc(meters.sortOrder)),
+      db
+        .select({ letter: verses.rhymeLetter, verseCount: count(verses.id) })
+        .from(verses)
+        .innerJoin(poems, and(eq(poems.id, verses.poemId), visiblePoem))
+        .where(sql`${verses.rhymeLetter} IS NOT NULL`)
+        .groupBy(verses.rhymeLetter)
+        .orderBy(asc(verses.rhymeLetter)),
+      db
+        .select({ letter: verses.rhymeLetter, verseCount: count(verses.id) })
+        .from(verses)
+        .innerJoin(
+          poems,
+          and(eq(poems.id, verses.poemId), visiblePoem, eq(poems.verificationStatus, 'verified')),
+        )
+        .where(sql`${verses.rhymeLetter} IS NOT NULL`)
+        .groupBy(verses.rhymeLetter)
+        .orderBy(asc(verses.rhymeLetter)),
+      db
+        .select({ letter: verses.firstLetter, verseCount: count(verses.id) })
+        .from(verses)
+        .innerJoin(poems, and(eq(poems.id, verses.poemId), visiblePoem))
+        .groupBy(verses.firstLetter)
+        .orderBy(asc(verses.firstLetter)),
+      db
+        .select({ letter: verses.firstLetter, verseCount: count(verses.id) })
+        .from(verses)
+        .innerJoin(
+          poems,
+          and(eq(poems.id, verses.poemId), visiblePoem, eq(poems.verificationStatus, 'verified')),
+        )
+        .groupBy(verses.firstLetter)
+        .orderBy(asc(verses.firstLetter)),
+      db
+        .selectDistinct({ slug: poets.slug, nameAr: poets.nameAr, nameNorm: poets.nameNorm })
+        .from(poets)
+        .innerJoin(poems, and(eq(poems.poetId, poets.id), visiblePoem))
+        .orderBy(asc(poets.nameNorm)),
+    ]);
   return {
     eras: eraRows.map(({ slug, nameAr }) => ({ slug, nameAr })),
     meters: meterRows,
@@ -238,6 +251,10 @@ export async function getLibraryFacets(): Promise<LibraryFacets> {
       verseCount: row.verseCount,
     })),
     starts: startRows.map((row) => ({ letter: row.letter, verseCount: row.verseCount })),
+    popularStarts: popularStartRows.map((row) => ({
+      letter: row.letter,
+      verseCount: row.verseCount,
+    })),
     poets: poetRows.map(({ slug, nameAr }) => ({ slug, nameAr })),
   };
 }
@@ -249,6 +266,7 @@ export async function getLibraryFacets(): Promise<LibraryFacets> {
 export type PoetPoemSort = 'popular' | 'title' | 'length';
 
 export interface PoemListItem {
+  id: string;
   slug: string;
   titleAr: string | null;
   meterName: string | null;
@@ -315,10 +333,9 @@ export async function getPoetPage(slug: string): Promise<PoetPage | null> {
     .orderBy(asc(poems.titleNorm), asc(poems.slug));
 
   if (poemRows.length === 0) return null;
-  const { id: _id, ...poetFields } = poet;
   return {
-    poet: { ...poetFields, poemCount: poemRows.length },
-    poems: poemRows.map(({ id: _poemId, verificationStatus, engagementCount, ...rest }) => ({
+    poet: { ...poet, poemCount: poemRows.length },
+    poems: poemRows.map(({ verificationStatus, engagementCount, ...rest }) => ({
       ...rest,
       verified: verificationStatus === 'verified',
       popularityScore:

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { ProvenancePanel } from '@/components/provenance-panel';
+import { ReadingFontScope } from '@/components/reading-font-scope';
 import { ReportButton } from '@/components/report-button';
 import { ShareButton } from '@/components/share-button';
 import { TrustMarks } from '@/components/trust-marks';
@@ -60,48 +61,51 @@ export default async function VersePage({ params }: PageProps<'/verses/[id]'>) {
         </Link>
       </nav>
 
-      <figure className="manuscript-frame mt-10 px-5 py-8 sm:mt-14 sm:px-10 sm:py-12">
-        <div aria-hidden="true" className="mb-6 flex items-center justify-center gap-3">
-          <span className="h-px w-10 bg-line" />
-          <span className="size-1.5 rotate-45 bg-rubric/80" />
-          <span className="h-px w-10 bg-line" />
-        </div>
-        <h1 className="sr-only">
-          بيت {verse.poet ? `لـ${verse.poet.nameAr}` : 'مجهول القائل'}: {verse.sadr}
-        </h1>
-        <Verse
-          sadr={verse.sadr}
-          ajuz={verse.ajuz}
-          poetName={verse.poet?.nameAr}
-          poemTitle={verse.poem.titleAr}
-          sharePath={`/verses/${verse.id}`}
-        />
-        <figcaption className="mt-8 space-y-1 text-center">
-          <p className="font-verse text-2xl font-bold">
-            {verse.poet ? (
+      <ReadingFontScope baseRem={1.85}>
+        <figure className="manuscript-frame mt-4 px-5 py-8 sm:px-10 sm:py-12">
+          <div aria-hidden="true" className="mb-6 flex items-center justify-center gap-3">
+            <span className="h-px w-10 bg-line" />
+            <span className="size-1.5 rotate-45 bg-rubric/80" />
+            <span className="h-px w-10 bg-line" />
+          </div>
+          <h1 className="sr-only">
+            بيت {verse.poet ? `لـ${verse.poet.nameAr}` : 'مجهول القائل'}: {verse.sadr}
+          </h1>
+          <Verse
+            verseId={verse.id}
+            sadr={verse.sadr}
+            ajuz={verse.ajuz}
+            poetName={verse.poet?.nameAr}
+            poemTitle={verse.poem.titleAr}
+            sharePath={`/verses/${verse.id}`}
+          />
+          <figcaption className="mt-8 space-y-1 text-center">
+            <p className="font-verse text-2xl font-bold">
+              {verse.poet ? (
+                <Link
+                  href={`/poets/${verse.poet.slug}`}
+                  className="hover:underline underline-offset-8"
+                >
+                  {verse.poet.nameAr}
+                </Link>
+              ) : (
+                'مجهول القائل'
+              )}
+            </p>
+            <p className="text-ink-soft">
+              من{' '}
               <Link
-                href={`/poets/${verse.poet.slug}`}
-                className="hover:underline underline-offset-8"
+                href={`/poems/${verse.poem.slug}#v${verse.position}`}
+                className="hover:text-ink hover:underline"
               >
-                {verse.poet.nameAr}
+                «{verse.poem.titleAr ?? 'القصيدة'}»
               </Link>
-            ) : (
-              'مجهول القائل'
-            )}
-          </p>
-          <p className="text-ink-soft">
-            من{' '}
-            <Link
-              href={`/poems/${verse.poem.slug}#v${verse.position}`}
-              className="hover:text-ink hover:underline"
-            >
-              «{verse.poem.titleAr ?? 'القصيدة'}»
-            </Link>
-            {verse.sourceLine !== null ? `، البيت ${formatInteger(verse.sourceLine)}` : ''}
-          </p>
-          <TrustMarks provenance={verse.provenance} className="justify-center pt-2" />
-        </figcaption>
-      </figure>
+              {verse.sourceLine !== null ? `، البيت ${formatInteger(verse.sourceLine)}` : ''}
+            </p>
+            <TrustMarks provenance={verse.provenance} className="justify-center pt-2" />
+          </figcaption>
+        </figure>
+      </ReadingFontScope>
 
       <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
         {viewer?.profile ? (

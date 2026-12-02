@@ -6,7 +6,9 @@ import type { DuelState } from '@workspace/duel-engine';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type * as Voice from '../voice';
+import type * as Career from './career';
 import type * as Service from './service';
+import type * as Settlement from './settlement';
 import type * as Views from './view';
 
 /*
@@ -34,7 +36,9 @@ const WEBM = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81, 0x0
 
 describe.skipIf(!baseUrl)('duel service (integration)', () => {
   let handle: DatabaseHandle;
+  let career: typeof Career;
   let service: typeof Service;
+  let settlement: typeof Settlement;
   let views: typeof Views;
   let voice: typeof Voice;
 
@@ -104,7 +108,9 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
       BETTER_AUTH_SECRET: 'integration-test-secret-integration-test-secret',
       SPEECH_PROVIDER: 'mock',
     });
+    career = await import('./career');
     service = await import('./service');
+    settlement = await import('./settlement');
     views = await import('./view');
     voice = await import('../voice');
   }, 90_000);
@@ -453,5 +459,357 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
       }),
       'invalid_rules',
     );
+  });
+
+  it('sweeps expired active duels when no player is connected', async () => {
+    const player = await user('المرابط');
+    const duelId = await service.createDuel(player, {
+      opponent: 'library',
+      mode: 'last_letter',
+      letter: null,
+      turnSeconds: 60,
+      strikesToLose: 3,
+    });
+
+    const [before] = await handle.db
+      .select({ state: schema.duels.state, lastEventSeq: schema.duels.lastEventSeq })
+      .from(schema.duels)
+      .where(eq(schema.duels.id, duelId));
+    const state = before!.state as DuelState;
+    expect(state.turn?.phase).toBe('reciting');
+
+    const past = new Date(Date.now() - 15_000);
+    await handle.db
+      .update(schema.duels)
+      .set({
+        deadlineAt: past,
+        state: {
+          ...state,
+          turn: state.turn ? { ...state.turn, deadline: past.toISOString() } : null,
+        },
+      })
+      .where(eq(schema.duels.id, duelId));
+
+    const swept = await service.sweepExpiredDuels(new Date());
+    expect(swept.checked).toBeGreaterThanOrEqual(1);
+    expect(swept.errors).toBe(0);
+
+    const [after] = await handle.db
+      .select({ state: schema.duels.state, lastEventSeq: schema.duels.lastEventSeq })
+      .from(schema.duels)
+      .where(eq(schema.duels.id, duelId));
+    expect(after!.lastEventSeq).toBeGreaterThan(before!.lastEventSeq);
+  });
+
+  it('recovers full duel snapshot with monotonic seq on reconnect after missed turns', async () => {
+    const host = await user('المضيف');
+    const guest = await user('الضيف');
+    const duelId = await service.createDuel(host, {
+      opponent: 'friend',
+      mode: 'last_letter',
+      letter: 'م',
+      turnSeconds: 60,
+      strikesToLose: 3,
+    });
+    const invite = (await views.getDuelView(duelId, host))!.inviteCode!;
+    await service.joinDuel(guest, invite);
+
+    const initialView = await views.getDuelView(duelId, guest);
+    expect(initialView!.status).toBe('active');
+    const initialSeq = initialView!.seq;
+
+    // Guest (seat 1) disconnects while host or guest advances; here guest submits before disconnecting.
+    await service.submitText(guest, duelId, 1, CORPUS.qifa);
+
+    // On reconnect, host fetches a fresh snapshot and sees the updated seq and turn/history.
+    const reconnected = await views.getDuelView(duelId, host);
+    expect(reconnected!.seq).toBeGreaterThan(initialSeq);
+    expect(reconnected!.history.length + (reconnected!.turn ? 1 : 0)).toBeGreaterThanOrEqual(1);
+  });
+
+  it('settles ranked human duels into lifetime & seasonal stats and keeps bot duels XP-only', async () => {
+    const host = await user('المتنافس١');
+    const guest = await user('المتنافس٢');
+
+    // Ranked friend duel: guest starts, submits a verse, host forfeits -> guest wins after 1 turn.
+    const rankedId = await service.createDuel(host, {
+      opponent: 'friend',
+      isRanked: true,
+      mode: 'last_letter',
+      letter: null,
+      turnSeconds: 60,
+      strikesToLose: 3,
+    });
+    const code = (await views.getDuelView(rankedId, host))!.inviteCode!;
+    await service.joinDuel(guest, code);
+    await service.submitText(guest, rankedId, 1, CORPUS.qifa);
+    await service.confirmVerse(guest, rankedId, 1);
+    await service.reviewVerse(host, rankedId, 1, true);
+    await service.forfeitDuel(host, rankedId);
+
+    const guestView = await views.getDuelView(rankedId, guest);
+    expect(guestView!.isRanked).toBe(true);
+    expect(guestView!.progression).not.toBeNull();
+    expect(guestView!.progression!.ratingDelta).toBeGreaterThan(0);
+    expect(guestView!.progression!.xpEarned).toBeGreaterThan(0);
+
+    const [hostStats] = await handle.db
+      .select()
+      .from(schema.playerDuelStats)
+      .where(eq(schema.playerDuelStats.userId, host));
+    const [guestStats] = await handle.db
+      .select()
+      .from(schema.playerDuelStats)
+      .where(eq(schema.playerDuelStats.userId, guest));
+    expect(guestStats!.rating).toBeGreaterThan(1000);
+    expect(hostStats!.rating).toBeLessThan(1000);
+    expect(guestStats!.rankedPlayed).toBe(1);
+    expect(hostStats!.rankedPlayed).toBe(1);
+
+    const seasonal = await handle.db
+      .select()
+      .from(schema.seasonStandings)
+      .where(eq(schema.seasonStandings.userId, guest));
+    expect(seasonal).toHaveLength(1);
+    expect(seasonal[0]!.rating).toBeGreaterThan(1000);
+
+    // Sweeping an already-settled duel is a no-op (idempotent).
+    await service.sweepExpiredDuels(new Date());
+    const [guestAfterSweep] = await handle.db
+      .select()
+      .from(schema.playerDuelStats)
+      .where(eq(schema.playerDuelStats.userId, guest));
+    expect(guestAfterSweep!.xp).toBe(guestStats!.xp);
+    expect(guestAfterSweep!.rating).toBe(guestStats!.rating);
+
+    // Bot duel: even if isRanked: true is passed, rating & rankedPlayed never change.
+    const botDuelId = await service.createDuel(guest, {
+      opponent: 'library',
+      isRanked: true,
+      mode: 'last_letter',
+      letter: null,
+      turnSeconds: 60,
+      strikesToLose: 3,
+    });
+    await service.submitText(guest, botDuelId, 1, CORPUS.qifa);
+    await service.confirmVerse(guest, botDuelId, 1);
+    await service.forfeitDuel(guest, botDuelId);
+
+    const [guestAfterBot] = await handle.db
+      .select()
+      .from(schema.playerDuelStats)
+      .where(eq(schema.playerDuelStats.userId, guest));
+    expect(guestAfterBot!.rating).toBe(guestStats!.rating);
+    expect(guestAfterBot!.rankedPlayed).toBe(1);
+    expect(guestAfterBot!.xp).toBeGreaterThan(guestStats!.xp);
+  });
+
+  it('handles 0-turn forfeits, symmetric repeat-opponent decay, and concurrent sweeps safely', async () => {
+    const a = await user('المكرر١');
+    const b = await user('المكرر٢');
+
+    // 1. 0-turn forfeit: no rating change, does not count toward repeat-opponent decay.
+    const d0 = await service.createDuel(a, {
+      opponent: 'friend',
+      isRanked: true,
+      mode: 'last_letter',
+      letter: null,
+      turnSeconds: 60,
+      strikesToLose: 3,
+    });
+    await service.joinDuel(b, (await views.getDuelView(d0, a))!.inviteCode!);
+    await service.forfeitDuel(b, d0);
+    const [a0] = await handle.db
+      .select()
+      .from(schema.playerDuelStats)
+      .where(eq(schema.playerDuelStats.userId, a));
+    expect(a0!.rating).toBe(1000);
+    expect(a0!.rankedPlayed).toBe(0);
+
+    // 2. Repeat-opponent decay across 5 ranked duels (swapping host/guest seats).
+    const deltas: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      const creator = i % 2 === 0 ? a : b;
+      const joiner = i % 2 === 0 ? b : a;
+      const id = await service.createDuel(creator, {
+        opponent: 'friend',
+        isRanked: true,
+        mode: 'last_letter',
+        letter: null,
+        turnSeconds: 60,
+        strikesToLose: 3,
+      });
+      await service.joinDuel(joiner, (await views.getDuelView(id, creator))!.inviteCode!);
+      // Joiner (seat 1) always starts turn 1.
+      await service.submitText(joiner, id, 1, CORPUS.qifa);
+      await service.confirmVerse(joiner, id, 1);
+      await service.reviewVerse(creator, id, 1, true);
+      await service.forfeitDuel(creator, id);
+      const joinerView = await views.getDuelView(id, joiner);
+      deltas.push(joinerView!.progression!.ratingDelta);
+    }
+    // 5th match in 24h has priorMatches24h = 4 -> 0 rating delta.
+    expect(deltas[0]!).toBeGreaterThan(0);
+    expect(deltas[4]).toBe(0);
+
+    // 3. Concurrent sweeps on an expired ranked duel settle exactly once.
+    const expId = await service.createDuel(a, {
+      opponent: 'friend',
+      isRanked: true,
+      mode: 'last_letter',
+      letter: null,
+      turnSeconds: 60,
+      strikesToLose: 1,
+    });
+    await service.joinDuel(b, (await views.getDuelView(expId, a))!.inviteCode!);
+    await service.submitText(b, expId, 1, CORPUS.qifa);
+    await service.confirmVerse(b, expId, 1);
+    await service.reviewVerse(a, expId, 1, true);
+
+    const [beforeExp] = await handle.db
+      .select({ state: schema.duels.state })
+      .from(schema.duels)
+      .where(eq(schema.duels.id, expId));
+    const st = beforeExp!.state as DuelState;
+    const past = new Date(Date.now() - 15_000);
+    await handle.db
+      .update(schema.duels)
+      .set({
+        deadlineAt: past,
+        state: { ...st, turn: st.turn ? { ...st.turn, deadline: past.toISOString() } : null },
+      })
+      .where(eq(schema.duels.id, expId));
+
+    const [beforeStats] = await handle.db
+      .select()
+      .from(schema.playerDuelStats)
+      .where(eq(schema.playerDuelStats.userId, b));
+
+    await Promise.all([
+      service.sweepExpiredDuels(new Date()),
+      service.sweepExpiredDuels(new Date()),
+    ]);
+
+    const [afterStats] = await handle.db
+      .select()
+      .from(schema.playerDuelStats)
+      .where(eq(schema.playerDuelStats.userId, b));
+    expect(afterStats!.wins).toBe(beforeStats!.wins + 1);
+  });
+
+  it('requires an active season when creating a ranked duel', async () => {
+    const p = await user('الموسم');
+    await handle.db.update(schema.duelSeasons).set({ status: 'ended' });
+    await expect(
+      service.createDuel(p, {
+        opponent: 'friend',
+        isRanked: true,
+        mode: 'last_letter',
+        letter: null,
+        turnSeconds: 60,
+        strikesToLose: 3,
+      }),
+    ).rejects.toThrow(/No active ranked season/);
+    await handle.db.update(schema.duelSeasons).set({ status: 'active' });
+  });
+
+  it('unlocks achievements on settlement and builds career and leaderboard views', async () => {
+    const winner = await user('فائز');
+    const loser = await user('خاسر');
+    const outsider = await user('زائر');
+    const duelId = await service.createDuel(winner, {
+      opponent: 'friend',
+      isRanked: true,
+      mode: 'last_letter',
+      letter: null,
+      turnSeconds: 60,
+      strikesToLose: 3,
+    });
+    await service.joinDuel(loser, (await views.getDuelView(duelId, winner))!.inviteCode!);
+    await service.submitText(loser, duelId, 1, CORPUS.qifa);
+    await service.confirmVerse(loser, duelId, 1);
+    await service.reviewVerse(winner, duelId, 1, true);
+    await service.forfeitDuel(loser, duelId);
+
+    const unlocked = await handle.db
+      .select()
+      .from(schema.playerAchievements)
+      .where(eq(schema.playerAchievements.userId, winner));
+    expect(unlocked.map((row) => row.achievementKey)).toContain('first_win');
+
+    const winnerCareer = await career.getPlayerDuelCareer(winner, winner);
+    expect(winnerCareer.wins).toBe(1);
+    expect(winnerCareer.rankedPlayed).toBe(1);
+    expect(winnerCareer.achievements.some((a) => a.key === 'first_win')).toBe(true);
+    expect(winnerCareer.recentDuels).toHaveLength(1);
+    expect(winnerCareer.recentDuels[0]!.recapVisible).toBe(true);
+
+    const outsiderView = await career.getPlayerDuelCareer(winner, outsider);
+    expect(outsiderView.recentDuels[0]!.recapVisible).toBe(false);
+
+    const board = await career.getLeaderboard('season', 20);
+    expect(board.season).not.toBeNull();
+    expect(board.entries.some((entry) => entry.userId === winner)).toBe(true);
+  });
+
+  it('rolls over the active season, soft-resets seasonal rating, and preserves lifetime stats', async () => {
+    const player = await user('بطل_الموسم');
+    const [active] = await handle.db
+      .select()
+      .from(schema.duelSeasons)
+      .where(eq(schema.duelSeasons.status, 'active'));
+    expect(active).toBeDefined();
+
+    await handle.db
+      .insert(schema.playerDuelStats)
+      .values({ userId: player, rating: 1400, peakRating: 1400, wins: 8, rankedPlayed: 12 })
+      .onConflictDoUpdate({
+        target: schema.playerDuelStats.userId,
+        set: { rating: 1400, peakRating: 1400, wins: 8, rankedPlayed: 12 },
+      });
+    await handle.db
+      .insert(schema.seasonStandings)
+      .values({
+        seasonId: active!.id,
+        userId: player,
+        rating: 1400,
+        peakRating: 1400,
+        wins: 8,
+        rankedPlayed: 12,
+      })
+      .onConflictDoUpdate({
+        target: [schema.seasonStandings.seasonId, schema.seasonStandings.userId],
+        set: { rating: 1400, peakRating: 1400, wins: 8, rankedPlayed: 12 },
+      });
+
+    const rolled = await settlement.rolloverSeason(handle.db, new Date());
+    expect(rolled.endedSeasonSlug).toBe(active!.slug);
+    expect(rolled.newSeasonSlug).not.toBe(active!.slug);
+
+    const [lifetime] = await handle.db
+      .select()
+      .from(schema.playerDuelStats)
+      .where(eq(schema.playerDuelStats.userId, player));
+    expect(lifetime!.rating).toBe(1400);
+    expect(lifetime!.wins).toBe(8);
+
+    const [newSeason] = await handle.db
+      .select()
+      .from(schema.duelSeasons)
+      .where(eq(schema.duelSeasons.slug, rolled.newSeasonSlug));
+    expect(newSeason?.status).toBe('active');
+
+    const [newStanding] = await handle.db
+      .select()
+      .from(schema.seasonStandings)
+      .where(
+        and(
+          eq(schema.seasonStandings.seasonId, newSeason!.id),
+          eq(schema.seasonStandings.userId, player),
+        ),
+      );
+    // Soft reset toward 1000: 1000 + (1400 - 1000) * 0.5 = 1200
+    expect(newStanding?.rating).toBe(1200);
+    expect(newStanding?.wins).toBe(0);
   });
 });

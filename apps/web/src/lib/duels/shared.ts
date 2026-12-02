@@ -161,6 +161,17 @@ export interface PlayerView {
   strikes: number;
   score: number;
   result: 'won' | 'lost' | 'draw' | 'abandoned' | null;
+  rating: number | null;
+}
+
+export interface DuelProgressionView {
+  ratingBefore: number;
+  ratingAfter: number;
+  ratingDelta: number;
+  xpEarned: number;
+  currentStreak: number;
+  totalXp: number;
+  seasonNameAr: string | null;
 }
 
 export interface CorpusRef {
@@ -209,6 +220,7 @@ export interface DuelView {
   id: string;
   status: DuelStatus;
   mode: DuelMode;
+  isRanked: boolean;
   rules: DuelRules;
   seq: number;
   /** Server clock when this view was built, to correct the browser's clock. */
@@ -222,6 +234,7 @@ export interface DuelView {
   /** Newest first. */
   history: TurnView[];
   result: DuelResult | null;
+  progression: DuelProgressionView | null;
   /** The speech provider is the development mock: recordings are not transcribed. */
   mockRecognizer: boolean;
   /** The viewer may record (consent given under the current terms). */

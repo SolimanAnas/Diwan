@@ -38,6 +38,7 @@ const newDuelSchema = z
   .object({
     opponent: z.enum(['friend', 'library']),
     botLevel: z.enum(BOT_LEVELS).default('medium'),
+    isRanked: z.boolean().default(false),
     mode: z.enum(['last_letter', 'same_letter']),
     letter: z.enum(DUEL_LETTERS).optional(),
     turnSeconds: z.coerce
@@ -62,6 +63,7 @@ export async function createDuelAction(
   const parsed = newDuelSchema.safeParse({
     opponent: formData.get('opponent'),
     botLevel: formData.get('botLevel') || undefined,
+    isRanked: formData.get('isRanked') === '1' || formData.get('isRanked') === 'true',
     mode: formData.get('mode'),
     letter: formData.get('letter') || undefined,
     turnSeconds: formData.get('turnSeconds'),

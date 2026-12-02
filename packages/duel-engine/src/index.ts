@@ -14,6 +14,26 @@ export {
 } from './engine';
 export { DEFAULT_RULES, RULE_LIMITS, checkRules, type RuleProblem } from './rules';
 export {
+  INITIAL_RATING,
+  MIN_RATING,
+  PROVISIONAL_DUELS,
+  PROVISIONAL_K,
+  RANK_TIERS,
+  STANDARD_K,
+  computeDuelProgression,
+  kFactorFor,
+  progressToNextRank,
+  rankForRating,
+  repeatOpponentMultiplier,
+  type DuelProgressionInput,
+  type DuelProgressionOutcome,
+  type PlayerProgressionInput,
+  type RankProgress,
+  type RankTier,
+  type RankTierId,
+  type SeatProgressionOutcome,
+} from './progression';
+export {
   ENGINE_VERSION,
   type ApplyResult,
   type Command,

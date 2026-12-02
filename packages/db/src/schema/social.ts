@@ -15,7 +15,7 @@ import {
 import { CLAIMED_POET_MAX, POETRY_LINES_MAX, POST_BODY_MAX, type PoetryLine } from '../rules';
 import { audioAssets } from './audio';
 import { users } from './auth';
-import { poems, verses } from './corpus';
+import { poems, poets, verses } from './corpus';
 import {
   contentVisibility,
   moderationState,
@@ -150,7 +150,7 @@ export const postReactions = pgTable(
   ],
 );
 
-/** A user's saved item: either a post or a corpus verse. */
+/** A user's saved item: a post, corpus verse, poet, or poem. */
 export const savedItems = pgTable(
   'saved_items',
   {
@@ -160,6 +160,8 @@ export const savedItems = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     postId: uuid().references(() => posts.id, { onDelete: 'cascade' }),
     verseId: uuid().references(() => verses.id, { onDelete: 'cascade' }),
+    poetId: uuid().references(() => poets.id, { onDelete: 'cascade' }),
+    poemId: uuid().references(() => poems.id, { onDelete: 'cascade' }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -169,7 +171,16 @@ export const savedItems = pgTable(
     uniqueIndex('saved_items_user_verse_idx')
       .on(t.userId, t.verseId)
       .where(sql`${t.verseId} IS NOT NULL`),
+    uniqueIndex('saved_items_user_poet_idx')
+      .on(t.userId, t.poetId)
+      .where(sql`${t.poetId} IS NOT NULL`),
+    uniqueIndex('saved_items_user_poem_idx')
+      .on(t.userId, t.poemId)
+      .where(sql`${t.poemId} IS NOT NULL`),
     index('saved_items_user_created_idx').on(t.userId, t.createdAt),
-    check('saved_items_exactly_one_target', sql`num_nonnulls(${t.postId}, ${t.verseId}) = 1`),
+    check(
+      'saved_items_exactly_one_target',
+      sql`num_nonnulls(${t.postId}, ${t.verseId}, ${t.poetId}, ${t.poemId}) = 1`,
+    ),
   ],
 );

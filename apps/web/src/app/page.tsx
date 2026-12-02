@@ -51,8 +51,22 @@ export default async function HomePage() {
         )}
       </div>
 
-      <div className="pb-12 sm:pb-16">
+      <div className="space-y-4 pb-12 sm:pb-16">
         <CorpusStats verses={stats.verses} poems={stats.poems} poets={stats.poets} />
+        <div className="mx-auto max-w-2xl">
+          <Link
+            href="/daily"
+            className="manuscript-frame group flex items-center justify-between gap-4 px-5 py-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-rubric/50"
+          >
+            <span className="flex items-center gap-2.5 text-sm font-medium text-ink">
+              <span aria-hidden="true" className="size-1.5 rotate-45 bg-rubric" />
+              <span>الورد اليومي: بيت اليوم وتحدّي «أكمل البيت»</span>
+            </span>
+            <span className="text-sm text-ink-soft transition-colors group-hover:text-rubric">
+              العب ←
+            </span>
+          </Link>
+        </div>
       </div>
 
       <nav
