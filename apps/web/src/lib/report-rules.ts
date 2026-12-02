@@ -15,7 +15,7 @@ export const CORPUS_REPORT_REASONS = [
   {
     value: 'wrong_metadata',
     label: 'خطأ في البيانات',
-    hint: 'البحر أو الرويّ أو العصر أو العنوان أو ترتيب البيت.',
+    hint: 'البحر أو القافية أو العصر أو العنوان أو ترتيب البيت.',
   },
   { value: 'copyright', label: 'نص محمي بحقوق', hint: 'لصاحب الحق: نشره هنا دون إذن.' },
   { value: 'other', label: 'غير ذلك', hint: 'صف المشكلة في التفاصيل.' },

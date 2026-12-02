@@ -34,7 +34,7 @@ export default async function HomePage() {
       clause: 'وساجِل به.',
       href: signedIn ? '/duels' : '/sign-in?next=%2Fduels',
       place: 'السجال',
-      line: 'بيت ببيت مع صديق، أو تدرّب مع المكتبة.',
+      line: 'بيت ببيت مع صديق، أو مع خصم افتراضي.',
     },
   ];
 

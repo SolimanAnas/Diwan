@@ -11,6 +11,7 @@ import {
   identificationLabel,
   verdictLabel,
   type DuelView,
+  type TurnView,
   type VerseView,
 } from '@/lib/duels/shared';
 
@@ -61,70 +62,85 @@ export function VerseAudio({
   return verse.audioDeleted ? <p className="text-sm text-ink-soft">حُذف التسجيل.</p> : null;
 }
 
+/** The latest turns stay open; older ones fold away to keep the page short. */
+const OPEN_TURNS = 2;
+
 export function DuelHistory({ view }: { view: DuelView }) {
   if (view.history.length === 0) return null;
   const nameOf = (seat: number) =>
     seat === view.viewerSeat ? 'أنت' : (view.players[seat as 0 | 1]?.name ?? 'خصمك');
+  const latest = view.history.slice(0, OPEN_TURNS);
+  const older = view.history.slice(OPEN_TURNS);
 
   return (
-    <section aria-labelledby="duel-history" className="mt-10">
-      <h2 id="duel-history" className="font-verse text-2xl font-bold">
+    <section aria-labelledby="duel-history" className="mt-8">
+      <h2 id="duel-history" className="font-verse text-xl font-bold">
         الأبيات
       </h2>
-      <ol className="mt-4 space-y-4">
-        {view.history.map((turn) => {
-          const counted = turn.verdict === 'valid' || turn.verdict === 'accepted_unverified';
-          return (
-            <li
-              key={turn.number}
-              data-testid="duel-turn"
-              className="rounded-(--radius-sheet) border border-line bg-surface p-4"
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                <span className="font-medium">
-                  {formatInteger(turn.number)}. {nameOf(turn.seat)}
-                  {turn.requiredLetter ? (
-                    <span className="text-ink-soft">
-                      {' '}
-                      · بحرف{' '}
-                      <span className="font-verse text-base text-rubric">
-                        {turn.requiredLetter}
-                      </span>
-                    </span>
-                  ) : null}
-                </span>
-                <span
-                  className={counted ? 'font-semibold text-success' : 'font-semibold text-danger'}
-                >
-                  {verdictLabel(turn)}
-                  {turn.points > 0 ? ` (+${formatInteger(turn.points)})` : ''}
-                </span>
-              </div>
-              {turn.reason ? (
-                <p className="mt-1 text-sm text-danger">{REASON_LABELS[turn.reason]}</p>
-              ) : null}
-              {turn.verse && (turn.verse.sadr || turn.verse.ajuz) ? (
-                <div className="mt-3 space-y-2">
-                  <Verse sadr={turn.verse.sadr} ajuz={turn.verse.ajuz} />
-                  <VerseSource verse={turn.verse} />
-                  <VerseAudio
-                    verse={turn.verse}
-                    label={`تسجيل البيت ${formatInteger(turn.number)}`}
-                  />
-                </div>
-              ) : turn.verse && (turn.verse.audioUrl || turn.verse.audioDeleted) ? (
-                // A recording with no text (e.g. the turn ran out before it was typed).
-                <div className="mt-3">
-                  <VerseAudio
-                    verse={turn.verse}
-                    label={`تسجيل الدور ${formatInteger(turn.number)}`}
-                  />
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
+      <ol className="mt-3 space-y-3">
+        {latest.map((turn) => (
+          <TurnItem key={turn.number} turn={turn} name={nameOf(turn.seat)} />
+        ))}
       </ol>
+      {older.length > 0 ? (
+        <details className="group mt-3">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-(--radius-control) border border-line px-3 text-sm font-medium hover:border-ink-soft [&::-webkit-details-marker]:hidden">
+            <span
+              aria-hidden="true"
+              className="text-ink-soft transition-transform group-open:-rotate-90 motion-reduce:transition-none"
+            >
+              ‹
+            </span>
+            الأبيات السابقة ({formatInteger(older.length)})
+          </summary>
+          <ol className="mt-3 space-y-3">
+            {older.map((turn) => (
+              <TurnItem key={turn.number} turn={turn} name={nameOf(turn.seat)} />
+            ))}
+          </ol>
+        </details>
+      ) : null}
     </section>
+  );
+}
+
+function TurnItem({ turn, name }: { turn: TurnView; name: string }) {
+  const counted = turn.verdict === 'valid' || turn.verdict === 'accepted_unverified';
+  return (
+    <li
+      data-testid="duel-turn"
+      className="rounded-(--radius-sheet) border border-line bg-surface p-3 sm:p-4"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+        <span className="font-medium">
+          {formatInteger(turn.number)}. {name}
+          {turn.requiredLetter ? (
+            <span className="text-ink-soft">
+              {' '}
+              · بحرف <span className="font-verse text-base text-rubric">{turn.requiredLetter}</span>
+            </span>
+          ) : null}
+        </span>
+        <span className={counted ? 'font-semibold text-success' : 'font-semibold text-danger'}>
+          {verdictLabel(turn)}
+          {turn.points > 0 ? ` (+${formatInteger(turn.points)})` : ''}
+        </span>
+      </div>
+      {turn.reason ? (
+        <p className="mt-1 text-sm text-danger">{REASON_LABELS[turn.reason]}</p>
+      ) : null}
+      {turn.verse && (turn.verse.sadr || turn.verse.ajuz) ? (
+        <div className="mt-2 space-y-2">
+          <Verse sadr={turn.verse.sadr} ajuz={turn.verse.ajuz} className="verse-compact" />
+          <VerseSource verse={turn.verse} />
+          <VerseAudio verse={turn.verse} label={`تسجيل البيت ${formatInteger(turn.number)}`} />
+        </div>
+      ) : turn.verse && (turn.verse.audioUrl || turn.verse.audioDeleted) ? (
+        // A recording with no text (e.g. the turn ran out before it was typed).
+        <div className="mt-2">
+          <VerseAudio verse={turn.verse} label={`تسجيل الدور ${formatInteger(turn.number)}`} />
+        </div>
+      ) : null}
+    </li>
   );
 }

@@ -52,7 +52,7 @@ export default async function DuelsPage() {
         </h2>
         {duels.length === 0 ? (
           <p className="mt-4 rounded-(--radius-sheet) border border-line bg-surface p-6 text-center text-ink-soft">
-            لم تساجل أحدًا بعد. ابدأ بالتدريب مع المكتبة.
+            لم تساجل أحدًا بعد. ابدأ بخصم افتراضي يناسبك.
           </p>
         ) : (
           <ul className="mt-4 divide-y divide-line border-y border-line">

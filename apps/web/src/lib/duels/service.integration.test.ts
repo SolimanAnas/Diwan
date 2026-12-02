@@ -167,7 +167,11 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
 
     const view = await views.getDuelView(duelId, player);
     expect(view).toMatchObject({ viewerSeat: 0, mockRecognizer: true, canRecord: false });
-    expect(view!.players[1]).toMatchObject({ kind: 'library_bot', name: 'المكتبة (تدريب)' });
+    expect(view!.players[1]).toMatchObject({
+      kind: 'library_bot',
+      name: 'المُساجِل',
+      botLevel: 'medium',
+    });
     expect(view!.history[0]?.verse?.corpus?.poetName).toBeTruthy();
 
     // Someone else cannot see it.
@@ -405,6 +409,26 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     const [duel] = await handle.db.select().from(schema.duels).where(eq(schema.duels.id, duelId));
     expect(duel).toMatchObject({ status: 'finished', deadlineAt: null });
     expect(duel!.endedAt).not.toBeNull();
+  });
+
+  it('keeps the chosen practice level, and names the opponent by it', async () => {
+    const player = await user('المتحدي');
+    const duelId = await service.createDuel(player, {
+      opponent: 'library',
+      botLevel: 'hard',
+      mode: 'last_letter',
+      letter: null,
+      turnSeconds: 60,
+      strikesToLose: 3,
+    });
+    const view = await views.getDuelView(duelId, player);
+    expect(view!.players[1]).toMatchObject({
+      kind: 'library_bot',
+      name: 'الفحل',
+      botLevel: 'hard',
+    });
+    const [mine] = await views.listMyDuels(player);
+    expect(mine).toMatchObject({ opponentName: 'الفحل', opponentIsBot: true });
   });
 
   it('rejects rules outside the offered options', async () => {

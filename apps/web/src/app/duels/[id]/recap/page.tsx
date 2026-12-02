@@ -5,7 +5,13 @@ import { cache } from 'react';
 import { ShareButton } from '@/components/share-button';
 import { Verse } from '@/components/verse';
 import { getRecap, type RecapView } from '@/lib/duels/recap';
-import { MODE_LABELS, REASON_LABELS, RESULT_REASON_LABELS, verdictLabel } from '@/lib/duels/shared';
+import {
+  BOT_NOTE,
+  MODE_LABELS,
+  REASON_LABELS,
+  RESULT_REASON_LABELS,
+  verdictLabel,
+} from '@/lib/duels/shared';
 import { formatDate, formatInteger } from '@/lib/format';
 import { UUID_RE } from '@/lib/http';
 import { getViewer } from '@/lib/viewer';
@@ -21,8 +27,7 @@ function headline(recap: RecapView): string {
   if (recap.result.winner === null) return `تعادل ${a.name} و${b.name}`;
   const winner = recap.players[recap.result.winner];
   const loser = recap.players[recap.result.winner === 0 ? 1 : 0];
-  // «المكتبة» is feminine: the verb agrees with it.
-  return `${winner.kind === 'library_bot' ? 'فازت' : 'فاز'} ${winner.name} على ${loser.name}`;
+  return `فاز ${winner.name} على ${loser.name}`;
 }
 
 export async function generateMetadata({
@@ -88,7 +93,7 @@ export default async function RecapPage({ params }: PageProps<'/duels/[id]/recap
                 player.name
               )}
               {player.kind === 'library_bot' ? (
-                <span className="block text-xs">خصم آلي بأبيات المكتبة</span>
+                <span className="block text-xs">{BOT_NOTE}</span>
               ) : null}
             </dt>
             <dd className="mt-1 font-verse text-3xl font-bold tabular-nums">

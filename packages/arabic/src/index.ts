@@ -12,6 +12,7 @@ export {
   finalLetter,
   firstLetter,
   letterClass,
+  rhymeLetterClass,
   sameLetter,
   splitVerse,
   type FirstLetter,

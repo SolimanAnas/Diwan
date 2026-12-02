@@ -4,8 +4,8 @@ import {
   containsArabic,
   finalLetter,
   firstLetter,
-  letterClass,
   normalizeForSearch,
+  rhymeLetterClass,
 } from '@workspace/arabic';
 import { schema } from '@workspace/db';
 import {
@@ -37,7 +37,14 @@ import {
 } from '../recordings';
 import { activeRecordingConsent, getAudioStorage } from '../voice';
 import { recite } from './recite';
-import { MAX_VERSE_CHARS, STRIKE_OPTIONS, TURN_SECONDS_OPTIONS } from './shared';
+import { chooseBotVerse } from './bot';
+import {
+  BOT_LEVELS,
+  MAX_VERSE_CHARS,
+  STRIKE_OPTIONS,
+  TURN_SECONDS_OPTIONS,
+  type BotLevel,
+} from './shared';
 
 const {
   duelEvents,
@@ -226,34 +233,56 @@ async function pickLibraryVerse(
   tx: Tx,
   requiredLetter: string | null,
   usedKeys: readonly string[],
+  level: BotLevel,
 ): Promise<RecitedVerse | null> {
   const usedIds = usedKeys.filter((key) => key.startsWith('verse:')).map((key) => key.slice(6));
   const usedTexts = new Set(
     usedKeys.filter((key) => key.startsWith('text:')).map((key) => key.slice(5)),
   );
-  const rows = await tx
-    .select({
-      id: verses.id,
-      sadr: verses.sadr,
-      ajuz: verses.ajuz,
-      sadrNorm: verses.sadrNorm,
-      firstLetter: verses.firstLetter,
-      rhymeLetter: verses.rhymeLetter,
-    })
-    .from(verses)
-    .innerJoin(poems, eq(poems.id, verses.poemId))
-    .where(
-      and(
-        eq(poems.isPublished, true),
-        eq(poems.verificationStatus, 'verified'),
-        isNotNull(verses.ajuz),
-        requiredLetter ? eq(verses.firstLetter, requiredLetter) : undefined,
-        usedIds.length > 0 ? notInArray(verses.id, usedIds) : undefined,
-      ),
-    )
-    .orderBy(sql`random()`)
-    .limit(8);
-  const row = rows.find((candidate) => !usedTexts.has(candidate.sadrNorm));
+  const verifiedVerse = and(
+    eq(poems.isPublished, true),
+    eq(poems.verificationStatus, 'verified'),
+    isNotNull(verses.ajuz),
+  );
+  const [rows, openingRows] = await Promise.all([
+    tx
+      .select({
+        id: verses.id,
+        sadr: verses.sadr,
+        ajuz: verses.ajuz,
+        sadrNorm: verses.sadrNorm,
+        firstLetter: verses.firstLetter,
+        rhymeLetter: verses.rhymeLetter,
+      })
+      .from(verses)
+      .innerJoin(poems, eq(poems.id, verses.poemId))
+      .where(
+        and(
+          verifiedVerse,
+          requiredLetter ? eq(verses.firstLetter, requiredLetter) : undefined,
+          usedIds.length > 0 ? notInArray(verses.id, usedIds) : undefined,
+        ),
+      )
+      .orderBy(sql`random()`)
+      .limit(40),
+    // How many verses start with each letter: how easy a letter is to answer.
+    tx
+      .select({ letter: verses.firstLetter, total: count() })
+      .from(verses)
+      .innerJoin(poems, eq(poems.id, verses.poemId))
+      .where(verifiedVerse)
+      .groupBy(verses.firstLetter),
+  ]);
+  const candidates = rows
+    .filter((row) => !usedTexts.has(row.sadrNorm))
+    .map((row) => ({
+      ...row,
+      lastLetter: row.rhymeLetter
+        ? rhymeLetterClass(row.rhymeLetter)
+        : finalLetter(row.ajuz ?? row.sadr),
+    }));
+  const openings = new Map(openingRows.map((row) => [row.letter, row.total]));
+  const row = chooseBotVerse(candidates, level, openings);
   if (!row) return null;
   return {
     sadr: row.sadr,
@@ -262,22 +291,28 @@ async function pickLibraryVerse(
     recognition: 'verified',
     score: 1,
     firstLetter: row.firstLetter,
-    lastLetter: row.rhymeLetter ? letterClass(row.rhymeLetter) : finalLetter(row.ajuz ?? row.sadr),
+    lastLetter: row.lastLetter,
     keys: [`verse:${row.id}`, `text:${row.sadrNorm}`],
     audioAssetId: null,
     source: 'library',
   };
 }
 
+function botProfileLevel(level: string | null | undefined): BotLevel {
+  return (BOT_LEVELS as readonly string[]).includes(level ?? '') ? (level as BotLevel) : 'medium';
+}
+
 /** Let the bot take every turn that is now its own (it answers at once, or passes). */
-async function playBot(tx: Tx, state: DuelState, at: Date) {
+async function playBot(ctx: Locked, state: DuelState, at: Date) {
+  const tx = ctx.tx;
   const events: TaggedEvent[] = [];
   let current = state;
   for (let guard = 0; guard < 4; guard += 1) {
     const turn = current.turn;
     if (current.status !== 'active' || !turn || turn.phase !== 'reciting') break;
     if (current.players[turn.seat].kind !== 'library_bot') break;
-    const verse = await pickLibraryVerse(tx, turn.requiredLetter, current.usedKeys);
+    const level = botProfileLevel(ctx.participants.find((row) => row.seat === turn.seat)?.botLevel);
+    const verse = await pickLibraryVerse(tx, turn.requiredLetter, current.usedKeys, level);
     const command: Command = verse
       ? { type: 'submit', seat: turn.seat, verse, at }
       : { type: 'pass', seat: turn.seat, at };
@@ -343,7 +378,7 @@ async function runCommand(
       }
     }
 
-    const bot = await playBot(ctx.tx, state, now);
+    const bot = await playBot(ctx, state, now);
     await persist(ctx, bot.state, [...events, ...bot.events], now);
     if (!failure && options.after) await options.after(ctx, seat, bot.state);
     return failure;
@@ -358,7 +393,7 @@ export async function tickDuel(duelId: string): Promise<void> {
     if (ctx.duel.engineVersion !== ENGINE_VERSION) return;
     const now = new Date();
     const advanced = advance(ctx.duel.state as DuelState, now);
-    const bot = await playBot(ctx.tx, advanced.state, now);
+    const bot = await playBot(ctx, advanced.state, now);
     await persist(ctx, bot.state, [...tag(advanced.events, null), ...bot.events], now);
   });
 }
@@ -391,6 +426,8 @@ export function forfeitDuel(userId: string, duelId: string) {
 
 export interface NewDuelInput {
   opponent: 'friend' | 'library';
+  /** The practice opponent's level (library only). */
+  botLevel?: BotLevel;
   mode: DuelMode;
   letter: string | null;
   turnSeconds: number;
@@ -444,7 +481,16 @@ export async function createDuel(userId: string, input: NewDuelInput): Promise<s
     }
     const participants = await tx
       .insert(duelParticipants)
-      .values([human, { duelId: duel!.id, userId: null, kind: 'library_bot' as const, seat: 1 }])
+      .values([
+        human,
+        {
+          duelId: duel!.id,
+          userId: null,
+          kind: 'library_bot' as const,
+          seat: 1,
+          botLevel: input.botLevel ?? 'medium',
+        },
+      ])
       .returning();
     // Against the bot, the player starts.
     const started = startDuel({ rules, players: ['human', 'library_bot'], firstSeat: 0, at: now });

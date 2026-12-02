@@ -9,10 +9,20 @@ function handleFor(prefix: string) {
   return `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 }
 
-async function startDuel(page: Page, opponent: 'صديق' | 'تدريب مع المكتبة') {
+async function startDuel(
+  page: Page,
+  opponent: 'صديق' | 'خصم افتراضي',
+  level?: 'النديم' | 'المُساجِل' | 'الفحل',
+) {
   await page.goto('/duels');
   await expect(page.getByRole('heading', { name: 'السجال', level: 1 })).toBeVisible();
   await page.getByRole('radio', { name: new RegExp(opponent, 'u') }).check();
+  if (level) {
+    // The level cards hide their radio buttons: choose by clicking the card.
+    const radio = page.getByRole('radio', { name: new RegExp(level, 'u') });
+    await radio.locator('xpath=ancestor::label').click();
+    await expect(radio).toBeChecked();
+  }
   await page.getByRole('button', { name: 'ابدأ السجال' }).click();
   await page.waitForURL(/\/duels\/[0-9a-f-]{36}$/u);
 }
@@ -22,10 +32,13 @@ test('practice duel: record, type what was recited, the library answers, recordi
 }) => {
   const email = uniqueEmail('duel-practice');
   await signInWithProfile(page, email, handleFor('dp'), 'منشد التدريب');
-  await startDuel(page, 'تدريب مع المكتبة');
+  await startDuel(page, 'خصم افتراضي', 'الفحل');
 
   await expect(page.getByTestId('required-letter')).toContainText('البيت الأول حرّ');
-  await expect(page.getByText('خصم آلي بأبيات المكتبة')).toBeVisible();
+  // The opponent is named, and always labelled as a computer opponent.
+  await expect(page.getByText('الفحل: خصم آلي يجيب من أبيات المكتبة')).toBeVisible();
+  await expect(page.getByTestId('their-score')).toContainText('الفحل');
+  await expect(page.getByTestId('countdown')).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
   // Consent comes first, then the microphone (Chromium's fake device).
@@ -57,7 +70,7 @@ test('practice duel: record, type what was recited, the library answers, recordi
   // The bot answers with a corpus verse starting with ل.
   const turns = page.getByTestId('duel-turn');
   await expect(turns).toHaveCount(2);
-  await expect(turns.nth(1)).toContainText('قبلته المكتبة');
+  await expect(turns.nth(1)).toContainText('قبله الخصم الآلي');
   await expect(turns.nth(1)).toContainText('امرؤ القيس');
   await expect(turns.nth(0)).toContainText('مقبول وموثّق');
   await expect(turns.nth(0)).toContainText('من المكتبة');
@@ -98,7 +111,7 @@ test('practice duel: record, type what was recited, the library answers, recordi
   await expect(page.getByText('حُذف التسجيل.')).toBeVisible();
 
   // Withdrawn consent: the next recording asks again.
-  await startDuel(page, 'تدريب مع المكتبة');
+  await startDuel(page, 'خصم افتراضي');
   await expect(page.getByRole('button', { name: 'أوافق، لنسجّل' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'سجّل بيتك' })).toHaveCount(0);
 });

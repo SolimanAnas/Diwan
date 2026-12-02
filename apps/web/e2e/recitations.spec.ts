@@ -99,7 +99,7 @@ test('a practice duel recap is shared publicly, then withdrawn', async ({ page, 
   const handle = handleFor('rk');
   await signInWithProfile(page, uniqueEmail('recap'), handle, 'المتدرب');
   await page.goto('/duels');
-  await page.getByRole('radio', { name: /تدريب مع المكتبة/u }).check();
+  await page.getByRole('radio', { name: /خصم افتراضي/u }).check();
   await page.getByRole('button', { name: 'ابدأ السجال' }).click();
   await page.waitForURL(/\/duels\/[0-9a-f-]{36}$/u);
   const duelUrl = page.url();
@@ -123,17 +123,17 @@ test('a practice duel recap is shared publicly, then withdrawn', async ({ page, 
   await expect(page.getByTestId('recap-status')).toContainText('الملخص منشور');
 
   await visitor.goto(recapUrl);
-  await expect(visitor.getByTestId('recap-headline')).toContainText('فازت المكتبة (تدريب)');
+  await expect(visitor.getByTestId('recap-headline')).toContainText('فاز المُساجِل على المتدرب');
   const turns = visitor.getByTestId('recap-turn');
   await expect(turns).toHaveCount(2);
   await expectNoHorizontalOverflow(visitor);
   // The typed verse keeps its honest labels in public.
   await expect(turns.first()).toContainText('النص موثّق');
   await expect(turns.first()).toContainText('مكتوب');
-  await expect(turns.first()).toContainText('قبلته المكتبة');
+  await expect(turns.first()).toContainText('قبله الخصم الآلي');
   await expect(turns.nth(1)).toContainText('من المكتبة');
   await visitor.goto(`/u/${handle}?tab=duels`);
-  await expect(visitor.getByRole('link', { name: /مع المكتبة/u })).toBeVisible();
+  await expect(visitor.getByRole('link', { name: /مع المُساجِل/u })).toBeVisible();
 
   await page.getByRole('button', { name: 'أوقف النشر' }).click();
   await expect(page.getByTestId('recap-status')).toContainText('الملخص خاص بك');

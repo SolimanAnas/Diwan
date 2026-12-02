@@ -78,7 +78,7 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
           ) : null}
           {poem.rhymeLetter ? (
             <span className="rounded-full border border-line bg-paper px-3 py-0.5">
-              رويّها {poem.rhymeLetter}
+              قافيتها {poem.rhymeLetter}
             </span>
           ) : null}
           <span className="rounded-full border border-line bg-paper px-3 py-0.5 tabular-nums">

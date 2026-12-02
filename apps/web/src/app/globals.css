@@ -179,6 +179,11 @@
     line-height: 2.1;
   }
 
+  /* Verses in running lists (a duel's turns): a step smaller than the reader's size. */
+  .verse-compact {
+    font-size: calc(var(--verse-size) * 0.85);
+  }
+
   @media (min-width: 48rem) {
     .verse-hero {
       font-size: calc(var(--verse-size) * 1.45);

@@ -3,8 +3,8 @@ import {
   containsArabic,
   finalLetter,
   firstLetter,
-  letterClass,
   normalizeForSearch,
+  rhymeLetterClass,
   splitVerse,
 } from '@workspace/arabic';
 import type { RecitedVerse, TextSource } from '@workspace/duel-engine';
@@ -21,7 +21,8 @@ export interface Recitation {
  * the duel engine judges: identification, letters, and repeat keys.
  *
  * - Letters come from the corpus when the verse is identified (its first
- *   letter and رويّ), otherwise from the text itself.
+ *   letter and rhyme letter), otherwise from the text itself (`finalLetter`:
+ *   a final weak letter counts only when it belongs to the word).
  * - Repeat keys cover the corpus verse and the normalised صدر, so the same
  *   verse cannot come back typed differently.
  */
@@ -68,7 +69,9 @@ export async function recite(
         suggestion.decision === 'verified' && best
           ? best.firstLetter
           : (firstLetter(sadr)?.letter ?? null),
-      lastLetter: best?.rhymeLetter ? letterClass(best.rhymeLetter) : finalLetter(ajuz ?? sadr),
+      lastLetter: best?.rhymeLetter
+        ? rhymeLetterClass(best.rhymeLetter)
+        : finalLetter(ajuz ?? sadr),
       keys: [...keys],
       audioAssetId: options.audioAssetId,
       source: options.source,

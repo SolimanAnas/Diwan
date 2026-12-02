@@ -102,35 +102,101 @@ export function splitVerse(text: string): SplitVerse {
   return { sadr: trimmed, ajuz: null };
 }
 
-const ALEF_MAQSURA = 'ى';
-const ALEF = 'ا';
+const ALEF_MAQSURA = '\u0649'; // ى
+const ALEF = '\u0627'; // ا
+const YEH = '\u064A'; // ي
+const WAW = '\u0648'; // و
+const SHADDA = '\u0651';
+
+interface LetterUnit {
+  letter: string;
+  /** The letter carries a shadda (it is doubled, so consonantal). */
+  shadda: boolean;
+}
+
+/** The last word of a text as letters, each noting whether it carries a shadda. */
+function lastWordUnits(text: string): LetterUnit[] {
+  const cleaned = text.normalize('NFKC').replace(FORMAT_CHARS_RE, '').replace(TATWEEL_RE, '');
+  const words = cleaned
+    .split(/[^\p{L}\p{M}]+/u)
+    .filter((word) => [...word].some((char) => isArabicLetter(char)));
+  const word = words.at(-1);
+  if (!word) return [];
+  const units: LetterUnit[] = [];
+  for (const char of word) {
+    if (isArabicLetter(char)) units.push({ letter: char, shadda: false });
+    else if (char === SHADDA && units.length > 0) units.at(-1)!.shadda = true;
+  }
+  return units;
+}
+
+/** Letters after a leading article (ال, optionally after و ف ب ك, or ل + ل), and whether there was one. */
+function stem(letters: readonly string[]): { length: number; definite: boolean } {
+  let start = 0;
+  if (
+    letters.length > 4 &&
+    'وفبك'.includes(letters[0]!) &&
+    letters[1] === ALEF &&
+    letters[2] === 'ل'
+  ) {
+    start = 3; // والقلم
+  } else if (letters.length > 3 && letters[0] === ALEF && letters[1] === 'ل') {
+    start = 2; // القلم
+  } else if (letters.length > 3 && letters[0] === 'ل' && letters[1] === 'ل') {
+    start = 2; // للحق
+  }
+  return { length: letters.length - start, definite: start > 0 };
+}
 
 /**
- * The letter a verse ends on, for chain rules (مساجلة): in "last letter" duels
- * the next verse must begin with it. Use the corpus rhyme letter (رويّ) when
- * the verse is identified; this heuristic is for text that is not.
+ * The comparison class of a corpus rhyme letter (رويّ) for chain rules: like
+ * `letterClass`, except that alef maqsura sounds as alef (الدجى، التقى), as in
+ * `finalLetter`.
+ */
+export function rhymeLetterClass(letter: string): string {
+  return letter === ALEF_MAQSURA ? ALEF : letterClass(letter);
+}
+
+/**
+ * The letter a verse ends on, as it sounds, for chain rules (مساجلة): in
+ * "last letter" duels the next verse must begin with it. Use the corpus rhyme
+ * letter (`rhymeLetterClass`) when the verse is identified; this heuristic is
+ * for text that is not.
  *
- * Looks at the last word, ignoring diacritics, tatweel and punctuation, then:
- * - drops a final alef of elongation or tanween on words of three letters or
- *   more (غلابا → ب، حولًا → ل);
- * - treats alef maqsura as alef (الدجى → ا) and teh marbuta as heh;
- * - folds hamza forms into alef, like `letterClass`.
- * Returns the letter's comparison class, or null when there is no Arabic letter.
+ * A final weak letter (ا، و، ي) counts only when it belongs to the word, not
+ * when it lengthens the rhyme or is a suffix:
+ * - a final alef is dropped on words longer than three letters (غشينا → ن،
+ *   مقرنينا → ن، غلابا → ب، حولًا → ل), and kept on short ones (دنا، النقا، لا);
+ * - a final ي or و is dropped (تعرفي → ف، حياتي → ت، واسلمي → م، قالوا → ل)
+ *   unless it is doubled (حارثيّ), voiced before a dropped alef (شافيا،
+ *   العطايا), a ي after the article (القاضي), or a و ending a short word (أبو);
+ * - alef maqsura is always part of the word and sounds as alef (الدجى → ا).
+ *
+ * Diacritics, tatweel and punctuation are ignored; hamza forms count as alef
+ * and teh marbuta as heh, like `letterClass`. Returns null without Arabic letters.
  */
 export function finalLetter(text: string): string | null {
-  const letters = [...cleanForLetters(text)].filter(isArabicLetter);
-  if (letters.length === 0) return null;
+  const units = lastWordUnits(text);
+  if (units.length === 0) return null;
+  const letters = units.map((unit) => unit.letter);
+  const { length: stemLength, definite } = stem(letters);
+  let end = units.length - 1;
+  let droppedAlef = false;
 
-  // Find the last word's letters by walking back over the cleaned text.
-  const words = cleanForLetters(text)
-    .split(/[^\p{L}]+/u)
-    .map((word) => [...word].filter(isArabicLetter))
-    .filter((word) => word.length > 0);
-  const last = words.at(-1);
-  if (!last) return null;
+  if (letters[end] === ALEF && end >= 1 && stemLength > 3) {
+    end -= 1;
+    droppedAlef = true;
+  }
 
-  let end = last.length - 1;
-  if (last[end] === ALEF && end >= 2) end -= 1;
-  const letter = last[end]!;
-  return letter === ALEF_MAQSURA ? ALEF : letterClass(letter);
+  const last = units[end]!;
+  if (last.letter === ALEF_MAQSURA) return ALEF;
+
+  if ((last.letter === YEH || last.letter === WAW) && end >= 1) {
+    const original =
+      last.shadda ||
+      (last.letter === YEH && (droppedAlef || definite)) ||
+      (last.letter === WAW && !droppedAlef && stemLength <= 3);
+    if (!original) end -= 1;
+  }
+  return letterClass(units[end]!.letter);
 }
