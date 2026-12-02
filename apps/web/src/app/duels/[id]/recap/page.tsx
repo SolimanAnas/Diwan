@@ -5,7 +5,13 @@ import { cache } from 'react';
 import { ShareButton } from '@/components/share-button';
 import { Verse } from '@/components/verse';
 import { getRecap, type RecapView } from '@/lib/duels/recap';
-import { MODE_LABELS, REASON_LABELS, RESULT_REASON_LABELS, verdictLabel } from '@/lib/duels/shared';
+import {
+  BOT_NOTE,
+  MODE_LABELS,
+  REASON_LABELS,
+  RESULT_REASON_LABELS,
+  verdictLabel,
+} from '@/lib/duels/shared';
 import { formatDate, formatInteger } from '@/lib/format';
 import { UUID_RE } from '@/lib/http';
 import { getViewer } from '@/lib/viewer';
@@ -87,7 +93,7 @@ export default async function RecapPage({ params }: PageProps<'/duels/[id]/recap
                 player.name
               )}
               {player.kind === 'library_bot' ? (
-                <span className="block text-xs">خصم آلي بأبيات المكتبة</span>
+                <span className="block text-xs">{BOT_NOTE}</span>
               ) : null}
             </dt>
             <dd className="mt-1 font-verse text-3xl font-bold tabular-nums">

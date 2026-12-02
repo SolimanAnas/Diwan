@@ -87,6 +87,14 @@ export const POEM_FORMS: CountForms = {
   other: 'قصيدة',
 };
 
+export const POET_FORMS: CountForms = {
+  one: 'شاعر واحد',
+  two: 'شاعران',
+  few: 'شعراء',
+  many: 'شاعرًا',
+  other: 'شاعر',
+};
+
 export const RESULT_FORMS: CountForms = {
   one: 'نتيجة واحدة',
   two: 'نتيجتان',

@@ -1,0 +1,3 @@
+ALTER TABLE "duel_participants" ADD COLUMN "bot_level" text;--> statement-breakpoint
+ALTER TABLE "duel_participants" ADD CONSTRAINT "duel_participants_bot_level" CHECK (("duel_participants"."kind" = 'library_bot') OR "duel_participants"."bot_level" IS NULL);--> statement-breakpoint
+ALTER TABLE "duel_participants" ADD CONSTRAINT "duel_participants_bot_level_known" CHECK ("duel_participants"."bot_level" IS NULL OR "duel_participants"."bot_level" IN ('easy', 'medium', 'hard'));

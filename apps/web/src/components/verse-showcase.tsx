@@ -40,25 +40,17 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
 
       <figure
         key={verse.id}
-        className="manuscript-frame px-5 py-8 motion-safe:animate-[verse-in_420ms_ease-out] sm:px-10 sm:py-12"
+        className="motion-safe:animate-[verse-in_420ms_ease-out]"
         aria-live="polite"
       >
-        <div
-          aria-hidden="true"
-          className="mb-6 flex items-center justify-center gap-3 text-xs text-gilt/70"
-        >
-          <span className="h-px w-10 bg-line" />
-          <span className="size-1.5 rotate-45 bg-rubric/80" />
-          <span className="h-px w-10 bg-line" />
-        </div>
         <Link
           href={`/verses/${verse.id}`}
           className="block rounded-lg transition-opacity duration-150 hover:opacity-90"
           aria-label="افتح صفحة البيت"
         >
-          <Verse sadr={verse.sadr} ajuz={verse.ajuz} />
+          <Verse sadr={verse.sadr} ajuz={verse.ajuz} className="verse-hero" />
         </Link>
-        <figcaption className="mt-8 space-y-1 text-center">
+        <figcaption className="mx-auto mt-10 max-w-xl space-y-1 border-t border-line pt-6 text-center">
           <p className="font-verse text-2xl font-bold">
             {poet ? (
               <Link href={`/poets/${poet.slug}`} className="hover:underline underline-offset-8">

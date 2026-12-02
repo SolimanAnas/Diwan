@@ -96,7 +96,7 @@ export function ProvenancePanel({
         ) : null}
         {poem.meterName ? <Row term="البحر">{poem.meterName}</Row> : null}
         {rhymeLetter ? (
-          <Row term="الرويّ">
+          <Row term="القافية">
             <span className="font-verse text-lg text-rubric">{rhymeLetter}</span>
           </Row>
         ) : null}

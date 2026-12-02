@@ -8,7 +8,9 @@ import { brandCssVariables, getBrand } from '@workspace/brand';
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { InstallApp } from '@/components/install-app';
 import { Providers } from '@/components/providers';
+import { ServiceWorker } from '@/components/service-worker';
 import { SiteHeader } from '@/components/site-header';
 import { ThemeScript } from '@/components/theme-script';
 
@@ -46,6 +48,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="min-h-dvh">
         <Providers>
+          <ServiceWorker />
           <a
             href="#content"
             className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:text-ink"
@@ -73,6 +76,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                   >
                     كيف نوثّق الشعر
                   </Link>
+                  <InstallApp variant="inline" />
                   <Link
                     href="/about/takedown"
                     className="underline-offset-4 hover:text-ink hover:underline"

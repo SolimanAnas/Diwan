@@ -5,12 +5,10 @@ import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { columns, recapIsPublic, sharesPublicly } from '../audio-access';
 import { getDb } from '../db';
 import { activePublicSharingConsent } from '../voice';
-import type { TurnView } from './shared';
+import { botProfile, type TurnView } from './shared';
 import { verseViewer } from './view';
 
 const { duelParticipants, duels, profiles } = schema;
-
-const LIBRARY_BOT_NAME = 'المكتبة (تدريب)';
 
 export interface RecapPlayer {
   seat: Seat;
@@ -20,6 +18,7 @@ export interface RecapPlayer {
   score: number;
   strikes: number;
   result: 'won' | 'lost' | 'draw' | 'abandoned' | null;
+  botLevel: string | null;
 }
 
 export interface RecapView {
@@ -119,6 +118,7 @@ export async function getRecap(duelId: string, viewerId: string | null): Promise
       shares: sharesPublicly(sql.raw('"duel_participants"."user_id"')),
       name: profiles.displayName,
       handle: profiles.handle,
+      botLevel: duelParticipants.botLevel,
     })
     .from(duelParticipants)
     .leftJoin(profiles, eq(profiles.userId, duelParticipants.userId))
@@ -140,11 +140,12 @@ export async function getRecap(duelId: string, viewerId: string | null): Promise
     return {
       seat,
       kind: row?.kind ?? 'human',
-      name: row?.kind === 'library_bot' ? LIBRARY_BOT_NAME : (row?.name ?? 'قارئ'),
+      name: row?.kind === 'library_bot' ? botProfile(row.botLevel).name : (row?.name ?? 'قارئ'),
       handle: row?.kind === 'library_bot' ? null : (row?.handle ?? null),
       score: row?.score ?? 0,
       strikes: row?.strikes ?? 0,
       result: row?.result ?? null,
+      botLevel: row?.kind === 'library_bot' ? (row.botLevel ?? 'medium') : null,
     };
   }) as [RecapPlayer, RecapPlayer];
 
@@ -215,6 +216,7 @@ export async function listPublicRecaps(userId: string, limit = 20): Promise<Publ
       kind: duelParticipants.kind,
       score: duelParticipants.score,
       name: profiles.displayName,
+      botLevel: duelParticipants.botLevel,
     })
     .from(duelParticipants)
     .leftJoin(profiles, eq(profiles.userId, duelParticipants.userId))
@@ -229,7 +231,9 @@ export async function listPublicRecaps(userId: string, limit = 20): Promise<Publ
     return {
       id: row.id,
       opponentName:
-        opponent?.kind === 'library_bot' ? LIBRARY_BOT_NAME : (opponent?.name ?? 'قارئ'),
+        opponent?.kind === 'library_bot'
+          ? botProfile(opponent.botLevel).name
+          : (opponent?.name ?? 'قارئ'),
       myScore: row.score,
       theirScore: opponent?.score ?? 0,
       result: row.result,

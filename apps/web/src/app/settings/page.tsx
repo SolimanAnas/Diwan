@@ -3,6 +3,7 @@ import { AUDIO_RETENTION_DAYS } from '@workspace/recognition/policy';
 import { and, count, eq, isNull } from 'drizzle-orm';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { InstallApp } from '@/components/install-app';
 import { getDb } from '@/lib/db';
 import { getTaste, getTasteOptions, TASTE_MAX } from '@/lib/taste';
 import { requireProfile } from '@/lib/viewer';
@@ -84,6 +85,10 @@ export default async function SettingsPage() {
 
       <Section id="settings-appearance" title="المظهر">
         <AppearanceSettings />
+      </Section>
+
+      <Section id="settings-app" title="التطبيق">
+        <InstallApp />
       </Section>
 
       <Section id="settings-account" title="الحساب">

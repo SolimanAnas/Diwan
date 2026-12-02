@@ -12,12 +12,15 @@ import {
   submitVerseTextAction,
 } from '@/app/actions/duels';
 import { grantRecordingConsent } from '@/app/actions/voice';
+import { BotLevelDot } from '@/components/bot-level';
 import { ShareButton } from '@/components/share-button';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Verse } from '@/components/verse';
 import { formatInteger } from '@/lib/format';
+import { RECOGNITION_SECONDS } from '@workspace/duel-engine';
 import { AUDIO_RETENTION_DAYS } from '@workspace/recognition/policy';
 import {
+  BOT_NOTE,
   MAX_RECORDING_BYTES,
   MAX_RECORDING_SECONDS,
   MAX_VERSE_CHARS,
@@ -30,6 +33,7 @@ import {
 } from '@/lib/duels/shared';
 import { DuelHistory, VerseAudio, VerseSource } from './duel-history';
 import { Recorder } from '@/components/recorder';
+import { useHydrated } from '@/lib/use-hydrated';
 import { useDuel, useRemaining } from './use-duel';
 
 type Run = (action: () => Promise<DuelActionResult | void>) => void;
@@ -52,9 +56,10 @@ export function DuelRoom({ initial, inviteUrl }: { initial: DuelView; inviteUrl:
     if (result.view) accept(result.view);
     setMessage(result.ok ? null : result.message);
   };
+  const bot = view.players.find((player) => player?.kind === 'library_bot') ?? null;
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
+    <div className="mx-auto w-full max-w-2xl px-4 py-5 sm:px-6 sm:py-10">
       <p className="text-sm text-ink-soft">
         <Link href="/duels" className="underline underline-offset-4">
           السجال
@@ -63,8 +68,14 @@ export function DuelRoom({ initial, inviteUrl }: { initial: DuelView; inviteUrl:
         {view.rules.letter ? ` — حرف ${view.rules.letter}` : ''} ·{' '}
         {formatInteger(view.rules.turnSeconds)} ثانية لكل بيت
       </p>
+      {bot ? (
+        <p className="mt-0.5 flex items-center gap-1.5 text-sm text-ink-soft">
+          <BotLevelDot level={bot.botLevel} />
+          {bot.name}: {BOT_NOTE}
+        </p>
+      ) : null}
 
-      <Scoreboard view={view} />
+      <TurnBar view={view} offset={offset} />
 
       {!connected && (view.status === 'active' || view.status === 'lobby') ? (
         <p role="status" className="mt-4 text-sm text-ink-soft">
@@ -72,14 +83,13 @@ export function DuelRoom({ initial, inviteUrl }: { initial: DuelView; inviteUrl:
         </p>
       ) : null}
 
-      <div className="mt-6">
+      <div className="mt-4">
         {view.status === 'lobby' ? (
           <LobbyPanel view={view} inviteUrl={inviteUrl} run={run} pending={pending} />
         ) : view.status === 'active' && view.turn ? (
           <ActiveTurn
             view={view}
             turn={view.turn}
-            offset={offset}
             run={run}
             pending={pending}
             onResult={onResult}
@@ -112,7 +122,7 @@ export function DuelRoom({ initial, inviteUrl }: { initial: DuelView; inviteUrl:
 function Panel({ children, tone }: { children: React.ReactNode; tone?: 'turn' }) {
   return (
     <section
-      className={`rounded-(--radius-sheet) border bg-surface p-5 ${
+      className={`rounded-(--radius-sheet) border bg-surface p-4 sm:p-5 ${
         tone === 'turn' ? 'border-ink' : 'border-line'
       }`}
     >
@@ -121,52 +131,76 @@ function Panel({ children, tone }: { children: React.ReactNode; tone?: 'turn' })
   );
 }
 
-function Scoreboard({ view }: { view: DuelView }) {
-  const acting =
-    view.status === 'active' && view.turn
-      ? view.turn.phase === 'reviewing'
-        ? 1 - view.turn.seat
-        : view.turn.seat
-      : null;
+/**
+ * Who is playing, the score, and the clock, in one bar that stays in view
+ * while the player records or types. The clock is the required letter inside
+ * a ring that runs down with the time, shifting from green through gold to
+ * red; a line along the bar's edge runs down with it.
+ */
+function TurnBar({ view, offset }: { view: DuelView; offset: number }) {
+  const turn = view.status === 'active' ? view.turn : null;
+  const acting = turn ? (turn.phase === 'reviewing' ? 1 - turn.seat : turn.seat) : null;
   return (
-    <div className="mt-4 grid grid-cols-2 gap-3" aria-label="النتيجة">
-      {[view.viewerSeat, 1 - view.viewerSeat].map((seat) => {
-        const player = view.players[seat as 0 | 1];
-        const mine = seat === view.viewerSeat;
-        return (
-          <div
-            key={seat}
-            data-testid={mine ? 'my-score' : 'their-score'}
-            className={`rounded-(--radius-sheet) border p-4 ${
-              acting === seat ? 'border-ink bg-surface' : 'border-line'
-            }`}
-          >
-            <p className="truncate text-sm text-ink-soft">
-              {mine ? 'أنت' : (player?.name ?? 'بانتظار صديقك')}
-              {player?.kind === 'library_bot' ? (
-                <span className="block text-xs">خصم آلي بأبيات المكتبة</span>
-              ) : null}
-            </p>
-            <p className="mt-1 font-verse text-3xl font-bold tabular-nums">
-              {formatInteger(player?.score ?? 0)}
-            </p>
-            <p
-              className="mt-1 flex gap-1"
-              aria-label={`الأخطاء: ${formatInteger(player?.strikes ?? 0)} من ${formatInteger(view.rules.strikesToLose)}`}
-            >
-              {Array.from({ length: view.rules.strikesToLose }, (_, index) => (
-                <span
-                  key={index}
-                  aria-hidden="true"
-                  className={`size-2.5 rounded-full border ${
-                    index < (player?.strikes ?? 0) ? 'border-danger bg-danger' : 'border-line'
-                  }`}
-                />
-              ))}
-            </p>
-          </div>
-        );
-      })}
+    <div
+      className={`${turn ? 'sticky top-[4.5rem] z-10' : 'relative'} mt-3 overflow-hidden rounded-(--radius-sheet) border border-line bg-surface/95 backdrop-blur-md`}
+    >
+      <div
+        className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-3 pt-2.5 pb-3 sm:px-4"
+        aria-label="النتيجة"
+      >
+        <PlayerScore view={view} seat={view.viewerSeat} acting={acting} />
+        {turn ? (
+          <TurnClock turn={turn} view={view} offset={offset} />
+        ) : (
+          <span aria-hidden="true" className="h-10 w-px bg-line" />
+        )}
+        <PlayerScore view={view} seat={(1 - view.viewerSeat) as 0 | 1} acting={acting} />
+      </div>
+    </div>
+  );
+}
+
+function PlayerScore({
+  view,
+  seat,
+  acting,
+}: {
+  view: DuelView;
+  seat: 0 | 1;
+  acting: number | null;
+}) {
+  const player = view.players[seat];
+  const mine = seat === view.viewerSeat;
+  const end = mine ? '' : 'justify-end';
+  return (
+    <div data-testid={mine ? 'my-score' : 'their-score'} className="min-w-0">
+      <p
+        className={`flex items-center gap-1.5 text-sm ${end} ${
+          acting === seat ? 'font-semibold text-ink' : 'text-ink-soft'
+        }`}
+      >
+        {player?.kind === 'library_bot' ? <BotLevelDot level={player.botLevel} /> : null}
+        <span className="truncate">{mine ? 'أنت' : (player?.name ?? 'بانتظار صديقك')}</span>
+      </p>
+      <p className={`flex items-center gap-2 ${end}`}>
+        <span className="font-verse text-2xl leading-tight font-bold tabular-nums">
+          {formatInteger(player?.score ?? 0)}
+        </span>
+        <span
+          className="flex gap-1"
+          aria-label={`الأخطاء: ${formatInteger(player?.strikes ?? 0)} من ${formatInteger(view.rules.strikesToLose)}`}
+        >
+          {Array.from({ length: view.rules.strikesToLose }, (_, index) => (
+            <span
+              key={index}
+              aria-hidden="true"
+              className={`size-2 rounded-full border ${
+                index < (player?.strikes ?? 0) ? 'border-danger bg-danger' : 'border-line'
+              }`}
+            />
+          ))}
+        </span>
+      </p>
     </div>
   );
 }
@@ -223,58 +257,102 @@ function LobbyPanel({
   );
 }
 
-function RequiredLetter({ turn, view }: { turn: CurrentTurnView; view: DuelView }) {
-  return (
-    <div className="flex items-center gap-4">
-      <span
-        className="grid size-16 shrink-0 place-items-center rounded-(--radius-sheet) border border-line bg-paper font-verse text-4xl font-bold text-rubric"
-        aria-hidden="true"
-      >
-        {turn.requiredLetter ?? <span className="text-xl">حرّ</span>}
-      </span>
-      <p data-testid="required-letter">
-        {turn.requiredLetter ? (
-          <>
-            يبدأ البيت بحرف{' '}
-            <span className="font-verse text-xl font-bold text-rubric">{turn.requiredLetter}</span>
-          </>
-        ) : (
-          'البيت الأول حرّ: ابدأ بما شئت.'
-        )}
-        <span className="block text-sm text-ink-soft">
-          الدور {formatInteger(turn.number)} من {formatInteger(view.rules.maxTurns)}
-        </span>
-      </p>
-    </div>
-  );
+/** Seconds the current phase lasted when it began (for the dial's full circle). */
+function phaseSeconds(turn: CurrentTurnView, view: DuelView): number {
+  if (turn.phase === 'reciting') return view.rules.turnSeconds;
+  if (turn.phase === 'recognizing') return RECOGNITION_SECONDS;
+  return view.rules.reviewSeconds;
 }
 
-function Countdown({ deadline, offset }: { deadline: string; offset: number }) {
-  const remaining = useRemaining(deadline, offset);
-  if (remaining === null) return null;
-  const seconds = Math.ceil(remaining / 1000);
+/** Green with time to spare, gold at half time, red as it runs out. */
+function clockColor(fraction: number): string {
+  if (fraction >= 0.5) {
+    const green = Math.round((fraction - 0.5) * 200);
+    return `color-mix(in oklab, var(--color-success) ${green}%, var(--color-gilt))`;
+  }
+  const gold = Math.round(fraction * 200);
+  return `color-mix(in oklab, var(--color-gilt) ${gold}%, var(--color-rubric))`;
+}
+
+function TurnClock({
+  turn,
+  view,
+  offset,
+}: {
+  turn: CurrentTurnView;
+  view: DuelView;
+  offset: number;
+}) {
+  const total = phaseSeconds(turn, view) * 1000;
+  // The server's clock and the browser's differ: until hydrated, show a full
+  // clock, so both render the same markup.
+  const hydrated = useHydrated();
+  const live = useRemaining(turn.deadline, offset) ?? 0;
+  const remaining = hydrated ? live : total;
+  const seconds = Math.max(0, Math.ceil(remaining / 1000));
+  const fraction = Math.max(0, Math.min(1, remaining / total));
+  const color = clockColor(fraction);
+  const urgent = seconds <= 10;
+  const radius = 26;
+  const circumference = 2 * Math.PI * radius;
+
   return (
-    <p
-      className={`font-verse text-3xl font-bold tabular-nums ${seconds <= 10 ? 'text-rubric' : ''}`}
-      aria-label={`الوقت المتبقي ${formatInteger(seconds)} ثانية`}
-      data-testid="countdown"
-    >
-      {seconds > 0 ? formatInteger(seconds) : 'انتهى الوقت'}
-    </p>
+    <>
+      <div className="relative size-16">
+        <svg viewBox="0 0 60 60" className="size-full -rotate-90" aria-hidden="true">
+          <circle cx="30" cy="30" r={radius} fill="none" strokeWidth="4" className="stroke-line" />
+          <circle
+            cx="30"
+            cy="30"
+            r={radius}
+            fill="none"
+            strokeWidth="4.5"
+            strokeLinecap="round"
+            stroke={color}
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - fraction)}
+            className="transition-[stroke-dashoffset,stroke] duration-300 ease-linear motion-reduce:transition-none"
+            style={{ transform: 'scaleY(-1)', transformOrigin: 'center' }}
+          />
+        </svg>
+        <span
+          aria-hidden="true"
+          className={`absolute inset-0 grid place-items-center pb-1 font-verse font-bold text-rubric ${
+            turn.requiredLetter ? 'text-4xl leading-none' : 'text-lg'
+          }`}
+        >
+          {turn.requiredLetter ?? 'حرّ'}
+        </span>
+        <span
+          className={`absolute inset-x-0 -bottom-1.5 mx-auto w-fit rounded-full border px-1.5 text-xs leading-5 whitespace-nowrap tabular-nums ${
+            urgent
+              ? 'border-rubric bg-rubric font-semibold text-paper'
+              : 'border-line bg-surface text-ink-soft'
+          }`}
+          aria-label={`الوقت المتبقي ${formatInteger(seconds)} ثانية`}
+          data-testid="countdown"
+        >
+          {seconds > 0 ? `${formatInteger(seconds)} ث` : 'انتهى'}
+        </span>
+      </div>
+      <span
+        aria-hidden="true"
+        className="absolute start-0 bottom-0 h-1 transition-[width,background-color] duration-300 ease-linear motion-reduce:transition-none"
+        style={{ width: `${fraction * 100}%`, backgroundColor: color }}
+      />
+    </>
   );
 }
 
 function ActiveTurn({
   view,
   turn,
-  offset,
   run,
   pending,
   onResult,
 }: {
   view: DuelView;
   turn: CurrentTurnView;
-  offset: number;
   run: Run;
   pending: boolean;
   onResult: (result: DuelActionResult) => void;
@@ -301,12 +379,23 @@ function ActiveTurn({
 
   return (
     <Panel tone={mine || turn.phase === 'reviewing' ? 'turn' : undefined}>
-      <div className="flex items-start justify-between gap-4">
-        <RequiredLetter turn={turn} view={view} />
-        <Countdown deadline={turn.deadline} offset={offset} />
-      </div>
-      <p role="status" className="mt-4 font-medium" data-testid="turn-status">
+      <p role="status" className="font-medium" data-testid="turn-status">
         {status}
+      </p>
+      <p className="mt-0.5 text-sm text-ink-soft">
+        <span data-testid="required-letter">
+          {turn.requiredLetter ? (
+            <>
+              يبدأ البيت بحرف{' '}
+              <span className="font-verse text-lg font-bold text-rubric">
+                {turn.requiredLetter}
+              </span>
+            </>
+          ) : (
+            'البيت الأول حرّ: ابدأ بما شئت.'
+          )}
+        </span>
+        {' · '}الدور {formatInteger(turn.number)} من {formatInteger(view.rules.maxTurns)}
       </p>
 
       {mine && turn.phase === 'reciting' ? (
@@ -443,8 +532,7 @@ function RecitePanel({
     <div className="mt-4 space-y-4">
       {view.mockRecognizer && consented ? (
         <p className="text-sm text-ink-soft" data-testid="mock-notice">
-          التعرّف على الكلام في وضع تجريبي: نحفظ تسجيلك ليسمعه خصمك، لكننا لا نحوّله إلى نص. ستكتب نص
-          البيت بعد التسجيل لنتحقق منه.
+          وضع تجريبي: نحفظ تسجيلك ليسمعه خصمك ولا نحوّله إلى نص، فاكتب نصه بعد التسجيل.
         </p>
       ) : null}
       {consented ? (
@@ -590,7 +678,7 @@ function ReviewPanel({
         <>
           <p className="text-sm text-ink-soft">
             {verse.recognition === 'verified'
-              ? 'النص بيت موثّق في المكتبة، لكن خصمك كتبه بنفسه ولم يُسمع من إنشاده، فالحكم لك: استمع إلى التسجيل إن وُجد. القبول يمنحه نقطتين ويكمل السلسلة من رويّه.'
+              ? 'النص بيت موثّق في المكتبة، لكن خصمك كتبه بنفسه ولم يُسمع من إنشاده، فالحكم لك: استمع إلى التسجيل إن وُجد. القبول يمنحه نقطتين ويكمل السلسلة من آخر حرف فيه.'
               : 'لم نوثّق هذا البيت في المكتبة، فالحكم لك. القبول يمنحه نقطة ويكمل السلسلة من آخر حرف فيه.'}{' '}
             الاعتراض يُسقط البيت دون أن يُحتسب على صاحبه خطأ، ويبقى الحرف كما كان. إن لم تراجعه قبل
             انتهاء الوقت يُقبل.
@@ -739,7 +827,7 @@ function ForfeitButton({ view, run, pending }: { view: DuelView; run: Run; pendi
     return () => clearTimeout(timer);
   }, [armed]);
   return (
-    <div className="mt-10 border-t border-line pt-6">
+    <div className="mt-8 border-t border-line pt-4">
       {armed ? (
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm">ينتهي السجال بخسارتك. متأكد؟</span>

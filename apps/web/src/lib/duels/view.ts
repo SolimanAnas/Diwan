@@ -10,11 +10,23 @@ import {
 import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { getDb } from '../db';
 import { activePublicSharingConsent, activeRecordingConsent, getRecognizer } from '../voice';
-import type { CorpusRef, DuelStatus, DuelView, PlayerView, TurnView, VerseView } from './shared';
+import {
+  BOT_LEVELS,
+  botProfile,
+  type BotLevel,
+  type CorpusRef,
+  type DuelStatus,
+  type DuelView,
+  type PlayerView,
+  type TurnView,
+  type VerseView,
+} from './shared';
 
 const { audioAssets, duelParticipants, duels, poems, poets, profiles, verses } = schema;
 
-const LIBRARY_BOT_NAME = 'المكتبة (تدريب)';
+function levelOf(level: string | null): BotLevel {
+  return (BOT_LEVELS as readonly string[]).includes(level ?? '') ? (level as BotLevel) : 'medium';
+}
 
 /**
  * The verse's text source. Duels saved before sources were recorded (engine
@@ -112,6 +124,7 @@ export async function getDuelView(duelId: string, viewerId: string): Promise<Due
       handle: profiles.handle,
       recapConsentAt: duelParticipants.recapConsentAt,
       recapIncludeAudio: duelParticipants.recapIncludeAudio,
+      botLevel: duelParticipants.botLevel,
     })
     .from(duelParticipants)
     .leftJoin(profiles, eq(profiles.userId, duelParticipants.userId))
@@ -127,8 +140,9 @@ export async function getDuelView(duelId: string, viewerId: string): Promise<Due
     return {
       seat: seat as Seat,
       kind: row.kind,
-      name: row.kind === 'library_bot' ? LIBRARY_BOT_NAME : (row.name ?? 'قارئ'),
+      name: row.kind === 'library_bot' ? botProfile(row.botLevel).name : (row.name ?? 'قارئ'),
       handle: row.kind === 'library_bot' ? null : (row.handle ?? null),
+      botLevel: row.kind === 'library_bot' ? levelOf(row.botLevel) : null,
       strikes: live?.strikes ?? row.strikes,
       score: live?.score ?? row.score,
       result: row.result,
@@ -248,6 +262,7 @@ export async function listMyDuels(viewerId: string, limit = 20): Promise<DuelLis
       kind: duelParticipants.kind,
       score: duelParticipants.score,
       name: profiles.displayName,
+      botLevel: duelParticipants.botLevel,
     })
     .from(duelParticipants)
     .leftJoin(profiles, eq(profiles.userId, duelParticipants.userId))
@@ -269,7 +284,7 @@ export async function listMyDuels(viewerId: string, limit = 20): Promise<DuelLis
       mode: row.mode,
       opponentName: opponent
         ? opponent.kind === 'library_bot'
-          ? LIBRARY_BOT_NAME
+          ? botProfile(opponent.botLevel).name
           : (opponent.name ?? 'قارئ')
         : null,
       opponentIsBot: opponent?.kind === 'library_bot',

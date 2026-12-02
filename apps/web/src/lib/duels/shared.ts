@@ -33,13 +33,53 @@ export const MAX_RECORDING_BYTES = 1_500_000;
 /** Typed verse limit (two hemistichs and a separator). */
 export const MAX_VERSE_CHARS = 420;
 
+export const BOT_LEVELS = ['easy', 'medium', 'hard'] as const;
+export type BotLevel = (typeof BOT_LEVELS)[number];
+
+/**
+ * The practice opponent, at three levels. It is always presented as a
+ * computer opponent that answers only with verified library verses: these are
+ * titles from the مجلس, not poets, and not an AI persona.
+ */
+export const BOT_PROFILES: Record<
+  BotLevel,
+  { name: string; blurb: string; tone: 'green' | 'amber' | 'red' }
+> = {
+  easy: {
+    name: 'النديم',
+    blurb: 'يجاريك برفق: يترك لك حروفًا سهلة، وقد يسهو أحيانًا.',
+    tone: 'green',
+  },
+  medium: {
+    name: 'المُساجِل',
+    blurb: 'يجيب كلما وجد بيتًا، بلا تساهل ولا تشدد.',
+    tone: 'amber',
+  },
+  hard: {
+    name: 'الفحل',
+    blurb: 'لا يسهو، ويختار أبياتًا تنتهي بأصعب الحروف.',
+    tone: 'red',
+  },
+};
+
+/** Duels saved before levels existed are shown at the middle level. */
+export function botProfile(level: string | null | undefined) {
+  return BOT_PROFILES[
+    (BOT_LEVELS as readonly string[]).includes(level ?? '') ? (level as BotLevel) : 'medium'
+  ];
+}
+
+/** Says, under the opponent's name, what it is. */
+export const BOT_NOTE = 'خصم آلي يجيب من أبيات المكتبة';
+
 export const MODE_LABELS: Record<DuelMode, string> = {
-  last_letter: 'بحرف الرويّ',
+  last_letter: 'بآخر حرف',
   same_letter: 'بحرف واحد',
 };
 
 export const MODE_DESCRIPTIONS: Record<DuelMode, string> = {
-  last_letter: 'يبدأ كل بيت بالحرف الذي ختم به خصمك بيته.',
+  last_letter:
+    'يبدأ كل بيت بآخر حرف نطق به خصمك: «غشينا» تنتهي بالنون، و«تعرفي» بالفاء. حرف العلة في آخر البيت لا يُحسب إلا إذا كان من أصل الكلمة.',
   same_letter: 'تبدأ الأبيات كلها بحرف تختاره الآن.',
 };
 
@@ -93,7 +133,7 @@ export function verdictLabel(turn: Pick<TurnView, 'verdict' | 'review'>): string
   const by: Record<ReviewOutcome, string> = {
     accepted: 'قبله الخصم',
     expired: 'قُبل لانتهاء وقت المراجعة',
-    library_bot: 'قبلته المكتبة',
+    library_bot: 'قبله الخصم الآلي',
     challenged: 'اعترض عليه الخصم',
   };
   if (turn.verdict === 'valid') return turn.review ? by[turn.review] : VERDICT_LABELS.valid;
@@ -114,6 +154,8 @@ export type DuelStatus = 'lobby' | 'active' | 'finished' | 'abandoned' | 'cancel
 export interface PlayerView {
   seat: Seat;
   kind: 'human' | 'library_bot';
+  /** The practice opponent's level; null for people. */
+  botLevel: BotLevel | null;
   name: string;
   handle: string | null;
   strikes: number;

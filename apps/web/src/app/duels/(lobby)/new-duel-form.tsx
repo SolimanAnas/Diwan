@@ -5,7 +5,10 @@ import { createDuelAction, type NewDuelState } from '@/app/actions/duels';
 import { Button } from '@/components/ui/button';
 import { FormMessage } from '@/components/ui/field';
 import { submitKeepingInput } from '@/lib/forms';
+import { BotLevelDot } from '@/components/bot-level';
 import {
+  BOT_LEVELS,
+  BOT_PROFILES,
   DUEL_LETTERS,
   MODE_DESCRIPTIONS,
   MODE_LABELS,
@@ -19,6 +22,11 @@ const choice =
   'flex cursor-pointer gap-3 rounded-(--radius-control) border border-line bg-surface p-3 ' +
   'has-[:checked]:border-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus';
 
+const levelCard =
+  'flex cursor-pointer flex-col gap-1 rounded-(--radius-control) border border-line bg-surface p-3 ' +
+  'has-[:checked]:border-ink has-[:checked]:shadow-[inset_0_0_0_1px_var(--color-ink)] ' +
+  'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus';
+
 const chip =
   'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-(--radius-control) ' +
   'border border-line bg-surface px-3 has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-paper ' +
@@ -27,13 +35,21 @@ const chip =
 export function NewDuelForm() {
   const [state, action, pending] = useActionState<NewDuelState, FormData>(createDuelAction, {});
   const [mode, setMode] = useState<DuelMode>('last_letter');
+  const [opponent, setOpponent] = useState<'friend' | 'library'>('friend');
 
   return (
     <form onSubmit={submitKeepingInput(action)} className="space-y-6" noValidate>
       <fieldset className="space-y-2">
         <legend className="mb-1 text-sm font-medium">الخصم</legend>
         <label className={choice}>
-          <input type="radio" name="opponent" value="friend" defaultChecked className="mt-1.5" />
+          <input
+            type="radio"
+            name="opponent"
+            value="friend"
+            checked={opponent === 'friend'}
+            onChange={() => setOpponent('friend')}
+            className="mt-1.5"
+          />
           <span>
             <span className="block font-medium">صديق</span>
             <span className="block text-sm text-ink-soft">
@@ -42,15 +58,48 @@ export function NewDuelForm() {
           </span>
         </label>
         <label className={choice}>
-          <input type="radio" name="opponent" value="library" className="mt-1.5" />
+          <input
+            type="radio"
+            name="opponent"
+            value="library"
+            checked={opponent === 'library'}
+            onChange={() => setOpponent('library')}
+            className="mt-1.5"
+          />
           <span>
-            <span className="block font-medium">تدريب مع المكتبة</span>
+            <span className="block font-medium">خصم افتراضي</span>
             <span className="block text-sm text-ink-soft">
               خصم آلي يجيبك بأبيات موثّقة من المكتبة فقط. ليس شاعرًا ولا ذكاءً يتقمّص شاعرًا.
             </span>
           </span>
         </label>
       </fieldset>
+
+      {opponent === 'library' ? (
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">اختر خصمك</legend>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {BOT_LEVELS.map((level) => (
+              <label key={level} className={levelCard}>
+                <span className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="botLevel"
+                    value={level}
+                    defaultChecked={level === 'medium'}
+                    className="sr-only"
+                  />
+                  <BotLevelDot level={level} />
+                  <span className="font-verse text-xl leading-tight">
+                    {BOT_PROFILES[level].name}
+                  </span>
+                </span>
+                <span className="text-sm text-ink-soft">{BOT_PROFILES[level].blurb}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
 
       <fieldset className="space-y-2">
         <legend className="mb-1 text-sm font-medium">النوع</legend>

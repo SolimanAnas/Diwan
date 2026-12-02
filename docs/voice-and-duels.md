@@ -8,12 +8,25 @@ evaluate and switch on a real speech provider.
 
 - **Start a duel** at `/duels`:
   - **against a friend**, through a private invite link (`/duels/join/<code>`);
-  - **against the library** (practice). The bot only recites verified corpus
-    verses and is labelled _خصم آلي بأبيات المكتبة_. It is not a poet and not an
-    AI persona.
+  - **against a virtual opponent** (_خصم افتراضي_, practice), at one of three
+    levels: **النديم** (easy, green), **المُساجِل** (medium, amber) and
+    **الفحل** (hard, red). It only recites verified corpus verses and is
+    always labelled _خصم آلي يجيب من أبيات المكتبة_. The names are titles, not
+    poets, and not an AI persona. Names and blurbs live in one constant
+    (`apps/web/src/lib/duels/shared.ts → BOT_PROFILES`); the level is stored
+    on the participant (`duel_participants.bot_level`, migration 0007).
+    - النديم passes 20% of its turns on purpose and prefers verses whose last
+      letter many verses start with (an easy reply for the player);
+    - المُساجِل picks at random among the verses that fit;
+    - الفحل never lapses and prefers verses ending on letters few verses start
+      with (`apps/web/src/lib/duels/bot.ts`).
+      Duels saved before levels existed show as المُساجِل.
 - **Choose the rules:**
-  - **بحرف الرويّ** (`last_letter`): each verse starts with the letter the
-    previous verse ended on. The first verse is free.
+  - **بآخر حرف** (`last_letter`): each verse starts with the last letter the
+    opponent's verse ended on, as pronounced (غشينا → ن, تعرفي → ف). A final
+    weak letter counts only when it belongs to the word. The first verse is
+    free. The UI says «آخر حرف» and «القافية» rather than the technical
+    «الرويّ».
   - **بحرف واحد** (`same_letter`): every verse starts with one chosen letter.
   - Time to recite: 45, 60 or 90 seconds. Strikes that lose: 1, 2 or 3.
 - **Recite** with the microphone (up to 20 seconds; listen back, re-record,
@@ -88,8 +101,10 @@ Letters:
   counts as ا, ى counts as ي, ة as ه (`packages/arabic → letterClass`).
 - The "last letter" of an identified verse is its **رويّ** as recorded in the
   corpus. For unidentified text it is derived from the last word
-  (`finalLetter`): it ignores an alef of elongation or tanween (غلابا → ب),
-  and reads final ى as ا.
+  (`finalLetter`): it ignores an alef of elongation or tanween (غلابا → ب,
+  غشينا → ن); it drops a final ي or و that is a suffix or an elongation
+  (تعرفي → ف, حياتي → ت, قالوا → ل) and keeps one that is part of the word
+  (القاضي، شافيا، حارثيّ → ي; أبو → و); final ى reads as ا.
 - Repeats are detected by the corpus verse id and by the normalised صدر, so the
   same verse cannot come back with different spelling.
 
@@ -304,7 +319,7 @@ see `docs/recitations-and-recaps.md`.
   1% of its turns, down from 53% with the original 70 verses. It still passes,
   and takes a strike, on letters no unused verse starts with (e.g. ث، ذ، ز، ض،
   ظ; ن and د have only three verses each).
-- **No public matchmaking, spectators, or public recap pages yet.**
+- **No public matchmaking or spectators yet.**
 - **No scheduled sweeper:** abandoned duels are settled when someone next
   opens them.
 - Recordings are stored on local disk: **durable shared storage is required

@@ -1,10 +1,10 @@
 import { getBrand } from '@workspace/brand';
+import Link from 'next/link';
 import { connection } from 'next/server';
-import { LibraryStats } from '@/components/library-stats';
-import { ButtonLink } from '@/components/ui/button';
 import { VerseShowcase } from '@/components/verse-showcase';
-import { getViewer } from '@/lib/viewer';
+import { formatCount, POEM_FORMS, POET_FORMS, VERSE_FORMS } from '@/lib/format';
 import { getLibraryStats, getRandomVerifiedVerse } from '@/lib/library';
+import { getViewer } from '@/lib/viewer';
 
 export default async function HomePage() {
   await connection(); // A fresh verse on every visit.
@@ -14,10 +14,33 @@ export default async function HomePage() {
     getRandomVerifiedVerse(),
     getLibraryStats(),
   ]);
+  const signedIn = Boolean(viewer?.profile);
+
+  // The tagline is the map of the site: each clause opens the place where it is done.
+  const doors = [
+    {
+      clause: 'اقرأ الشعر،',
+      href: '/library',
+      place: 'المكتبة',
+      line: `${formatCount(stats.verses, VERSE_FORMS)} من ${formatCount(stats.poems, POEM_FORMS)}، و${formatCount(stats.poets, POET_FORMS)}، كلها بنسبتها ومرجعها.`,
+    },
+    {
+      clause: 'وألقِه،',
+      href: signedIn ? '/feed' : '/sign-in?next=%2Ffeed',
+      place: 'المجلس',
+      line: 'انشر بيتًا تحبه أو من نظمك، وأرفق إلقاءك بصوتك.',
+    },
+    {
+      clause: 'وساجِل به.',
+      href: signedIn ? '/duels' : '/sign-in?next=%2Fduels',
+      place: 'السجال',
+      line: 'بيت ببيت مع صديق، أو مع خصم افتراضي.',
+    },
+  ];
 
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6">
-      <div className="py-12 sm:py-20">
+      <div className="pt-10 pb-14 sm:pt-16 sm:pb-20">
         {verse ? (
           <VerseShowcase initialVerse={verse} />
         ) : (
@@ -27,35 +50,32 @@ export default async function HomePage() {
         )}
       </div>
 
-      <section
-        aria-label="إحصاءات المكتبة"
-        className="mx-auto max-w-2xl border-t border-line py-10 sm:py-12"
+      <nav
+        aria-labelledby="home-doors"
+        className="border-t border-line pt-12 pb-16 sm:pt-16 sm:pb-24"
       >
-        <LibraryStats stats={stats} />
-      </section>
-
-      <section className="mx-auto max-w-2xl border-t border-line py-12 text-center sm:py-16">
-        <h1 className="font-verse text-3xl leading-[1.6] font-bold sm:text-4xl">{brand.tagline}</h1>
-        <p className="mx-auto mt-4 max-w-[52ch] text-lg text-ink-soft">
+        <h1 id="home-doors" className="sr-only">
+          {brand.tagline}
+        </h1>
+        <ol className="tagline-doors">
+          {doors.map((door) => (
+            <li key={door.href}>
+              <Link href={door.href} className="tagline-door group">
+                <span className="tagline-clause">{door.clause}</span>
+                <span className="mt-3 block text-base font-semibold text-ink">{door.place}</span>
+                <span className="mt-1 block max-w-[34ch] text-sm text-ink-soft">{door.line}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+        <p className="mx-auto mt-12 max-w-[52ch] text-center text-sm text-ink-soft">
           كل بيت هنا منسوب إلى قائله ومرجعه. وما لم نتحقق منه نقول ذلك صراحة، ولا ننسبه إلى أحد
-          بالظن.
+          بالظن.{' '}
+          <Link href="/about/trust" className="text-ink underline underline-offset-4">
+            كيف نوثّق الشعر
+          </Link>
         </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          {viewer?.profile ? <ButtonLink href="/feed">ادخل المجلس</ButtonLink> : null}
-          <ButtonLink href="/library" variant={viewer?.profile ? 'secondary' : 'primary'}>
-            تصفّح المكتبة
-          </ButtonLink>
-          {viewer?.profile ? null : viewer ? (
-            <ButtonLink href="/onboarding" variant="secondary">
-              أكمل ملفك
-            </ButtonLink>
-          ) : (
-            <ButtonLink href="/sign-in" variant="secondary">
-              ادخل المجلس
-            </ButtonLink>
-          )}
-        </div>
-      </section>
+      </nav>
     </div>
   );
 }

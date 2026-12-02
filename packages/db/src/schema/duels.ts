@@ -98,6 +98,8 @@ export const duelParticipants = pgTable(
     recapConsentAt: timestamp({ withTimezone: true }),
     /** The public recap may include this player's recordings (needs public-sharing consent too). */
     recapIncludeAudio: boolean().notNull().default(false),
+    /** The practice opponent's level (easy, medium, hard); null for people. */
+    botLevel: text(),
   },
   (t) => [
     uniqueIndex('duel_participants_seat_idx').on(t.duelId, t.seat),
@@ -110,6 +112,11 @@ export const duelParticipants = pgTable(
       sql`${t.kind} <> 'library_bot' OR ${t.userId} IS NULL`,
     ),
     check('duel_participants_strikes_nonnegative', sql`${t.strikes} >= 0`),
+    check('duel_participants_bot_level', sql`(${t.kind} = 'library_bot') OR ${t.botLevel} IS NULL`),
+    check(
+      'duel_participants_bot_level_known',
+      sql`${t.botLevel} IS NULL OR ${t.botLevel} IN ('easy', 'medium', 'hard')`,
+    ),
   ],
 );
 

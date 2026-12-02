@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { finalLetter, firstLetter, letterClass, sameLetter, splitVerse } from '../src';
+import {
+  finalLetter,
+  firstLetter,
+  letterClass,
+  rhymeLetterClass,
+  sameLetter,
+  splitVerse,
+} from '../src';
 
 describe('letterClass / sameLetter', () => {
   it('treats every hamza and alef form as alef', () => {
@@ -81,7 +88,24 @@ describe('finalLetter', () => {
     ['وَطِبْ نَفْسًا إِذا حَكَمَ القَضاءُ', 'ا'],
     ['تَكاليفَ الحَياةِ', 'ه'],
     ['أَضاءَ لَنا الدُّجى', 'ا'],
-    ['وَنادَيْتُ قَوْمي فَاحْتَسَبْتُ حَياتي', 'ي'],
+    // A final ي that is a suffix or a lengthening does not count.
+    ['وَنادَيْتُ قَوْمي فَاحْتَسَبْتُ حَياتي', 'ت'],
+    ['أَلا لَيْتَ شِعْري هَلْ تَعْرِفي', 'ف'],
+    ['وَعِمي صَباحًا دارَ عَبْلَةَ وَاسْلَمي', 'م'],
+    // A final alef that lengthens the rhyme or ends a suffix does not count.
+    ['وَإِنْ غَشِينا', 'ن'],
+    ['وَأَسْرى في الحَديدِ مُقَرَّنينا', 'ن'],
+    ['فَلَمّا رَأَوْا ذَلِكَ قالوا', 'ل'],
+    // Weak letters that belong to the word count.
+    ['كَفى بِكَ داءً أَنْ تَرى المَوْتَ شافِيا', 'ي'],
+    ['فَالصَّبْرُ مِنْ إِحْدى العَطايا', 'ي'],
+    ['جاءَ القاضي', 'ي'],
+    ['بِوَجْهٍ مِنْكَ أَبْيَضَ حارِثِيِّ', 'ي'],
+    ['تَرْعى الخُزامى بَيْنَ أَشْجارِ النَّقا', 'ا'],
+    ['ثُمَّ دَنا', 'ا'],
+    ['وَما كَرَّمَ المَرْءَ إِلّا التُّقى', 'ا'],
+    ['هَذا أَبو', 'و'],
+    ['وَالسَّيْفُ وَالرُّمْحُ وَالقِرْطاسُ وَالقَلَمُ', 'م'],
   ])('%s → %s', (text, expected) => {
     expect(finalLetter(text)).toBe(expected);
   });
@@ -97,5 +121,14 @@ describe('finalLetter', () => {
   it('returns null without Arabic letters', () => {
     expect(finalLetter('')).toBeNull();
     expect(finalLetter('123 ...')).toBeNull();
+  });
+});
+
+describe('rhymeLetterClass', () => {
+  it('treats alef maqsura as alef, like finalLetter, and folds the rest like letterClass', () => {
+    expect(rhymeLetterClass('ى')).toBe('ا');
+    expect(rhymeLetterClass('ء')).toBe('ا');
+    expect(rhymeLetterClass('ة')).toBe('ه');
+    expect(rhymeLetterClass('ن')).toBe('ن');
   });
 });

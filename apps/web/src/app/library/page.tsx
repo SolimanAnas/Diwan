@@ -24,7 +24,7 @@ import { hasSearch, libraryHref, parseLibraryQuery, type LibraryQuery } from '@/
 
 export const metadata: Metadata = {
   title: 'المكتبة',
-  description: 'ابحث في الشعر العربي الموثّق بالكلمة أو الشاعر أو البحر أو الرويّ.',
+  description: 'ابحث في الشعر العربي الموثّق بالكلمة أو الشاعر أو البحر أو القافية.',
 };
 
 const selectClass =
@@ -103,7 +103,7 @@ function SearchForm({
           </FilterSelect>
         </label>
         <label className="space-y-1 text-sm">
-          <span className="text-ink-soft">الرويّ</span>
+          <span className="text-ink-soft">القافية</span>
           <FilterSelect name="rhyme" defaultValue={query.rhyme ?? ''} className={selectClass}>
             <option value="">كل القوافي</option>
             {facets.rhymes.map((rhyme) => (
@@ -322,7 +322,8 @@ async function Browse({ facets }: { facets: Awaited<ReturnType<typeof getLibrary
                 </Link>
                 <span className="text-xs tabular-nums">{formatInteger(group.poets.length)}</span>
               </h3>
-              <ul className="mt-1 divide-y divide-line border-y border-line">
+              {/* Two columns on wide screens: a long era reads as an index, not a scroll. */}
+              <ul className="mt-1 divide-y divide-line border-y border-line md:columns-2 md:gap-x-10 [&>li]:break-inside-avoid">
                 {group.poets.map((poet) => (
                   <PoetLine key={poet.slug} poet={poet} />
                 ))}
@@ -406,7 +407,7 @@ function ActiveFilters({
   }
   if (query.rhyme) {
     chips.push({
-      label: `الرويّ: ${query.rhyme}`,
+      label: `القافية: ${query.rhyme}`,
       href: libraryHref({ ...query, rhyme: null, page: 1 }),
     });
   }
@@ -445,7 +446,7 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
     <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
       <h1 className="font-verse text-3xl font-bold sm:text-4xl">المكتبة</h1>
       <p className="mt-2 max-w-[60ch] text-ink-soft">
-        شعر موثّق بنسبته ومرجعه. ابحث بالكلمة مشكولةً أو غير مشكولة، أو تصفّح بالشاعر والبحر والرويّ.
+        شعر موثّق بنسبته ومرجعه. ابحث بالكلمة مشكولةً أو غير مشكولة، أو تصفّح بالشاعر والبحر والقافية.
       </p>
       <div className="manuscript-frame mt-8 p-4 sm:p-6">
         <SearchForm query={query} facets={facets} />

@@ -9,6 +9,7 @@ import {
   UNATTACHED_RECORDING_HOURS,
   type UploadedRecording,
 } from '@/lib/post-recording';
+import { AudioPlayer } from './audio-player';
 import { Recorder, type UploadAnswer } from './recorder';
 import { Button } from './ui/button';
 
@@ -120,7 +121,7 @@ export function RecitationField({
         </div>
       ) : recording ? (
         <div className="space-y-3">
-          <audio controls src={recording.audioUrl} className="w-full" aria-label="إلقاؤك المرفق" />
+          <AudioPlayer src={recording.audioUrl} label="إلقاؤك المرفق" preload="metadata" />
           <p className="text-sm text-ink-soft" data-testid="recitation-attached">
             سيُنشر هذا التسجيل مع المنشور.
           </p>

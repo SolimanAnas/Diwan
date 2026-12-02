@@ -16,6 +16,7 @@ import {
   submitText,
 } from '@/lib/duels/service';
 import {
+  BOT_LEVELS,
   DUEL_LETTERS,
   MAX_VERSE_CHARS,
   STRIKE_OPTIONS,
@@ -36,6 +37,7 @@ export interface NewDuelState {
 const newDuelSchema = z
   .object({
     opponent: z.enum(['friend', 'library']),
+    botLevel: z.enum(BOT_LEVELS).default('medium'),
     mode: z.enum(['last_letter', 'same_letter']),
     letter: z.enum(DUEL_LETTERS).optional(),
     turnSeconds: z.coerce
@@ -50,7 +52,7 @@ const newDuelSchema = z
     path: ['letter'],
   });
 
-/** Create a duel against a friend (invite link) or the library bot, then open it. */
+/** Create a duel against a friend (invite link) or the virtual opponent, then open it. */
 export async function createDuelAction(
   _previous: NewDuelState,
   formData: FormData,
@@ -59,6 +61,7 @@ export async function createDuelAction(
   if (!viewer?.profile) return { message: 'سجّل الدخول وأكمل ملفك أولًا.' };
   const parsed = newDuelSchema.safeParse({
     opponent: formData.get('opponent'),
+    botLevel: formData.get('botLevel') || undefined,
     mode: formData.get('mode'),
     letter: formData.get('letter') || undefined,
     turnSeconds: formData.get('turnSeconds'),
