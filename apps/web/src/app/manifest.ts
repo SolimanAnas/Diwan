@@ -19,8 +19,8 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: brand.colors.light.paper,
     theme_color: brand.colors.light.paper,
     icons: [
-      { src: brand.assets.icon192, sizes: '192x192', type: 'image/png' },
-      { src: brand.assets.icon512, sizes: '512x512', type: 'image/png' },
+      { src: brand.assets.icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: brand.assets.icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
       { src: brand.assets.iconMaskable, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
     shortcuts: [

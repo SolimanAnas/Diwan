@@ -23,7 +23,14 @@ export function VerseOfTheDay({ verses }: { verses: DayVerse[] }) {
       key={hydrated ? 'day' : 'build'}
       className="motion-safe:animate-[verse-in_600ms_ease-out]"
     >
-      <Verse sadr={verse.sadr} ajuz={verse.ajuz} className="verse-hero" />
+      <Verse
+        sadr={verse.sadr}
+        ajuz={verse.ajuz}
+        className="verse-hero"
+        poetName={verse.poetName}
+        poemTitle={verse.poemTitle}
+        sharePath={`/poems/${verse.poemSlug}/#v${verse.position}`}
+      />
       <figcaption className="mt-6 text-center text-ink-soft">
         <Link
           href={`/poems/${verse.poemSlug}/#v${verse.position}`}

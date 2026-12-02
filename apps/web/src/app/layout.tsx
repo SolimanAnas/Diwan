@@ -21,7 +21,10 @@ export const metadata: Metadata = {
   description: brand.description,
   applicationName: brand.name,
   icons: {
-    icon: [{ url: brand.assets.icon, type: 'image/svg+xml' }],
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: brand.assets.icon192, type: 'image/png', sizes: '192x192' },
+    ],
     apple: brand.assets.appleTouchIcon,
   },
   appleWebApp: { capable: true, title: brand.name, statusBarStyle: 'default' },

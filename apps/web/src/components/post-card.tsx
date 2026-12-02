@@ -44,7 +44,7 @@ export function PostCard({ post, signedIn, linkToPost = true, compact = false }:
         <bdi dir="ltr" className="text-ink-soft">
           @{post.author.handle}
         </bdi>
-        <span className="text-ink-soft">
+        <span className="rounded-full border border-line/70 bg-paper/75 px-2.5 py-0.5 text-xs text-ink-soft">
           {post.kind === 'recitation' && post.attribution === 'original'
             ? 'إلقاء من نظمه'
             : KIND_LABELS[post.kind]}

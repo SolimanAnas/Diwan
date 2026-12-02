@@ -53,6 +53,21 @@ describe('parseLibraryQuery', () => {
     expect(query.qNorm).toBe('');
     expect(hasSearch(query)).toBe(false);
   });
+
+  it('parses poetSort and defaults invalid values to era', () => {
+    expect(parseLibraryQuery({}).poetSort).toBe('era');
+    expect(parseLibraryQuery({ poetSort: 'name' }).poetSort).toBe('name');
+    expect(parseLibraryQuery({ poetSort: 'popular' }).poetSort).toBe('popular');
+    expect(parseLibraryQuery({ poetSort: 'unknown' }).poetSort).toBe('era');
+    expect(hasSearch(parseLibraryQuery({ poetSort: 'popular' }))).toBe(false);
+  });
+
+  it('parses verified filter flag', () => {
+    expect(parseLibraryQuery({}).verified).toBe(false);
+    expect(parseLibraryQuery({ verified: '1' }).verified).toBe(true);
+    expect(parseLibraryQuery({ verified: 'true' }).verified).toBe(true);
+    expect(hasSearch(parseLibraryQuery({ verified: '1' }))).toBe(true);
+  });
 });
 
 describe('libraryHref', () => {
@@ -63,5 +78,8 @@ describe('libraryHref', () => {
     );
     expect(libraryHref({ rhyme: 'م', page: 2 })).toBe('/library?rhyme=%D9%85&page=2');
     expect(libraryHref({ start: 'ب', page: 2 })).toBe('/library?start=%D8%A8&page=2');
+    expect(libraryHref({ poetSort: 'era' })).toBe('/library');
+    expect(libraryHref({ poetSort: 'popular' })).toBe('/library?poetSort=popular');
+    expect(libraryHref({ rhyme: 'م', verified: true })).toBe('/library?rhyme=%D9%85&verified=1');
   });
 });

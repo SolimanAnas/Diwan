@@ -11,7 +11,7 @@ import type { PoetRef, Provenance } from '@/lib/library';
 
 function Row({ term, children }: { term: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[6.5rem_1fr] gap-x-4 py-2.5 sm:grid-cols-[9rem_1fr]">
+    <div className="grid grid-cols-[5.75rem_1fr] gap-x-3 py-2.5 sm:grid-cols-[9rem_1fr] sm:gap-x-4">
       <dt className="text-ink-soft">{term}</dt>
       <dd className="min-w-0 text-ink">{children}</dd>
     </div>
@@ -48,7 +48,7 @@ export function ProvenancePanel({
   const linkClass = 'underline decoration-line underline-offset-4 hover:decoration-ink';
 
   return (
-    <details className="group rounded-(--radius-sheet) border border-line bg-surface">
+    <details className="group rounded-(--radius-sheet) border border-line/85 bg-surface/80 backdrop-blur-md transition-colors duration-200 hover:border-ink-soft/60">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 rounded-(--radius-sheet) px-5 text-base font-medium [&::-webkit-details-marker]:hidden">
         {summary}
         <svg

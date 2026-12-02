@@ -127,7 +127,13 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
                 <span className="mt-3 text-sm text-ink-soft tabular-nums">
                   {formatInteger(verse.sourceLine ?? verse.position)}
                 </span>
-                <Verse sadr={verse.sadr} ajuz={verse.ajuz} />
+                <Verse
+                  sadr={verse.sadr}
+                  ajuz={verse.ajuz}
+                  poetName={poem.poet?.nameAr}
+                  poemTitle={poem.titleAr}
+                  sharePath={`/poems/${poem.slug}/#v${verse.position}`}
+                />
               </li>
             </Fragment>
           );

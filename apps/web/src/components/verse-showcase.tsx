@@ -48,7 +48,14 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
           className="block rounded-lg transition-opacity duration-150 hover:opacity-90"
           aria-label="افتح صفحة البيت"
         >
-          <Verse sadr={verse.sadr} ajuz={verse.ajuz} className="verse-hero" />
+          <Verse
+            sadr={verse.sadr}
+            ajuz={verse.ajuz}
+            className="verse-hero"
+            poetName={poet?.nameAr}
+            poemTitle={poem.titleAr}
+            sharePath={`/verses/${verse.id}`}
+          />
         </Link>
         <figcaption className="mx-auto mt-10 max-w-xl space-y-1 border-t border-line pt-6 text-center">
           <p className="font-verse text-2xl font-bold">
@@ -80,7 +87,7 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
           type="button"
           onClick={showAnother}
           disabled={loading}
-          className="inline-flex min-h-11 cursor-pointer items-center rounded-(--radius-control) border border-line bg-surface px-5 text-base font-medium text-ink transition-all duration-150 hover:border-ink-soft motion-safe:active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-(--radius-control) border border-line bg-surface/85 px-5 text-base font-medium text-ink backdrop-blur-sm transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:-translate-y-0.5 hover:border-ink-soft hover:shadow-sm motion-safe:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? 'جارٍ الاختيار…' : 'بيت آخر'}
         </button>

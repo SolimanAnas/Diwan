@@ -134,7 +134,13 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
                 >
                   {verse.sourceLine !== null ? formatInteger(verse.sourceLine) : '•'}
                 </Link>
-                <Verse sadr={verse.sadr} ajuz={verse.ajuz} />
+                <Verse
+                  sadr={verse.sadr}
+                  ajuz={verse.ajuz}
+                  poetName={poem.poet?.nameAr}
+                  poemTitle={poem.titleAr}
+                  sharePath={`/verses/${verse.id}`}
+                />
               </li>
             </Fragment>
           );

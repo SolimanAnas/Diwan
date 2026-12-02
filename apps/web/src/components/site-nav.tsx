@@ -122,7 +122,7 @@ export function MobileTabBar({ account }: { account: { href: string; label: stri
   return (
     <nav
       aria-label="التنقل الرئيسي"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line/80 bg-paper/85 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_-12px_color-mix(in_srgb,var(--color-ink)_16%,transparent)] backdrop-blur-xl backdrop-saturate-150 sm:hidden"
     >
       <ul className="grid grid-cols-5">
         {items(account).map((item) => {
@@ -132,7 +132,7 @@ export function MobileTabBar({ account }: { account: { href: string; label: stri
               <Link
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs transition-colors duration-150 ${
+                className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs transition-all duration-150 motion-safe:active:scale-95 ${
                   active ? 'font-semibold text-ink' : 'text-ink-soft hover:text-ink'
                 }`}
               >
@@ -142,7 +142,13 @@ export function MobileTabBar({ account }: { account: { href: string; label: stri
                     className="absolute top-0 h-0.5 w-8 rounded-full bg-rubric"
                   />
                 ) : null}
-                {item.icon}
+                <span
+                  className={`grid place-items-center rounded-full px-3 py-0.5 transition-colors duration-150 ${
+                    active ? 'bg-rubric/10 text-rubric' : ''
+                  }`}
+                >
+                  {item.icon}
+                </span>
                 {item.label}
               </Link>
             </li>

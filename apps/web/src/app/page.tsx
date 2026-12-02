@@ -1,6 +1,7 @@
 import { getBrand } from '@workspace/brand';
 import Link from 'next/link';
 import { connection } from 'next/server';
+import { CorpusStats } from '@/components/corpus-stats';
 import { VerseShowcase } from '@/components/verse-showcase';
 import { formatCount, POEM_FORMS, POET_FORMS, VERSE_FORMS } from '@/lib/format';
 import { getLibraryStats, getRandomVerifiedVerse } from '@/lib/library';
@@ -40,7 +41,7 @@ export default async function HomePage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6">
-      <div className="pt-10 pb-14 sm:pt-16 sm:pb-20">
+      <div className="pt-10 pb-10 sm:pt-16 sm:pb-14">
         {verse ? (
           <VerseShowcase initialVerse={verse} />
         ) : (
@@ -48,6 +49,10 @@ export default async function HomePage() {
             لا توجد أبيات موثّقة بعد. شغّل <code dir="ltr">pnpm db:seed</code> لإضافة المجموعة الأولى.
           </p>
         )}
+      </div>
+
+      <div className="pb-12 sm:pb-16">
+        <CorpusStats verses={stats.verses} poems={stats.poems} poets={stats.poets} />
       </div>
 
       <nav

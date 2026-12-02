@@ -69,7 +69,13 @@ export default async function VersePage({ params }: PageProps<'/verses/[id]'>) {
         <h1 className="sr-only">
           بيت {verse.poet ? `لـ${verse.poet.nameAr}` : 'مجهول القائل'}: {verse.sadr}
         </h1>
-        <Verse sadr={verse.sadr} ajuz={verse.ajuz} />
+        <Verse
+          sadr={verse.sadr}
+          ajuz={verse.ajuz}
+          poetName={verse.poet?.nameAr}
+          poemTitle={verse.poem.titleAr}
+          sharePath={`/verses/${verse.id}`}
+        />
         <figcaption className="mt-8 space-y-1 text-center">
           <p className="font-verse text-2xl font-bold">
             {verse.poet ? (
@@ -110,6 +116,12 @@ export default async function VersePage({ params }: PageProps<'/verses/[id]'>) {
           title={verse.poet?.nameAr ?? 'بيت من الشعر'}
           text={shareText}
           path={`/verses/${verse.id}`}
+          verse={{
+            sadr: verse.sadr,
+            ajuz: verse.ajuz,
+            poetName: verse.poet?.nameAr,
+            poemTitle: verse.poem.titleAr,
+          }}
         />
       </div>
 

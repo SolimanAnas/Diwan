@@ -33,22 +33,22 @@ export function AccountMenu({
   return (
     <DropdownMenu.Root dir="rtl">
       <DropdownMenu.Trigger
-        className="flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface ps-1 pe-3 text-sm text-ink hover:border-ink-soft"
+        className="flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface/85 ps-1.5 pe-3 text-sm text-ink backdrop-blur-sm transition-colors duration-150 hover:border-ink-soft"
         aria-label={`حساب ${displayName}`}
       >
         <span
           aria-hidden="true"
-          className="grid size-8 place-items-center rounded-full bg-action font-verse text-lg leading-none text-on-action"
+          className="grid size-8 shrink-0 place-items-center rounded-full bg-action font-verse text-lg leading-none text-on-action"
         >
           {initial}
         </span>
-        <span className="max-w-32 truncate">{displayName}</span>
+        <span className="max-w-24 truncate sm:max-w-36">{displayName}</span>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           align="end"
           sideOffset={8}
-          className="z-50 min-w-52 rounded-(--radius-sheet) border border-line bg-surface p-1.5 shadow-lg shadow-ink/10"
+          className="z-50 min-w-52 rounded-(--radius-sheet) border border-line/80 bg-surface/90 p-1.5 shadow-xl shadow-ink/10 backdrop-blur-xl backdrop-saturate-150"
         >
           <DropdownMenu.Item asChild className={item}>
             <Link href={`/u/${handle}`}>ملفّي</Link>

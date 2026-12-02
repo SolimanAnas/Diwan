@@ -5,13 +5,16 @@ type Variant = 'primary' | 'secondary' | 'quiet' | 'danger';
 
 const base =
   'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-(--radius-control) px-5 text-base font-medium ' +
-  'transition-all duration-150 motion-safe:active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55 select-none';
+  'transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] motion-safe:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-55 select-none';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-action text-on-action hover:bg-action/90 active:bg-action/80',
-  secondary: 'border border-line bg-surface text-ink hover:border-ink-soft active:bg-paper',
+  primary:
+    'bg-action text-on-action shadow-xs hover:-translate-y-0.5 hover:bg-action/90 hover:shadow-md active:translate-y-0 active:bg-action/85',
+  secondary:
+    'border border-line bg-surface/85 text-ink backdrop-blur-sm hover:-translate-y-0.5 hover:border-ink-soft hover:shadow-sm active:translate-y-0 active:bg-paper',
   quiet: 'text-ink underline-offset-4 hover:underline px-2',
-  danger: 'border border-danger/40 bg-surface text-danger hover:border-danger active:bg-paper',
+  danger:
+    'border border-danger/40 bg-surface/85 text-danger hover:border-danger hover:shadow-sm active:bg-paper',
 };
 
 export function buttonClass(variant: Variant = 'primary', extra?: string): string {

@@ -1,5 +1,7 @@
 import { isArabicLetter, letterClass, normalizeForSearch } from '@workspace/arabic';
 
+export type PoetSort = 'era' | 'name' | 'popular';
+
 /** Library search parameters, parsed defensively from the URL. */
 export interface LibraryQuery {
   /** Raw query as typed (shown back in the search box). */
@@ -13,6 +15,8 @@ export interface LibraryQuery {
   /** Starting letter comparison class (أ → ا), matching `verses.firstLetter`. */
   start: string | null;
   poet: string | null;
+  poetSort: PoetSort;
+  verified: boolean;
   page: number;
 }
 
@@ -35,6 +39,11 @@ function singleArabicLetter(raw: string): string | null {
   return [...raw].length === 1 && isArabicLetter(raw) ? raw : null;
 }
 
+function parsePoetSort(raw: string): PoetSort {
+  if (raw === 'name' || raw === 'popular') return raw;
+  return 'era';
+}
+
 export function parseLibraryQuery(params: Params): LibraryQuery {
   const q = first(params.q).slice(0, MAX_QUERY_LENGTH);
   const rhyme = singleArabicLetter(first(params.rhyme));
@@ -50,6 +59,8 @@ export function parseLibraryQuery(params: Params): LibraryQuery {
     rhyme,
     start,
     poet: slugOrNull(first(params.poet)),
+    poetSort: parsePoetSort(first(params.poetSort)),
+    verified: first(params.verified) === '1' || first(params.verified) === 'true',
     page: Number.isFinite(pageNumber) ? Math.min(Math.max(pageNumber, 1), MAX_PAGE) : 1,
   };
 }
@@ -57,13 +68,24 @@ export function parseLibraryQuery(params: Params): LibraryQuery {
 /** True when the reader asked for verses (a query or any filter). */
 export function hasSearch(query: LibraryQuery): boolean {
   return Boolean(
-    query.qNorm || query.era || query.meter || query.rhyme || query.start || query.poet,
+    query.qNorm ||
+    query.era ||
+    query.meter ||
+    query.rhyme ||
+    query.start ||
+    query.poet ||
+    query.verified,
   );
 }
 
 /** Build a /library URL, keeping the current query and replacing the given parts. */
 export function libraryHref(
-  query: Partial<Pick<LibraryQuery, 'q' | 'era' | 'meter' | 'rhyme' | 'start' | 'poet' | 'page'>>,
+  query: Partial<
+    Pick<
+      LibraryQuery,
+      'q' | 'era' | 'meter' | 'rhyme' | 'start' | 'poet' | 'poetSort' | 'verified' | 'page'
+    >
+  >,
 ): string {
   const params = new URLSearchParams();
   if (query.q) params.set('q', query.q);
@@ -72,6 +94,8 @@ export function libraryHref(
   if (query.meter) params.set('meter', query.meter);
   if (query.rhyme) params.set('rhyme', query.rhyme);
   if (query.start) params.set('start', query.start);
+  if (query.verified) params.set('verified', '1');
+  if (query.poetSort && query.poetSort !== 'era') params.set('poetSort', query.poetSort);
   if (query.page && query.page > 1) params.set('page', String(query.page));
   const search = params.toString();
   return search ? `/library?${search}` : '/library';

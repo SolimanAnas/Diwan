@@ -111,13 +111,13 @@
   .verse {
     container: verse / inline-size;
     font-family: var(--font-verse);
-    font-size: var(--verse-size);
-    line-height: 2;
+    font-size: clamp(1.125rem, 5cqi, var(--verse-size));
+    line-height: 1.95;
   }
 
   .verse-line {
     display: grid;
-    row-gap: 0.1em;
+    row-gap: 0.2em;
     margin: 0;
   }
 
@@ -127,35 +127,45 @@
 
   .verse-sadr {
     justify-self: start;
+    text-align: start;
+    padding-inline-end: 10%;
   }
 
   .verse-ajuz {
     justify-self: end;
+    text-align: end;
+    padding-inline-start: 10%;
   }
 
   .verse-gutter {
     display: none;
   }
 
-  @container verse (min-width: 24em) {
+  @container verse (min-width: 40rem) {
     .verse-line {
-      grid-template-columns: minmax(0, max-content) 3em minmax(0, max-content);
-      justify-content: center;
+      grid-template-columns: minmax(0, 1fr) 2.75em minmax(0, 1fr);
       align-items: baseline;
+      row-gap: 0;
     }
 
-    .verse-sadr,
+    .verse-sadr {
+      justify-self: end;
+      text-align: end;
+      padding-inline-end: 0;
+    }
+
     .verse-ajuz {
-      justify-self: center;
-      text-align: center;
+      justify-self: start;
+      text-align: start;
+      padding-inline-start: 0;
     }
 
     .verse-gutter {
       display: block;
       justify-self: center;
       align-self: center;
-      width: 0.32em;
-      height: 0.32em;
+      width: 0.3em;
+      height: 0.3em;
       rotate: 45deg;
       background-color: var(--color-rubric);
     }
@@ -175,18 +185,19 @@
 @layer components {
   /* The home page verse: the largest verse on the site, set straight on the page. */
   .verse-hero {
-    font-size: calc(var(--verse-size) * 1.15);
-    line-height: 2.1;
+    font-size: clamp(1.25rem, 5.4cqi, calc(var(--verse-size) * 1.15));
+    line-height: 2;
   }
 
-  /* Verses in running lists (a duel's turns): a step smaller than the reader's size. */
+  /* Verses in running lists (a duel's turns, search results): a step smaller than the reader's size. */
   .verse-compact {
-    font-size: calc(var(--verse-size) * 0.85);
+    font-size: clamp(1.05rem, 4.6cqi, calc(var(--verse-size) * 0.82));
+    line-height: 1.9;
   }
 
   @media (min-width: 48rem) {
     .verse-hero {
-      font-size: calc(var(--verse-size) * 1.45);
+      font-size: clamp(1.45rem, 3.2cqi, calc(var(--verse-size) * 1.45));
     }
   }
 
@@ -197,7 +208,7 @@
    */
   .tagline-doors {
     display: grid;
-    gap: 2.75rem;
+    gap: 1rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -205,14 +216,32 @@
 
   .tagline-door {
     display: block;
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-sheet);
+    border: 1px solid color-mix(in srgb, var(--color-line) 75%, transparent);
+    background-color: color-mix(in srgb, var(--color-surface) 72%, transparent);
+    padding: 1.25rem 1.5rem;
     text-align: center;
+    backdrop-filter: blur(14px) saturate(160%);
+    transition:
+      transform 200ms cubic-bezier(0.4, 0, 0.2, 1),
+      border-color 200ms ease,
+      box-shadow 200ms ease;
+  }
+
+  .tagline-door:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--color-rubric) 45%, var(--color-line));
+    box-shadow: 0 10px 28px -18px color-mix(in srgb, var(--color-ink) 22%, transparent);
+  }
+
+  .tagline-door:active {
+    transform: scale(0.98);
   }
 
   .tagline-clause {
     display: block;
     font-family: var(--font-verse);
-    font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+    font-size: clamp(1.85rem, 1.4rem + 2vw, 2.75rem);
     font-weight: 700;
     line-height: 1.5;
     color: var(--color-ink);
@@ -230,6 +259,18 @@
       gap: 0;
     }
 
+    .tagline-door {
+      border-color: transparent;
+      background-color: transparent;
+      padding: 0.75rem 0.5rem;
+      backdrop-filter: none;
+      border-radius: var(--radius-control);
+    }
+
+    .tagline-door:hover {
+      box-shadow: none;
+    }
+
     .tagline-doors > li {
       position: relative;
       padding-inline: 1.5rem;
@@ -239,7 +280,7 @@
       content: '';
       position: absolute;
       inset-inline-start: -0.25rem;
-      top: 1.75rem;
+      top: 2.5rem;
       width: 0.5rem;
       height: 0.5rem;
       rotate: 45deg;
@@ -261,19 +302,14 @@
 }
 
 @layer components {
-  /* Double-hairline manuscript card surface with calm archival elevation. */
+  /* Double-hairline manuscript card surface with glassmorphism and calm archival elevation. */
   .manuscript-frame {
     border-radius: var(--radius-sheet);
-    border: 1px solid var(--color-line);
-    background-color: var(--color-surface);
+    border: 1px solid color-mix(in srgb, var(--color-line) 80%, transparent);
+    background-color: color-mix(in srgb, var(--color-surface) 78%, transparent);
+    backdrop-filter: blur(16px) saturate(165%);
     box-shadow:
       inset 0 0 0 1px color-mix(in srgb, var(--color-line) 35%, transparent),
-      0 18px 44px -28px color-mix(in srgb, var(--color-ink) 22%, transparent);
-  }
-
-  /* A smaller verse for lists and search results; still follows the reader's size. */
-  .verse-compact {
-    font-size: calc(var(--verse-size) * 0.8);
-    line-height: 1.9;
+      0 18px 44px -26px color-mix(in srgb, var(--color-ink) 24%, transparent);
   }
 }

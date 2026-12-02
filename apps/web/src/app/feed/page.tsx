@@ -35,7 +35,7 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
       <div className="flex items-baseline justify-between gap-4">
         <h1 className="font-verse text-3xl font-bold">المجلس</h1>
         {signedIn ? (
-          <ButtonLink href="/compose" className="min-h-10 px-4 text-sm">
+          <ButtonLink href="/compose" className="min-h-11 px-4 text-sm">
             انشر
           </ButtonLink>
         ) : null}
@@ -61,7 +61,7 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
       </nav>
 
       {!signedIn ? (
-        <p className="mt-6 rounded-(--radius-sheet) border border-line bg-surface p-4 text-sm">
+        <p className="manuscript-frame mt-6 p-4 text-sm">
           <Link href="/sign-in?next=%2Ffeed" className="font-medium underline underline-offset-4">
             ادخل المجلس
           </Link>{' '}
@@ -70,7 +70,7 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
       ) : null}
 
       {feed.posts.length === 0 ? (
-        <div className="mt-10 rounded-(--radius-sheet) border border-line bg-surface p-8 text-center">
+        <div className="manuscript-frame mt-10 p-8 text-center">
           {tab === 'following' ? (
             <>
               <p className="text-lg">لا منشورات ممن تتابعهم بعد.</p>

@@ -20,7 +20,10 @@ export const metadata: Metadata = {
   description: `${brand.description} نسخة المكتبة: تُقرأ دون اتصال.`,
   applicationName: brand.name,
   icons: {
-    icon: [{ url: withBase(brand.assets.icon), type: 'image/svg+xml' }],
+    icon: [
+      { url: withBase('/favicon.ico'), sizes: 'any' },
+      { url: withBase(brand.assets.icon192), type: 'image/png', sizes: '192x192' },
+    ],
     apple: withBase(brand.assets.appleTouchIcon),
   },
   appleWebApp: { capable: true, title: brand.name, statusBarStyle: 'default' },

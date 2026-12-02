@@ -6,10 +6,10 @@
  * Pages, API responses and recordings always come from the network and are
  * never stored, so nothing personal stays on a shared device after sign-out.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const STATIC_CACHE = `static-${VERSION}`;
 const OFFLINE_URL = '/offline';
-const PRECACHE = [OFFLINE_URL, '/brand/icon.svg', '/brand/icon-192.png'];
+const PRECACHE = [OFFLINE_URL, '/favicon.ico', '/brand/icon-192.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

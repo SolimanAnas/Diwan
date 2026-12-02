@@ -4,7 +4,7 @@ import { and, asc, count, desc, eq, ne, or, sql, type SQL } from 'drizzle-orm';
 import { getDb } from './db';
 import { LIBRARY_PAGE_SIZE, type LibraryQuery } from './library-params';
 
-const { verses, poems, poets, sources, meters, eras } = schema;
+const { verses, poems, poets, sources, meters, eras, posts, savedItems } = schema;
 
 /** Only published poems that were not rejected on review are ever shown. */
 const visiblePoem = and(eq(poems.isPublished, true), ne(poems.verificationStatus, 'rejected'));
@@ -41,6 +41,7 @@ export async function searchVerses(query: LibraryQuery): Promise<VerseSearchResu
   if (query.rhyme) conditions.push(eq(verses.rhymeLetter, query.rhyme));
   if (query.start) conditions.push(eq(verses.firstLetter, query.start));
   if (query.poet) conditions.push(eq(poets.slug, query.poet));
+  if (query.verified) conditions.push(eq(poems.verificationStatus, 'verified'));
 
   const q = query.qNorm;
   const contains = q ? sql`${verses.textNorm} LIKE ${`%${q}%`}` : sql`false`;
@@ -173,6 +174,7 @@ export interface LibraryFacets {
   eras: { slug: string; nameAr: string }[];
   meters: { slug: string; nameAr: string; verseCount: number }[];
   rhymes: { letter: string; verseCount: number }[];
+  popularRhymes: { letter: string; verseCount: number }[];
   starts: { letter: string; verseCount: number }[];
   poets: { slug: string; nameAr: string }[];
 }
@@ -180,7 +182,7 @@ export interface LibraryFacets {
 /** Options for the filters, limited to what the published corpus actually contains. */
 export async function getLibraryFacets(): Promise<LibraryFacets> {
   const db = getDb();
-  const [eraRows, meterRows, rhymeRows, startRows, poetRows] = await Promise.all([
+  const [eraRows, meterRows, rhymeRows, popularRhymeRows, startRows, poetRows] = await Promise.all([
     db
       .selectDistinct({ slug: eras.slug, nameAr: eras.nameAr, sortOrder: eras.sortOrder })
       .from(eras)
@@ -206,6 +208,16 @@ export async function getLibraryFacets(): Promise<LibraryFacets> {
       .groupBy(verses.rhymeLetter)
       .orderBy(asc(verses.rhymeLetter)),
     db
+      .select({ letter: verses.rhymeLetter, verseCount: count(verses.id) })
+      .from(verses)
+      .innerJoin(
+        poems,
+        and(eq(poems.id, verses.poemId), visiblePoem, eq(poems.verificationStatus, 'verified')),
+      )
+      .where(sql`${verses.rhymeLetter} IS NOT NULL`)
+      .groupBy(verses.rhymeLetter)
+      .orderBy(desc(count(verses.id)), asc(verses.rhymeLetter)),
+    db
       .select({ letter: verses.firstLetter, verseCount: count(verses.id) })
       .from(verses)
       .innerJoin(poems, and(eq(poems.id, verses.poemId), visiblePoem))
@@ -221,6 +233,10 @@ export async function getLibraryFacets(): Promise<LibraryFacets> {
     eras: eraRows.map(({ slug, nameAr }) => ({ slug, nameAr })),
     meters: meterRows,
     rhymes: rhymeRows.map((row) => ({ letter: row.letter!, verseCount: row.verseCount })),
+    popularRhymes: popularRhymeRows.map((row) => ({
+      letter: row.letter!,
+      verseCount: row.verseCount,
+    })),
     starts: startRows.map((row) => ({ letter: row.letter, verseCount: row.verseCount })),
     poets: poetRows.map(({ slug, nameAr }) => ({ slug, nameAr })),
   };
@@ -230,6 +246,8 @@ export async function getLibraryFacets(): Promise<LibraryFacets> {
 /* Poet, poem and verse pages                                                 */
 /* ------------------------------------------------------------------------- */
 
+export type PoetPoemSort = 'popular' | 'title' | 'length';
+
 export interface PoemListItem {
   slug: string;
   titleAr: string | null;
@@ -237,6 +255,8 @@ export interface PoemListItem {
   rhymeLetter: string | null;
   completeness: 'complete' | 'excerpt';
   verseCount: number;
+  verified: boolean;
+  popularityScore: number;
   firstSadr: string;
   firstAjuz: string | null;
 }
@@ -275,10 +295,15 @@ export async function getPoetPage(slug: string): Promise<PoetPage | null> {
       meterName: meters.nameAr,
       rhymeLetter: poems.rhymeLetter,
       completeness: poems.completeness,
+      verificationStatus: poems.verificationStatus,
       verseCount:
         sql<number>`(SELECT count(*) FROM ${verses} WHERE ${verses.poemId} = ${poems.id})`.mapWith(
           Number,
         ),
+      engagementCount: sql<number>`(
+        (SELECT count(*) FROM ${posts} WHERE ${posts.poemId} = ${poems.id} AND ${posts.deletedAt} IS NULL AND ${posts.moderationState} = 'visible')
+        + (SELECT count(*) FROM ${savedItems} WHERE ${savedItems.verseId} IN (SELECT ${verses.id} FROM ${verses} WHERE ${verses.poemId} = ${poems.id}))
+      )`.mapWith(Number),
       firstSadr: sql<string>`(SELECT ${verses.sadr} FROM ${verses} WHERE ${verses.poemId} = ${poems.id} ORDER BY ${verses.position} LIMIT 1)`,
       firstAjuz: sql<
         string | null
@@ -293,7 +318,14 @@ export async function getPoetPage(slug: string): Promise<PoetPage | null> {
   const { id: _id, ...poetFields } = poet;
   return {
     poet: { ...poetFields, poemCount: poemRows.length },
-    poems: poemRows.map(({ id: _poemId, ...rest }) => rest),
+    poems: poemRows.map(({ id: _poemId, verificationStatus, engagementCount, ...rest }) => ({
+      ...rest,
+      verified: verificationStatus === 'verified',
+      popularityScore:
+        (verificationStatus === 'verified' ? 100_000 : 0) +
+        engagementCount * 1_000 +
+        rest.verseCount,
+    })),
   };
 }
 

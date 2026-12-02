@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CorpusStats } from '@/components/corpus-stats';
 import { VerseOfTheDay, type DayVerse } from '@/components/verse-of-the-day';
 import { getLibrary } from '@/lib/corpus';
 import { formatCount, POEM_FORMS, POET_FORMS, VERSE_FORMS } from '@/lib/format';
@@ -20,9 +21,17 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
-      <section aria-label="بيت اليوم" className="py-14 sm:py-20">
+      <section aria-label="بيت اليوم" className="pt-14 pb-10 sm:pt-20 sm:pb-14">
         <VerseOfTheDay verses={verses} />
       </section>
+
+      <div className="pb-12 sm:pb-16">
+        <CorpusStats
+          verses={library.verseCount}
+          poems={library.poems.length}
+          poets={library.poets.length}
+        />
+      </div>
 
       <ul className="tagline-doors border-t border-line py-12 sm:py-16">
         <li>
