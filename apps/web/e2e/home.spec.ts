@@ -47,6 +47,6 @@ test.describe('home', () => {
   test('unknown profiles return a 404 page', async ({ page }) => {
     const response = await page.goto('/u/no_such_reader');
     expect(response?.status()).toBe(404);
-    await expect(page.getByRole('heading', { name: 'لم نجد هذه الصفحة' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'ضاعَ الشطرُ وبقيَ الصدى' })).toBeVisible();
   });
 });

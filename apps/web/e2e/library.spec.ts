@@ -19,7 +19,7 @@ test.describe('library', () => {
     await expect(page.getByRole('heading', { name: 'الشعراء' })).toBeVisible();
     await expectNoHorizontalOverflow(page);
 
-    await page.getByText('العصر العباسي').click();
+    await page.locator('#content summary', { hasText: 'العصر العباسي' }).click();
     await page
       .getByRole('link', { name: /المتنبي/u })
       .first()
@@ -59,7 +59,7 @@ test.describe('library', () => {
     await expect(page.getByRole('heading', { name: 'شعراء' })).toBeVisible();
 
     await page.goto('/library');
-    await page.getByText('خيارات التصفية').click();
+    await page.locator('#content summary', { hasText: 'خيارات التصفية' }).click();
     await page.getByLabel('البحر').selectOption({ label: 'المتقارب' });
     await expect(page).toHaveURL(/meter=mutaqarib/u);
     // The corpus grows, so check a lower bound (the original seed's verses on
