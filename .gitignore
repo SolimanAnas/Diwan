@@ -165,3 +165,7 @@ blob-report/
 .next-e2e
 .next-build
 scrapper/
+
+# Static edition: build output and icons copied from apps/web at build time
+apps/pages/out
+apps/pages/public/brand

@@ -1,0 +1,30 @@
+{
+  "name": "pages",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/prepare.mjs && next dev --port 3200",
+    "build": "node scripts/prepare.mjs && next build && node scripts/service-worker.mjs",
+    "preview": "node scripts/preview.mjs",
+    "typecheck": "next typegen && tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/amiri": "^5.3.0",
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.0",
+    "@workspace/arabic": "workspace:*",
+    "@workspace/brand": "workspace:*",
+    "@workspace/db": "workspace:*",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.2.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.3"
+  }
+}

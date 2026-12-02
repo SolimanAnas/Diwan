@@ -5,3 +5,5 @@ coverage
 playwright-report
 test-results
 packages/db/migrations/meta
+apps/pages/out
+apps/pages/public/brand
