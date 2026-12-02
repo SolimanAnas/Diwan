@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { MyLibraryDoor } from '@/components/library-switch';
 import { CorpusStats } from '@/components/corpus-stats';
 import { VerseOfTheDay, type DayVerse } from '@/components/verse-of-the-day';
 import { getLibrary } from '@/lib/corpus';
@@ -21,11 +22,11 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
-      <section aria-label="بيت اليوم" className="pt-14 pb-10 sm:pt-20 sm:pb-14">
+      <section aria-label="بيت اليوم" className="pt-5 pb-8 sm:pt-20 sm:pb-14">
         <VerseOfTheDay verses={verses} />
       </section>
 
-      <div className="pb-12 sm:pb-16">
+      <div className="pb-8 sm:pb-12">
         <CorpusStats
           verses={library.verseCount}
           poems={library.poems.length}
@@ -33,54 +34,67 @@ export default function HomePage() {
         />
       </div>
 
-      <ul className="tagline-doors border-t border-line py-12 sm:py-16">
+      <ul className="index-doors">
         <li>
-          <Link href="/library/" className="tagline-door">
-            <span className="tagline-clause">اقرأ الشعر</span>
-            <span className="mt-2 block text-ink-soft">
-              {formatCount(library.poems.length, POEM_FORMS)} بنسبتها ومراجعها
+          <Link href="/library/" className="index-door">
+            <span className="index-door-body">
+              <span className="index-door-title">اقرأ الشعر</span>
+              <span className="index-door-hint">
+                {formatCount(library.poems.length, POEM_FORMS)} بنسبتها ومراجعها
+              </span>
             </span>
           </Link>
         </li>
         <li>
-          <Link href="/feed/" className="tagline-door">
-            <span className="tagline-clause">شارك في المجلس</span>
-            <span className="mt-2 block text-ink-soft">
-              انشر بيتًا ننسبه لك من المكتبة، وردّ على القرّاء
+          <MyLibraryDoor />
+        </li>
+        <li>
+          <Link href="/feed/" className="index-door">
+            <span className="index-door-body">
+              <span className="index-door-title">شارك في المجلس</span>
+              <span className="index-door-hint">انشر بيتًا ننسبه لك من المكتبة، وردّ على القرّاء</span>
             </span>
           </Link>
         </li>
         <li>
-          <Link href="/duels/" className="tagline-door">
-            <span className="tagline-clause">ساجل خصمك</span>
-            <span className="mt-2 block text-ink-soft">سجال الأبيات مع خصم افتراضي على جهازك</span>
-          </Link>
-        </li>
-        <li>
-          <Link href="/daily/" className="tagline-door">
-            <span className="tagline-clause">أكمل البيت</span>
-            <span className="mt-2 block text-ink-soft">تحدٍّ جديد كل يوم وسلسلة أيام</span>
-          </Link>
-        </li>
-        <li>
-          <Link href="/library/#search" className="tagline-door">
-            <span className="tagline-clause">ابحث عن بيت</span>
-            <span className="mt-2 block text-ink-soft">
-              في {formatCount(library.verseCount, VERSE_FORMS)}، بالتشكيل أو بدونه
+          <Link href="/duels/" className="index-door">
+            <span className="index-door-body">
+              <span className="index-door-title">ساجل خصمك</span>
+              <span className="index-door-hint">سجال الأبيات مع خصم افتراضي على جهازك</span>
             </span>
           </Link>
         </li>
         <li>
-          <Link href="/library/#poets" className="tagline-door">
-            <span className="tagline-clause">تعرّف على الشعراء</span>
-            <span className="mt-2 block text-ink-soft">
-              {formatCount(library.poets.length, POET_FORMS)} من الجاهلية إلى العصر الحديث
+          <Link href="/daily/" className="index-door">
+            <span className="index-door-body">
+              <span className="index-door-title">أكمل البيت</span>
+              <span className="index-door-hint">تحدٍّ جديد كل يوم وسلسلة أيام</span>
+            </span>
+          </Link>
+        </li>
+        <li>
+          <Link href="/library/#search" className="index-door">
+            <span className="index-door-body">
+              <span className="index-door-title">ابحث عن بيت</span>
+              <span className="index-door-hint">
+                في {formatCount(library.verseCount, VERSE_FORMS)}، بالتشكيل أو بدونه
+              </span>
+            </span>
+          </Link>
+        </li>
+        <li>
+          <Link href="/library/#poets" className="index-door">
+            <span className="index-door-body">
+              <span className="index-door-title">تعرّف على الشعراء</span>
+              <span className="index-door-hint">
+                {formatCount(library.poets.length, POET_FORMS)} من الجاهلية إلى العصر الحديث
+              </span>
             </span>
           </Link>
         </li>
       </ul>
 
-      <p className="mx-auto mb-16 max-w-xl text-center text-sm text-ink-soft">
+      <p className="mx-auto mb-16 mt-10 max-w-xl text-center text-sm text-ink-soft">
         هذه نسخة تعمل على جهازك دون خادم، وتعمل دون اتصال بعد أول زيارة. جلستك هي هذا المتصفح،
         والمجلس فيه منشورات تجريبية، والسجال مع خصم افتراضي. للمنشورات والسجالات الحقيقية مع الناس
         واستخدام الصوت، استخدم التطبيق الكامل

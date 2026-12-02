@@ -37,7 +37,7 @@ export default async function PoetPage({ params }: PageProps<'/poets/[slug]'>) {
   const died = formatHijriGregorian(poet.deathYearAh, poet.deathYearCe);
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto w-full max-w-4xl px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-14">
       <nav aria-label="مسار التصفح" className="text-sm text-ink-soft">
         <Link href="/library/" className="hover:text-ink hover:underline">
           المكتبة

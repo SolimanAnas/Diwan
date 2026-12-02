@@ -33,9 +33,18 @@ export function SiteHeader({ name }: { name: string }) {
             {profile ? (
               <Link
                 href={`/u/?handle=${profile.handle}`}
-                className={buttonClass('secondary', 'min-h-11 px-4 text-sm')}
+                className={buttonClass(
+                  'secondary',
+                  'size-11 shrink-0 rounded-full p-0 text-sm sm:h-auto sm:w-auto sm:rounded-(--radius-control) sm:px-4',
+                )}
               >
-                {profile.displayName}
+                <span
+                  aria-hidden="true"
+                  className="grid size-8 shrink-0 place-items-center rounded-full bg-rubric/12 font-verse text-lg font-bold text-rubric sm:hidden"
+                >
+                  {[...profile.displayName][0]}
+                </span>
+                <span className="sr-only sm:not-sr-only">{profile.displayName}</span>
               </Link>
             ) : (
               <Link href="/sign-in/" className={buttonClass('secondary', 'min-h-11 px-4 text-sm')}>

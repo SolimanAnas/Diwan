@@ -32,6 +32,19 @@ export function LibraryGate({
       </p>
     );
   }
-  if (!library) return <p className="p-10 text-center text-ink-soft">جارٍ تحميل المكتبة…</p>;
+  if (!library) {
+    return (
+      <div
+        role="status"
+        aria-label="جارٍ تحميل المكتبة"
+        className="mx-auto w-full max-w-2xl space-y-5 px-4 pb-10 pt-4 sm:px-6"
+      >
+        <div className="skeleton h-9 w-40" />
+        <div className="skeleton h-4 w-full" />
+        <div className="skeleton h-28 w-full" />
+        <div className="skeleton h-28 w-full" />
+      </div>
+    );
+  }
   return <>{children(library)}</>;
 }

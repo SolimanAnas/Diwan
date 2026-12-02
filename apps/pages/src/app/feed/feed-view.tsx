@@ -45,17 +45,17 @@ function Feed({ library }: { library: ClientLibrary }) {
     }`;
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto w-full max-w-2xl px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-14">
       <div className="flex items-baseline justify-between gap-4">
         <h1 className="font-verse text-3xl font-bold">المجلس</h1>
         {signedIn ? (
-          <ButtonLink href="/compose/" className="min-h-11 px-4 text-sm">
+          <ButtonLink href="/compose/" className="min-h-11 px-4 text-sm max-sm:hidden">
             انشر
           </ButtonLink>
         ) : null}
       </div>
 
-      <nav aria-label="أقسام المجلس" className="mt-6 flex gap-6 border-b border-line">
+      <nav aria-label="أقسام المجلس" className="sticky-tabs mt-6 flex gap-6 border-b border-line">
         {signedIn ? (
           <button
             type="button"
@@ -82,7 +82,7 @@ function Feed({ library }: { library: ClientLibrary }) {
         </button>
       </nav>
 
-      <FullAppNote what="منشورات المجلس" className="mt-6" />
+      <FullAppNote what="المنشورات" className="mt-4" />
 
       {!signedIn ? (
         <p className="manuscript-frame mt-4 p-4 text-sm">
@@ -91,6 +91,23 @@ function Feed({ library }: { library: ClientLibrary }) {
           </Link>{' '}
           لتنشر وتردّ وتتابع من تحب قراءته.
         </p>
+      ) : null}
+
+      {signedIn ? (
+        <Link href="/compose/" className="fab" aria-label="انشر في المجلس">
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className="size-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          انشر
+        </Link>
       ) : null}
 
       {(signedIn ? list : roots).length === 0 ? (

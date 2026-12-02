@@ -24,7 +24,7 @@ function Daily({ library }: { library: ClientLibrary }) {
   const poem = verse ? poemOf(library, verse) : null;
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-12 px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto w-full max-w-3xl space-y-8 px-4 sm:space-y-12 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-14">
       <header className="space-y-2">
         <p className="text-sm text-ink-soft">{formatDate(now)}</p>
         <h1 className="font-verse text-3xl font-bold sm:text-4xl">الورد اليومي</h1>

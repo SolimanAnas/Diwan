@@ -22,7 +22,7 @@ const iconProps = {
   strokeLinejoin: 'round' as const,
 };
 
-const LIBRARY_PATHS = ['/library', '/poets', '/poems', '/daily'];
+const LIBRARY_PATHS = ['/library', '/my-library', '/poets', '/poems', '/daily'];
 
 function items(account: { href: string; label: string }): NavItem[] {
   return [
@@ -72,8 +72,7 @@ function items(account: { href: string; label: string }): NavItem[] {
     {
       href: account.href,
       label: account.label,
-      isActive: (path) =>
-        ['/u', '/settings', '/sign-in', '/my-library'].some((prefix) => path.startsWith(prefix)),
+      isActive: (path) => ['/u', '/settings', '/sign-in'].some((prefix) => path.startsWith(prefix)),
       icon: (
         <svg {...iconProps}>
           <circle cx="12" cy="8.5" r="3.5" />

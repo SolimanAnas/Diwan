@@ -44,7 +44,7 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
   const source = provenance.source;
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto w-full max-w-4xl px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-14">
       <nav aria-label="مسار التصفح" className="text-sm text-ink-soft">
         <Link href="/library/" className="hover:text-ink hover:underline">
           المكتبة
@@ -61,7 +61,7 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
         ) : null}
       </nav>
 
-      <header className="manuscript-frame mt-4 space-y-3 p-6 sm:p-8">
+      <header className="manuscript-frame mt-4 space-y-3 p-5 sm:p-8">
         <div aria-hidden="true" className="flex items-center gap-2">
           <span className="size-1.5 rotate-45 bg-rubric" />
           <span className="h-px flex-1 bg-line/70" />
@@ -102,7 +102,7 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
       ) : null}
 
       <ol
-        className="mt-8 space-y-5 rounded-(--radius-sheet) border border-line bg-surface/75 px-4 py-6 sm:px-8 sm:py-8"
+        className="mt-6 space-y-3 rounded-(--radius-sheet) border border-line bg-surface/75 px-3 py-4 sm:px-8 sm:py-8"
         aria-label="الأبيات"
       >
         {poem.verses.map((verse, index) => {
@@ -126,9 +126,12 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
                 id={`v${verse.position}`}
                 className="-mx-2 grid scroll-mt-24 grid-cols-[2.25rem_1fr] items-start gap-2 rounded-xl px-2 py-2 target:bg-gilt/10 sm:grid-cols-[3rem_1fr]"
               >
-                <span className="mt-3 text-sm text-ink-soft tabular-nums">
-                  {formatInteger(verse.sourceLine ?? verse.position)}
-                </span>
+                <div className="flex flex-col items-center">
+                  <span className="mt-3 text-sm text-ink-soft tabular-nums">
+                    {formatInteger(verse.sourceLine ?? verse.position)}
+                  </span>
+                  <SaveVerse id={`${poem.slug}#${verse.position}`} />
+                </div>
                 <div>
                   <Verse
                     sadr={verse.sadr}
@@ -137,9 +140,6 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
                     poemTitle={poem.titleAr}
                     sharePath={`/poems/${poem.slug}/#v${verse.position}`}
                   />
-                  <div className="mt-1 flex justify-center">
-                    <SaveVerse id={`${poem.slug}#${verse.position}`} />
-                  </div>
                 </div>
               </li>
             </Fragment>
