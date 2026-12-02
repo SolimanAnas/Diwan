@@ -172,3 +172,6 @@ apps/pages/public/brand
 
 # Code graph tooling output (generated, not source)
 graphify-out/
+
+# Local agent/session state
+.omo/

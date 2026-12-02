@@ -12,6 +12,23 @@ import { serverEnv } from './env';
 export const SIGN_IN_CODE_LENGTH = 6;
 export const SIGN_IN_CODE_MINUTES = 10;
 
+/**
+ * Origins allowed to call /api/auth. APP_URL is always trusted. In development
+ * the app is often opened via localhost while APP_URL is a LAN address (or the
+ * reverse), so the loopback aliases on the same port are trusted too.
+ */
+function trustedOrigins(appUrl: string, nodeEnv: string): string[] {
+  const origin = new URL(appUrl);
+  const origins = new Set([origin.origin]);
+  if (nodeEnv !== 'production') {
+    const port = origin.port ? `:${origin.port}` : '';
+    for (const host of ['localhost', '127.0.0.1', '[::1]']) {
+      origins.add(`${origin.protocol}//${host}${port}`);
+    }
+  }
+  return [...origins];
+}
+
 function createAuth() {
   const env = serverEnv();
   const brand = getBrand();
@@ -23,6 +40,7 @@ function createAuth() {
   return betterAuth({
     appName: brand.nameLatin,
     baseURL: env.APP_URL,
+    trustedOrigins: trustedOrigins(env.APP_URL, env.NODE_ENV),
     secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(getDb(), { provider: 'pg', schema, usePlural: true }),
     user: {
