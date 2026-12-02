@@ -41,7 +41,7 @@ export default function LibraryPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto w-full max-w-4xl px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-14">
       <h1 className="font-verse text-3xl font-bold sm:text-4xl">المكتبة</h1>
       <p className="mt-2 text-ink-soft">
         {formatCount(library.poems.length, POEM_FORMS)}،{' '}

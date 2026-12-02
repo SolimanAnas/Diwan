@@ -62,16 +62,15 @@ export function DuelLobby() {
     }`;
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-10 px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto w-full max-w-3xl space-y-10 px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-14">
       <header className="space-y-2">
         <h1 className="font-verse text-3xl font-bold sm:text-4xl">السجال الشعري</h1>
         <p className="max-w-[62ch] text-ink-soft">
-          يردّ كلٌّ منكما ببيت يبدأ بالحرف المطلوب. هنا تسجل أمام خصم افتراضي يجيب من أبيات المكتبة
-          الموثّقة، وتكتب أبياتك بيدك.
+          ردّ ببيت يبدأ بالحرف المطلوب، أمام خصم افتراضي يجيب من أبيات المكتبة.
         </p>
       </header>
 
-      <FullAppNote what="السجالات" />
+      <FullAppNote what="السجالات" className="-mt-4" />
 
       {active ? (
         <div className="manuscript-frame flex flex-wrap items-center justify-between gap-3 p-4">
@@ -90,25 +89,26 @@ export function DuelLobby() {
           سجال جديد
         </h2>
 
-        <fieldset className="space-y-2">
+        <fieldset className="space-y-3">
           <legend className="text-sm font-medium">الخصم</legend>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-3 gap-1 rounded-(--radius-control) border border-line bg-paper/70 p-1">
             {BOT_LEVELS.map((item) => (
               <button
                 key={item}
                 type="button"
                 aria-pressed={level === item}
                 onClick={() => setLevel(item)}
-                className={`rounded-(--radius-control) border p-3 text-start ${level === item ? TONE[BOT_PROFILES[item].tone] : 'border-line bg-surface hover:border-ink-soft'}`}
+                className={`min-h-12 rounded-[0.6rem] px-1 font-verse text-lg font-bold transition-colors ${
+                  level === item ? `${TONE[BOT_PROFILES[item].tone]} border` : 'text-ink-soft'
+                }`}
               >
-                <span className="block font-verse text-xl font-bold">
-                  {BOT_PROFILES[item].name}
-                </span>
-                <span className="mt-1 block text-sm text-ink-soft">{BOT_PROFILES[item].blurb}</span>
+                {BOT_PROFILES[item].name}
               </button>
             ))}
           </div>
-          <p className="text-xs text-ink-soft">{BOT_NOTE}</p>
+          <p className="text-sm leading-7 text-ink-soft" aria-live="polite">
+            {BOT_PROFILES[level].blurb} <span className="text-xs">{BOT_NOTE}</span>
+          </p>
         </fieldset>
 
         <fieldset className="space-y-2">
@@ -132,14 +132,14 @@ export function DuelLobby() {
         {mode === 'same_letter' ? (
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">الحرف</legend>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-7 gap-1.5">
               {DUEL_LETTERS.map((item) => (
                 <button
                   key={item}
                   type="button"
                   aria-pressed={letter === item}
                   onClick={() => setLetter(item)}
-                  className={`${chip(letter === item)} min-w-11 px-0 font-verse text-lg`}
+                  className={`${chip(letter === item)} px-0 font-verse text-xl`}
                 >
                   {item}
                 </button>
@@ -183,9 +183,11 @@ export function DuelLobby() {
           </fieldset>
         </div>
 
-        <Button onClick={start} className="w-full sm:w-auto">
-          ابدأ السجال
-        </Button>
+        <div className="dock">
+          <Button onClick={start} className="w-full min-h-12 text-lg sm:w-auto">
+            ابدأ السجال
+          </Button>
+        </div>
       </section>
 
       <section aria-labelledby="career" className="space-y-3">

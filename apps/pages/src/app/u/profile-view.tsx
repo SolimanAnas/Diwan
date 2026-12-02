@@ -41,7 +41,7 @@ function Profile({ handle, library }: { handle: string | null; library: ClientLi
   const following = state.follows.includes(person.handle);
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto w-full max-w-2xl px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-14">
       <header className="space-y-2">
         <h1 className="font-verse text-3xl font-bold">{person.displayName}</h1>
         <p dir="ltr" className="text-start text-ink-soft">

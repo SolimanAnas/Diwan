@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: 'الدخول' };
 
 export default function SignInPage() {
   return (
-    <div className="mx-auto w-full max-w-md px-4 py-12 sm:py-16">
+    <div className="mx-auto w-full max-w-md px-4 pb-12 pt-5 sm:py-16">
       <h1 className="font-verse text-3xl font-bold">ادخل المجلس</h1>
       <p className="mt-2 text-ink-soft">
         في هذه النسخة جلستك هي هذا المتصفح: اختر اسمًا ومعرّفًا، فيُحفظ ملفك ومنشوراتك ومكتبتك وسجالاتك

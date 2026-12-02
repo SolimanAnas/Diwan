@@ -94,7 +94,7 @@ export function SettingsView() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl space-y-10 px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto w-full max-w-xl space-y-10 px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-14">
       <h1 className="font-verse text-3xl font-bold">الإعدادات</h1>
 
       <section className="space-y-4" aria-labelledby="appearance">

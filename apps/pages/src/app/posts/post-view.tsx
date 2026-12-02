@@ -39,7 +39,7 @@ function Thread({ id, library }: { id: string | null; library: ClientLibrary }) 
   const mine = !post.author.sample;
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto w-full max-w-2xl px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-14">
       <Link href="/feed/" className="text-sm text-ink-soft underline-offset-4 hover:underline">
         ← المجلس
       </Link>

@@ -134,7 +134,7 @@ function DuelRoom({ id, library }: { id: string | null; library: ClientLibrary }
     turn?.phase === 'confirming' && turn.pending ? ruleProblem(duel.state, turn.pending) : null;
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-8 px-4 py-8 sm:px-6 sm:py-12">
+    <div className="mx-auto w-full max-w-3xl space-y-8 px-4 pb-8 pt-3 sm:px-6 sm:pb-12 sm:pt-12">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Link href="/duels/" className="text-sm text-ink-soft underline-offset-4 hover:underline">
@@ -174,15 +174,38 @@ function DuelRoom({ id, library }: { id: string | null; library: ClientLibrary }
             <p
               className={`font-mono text-lg tabular-nums ${remaining <= 10 ? 'text-danger' : 'text-ink-soft'}`}
             >
-              {formatInteger(Math.floor(remaining / 60))}:{String(remaining % 60).padStart(2, '0')}
+              <span dir="ltr" className="inline-block">
+                {formatInteger(Math.floor(remaining / 60))}:
+                {formatInteger(Math.floor((remaining % 60) / 10))}
+                {formatInteger(remaining % 10)}
+              </span>
             </p>
           </div>
-          <p className="text-center">
-            <span className="block text-sm text-ink-soft">ابدأ بحرف</span>
-            <span className="font-verse text-6xl font-bold leading-tight text-rubric">
+          <div
+            className="turn-clock"
+            data-low={remaining <= 10 ? '' : undefined}
+            role="progressbar"
+            aria-label="الوقت المتبقي"
+            aria-valuemin={0}
+            aria-valuemax={duel.rules.turnSeconds}
+            aria-valuenow={remaining}
+          >
+            <span
+              style={{ width: `${Math.min(100, (remaining / duel.rules.turnSeconds) * 100)}%` }}
+            />
+          </div>
+          <div className="text-center">
+            <p className="mb-3 text-sm text-ink-soft">ابدأ بيتك بحرف</p>
+            <div
+              key={turn.number}
+              className="letter-medallion"
+              data-fresh=""
+              data-any={turn.requiredLetter ? undefined : ''}
+              aria-label={turn.requiredLetter ? `الحرف ${turn.requiredLetter}` : 'أي حرف'}
+            >
               {turn.requiredLetter ?? 'أي حرف'}
-            </span>
-          </p>
+            </div>
+          </div>
 
           {mine && turn.phase === 'reciting' ? (
             <div className="space-y-4">
@@ -195,8 +218,12 @@ function DuelRoom({ id, library }: { id: string | null; library: ClientLibrary }
                 rows={3}
                 maxLength={420}
               />
-              <div className="flex flex-wrap gap-3">
-                <Button onClick={submit} disabled={!text.trim()}>
+              <div className="dock flex flex-wrap gap-3">
+                <Button
+                  onClick={submit}
+                  disabled={!text.trim()}
+                  className="min-h-12 flex-1 sm:flex-none"
+                >
                   أنشد
                 </Button>
                 <Button
@@ -225,8 +252,12 @@ function DuelRoom({ id, library }: { id: string | null; library: ClientLibrary }
                 rows={3}
                 maxLength={420}
               />
-              <div className="flex flex-wrap gap-3">
-                <Button onClick={sendPending} disabled={!text.trim()}>
+              <div className="dock flex flex-wrap gap-3">
+                <Button
+                  onClick={sendPending}
+                  disabled={!text.trim()}
+                  className="min-h-12 flex-1 sm:flex-none"
+                >
                   أرسل
                 </Button>
                 <Button

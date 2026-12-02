@@ -4,3 +4,259 @@
  * changes. Tailwind scans this app's own files for utilities.
  */
 @import '../../../web/src/app/globals.css';
+
+/*
+ * Phone-first refinements for the static edition. Kept here, not in the web
+ * app's stylesheet, so the full app is unchanged.
+ */
+
+/* Home: the six places as an index, not six cards. The rubric diamond is the
+   same mark that parts the hemistichs of a verse. */
+.index-doors {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block: 1px solid var(--color-line);
+}
+.index-door {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 4.5rem;
+  padding: 0.75rem 0.25rem;
+  transition: background-color 150ms ease;
+}
+.index-doors > li + li > .index-door {
+  border-top: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent);
+}
+.index-door::before {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  rotate: 45deg;
+  background-color: var(--color-rubric);
+  transition: scale 200ms ease;
+}
+.index-door:active {
+  background-color: color-mix(in srgb, var(--color-surface) 80%, transparent);
+}
+.index-door:active::before {
+  scale: 1.5;
+}
+.index-door-title {
+  display: block;
+  font-family: var(--font-verse);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.index-door-hint {
+  display: block;
+  font-size: 0.9375rem;
+  color: var(--color-ink-soft);
+  line-height: 1.5;
+}
+.index-door-body {
+  min-width: 0;
+  flex: 1;
+}
+.index-door::after {
+  content: '‹';
+  flex: none;
+  font-size: 1.5rem;
+  color: var(--color-ink-soft);
+}
+@media (min-width: 48rem) {
+  .index-doors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 3rem;
+  }
+  .index-doors > li:nth-child(2) > .index-door {
+    border-top: 0;
+  }
+}
+
+/* The duel: the required letter is the one memorable thing on the screen. */
+.letter-medallion {
+  display: grid;
+  place-items: center;
+  width: 7.5rem;
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border-radius: 50%;
+  font-family: var(--font-verse);
+  font-size: 4.75rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-rubric);
+  background: radial-gradient(
+    circle at 50% 40%,
+    color-mix(in srgb, var(--color-gilt) 14%, var(--color-surface)),
+    var(--color-surface) 70%
+  );
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--color-gilt) 65%, transparent),
+    inset 0 0 0 7px var(--color-surface),
+    inset 0 0 0 8px color-mix(in srgb, var(--color-gilt) 35%, transparent),
+    0 14px 30px -18px color-mix(in srgb, var(--color-ink) 40%, transparent);
+}
+.letter-medallion[data-any] {
+  font-size: 1.6rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .letter-medallion[data-fresh] {
+    animation: medallion-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes medallion-in {
+    from {
+      opacity: 0;
+      scale: 0.85;
+    }
+  }
+}
+.turn-clock {
+  height: 0.25rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-line) 80%, transparent);
+}
+.turn-clock > span {
+  display: block;
+  height: 100%;
+  background: var(--color-gilt);
+  transition: width 1s linear;
+}
+.turn-clock[data-low] > span {
+  background: var(--color-danger);
+}
+
+/* Bars that stick above the tab bar, with room for the home indicator. */
+.dock {
+  position: sticky;
+  bottom: calc(4rem + env(safe-area-inset-bottom));
+  z-index: 10;
+  margin-inline: -1rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--color-line);
+  background: color-mix(in srgb, var(--color-paper) 88%, transparent);
+  backdrop-filter: blur(14px) saturate(160%);
+}
+@media (min-width: 40rem) {
+  .dock {
+    position: static;
+    margin-inline: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Floating action on the feed: thumb reach, above the tab bar. */
+.fab {
+  position: fixed;
+  inset-inline-start: 1rem;
+  bottom: calc(5rem + env(safe-area-inset-bottom));
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.25rem;
+  padding-inline: 1.25rem;
+  border-radius: 999px;
+  background: var(--color-action);
+  color: var(--color-on-action);
+  font-weight: 600;
+  box-shadow: 0 12px 28px -12px color-mix(in srgb, var(--color-ink) 55%, transparent);
+  transition: scale 150ms ease;
+}
+.fab:active {
+  scale: 0.95;
+}
+@media (min-width: 40rem) {
+  .fab {
+    display: none;
+  }
+}
+
+/* Loading: the shape of what is coming, not a sentence. */
+.skeleton {
+  border-radius: var(--radius-control);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-line) 55%, transparent) 25%,
+    color-mix(in srgb, var(--color-line) 25%, transparent) 50%,
+    color-mix(in srgb, var(--color-line) 55%, transparent) 75%
+  );
+  background-size: 300% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: skeleton 1.4s ease-in-out infinite;
+  }
+  @keyframes skeleton {
+    to {
+      background-position: -150% 0;
+    }
+  }
+}
+
+/* The local-edition note: one quiet line that opens. */
+.local-note > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.local-note > summary::-webkit-details-marker {
+  display: none;
+}
+.local-note[open] > summary .chevron {
+  rotate: 90deg;
+}
+
+/* Sticky section tabs sit under the header. */
+.sticky-tabs {
+  position: sticky;
+  top: 4rem;
+  z-index: 15;
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  background: color-mix(in srgb, var(--color-paper) 90%, transparent);
+  backdrop-filter: blur(14px) saturate(160%);
+}
+@media (min-width: 40rem) {
+  .sticky-tabs {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
+
+/* Never zoom on focus (iOS) and keep taps instant. */
+input,
+textarea,
+select {
+  font-size: max(1rem, 16px);
+}
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* A dock inside a card runs edge to edge along the card's bottom. */
+.manuscript-frame .dock {
+  margin-inline: -1.5rem;
+  margin-bottom: -1.5rem;
+  padding: 0.75rem 1.5rem;
+  border-end-start-radius: var(--radius-sheet);
+  border-end-end-radius: var(--radius-sheet);
+}
+@media (min-width: 40rem) {
+  .manuscript-frame .dock {
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+  }
+}

@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'عن هذه النسخة' };
 export default function AboutPage() {
   const brand = getBrand();
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-8 px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto w-full max-w-2xl space-y-8 px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-14">
       <h1 className="font-verse text-3xl font-bold sm:text-4xl">عن هذه النسخة</h1>
       <section className="space-y-3">
         <p>
