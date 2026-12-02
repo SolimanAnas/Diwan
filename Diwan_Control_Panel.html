@@ -1,643 +1,764 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Diwan Control Panel</title>
-  <style>
-    :root {
-      --bg: #0e1322;
-      --surface: rgba(22, 28, 48, 0.82);
-      --surface-elevated: #1e2640;
-      --border: #2a3250;
-      --border-hover: #475482;
-      --text: #ece8de;
-      --text-muted: #a3a9bc;
-      --gilt: #d9bc6e;
-      --rubric: #ee8a78;
-      --accent: #ece8de;
-      --accent-hover: #ffffff;
-      --accent-text: #0e1322;
-      --success: #7fcfa5;
-      --warning: #f0c36d;
-      --mono-bg: #0b0f1c;
-      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      --font-mono: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
-    }
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Diwan Control Panel</title>
+    <style>
+      :root {
+        --bg: #0e1322;
+        --surface: rgba(22, 28, 48, 0.82);
+        --surface-elevated: #1e2640;
+        --border: #2a3250;
+        --border-hover: #475482;
+        --text: #ece8de;
+        --text-muted: #a3a9bc;
+        --gilt: #d9bc6e;
+        --rubric: #ee8a78;
+        --accent: #ece8de;
+        --accent-hover: #ffffff;
+        --accent-text: #0e1322;
+        --success: #7fcfa5;
+        --warning: #f0c36d;
+        --mono-bg: #0b0f1c;
+        --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        --font-mono: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, monospace;
+      }
 
-    * { box-sizing: border-box; }
+      * {
+        box-sizing: border-box;
+      }
 
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background-color: var(--bg);
-      background-image:
-        radial-gradient(ellipse 75% 40% at 50% 0%, rgba(217, 188, 110, 0.10), transparent 70%),
-        radial-gradient(ellipse 55% 30% at 15% 15%, rgba(238, 138, 120, 0.06), transparent 65%);
-      color: var(--text);
-      font-family: var(--font-sans);
-      font-size: 15px;
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background-color: var(--bg);
+        background-image:
+          radial-gradient(ellipse 75% 40% at 50% 0%, rgba(217, 188, 110, 0.1), transparent 70%),
+          radial-gradient(ellipse 55% 30% at 15% 15%, rgba(238, 138, 120, 0.06), transparent 65%);
+        color: var(--text);
+        font-family: var(--font-sans);
+        font-size: 15px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
 
-    .container {
-      max-width: 980px;
-      margin: 0 auto;
-      padding: 28px 20px 44px;
-    }
+      .container {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 28px 20px 44px;
+      }
 
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      margin-bottom: 24px;
-      padding-bottom: 18px;
-      border-bottom: 1px solid var(--border);
-    }
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 24px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--border);
+      }
 
-    .brand-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+      .brand-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
 
-    .brand-row svg {
-      width: 30px;
-      height: 30px;
-      flex-shrink: 0;
-    }
+      .brand-row svg {
+        width: 30px;
+        height: 30px;
+        flex-shrink: 0;
+      }
 
-    h1 {
-      margin: 0 0 2px;
-      font-size: 1.45rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
+      h1 {
+        margin: 0 0 2px;
+        font-size: 1.45rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
 
-    .subtitle {
-      margin: 0;
-      color: var(--text-muted);
-      font-size: 0.9rem;
-    }
+      .subtitle {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 0.9rem;
+      }
 
-    .nav-pills {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
+      .nav-pills {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
 
-    .pill-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 0.85rem;
-      font-weight: 500;
-      text-decoration: none;
-      cursor: pointer;
-      font-family: var(--font-sans);
-      transition: border-color 0.15s ease, transform 0.15s ease;
-    }
+      .pill-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 0.85rem;
+        font-weight: 500;
+        text-decoration: none;
+        cursor: pointer;
+        font-family: var(--font-sans);
+        transition:
+          border-color 0.15s ease,
+          transform 0.15s ease;
+      }
 
-    .pill-link:hover {
-      border-color: var(--gilt);
-      transform: translateY(-1px);
-    }
+      .pill-link:hover {
+        border-color: var(--gilt);
+        transform: translateY(-1px);
+      }
 
-    .pill-link.active {
-      background: var(--text);
-      color: var(--bg);
-      border-color: var(--text);
-    }
+      .pill-link.active {
+        background: var(--text);
+        color: var(--bg);
+        border-color: var(--text);
+      }
 
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-    }
-
-    @media (min-width: 700px) {
       .grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    .card {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      background-color: var(--surface);
-      backdrop-filter: blur(14px);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
-      transition: border-color 0.15s ease;
-    }
-
-    .card:hover {
-      border-color: var(--border-hover);
-    }
-
-    .card-wide {
-      grid-column: 1 / -1;
-    }
-
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    .card-title {
-      margin: 0;
-      font-size: 1.05rem;
-      font-weight: 600;
-    }
-
-    .badges {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .badge {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      padding: 2px 8px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      background-color: var(--mono-bg);
-      white-space: nowrap;
-    }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--mono-bg);
-      color: var(--text-muted);
-    }
-
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--text-muted);
-    }
-
-    .status-pill.online {
-      color: var(--success);
-      border-color: rgba(127, 207, 165, 0.35);
-    }
-
-    .status-pill.online .status-dot { background: var(--success); }
-
-    .status-pill.offline {
-      color: var(--rubric);
-      border-color: rgba(238, 138, 120, 0.35);
-    }
-
-    .status-pill.offline .status-dot { background: var(--rubric); }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-family: var(--font-sans);
-      font-size: 0.88rem;
-      font-weight: 600;
-      text-decoration: none;
-      cursor: pointer;
-      border: 1px solid transparent;
-      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
-    }
-
-    .btn:active { transform: scale(0.98); }
-
-    .btn:focus-visible,
-    .link-secondary:focus-visible {
-      outline: 2px solid var(--gilt);
-      outline-offset: 2px;
-    }
-
-    .btn-primary {
-      background-color: var(--accent);
-      color: var(--accent-text);
-    }
-
-    .btn-primary:hover {
-      background-color: var(--accent-hover);
-    }
-
-    .btn-secondary {
-      background-color: var(--surface-elevated);
-      color: var(--text);
-      border-color: var(--border);
-    }
-
-    .btn-secondary:hover {
-      border-color: var(--border-hover);
-    }
-
-    .link-secondary {
-      display: inline-flex;
-      align-items: center;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.86rem;
-      font-weight: 500;
-      color: var(--text);
-      background-color: var(--surface-elevated);
-      border: 1px solid var(--border);
-      text-decoration: none;
-      transition: border-color 0.15s ease;
-    }
-
-    .link-secondary:hover {
-      border-color: var(--gilt);
-    }
-
-    .route-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 14px;
-    }
-
-    .route-chip {
-      font-size: 0.8rem;
-      padding: 4px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--mono-bg);
-      color: var(--text-muted);
-      text-decoration: none;
-      transition: border-color 0.15s ease, color 0.15s ease;
-    }
-
-    .route-chip:hover {
-      border-color: var(--gilt);
-      color: var(--text);
-    }
-
-    .kv-list {
-      display: grid;
-      grid-template-columns: auto 1fr;
-      gap: 4px 12px;
-      margin: 0 0 12px;
-      font-size: 0.85rem;
-    }
-
-    .kv-list dt { color: var(--text-muted); }
-
-    .kv-list dd {
-      margin: 0;
-      font-family: var(--font-mono);
-      color: var(--text);
-      word-break: break-all;
-    }
-
-    .code-box {
-      margin: 0 0 12px;
-      padding: 10px 12px;
-      background-color: var(--mono-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-family: var(--font-mono);
-      font-size: 0.82rem;
-      color: var(--text);
-      overflow-x: auto;
-      white-space: nowrap;
-    }
-
-    .cmd-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-    }
-
-    @media (min-width: 700px) {
-      .cmd-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    .cmd-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--mono-bg);
-    }
-
-    .cmd-meta {
-      min-width: 0;
-    }
-
-    .cmd-label {
-      font-size: 0.76rem;
-      color: var(--text-muted);
-      margin-bottom: 2px;
-    }
-
-    .cmd-code {
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      color: var(--text);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .copy-status {
-      font-size: 0.82rem;
-      font-weight: 500;
-      color: var(--success);
-      opacity: 0;
-      transition: opacity 0.15s ease;
-    }
-
-    .copy-status.visible { opacity: 1; }
-
-    .note {
-      margin: auto 0 0;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-      color: var(--text-muted);
-      font-size: 0.82rem;
-    }
-
-    code {
-      font-family: var(--font-mono);
-      font-size: 0.92em;
-      color: var(--text);
-    }
-
-    footer {
-      margin-top: 24px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
-      color: var(--text-muted);
-      font-size: 0.85rem;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 10px;
-    }
-  </style>
-</head>
-<body>
-  <main class="container">
-    <header class="topbar">
-      <div class="brand-row">
-        <svg viewBox="0 0 32 32" aria-hidden="true">
-          <rect width="32" height="32" rx="7" fill="#17203A" />
-          <path d="M5.2 11.8H12L11 14H4.2Z" fill="#F3F4F8" />
-          <path d="M21 11.8H27.8L26.8 14H20Z" fill="#F3F4F8" />
-          <rect x="13.9" y="10.8" width="4.2" height="4.2" rx="0.4" transform="rotate(45 16 12.9)" fill="#E06B5B" />
-          <path d="M5.5 18.8L16 22.8L26.5 18.8" fill="none" stroke="#D9BC6E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-        <div>
-          <h1>Diwan Control Panel</h1>
-          <p class="subtitle">Run <code>Start_diwan.bat</code> first, then open or inspect any local service.</p>
-        </div>
-      </div>
-      <nav class="nav-pills" aria-label="Panel navigation">
-        <a class="pill-link active" href="Diwan_Control_Panel.html">Control Panel</a>
-        <a class="pill-link" href="Diwan_Plan.html">Project Plan</a>
-        <button type="button" class="pill-link" id="refresh-status">Refresh Status</button>
-      </nav>
-    </header>
-
-    <section class="grid" aria-label="Local services">
-      <article class="card">
-        <div class="card-header">
-          <h2 class="card-title">Diwan Web App</h2>
-          <div class="badges">
-            <span class="status-pill" id="status-web"><span class="status-dot"></span><span>Checking</span></span>
-            <span class="badge">HTTP :3000</span>
-          </div>
-        </div>
-        <div class="actions">
-          <a class="btn btn-primary" href="http://localhost:3000" target="_blank" rel="noopener">Open Diwan</a>
-          <a class="link-secondary" href="http://192.168.70.154:3000" target="_blank" rel="noopener">LAN / phone</a>
-        </div>
-        <div class="route-links" aria-label="Quick app routes">
-          <a class="route-chip" href="http://localhost:3000/library" target="_blank" rel="noopener">/library</a>
-          <a class="route-chip" href="http://localhost:3000/feed" target="_blank" rel="noopener">/feed</a>
-          <a class="route-chip" href="http://localhost:3000/duels" target="_blank" rel="noopener">/duels</a>
-          <a class="route-chip" href="http://localhost:3000/moderation" target="_blank" rel="noopener">/moderation</a>
-        </div>
-        <p class="note">Listens on <code>0.0.0.0:3000</code>. Use localhost on this PC and the LAN IP on your phone.</p>
-      </article>
-
-      <article class="card">
-        <div class="card-header">
-          <h2 class="card-title">Mailpit Inbox</h2>
-          <div class="badges">
-            <span class="status-pill" id="status-mailpit"><span class="status-dot"></span><span>Checking</span></span>
-            <span class="badge">HTTP :8025</span>
-          </div>
-        </div>
-        <div class="actions">
-          <a class="btn btn-primary" href="http://localhost:8025" target="_blank" rel="noopener">Open Mailpit</a>
-          <a class="link-secondary" href="http://192.168.70.154:8025" target="_blank" rel="noopener">LAN / phone</a>
-        </div>
-        <p class="note">Mailpit UI listens on <code>0.0.0.0:8025</code>. Local Diwan emails and 6-digit sign-in codes appear here.</p>
-      </article>
-
-      <article class="card">
-        <div class="card-header">
-          <h2 class="card-title">PostgreSQL Database</h2>
-          <span class="badge">TCP :5432</span>
-        </div>
-        <dl class="kv-list">
-          <dt>Host</dt><dd>127.0.0.1</dd>
-          <dt>Port</dt><dd>5432</dd>
-          <dt>Database</dt><dd>poetry</dd>
-          <dt>User</dt><dd>poetry</dd>
-        </dl>
-        <div class="code-box" id="pg-conn">postgresql://poetry:poetry@127.0.0.1:5432/poetry</div>
-        <div class="actions">
-          <button type="button" class="btn btn-secondary" data-copy-target="pg-conn">Copy connection string</button>
-          <span class="copy-status" role="status" aria-live="polite"></span>
-        </div>
-        <p class="note">Open with psql, DBeaver, or Drizzle Studio. Bound to loopback only.</p>
-      </article>
-
-      <article class="card">
-        <div class="card-header">
-          <h2 class="card-title">Mail SMTP</h2>
-          <span class="badge">TCP :1025</span>
-        </div>
-        <dl class="kv-list">
-          <dt>Host</dt><dd>127.0.0.1</dd>
-          <dt>Port</dt><dd>1025</dd>
-        </dl>
-        <div class="code-box" id="smtp-addr">smtp://127.0.0.1:1025</div>
-        <div class="actions">
-          <button type="button" class="btn btn-secondary" data-copy-target="smtp-addr">Copy SMTP address</button>
-          <span class="copy-status" role="status" aria-live="polite"></span>
-        </div>
-        <p class="note">Local development SMTP. No authentication or TLS. Mailpit captures messages sent here.</p>
-      </article>
-
-      <article class="card card-wide">
-        <div class="card-header">
-          <h2 class="card-title">Developer Commands</h2>
-          <span class="badge">pnpm</span>
-        </div>
-        <div class="cmd-grid">
-          <div class="cmd-item">
-            <div class="cmd-meta">
-              <div class="cmd-label">Start web dev server</div>
-              <div class="cmd-code" id="cmd-dev">pnpm dev</div>
-            </div>
-            <button type="button" class="btn btn-secondary" data-copy-target="cmd-dev">Copy</button>
-          </div>
-          <div class="cmd-item">
-            <div class="cmd-meta">
-              <div class="cmd-label">Import 1M+ scrapper_2 corpus</div>
-              <div class="cmd-code" id="cmd-import">pnpm --filter @workspace/db import:scrapper2</div>
-            </div>
-            <button type="button" class="btn btn-secondary" data-copy-target="cmd-import">Copy</button>
-          </div>
-          <div class="cmd-item">
-            <div class="cmd-meta">
-              <div class="cmd-label">Run web unit &amp; integration tests</div>
-              <div class="cmd-code" id="cmd-test">pnpm --filter web test</div>
-            </div>
-            <button type="button" class="btn btn-secondary" data-copy-target="cmd-test">Copy</button>
-          </div>
-          <div class="cmd-item">
-            <div class="cmd-meta">
-              <div class="cmd-label">Open Drizzle Studio</div>
-              <div class="cmd-code" id="cmd-studio">pnpm --filter @workspace/db studio</div>
-            </div>
-            <button type="button" class="btn btn-secondary" data-copy-target="cmd-studio">Copy</button>
-          </div>
-        </div>
-      </article>
-    </section>
-
-    <footer>
-      <span>If a page does not open, run <code>C:\Users\Solim\Desktop\Start_diwan.bat</code> first.</span>
-      <a href="Diwan_Plan.html" style="color: var(--gilt); text-decoration: none;">View Project Plan &amp; Milestones →</a>
-    </footer>
-  </main>
-
-  <script>
-    (function () {
-      function fallbackCopy(text) {
-        var ta = document.createElement("textarea");
-        ta.value = text;
-        ta.setAttribute("readonly", "");
-        ta.style.position = "fixed";
-        ta.style.top = "-9999px";
-        document.body.appendChild(ta);
-        ta.select();
-        var ok = false;
-        try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
-        document.body.removeChild(ta);
-        return ok;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
       }
 
-      function copyText(text) {
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-          return navigator.clipboard.writeText(text).then(
-            function () { return true; },
-            function () { return fallbackCopy(text); }
-          );
+      @media (min-width: 700px) {
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
         }
-        return Promise.resolve(fallbackCopy(text));
       }
 
-      document.querySelectorAll("button[data-copy-target]").forEach(function (btn) {
-        var timer = null;
-        var origLabel = btn.textContent;
-        btn.addEventListener("click", function () {
-          var targetId = btn.getAttribute("data-copy-target");
-          var sourceEl = document.getElementById(targetId);
-          var statusEl = btn.parentElement.querySelector(".copy-status");
-          if (!sourceEl) return;
+      .card {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        background-color: var(--surface);
+        backdrop-filter: blur(14px);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 20px;
+        transition: border-color 0.15s ease;
+      }
 
-          copyText(sourceEl.textContent.trim()).then(function (ok) {
-            if (statusEl) {
-              statusEl.textContent = ok ? "Copied" : "Copy failed";
-              statusEl.classList.add("visible");
-              clearTimeout(timer);
-              timer = setTimeout(function () { statusEl.classList.remove("visible"); }, 1800);
-            } else {
-              btn.textContent = ok ? "Copied ✓" : "Failed";
-              clearTimeout(timer);
-              timer = setTimeout(function () { btn.textContent = origLabel; }, 1600);
-            }
+      .card:hover {
+        border-color: var(--border-hover);
+      }
+
+      .card-wide {
+        grid-column: 1 / -1;
+      }
+
+      .card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .card-title {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 600;
+      }
+
+      .badges {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .badge {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        color: var(--text-muted);
+        background-color: var(--mono-bg);
+        white-space: nowrap;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--mono-bg);
+        color: var(--text-muted);
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--text-muted);
+      }
+
+      .status-pill.online {
+        color: var(--success);
+        border-color: rgba(127, 207, 165, 0.35);
+      }
+
+      .status-pill.online .status-dot {
+        background: var(--success);
+      }
+
+      .status-pill.offline {
+        color: var(--rubric);
+        border-color: rgba(238, 138, 120, 0.35);
+      }
+
+      .status-pill.offline .status-dot {
+        background: var(--rubric);
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 8px 14px;
+        border-radius: 8px;
+        font-family: var(--font-sans);
+        font-size: 0.88rem;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition:
+          background-color 0.15s ease,
+          border-color 0.15s ease,
+          transform 0.15s ease;
+      }
+
+      .btn:active {
+        transform: scale(0.98);
+      }
+
+      .btn:focus-visible,
+      .link-secondary:focus-visible {
+        outline: 2px solid var(--gilt);
+        outline-offset: 2px;
+      }
+
+      .btn-primary {
+        background-color: var(--accent);
+        color: var(--accent-text);
+      }
+
+      .btn-primary:hover {
+        background-color: var(--accent-hover);
+      }
+
+      .btn-secondary {
+        background-color: var(--surface-elevated);
+        color: var(--text);
+        border-color: var(--border);
+      }
+
+      .btn-secondary:hover {
+        border-color: var(--border-hover);
+      }
+
+      .link-secondary {
+        display: inline-flex;
+        align-items: center;
+        padding: 8px 12px;
+        border-radius: 8px;
+        font-size: 0.86rem;
+        font-weight: 500;
+        color: var(--text);
+        background-color: var(--surface-elevated);
+        border: 1px solid var(--border);
+        text-decoration: none;
+        transition: border-color 0.15s ease;
+      }
+
+      .link-secondary:hover {
+        border-color: var(--gilt);
+      }
+
+      .route-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 14px;
+      }
+
+      .route-chip {
+        font-size: 0.8rem;
+        padding: 4px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--mono-bg);
+        color: var(--text-muted);
+        text-decoration: none;
+        transition:
+          border-color 0.15s ease,
+          color 0.15s ease;
+      }
+
+      .route-chip:hover {
+        border-color: var(--gilt);
+        color: var(--text);
+      }
+
+      .kv-list {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 4px 12px;
+        margin: 0 0 12px;
+        font-size: 0.85rem;
+      }
+
+      .kv-list dt {
+        color: var(--text-muted);
+      }
+
+      .kv-list dd {
+        margin: 0;
+        font-family: var(--font-mono);
+        color: var(--text);
+        word-break: break-all;
+      }
+
+      .code-box {
+        margin: 0 0 12px;
+        padding: 10px 12px;
+        background-color: var(--mono-bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        color: var(--text);
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+
+      .cmd-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      @media (min-width: 700px) {
+        .cmd-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      .cmd-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--mono-bg);
+      }
+
+      .cmd-meta {
+        min-width: 0;
+      }
+
+      .cmd-label {
+        font-size: 0.76rem;
+        color: var(--text-muted);
+        margin-bottom: 2px;
+      }
+
+      .cmd-code {
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        color: var(--text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .copy-status {
+        font-size: 0.82rem;
+        font-weight: 500;
+        color: var(--success);
+        opacity: 0;
+        transition: opacity 0.15s ease;
+      }
+
+      .copy-status.visible {
+        opacity: 1;
+      }
+
+      .note {
+        margin: auto 0 0;
+        padding-top: 12px;
+        border-top: 1px solid var(--border);
+        color: var(--text-muted);
+        font-size: 0.82rem;
+      }
+
+      code {
+        font-family: var(--font-mono);
+        font-size: 0.92em;
+        color: var(--text);
+      }
+
+      footer {
+        margin-top: 24px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <header class="topbar">
+        <div class="brand-row">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="7" fill="#17203A" />
+            <path d="M5.2 11.8H12L11 14H4.2Z" fill="#F3F4F8" />
+            <path d="M21 11.8H27.8L26.8 14H20Z" fill="#F3F4F8" />
+            <rect
+              x="13.9"
+              y="10.8"
+              width="4.2"
+              height="4.2"
+              rx="0.4"
+              transform="rotate(45 16 12.9)"
+              fill="#E06B5B"
+            />
+            <path
+              d="M5.5 18.8L16 22.8L26.5 18.8"
+              fill="none"
+              stroke="#D9BC6E"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <div>
+            <h1>Diwan Control Panel</h1>
+            <p class="subtitle">
+              Run <code>Start_diwan.bat</code> first, then open or inspect any local service.
+            </p>
+          </div>
+        </div>
+        <nav class="nav-pills" aria-label="Panel navigation">
+          <a class="pill-link active" href="Diwan_Control_Panel.html">Control Panel</a>
+          <a class="pill-link" href="Diwan_Plan.html">Project Plan</a>
+          <button type="button" class="pill-link" id="refresh-status">Refresh Status</button>
+        </nav>
+      </header>
+
+      <section class="grid" aria-label="Local services">
+        <article class="card">
+          <div class="card-header">
+            <h2 class="card-title">Diwan Web App</h2>
+            <div class="badges">
+              <span class="status-pill" id="status-web"
+                ><span class="status-dot"></span><span>Checking</span></span
+              >
+              <span class="badge">HTTP :3000</span>
+            </div>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="http://localhost:3000" target="_blank" rel="noopener"
+              >Open Diwan</a
+            >
+            <a
+              class="link-secondary"
+              href="http://192.168.70.154:3000"
+              target="_blank"
+              rel="noopener"
+              >LAN / phone</a
+            >
+          </div>
+          <div class="route-links" aria-label="Quick app routes">
+            <a
+              class="route-chip"
+              href="http://localhost:3000/library"
+              target="_blank"
+              rel="noopener"
+              >/library</a
+            >
+            <a class="route-chip" href="http://localhost:3000/feed" target="_blank" rel="noopener"
+              >/feed</a
+            >
+            <a class="route-chip" href="http://localhost:3000/duels" target="_blank" rel="noopener"
+              >/duels</a
+            >
+            <a
+              class="route-chip"
+              href="http://localhost:3000/moderation"
+              target="_blank"
+              rel="noopener"
+              >/moderation</a
+            >
+          </div>
+          <p class="note">
+            Listens on <code>0.0.0.0:3000</code>. Use localhost on this PC and the LAN IP on your
+            phone.
+          </p>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h2 class="card-title">Mailpit Inbox</h2>
+            <div class="badges">
+              <span class="status-pill" id="status-mailpit"
+                ><span class="status-dot"></span><span>Checking</span></span
+              >
+              <span class="badge">HTTP :8025</span>
+            </div>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="http://localhost:8025" target="_blank" rel="noopener"
+              >Open Mailpit</a
+            >
+            <a
+              class="link-secondary"
+              href="http://192.168.70.154:8025"
+              target="_blank"
+              rel="noopener"
+              >LAN / phone</a
+            >
+          </div>
+          <p class="note">
+            Mailpit UI listens on <code>0.0.0.0:8025</code>. Local Diwan emails and 6-digit sign-in
+            codes appear here.
+          </p>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h2 class="card-title">PostgreSQL Database</h2>
+            <span class="badge">TCP :5432</span>
+          </div>
+          <dl class="kv-list">
+            <dt>Host</dt>
+            <dd>127.0.0.1</dd>
+            <dt>Port</dt>
+            <dd>5432</dd>
+            <dt>Database</dt>
+            <dd>poetry</dd>
+            <dt>User</dt>
+            <dd>poetry</dd>
+          </dl>
+          <div class="code-box" id="pg-conn">postgresql://poetry:poetry@127.0.0.1:5432/poetry</div>
+          <div class="actions">
+            <button type="button" class="btn btn-secondary" data-copy-target="pg-conn">
+              Copy connection string
+            </button>
+            <span class="copy-status" role="status" aria-live="polite"></span>
+          </div>
+          <p class="note">Open with psql, DBeaver, or Drizzle Studio. Bound to loopback only.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h2 class="card-title">Mail SMTP</h2>
+            <span class="badge">TCP :1025</span>
+          </div>
+          <dl class="kv-list">
+            <dt>Host</dt>
+            <dd>127.0.0.1</dd>
+            <dt>Port</dt>
+            <dd>1025</dd>
+          </dl>
+          <div class="code-box" id="smtp-addr">smtp://127.0.0.1:1025</div>
+          <div class="actions">
+            <button type="button" class="btn btn-secondary" data-copy-target="smtp-addr">
+              Copy SMTP address
+            </button>
+            <span class="copy-status" role="status" aria-live="polite"></span>
+          </div>
+          <p class="note">
+            Local development SMTP. No authentication or TLS. Mailpit captures messages sent here.
+          </p>
+        </article>
+
+        <article class="card card-wide">
+          <div class="card-header">
+            <h2 class="card-title">Developer Commands</h2>
+            <span class="badge">pnpm</span>
+          </div>
+          <div class="cmd-grid">
+            <div class="cmd-item">
+              <div class="cmd-meta">
+                <div class="cmd-label">Start web dev server</div>
+                <div class="cmd-code" id="cmd-dev">pnpm dev</div>
+              </div>
+              <button type="button" class="btn btn-secondary" data-copy-target="cmd-dev">
+                Copy
+              </button>
+            </div>
+            <div class="cmd-item">
+              <div class="cmd-meta">
+                <div class="cmd-label">Import 1M+ scrapper_2 corpus</div>
+                <div class="cmd-code" id="cmd-import">
+                  pnpm --filter @workspace/db import:scrapper2
+                </div>
+              </div>
+              <button type="button" class="btn btn-secondary" data-copy-target="cmd-import">
+                Copy
+              </button>
+            </div>
+            <div class="cmd-item">
+              <div class="cmd-meta">
+                <div class="cmd-label">Run web unit &amp; integration tests</div>
+                <div class="cmd-code" id="cmd-test">pnpm --filter web test</div>
+              </div>
+              <button type="button" class="btn btn-secondary" data-copy-target="cmd-test">
+                Copy
+              </button>
+            </div>
+            <div class="cmd-item">
+              <div class="cmd-meta">
+                <div class="cmd-label">Open Drizzle Studio</div>
+                <div class="cmd-code" id="cmd-studio">pnpm --filter @workspace/db studio</div>
+              </div>
+              <button type="button" class="btn btn-secondary" data-copy-target="cmd-studio">
+                Copy
+              </button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <footer>
+        <span
+          >If a page does not open, run
+          <code>C:\Users\Solim\Desktop\Start_diwan.bat</code> first.</span
+        >
+        <a href="Diwan_Plan.html" style="color: var(--gilt); text-decoration: none"
+          >View Project Plan &amp; Milestones →</a
+        >
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        function fallbackCopy(text) {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = false;
+          try {
+            ok = document.execCommand('copy');
+          } catch (err) {
+            ok = false;
+          }
+          document.body.removeChild(ta);
+          return ok;
+        }
+
+        function copyText(text) {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            return navigator.clipboard.writeText(text).then(
+              function () {
+                return true;
+              },
+              function () {
+                return fallbackCopy(text);
+              },
+            );
+          }
+          return Promise.resolve(fallbackCopy(text));
+        }
+
+        document.querySelectorAll('button[data-copy-target]').forEach(function (btn) {
+          var timer = null;
+          var origLabel = btn.textContent;
+          btn.addEventListener('click', function () {
+            var targetId = btn.getAttribute('data-copy-target');
+            var sourceEl = document.getElementById(targetId);
+            var statusEl = btn.parentElement.querySelector('.copy-status');
+            if (!sourceEl) return;
+
+            copyText(sourceEl.textContent.trim()).then(function (ok) {
+              if (statusEl) {
+                statusEl.textContent = ok ? 'Copied' : 'Copy failed';
+                statusEl.classList.add('visible');
+                clearTimeout(timer);
+                timer = setTimeout(function () {
+                  statusEl.classList.remove('visible');
+                }, 1800);
+              } else {
+                btn.textContent = ok ? 'Copied ✓' : 'Failed';
+                clearTimeout(timer);
+                timer = setTimeout(function () {
+                  btn.textContent = origLabel;
+                }, 1600);
+              }
+            });
           });
         });
-      });
 
-      function probe(elId, url) {
-        var el = document.getElementById(elId);
-        if (!el) return;
-        el.className = "status-pill";
-        el.lastElementChild.textContent = "Checking";
-        var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-        var t = ctrl ? setTimeout(function () { ctrl.abort(); }, 2500) : null;
-        fetch(url, { mode: "no-cors", cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
-          .then(function () {
-            if (t) clearTimeout(t);
-            el.className = "status-pill online";
-            el.lastElementChild.textContent = "Online";
-          })
-          .catch(function () {
-            if (t) clearTimeout(t);
-            el.className = "status-pill offline";
-            el.lastElementChild.textContent = "Offline";
-          });
-      }
+        function probe(elId, url) {
+          var el = document.getElementById(elId);
+          if (!el) return;
+          el.className = 'status-pill';
+          el.lastElementChild.textContent = 'Checking';
+          var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          var t = ctrl
+            ? setTimeout(function () {
+                ctrl.abort();
+              }, 2500)
+            : null;
+          fetch(url, { mode: 'no-cors', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+            .then(function () {
+              if (t) clearTimeout(t);
+              el.className = 'status-pill online';
+              el.lastElementChild.textContent = 'Online';
+            })
+            .catch(function () {
+              if (t) clearTimeout(t);
+              el.className = 'status-pill offline';
+              el.lastElementChild.textContent = 'Offline';
+            });
+        }
 
-      function refreshAll() {
-        probe("status-web", "http://localhost:3000/api/health");
-        probe("status-mailpit", "http://localhost:8025");
-      }
+        function refreshAll() {
+          probe('status-web', 'http://localhost:3000/api/health');
+          probe('status-mailpit', 'http://localhost:8025');
+        }
 
-      document.getElementById("refresh-status").addEventListener("click", refreshAll);
-      refreshAll();
-    })();
-  </script>
-</body>
+        document.getElementById('refresh-status').addEventListener('click', refreshAll);
+        refreshAll();
+      })();
+    </script>
+  </body>
 </html>

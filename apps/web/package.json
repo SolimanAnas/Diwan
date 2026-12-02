@@ -12,7 +12,7 @@
     "test:e2e": "playwright test --trace off",
     "duels:sweep": "tsx src/scripts/sweep-duels.ts",
     "duels:season-rollover": "tsx src/scripts/season-rollover.ts",
-    "dev:clean": "rm -rf .next .next-e2e && node scripts/next-with-env.mjs dev"
+    "dev:clean": "node -e \"for (const d of ['.next', '.next-e2e']) require('node:fs').rmSync(d, { recursive: true, force: true })\" && node scripts/next-with-env.mjs dev"
   },
   "dependencies": {
     "@fontsource/amiri": "^5.3.0",

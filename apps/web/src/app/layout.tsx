@@ -7,12 +7,13 @@ import './globals.css';
 import { brandCssVariables, getBrand } from '@workspace/brand';
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
+import Script from 'next/script';
 import type { ReactNode } from 'react';
 import { InstallApp } from '@/components/install-app';
 import { Providers } from '@/components/providers';
 import { ServiceWorker } from '@/components/service-worker';
 import { SiteHeader } from '@/components/site-header';
-import { ThemeScript } from '@/components/theme-script';
+import { themeScript } from '@/components/theme-script';
 
 const brand = getBrand();
 
@@ -46,7 +47,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // The theme script sets data-theme before hydration; React must not complain about it.
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
-        <ThemeScript />
+        <Script id="theme-preferences" strategy="beforeInteractive">
+          {themeScript}
+        </Script>
         <style dangerouslySetInnerHTML={{ __html: brandCssVariables(brand) }} />
       </head>
       <body className="min-h-dvh">

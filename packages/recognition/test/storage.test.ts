@@ -14,7 +14,10 @@ describe('LocalDiskStorage', () => {
     const key = 'duel/abc/clip-1.webm';
     await storage.put(key, new Uint8Array([1, 2, 3]));
     expect(await storage.get(key)).toEqual(new Uint8Array([1, 2, 3]));
-    expect((await stat(join(root, 'duel', 'abc', 'clip-1.webm'))).mode & 0o777).toBe(0o600);
+    // Windows has no POSIX permission bits, so the private mode is only checkable elsewhere.
+    if (process.platform !== 'win32') {
+      expect((await stat(join(root, 'duel', 'abc', 'clip-1.webm'))).mode & 0o777).toBe(0o600);
+    }
     await storage.delete(key);
     await storage.delete(key);
     expect(await storage.get(key)).toBeNull();
@@ -103,7 +106,14 @@ describe('S3AudioStorage', () => {
         if (headers['if-none-match'] === '*' && store.has(key)) {
           return new Response(null, { status: 412 });
         }
-        store.set(key, init.body as Uint8Array);
+        // The body may be an ArrayBuffer or a view; copy it into a Uint8Array either way.
+        const body = init.body as ArrayBuffer | ArrayBufferView;
+        store.set(
+          key,
+          ArrayBuffer.isView(body)
+            ? new Uint8Array(body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength))
+            : new Uint8Array(body),
+        );
         return new Response(null, { status: 200 });
       }
       if (init?.method === 'GET') {
