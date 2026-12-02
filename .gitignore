@@ -169,6 +169,7 @@ scrapper/
 # Static edition: build output and icons copied from apps/web at build time
 apps/pages/out
 apps/pages/public/brand
+apps/pages/public/favicon.ico
 
 # Code graph tooling output (generated, not source)
 graphify-out/

@@ -43,6 +43,26 @@ export default function HomePage() {
           </Link>
         </li>
         <li>
+          <Link href="/feed/" className="tagline-door">
+            <span className="tagline-clause">شارك في المجلس</span>
+            <span className="mt-2 block text-ink-soft">
+              انشر بيتًا ننسبه لك من المكتبة، وردّ على القرّاء
+            </span>
+          </Link>
+        </li>
+        <li>
+          <Link href="/duels/" className="tagline-door">
+            <span className="tagline-clause">ساجل خصمك</span>
+            <span className="mt-2 block text-ink-soft">سجال الأبيات مع خصم افتراضي على جهازك</span>
+          </Link>
+        </li>
+        <li>
+          <Link href="/daily/" className="tagline-door">
+            <span className="tagline-clause">أكمل البيت</span>
+            <span className="mt-2 block text-ink-soft">تحدٍّ جديد كل يوم وسلسلة أيام</span>
+          </Link>
+        </li>
+        <li>
           <Link href="/library/#search" className="tagline-door">
             <span className="tagline-clause">ابحث عن بيت</span>
             <span className="mt-2 block text-ink-soft">
@@ -61,8 +81,9 @@ export default function HomePage() {
       </ul>
 
       <p className="mx-auto mb-16 max-w-xl text-center text-sm text-ink-soft">
-        هذه نسخة المكتبة: تعمل دون اتصال بعد أول زيارة، ويمكن تثبيتها على هاتفك. المجلس والإلقاء
-        والسجال تحتاج إلى حساب وخادم، فهي في التطبيق الكامل
+        هذه نسخة تعمل على جهازك دون خادم، وتعمل دون اتصال بعد أول زيارة. جلستك هي هذا المتصفح،
+        والمجلس فيه منشورات تجريبية، والسجال مع خصم افتراضي. للمنشورات والسجالات الحقيقية مع الناس
+        واستخدام الصوت، استخدم التطبيق الكامل
         {FULL_APP_URL ? (
           <>
             {' '}

@@ -21,5 +21,5 @@ This document records the current operational and product limitations before a p
 
 ## 4. Static Edition (`apps/pages`)
 
-- **Scope:** Builds exclusively from the tracked curated JSON corpora (`packages/db/seed/corpus/*.json`, 3,345 verified verses) so the core shell and search index stay lightweight for offline PWA caching.
-- **Limitation:** Server features (accounts, المجلس feed, voice duels, and the full 1M+ `scrapper_2` archive) require `apps/web` with PostgreSQL.
+- **Scope:** Builds from the tracked curated JSON corpora (`packages/db/seed/corpus/*.json`, 3,345 verified verses) so the shell and search index stay light enough to store for offline use. Sign-in (a browser session), the مجلس (sample posts plus your own), duels against the virtual opponent, the daily challenge and «مكتبتي» all run locally; see `docs/static-edition.md`.
+- **Limitation:** Real posts, duels with people, voice recitation, ranked rating and the full 1M+ `scrapper_2` archive (not tracked in this repository) require `apps/web` with PostgreSQL. All static-edition data is per browser and is lost when site data is cleared.

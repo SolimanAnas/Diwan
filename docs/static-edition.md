@@ -1,14 +1,24 @@
 # The static edition (GitHub Pages)
 
-`apps/pages` is the library as plain static files: the home page with a verse
-of the day, the library with search, every poet and poem with its provenance,
-and an about page. It needs no server and no database, so it can be hosted on
-GitHub Pages (https://solimananas.github.io/Diwan/) to try the reading side of
-the product on a phone.
+`apps/pages` is the app ported to run entirely in the browser, with no server and
+no database, so it can be hosted on GitHub Pages
+(https://solimananas.github.io/Diwan/) and installed on a phone.
 
-It is separate from the full app (`apps/web`), which is unchanged: feed,
-recitations, duels, accounts and moderation need the server and exist only
-there.
+| Area                          | In the static edition                                                                                     | Full app (`apps/web`)                             |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Library, poets, poems, search | Same corpus files, built to static pages                                                                  | Same                                              |
+| Sign in                       | The browser is the session: a name and handle kept in `localStorage`                                      | Email code / Google                               |
+| المجلس                        | Sample posts to read; your own posts, replies, likes, saves, follows stay in this browser                 | Real posts shared with everyone                   |
+| السجال                        | Against the virtual opponent only, with typed verses; same rules engine (`packages/duel-engine`), XP only | People, voice, ranked rating, leaderboard, recaps |
+| الورد اليومي                  | Verse of the day and «أكمل البيت», with a day streak                                                      | Same                                              |
+| مكتبتي                        | Saved verses, poems, poets and posts, on this device                                                      | Synced to the account                             |
+
+The full app is unchanged. Accounts, real posts, duels between people, voice and
+moderation exist only there; the static edition says so where it matters
+(`FullAppNote`) and links to it when `NEXT_PUBLIC_FULL_APP_URL` is set.
+
+All local data lives under one `localStorage` key (`diwan.local.v1`). It is
+private to the device, never sent anywhere, and erased from Settings.
 
 ## How it is built
 
@@ -20,6 +30,12 @@ there.
   icons as they are, so both look the same.
 - Search runs in the browser over `search-index.json` (every verse), ignoring
   diacritics, hamza forms and tatweel.
+- `library-data.json` carries every verse with its first and last letter. The
+  browser uses it for «أكمل البيت», the verse of the day, matching a typed
+  verse to the library (`packages/matching`, as in the full app) and the
+  virtual opponent's answers.
+- Pages for things made in the browser (a post, a duel, a profile) are single
+  static pages that read an id from the query string (`/posts/?id=…`).
 
 Takedowns recorded in the full app's database do not reach this edition. To
 remove a poem here, set `"publish": false` in its corpus file.
