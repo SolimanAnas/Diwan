@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { MyLibraryDoor } from '@/components/library-switch';
 import { CorpusStats } from '@/components/corpus-stats';
 import { VerseOfTheDay, type DayVerse } from '@/components/verse-of-the-day';
 import { getLibrary } from '@/lib/corpus';
@@ -43,6 +44,9 @@ export default function HomePage() {
               </span>
             </span>
           </Link>
+        </li>
+        <li>
+          <MyLibraryDoor />
         </li>
         <li>
           <Link href="/feed/" className="index-door">

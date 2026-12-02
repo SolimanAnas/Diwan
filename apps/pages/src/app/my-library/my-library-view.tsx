@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { LibrarySwitch } from '@/components/library-switch';
 import { PostCard } from '@/components/post-card';
 import { LibraryGate } from '@/components/use-library';
 import { Verse } from '@/components/verse';
@@ -40,6 +41,7 @@ function Mine({ library }: { library: ClientLibrary }) {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-14">
+      <LibrarySwitch active="mine" />
       <h1 className="font-verse text-3xl font-bold">مكتبتي</h1>
       <p className="mt-2 text-ink-soft">
         ما حفظته من أبيات وقصائد وشعراء ومنشورات، على هذا الجهاز.
