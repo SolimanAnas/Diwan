@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { SaveButton } from '@/components/save-button';
 import { notFound } from 'next/navigation';
 import { Verse } from '@/components/verse';
 import { getLibrary, poemsBy } from '@/lib/corpus';
@@ -44,6 +45,7 @@ export default async function PoetPage({ params }: PageProps<'/poets/[slug]'>) {
       </nav>
       <header className="manuscript-frame mt-4 space-y-2 p-6 sm:p-8">
         <h1 className="font-verse text-3xl leading-[1.5] font-bold sm:text-4xl">{poet.nameAr}</h1>
+        <SaveButton kind="poets" id={poet.slug} label="الشاعر" />
         {poet.fullNameAr && poet.fullNameAr !== poet.nameAr ? (
           <p className="text-ink-soft">{poet.fullNameAr}</p>
         ) : null}

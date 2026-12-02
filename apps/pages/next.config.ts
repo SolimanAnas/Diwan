@@ -17,7 +17,13 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   env: { NEXT_PUBLIC_BASE_PATH: basePath },
-  transpilePackages: ['@workspace/arabic', '@workspace/brand', '@workspace/db'],
+  transpilePackages: [
+    '@workspace/arabic',
+    '@workspace/brand',
+    '@workspace/db',
+    '@workspace/duel-engine',
+    '@workspace/matching',
+  ],
   turbopack: { root: fileURLToPath(new URL('../..', import.meta.url)) },
 };
 

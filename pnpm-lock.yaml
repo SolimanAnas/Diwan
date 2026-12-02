@@ -47,6 +47,12 @@ importers:
       '@workspace/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@workspace/duel-engine':
+        specifier: workspace:*
+        version: link:../../packages/duel-engine
+      '@workspace/matching':
+        specifier: workspace:*
+        version: link:../../packages/matching
       next:
         specifier: 16.4.6
         version: 16.4.6(@babel/core@7.29.16)(@playwright/test@1.63.0)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

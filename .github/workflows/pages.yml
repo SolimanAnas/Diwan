@@ -11,6 +11,8 @@ on:
       - 'packages/db/src/corpus-import.ts'
       - 'packages/arabic/**'
       - 'packages/brand/**'
+      - 'packages/duel-engine/**'
+      - 'packages/matching/**'
       - 'apps/web/public/brand/**'
       - 'apps/web/src/app/globals.css'
       - '.github/workflows/pages.yml'

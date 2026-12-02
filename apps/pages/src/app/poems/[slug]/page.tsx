@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Fragment } from 'react';
+import { SaveButton, SaveVerse } from '@/components/save-button';
 import { Verse } from '@/components/verse';
 import { getLibrary } from '@/lib/corpus';
 import { formatCount, formatInteger, VERSE_FORMS } from '@/lib/format';
@@ -90,6 +91,7 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
             </span>
           ) : null}
         </div>
+        <SaveButton kind="poems" id={poem.slug} label="القصيدة" />
       </header>
 
       {poem.completeness === 'excerpt' ? (
@@ -127,13 +129,18 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
                 <span className="mt-3 text-sm text-ink-soft tabular-nums">
                   {formatInteger(verse.sourceLine ?? verse.position)}
                 </span>
-                <Verse
-                  sadr={verse.sadr}
-                  ajuz={verse.ajuz}
-                  poetName={poem.poet?.nameAr}
-                  poemTitle={poem.titleAr}
-                  sharePath={`/poems/${poem.slug}/#v${verse.position}`}
-                />
+                <div>
+                  <Verse
+                    sadr={verse.sadr}
+                    ajuz={verse.ajuz}
+                    poetName={poem.poet?.nameAr}
+                    poemTitle={poem.titleAr}
+                    sharePath={`/poems/${poem.slug}/#v${verse.position}`}
+                  />
+                  <div className="mt-1 flex justify-center">
+                    <SaveVerse id={`${poem.slug}#${verse.position}`} />
+                  </div>
+                </div>
               </li>
             </Fragment>
           );
