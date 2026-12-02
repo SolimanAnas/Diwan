@@ -1,0 +1,57 @@
+name: Static edition (GitHub Pages)
+
+# Builds apps/pages (the library as static files, installable and readable
+# offline) and publishes it to GitHub Pages. The full app is not affected.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/pages/**'
+      - 'packages/db/seed/**'
+      - 'packages/db/src/corpus-import.ts'
+      - 'packages/arabic/**'
+      - 'packages/brand/**'
+      - 'apps/web/public/brand/**'
+      - 'apps/web/src/app/globals.css'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PAGES_BASE_PATH: /${{ github.event.repository.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the static edition
+        run: pnpm --filter pages build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/pages/out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

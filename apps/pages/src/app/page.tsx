@@ -1,0 +1,71 @@
+import Link from 'next/link';
+import { VerseOfTheDay, type DayVerse } from '@/components/verse-of-the-day';
+import { getLibrary } from '@/lib/corpus';
+import { formatCount, POEM_FORMS, POET_FORMS, VERSE_FORMS } from '@/lib/format';
+import { FULL_APP_URL } from '@/lib/paths';
+
+export default function HomePage() {
+  const library = getLibrary();
+  // Opening verses of complete, verified poems make the best verse of the day.
+  const verses: DayVerse[] = library.poems
+    .filter((poem) => poem.provenance.verification.status === 'verified' && poem.verses[0]?.ajuz)
+    .map((poem) => ({
+      sadr: poem.verses[0]!.sadr,
+      ajuz: poem.verses[0]!.ajuz,
+      poemSlug: poem.slug,
+      position: 1,
+      poetName: poem.poet?.nameAr ?? null,
+      poemTitle: poem.titleAr,
+    }));
+
+  return (
+    <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
+      <section aria-label="بيت اليوم" className="py-14 sm:py-20">
+        <VerseOfTheDay verses={verses} />
+      </section>
+
+      <ul className="tagline-doors border-t border-line py-12 sm:py-16">
+        <li>
+          <Link href="/library/" className="tagline-door">
+            <span className="tagline-clause">اقرأ الشعر</span>
+            <span className="mt-2 block text-ink-soft">
+              {formatCount(library.poems.length, POEM_FORMS)} بنسبتها ومراجعها
+            </span>
+          </Link>
+        </li>
+        <li>
+          <Link href="/library/#search" className="tagline-door">
+            <span className="tagline-clause">ابحث عن بيت</span>
+            <span className="mt-2 block text-ink-soft">
+              في {formatCount(library.verseCount, VERSE_FORMS)}، بالتشكيل أو بدونه
+            </span>
+          </Link>
+        </li>
+        <li>
+          <Link href="/library/#poets" className="tagline-door">
+            <span className="tagline-clause">تعرّف على الشعراء</span>
+            <span className="mt-2 block text-ink-soft">
+              {formatCount(library.poets.length, POET_FORMS)} من الجاهلية إلى العصر الحديث
+            </span>
+          </Link>
+        </li>
+      </ul>
+
+      <p className="mx-auto mb-16 max-w-xl text-center text-sm text-ink-soft">
+        هذه نسخة المكتبة: تعمل دون اتصال بعد أول زيارة، ويمكن تثبيتها على هاتفك. المجلس والإلقاء
+        والسجال تحتاج إلى حساب وخادم، فهي في التطبيق الكامل
+        {FULL_APP_URL ? (
+          <>
+            {' '}
+            (
+            <a href={FULL_APP_URL} className="underline underline-offset-4">
+              افتحه
+            </a>
+            )
+          </>
+        ) : null}
+        .
+      </p>
+    </div>
+  );
+}

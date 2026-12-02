@@ -1,0 +1,6 @@
+/*
+ * The static edition uses the web app's stylesheet as is (design tokens,
+ * verse layout, components), so both look the same without sharing code
+ * changes. Tailwind scans this app's own files for utilities.
+ */
+@import '../../../web/src/app/globals.css';

@@ -9,6 +9,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/.next/**',
       '**/.next-e2e/**',
+      'apps/pages/out/**',
       '**/next-env.d.ts',
       '**/playwright-report/**',
       '**/test-results/**',
