@@ -177,6 +177,7 @@ repository root serves every package.
 - [Voice and السجال](docs/voice-and-duels.md): duel rules, the turn pipeline, recordings and privacy, evaluating a speech provider.
 - [Recitations and recaps](docs/recitations-and-recaps.md): recitation posts, voice replies, who can hear what, public duel recaps.
 - [Data model](docs/data-model.md): tables and the trust rules they enforce.
+- [Installing the app (PWA)](docs/pwa.md): manifest, service worker, offline page, what is and is not cached.
 - [Corpus and rights](docs/corpus-and-rights.md): sourcing policy and import format.
 
 ## Known limitations (Milestone 5)
