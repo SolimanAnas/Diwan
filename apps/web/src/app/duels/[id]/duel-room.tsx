@@ -16,6 +16,7 @@ import { ShareButton } from '@/components/share-button';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Verse } from '@/components/verse';
 import { formatInteger } from '@/lib/format';
+import { RECOGNITION_SECONDS } from '@workspace/duel-engine';
 import { AUDIO_RETENTION_DAYS } from '@workspace/recognition/policy';
 import {
   MAX_RECORDING_BYTES,
@@ -30,6 +31,7 @@ import {
 } from '@/lib/duels/shared';
 import { DuelHistory, VerseAudio, VerseSource } from './duel-history';
 import { Recorder } from '@/components/recorder';
+import { useHydrated } from '@/lib/use-hydrated';
 import { useDuel, useRemaining } from './use-duel';
 
 type Run = (action: () => Promise<DuelActionResult | void>) => void;
@@ -223,16 +225,69 @@ function LobbyPanel({
   );
 }
 
-function RequiredLetter({ turn, view }: { turn: CurrentTurnView; view: DuelView }) {
+/** Seconds the current phase lasted when it began (for the dial's full circle). */
+function phaseSeconds(turn: CurrentTurnView, view: DuelView): number {
+  if (turn.phase === 'reciting') return view.rules.turnSeconds;
+  if (turn.phase === 'recognizing') return RECOGNITION_SECONDS;
+  return view.rules.reviewSeconds;
+}
+
+/**
+ * The heart of a duel turn: the letter the verse must begin with, inside a
+ * ring that runs down with the clock. The ring turns rubric in the last ten
+ * seconds. A free first turn shows «حرّ».
+ */
+function LetterDial({
+  turn,
+  view,
+  offset,
+}: {
+  turn: CurrentTurnView;
+  view: DuelView;
+  offset: number;
+}) {
+  const total = phaseSeconds(turn, view) * 1000;
+  // The server's clock and the browser's differ: until hydrated, show the
+  // full ring, so both render the same markup.
+  const hydrated = useHydrated();
+  const live = useRemaining(turn.deadline, offset) ?? 0;
+  const remaining = hydrated ? live : total;
+  const seconds = Math.ceil(remaining / 1000);
+  const fraction = Math.max(0, Math.min(1, remaining / total));
+  const urgent = seconds <= 10;
+  const radius = 54;
+  const circumference = 2 * Math.PI * radius;
+
   return (
-    <div className="flex items-center gap-4">
-      <span
-        className="grid size-16 shrink-0 place-items-center rounded-(--radius-sheet) border border-line bg-paper font-verse text-4xl font-bold text-rubric"
-        aria-hidden="true"
-      >
-        {turn.requiredLetter ?? <span className="text-xl">حرّ</span>}
-      </span>
-      <p data-testid="required-letter">
+    <div className="flex flex-col items-center text-center">
+      <div className="relative size-36 sm:size-40">
+        <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden="true">
+          <circle cx="60" cy="60" r={radius} fill="none" strokeWidth="3" className="stroke-line" />
+          <circle
+            cx="60"
+            cy="60"
+            r={radius}
+            fill="none"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - fraction)}
+            className={`transition-[stroke-dashoffset] duration-300 ease-linear ${
+              urgent ? 'stroke-rubric' : 'stroke-gilt'
+            }`}
+            style={{ transform: 'scaleY(-1)', transformOrigin: 'center' }}
+          />
+        </svg>
+        <span
+          aria-hidden="true"
+          className={`absolute inset-0 grid place-items-center font-verse font-bold text-rubric ${
+            turn.requiredLetter ? 'text-7xl leading-none' : 'text-3xl'
+          }`}
+        >
+          {turn.requiredLetter ?? 'حرّ'}
+        </span>
+      </div>
+      <p className="mt-3 text-lg" data-testid="required-letter">
         {turn.requiredLetter ? (
           <>
             يبدأ البيت بحرف{' '}
@@ -241,26 +296,18 @@ function RequiredLetter({ turn, view }: { turn: CurrentTurnView; view: DuelView 
         ) : (
           'البيت الأول حرّ: ابدأ بما شئت.'
         )}
-        <span className="block text-sm text-ink-soft">
-          الدور {formatInteger(turn.number)} من {formatInteger(view.rules.maxTurns)}
+      </p>
+      <p className="mt-1 text-sm text-ink-soft">
+        <span
+          className={`tabular-nums ${urgent ? 'font-semibold text-rubric' : ''}`}
+          aria-label={`الوقت المتبقي ${formatInteger(Math.max(0, seconds))} ثانية`}
+          data-testid="countdown"
+        >
+          {seconds > 0 ? `${formatInteger(seconds)} ثانية` : 'انتهى الوقت'}
         </span>
+        {' · '}الدور {formatInteger(turn.number)} من {formatInteger(view.rules.maxTurns)}
       </p>
     </div>
-  );
-}
-
-function Countdown({ deadline, offset }: { deadline: string; offset: number }) {
-  const remaining = useRemaining(deadline, offset);
-  if (remaining === null) return null;
-  const seconds = Math.ceil(remaining / 1000);
-  return (
-    <p
-      className={`font-verse text-3xl font-bold tabular-nums ${seconds <= 10 ? 'text-rubric' : ''}`}
-      aria-label={`الوقت المتبقي ${formatInteger(seconds)} ثانية`}
-      data-testid="countdown"
-    >
-      {seconds > 0 ? formatInteger(seconds) : 'انتهى الوقت'}
-    </p>
   );
 }
 
@@ -301,11 +348,12 @@ function ActiveTurn({
 
   return (
     <Panel tone={mine || turn.phase === 'reviewing' ? 'turn' : undefined}>
-      <div className="flex items-start justify-between gap-4">
-        <RequiredLetter turn={turn} view={view} />
-        <Countdown deadline={turn.deadline} offset={offset} />
-      </div>
-      <p role="status" className="mt-4 font-medium" data-testid="turn-status">
+      <LetterDial turn={turn} view={view} offset={offset} />
+      <p
+        role="status"
+        className="mt-5 border-t border-line pt-4 text-center font-medium"
+        data-testid="turn-status"
+      >
         {status}
       </p>
 

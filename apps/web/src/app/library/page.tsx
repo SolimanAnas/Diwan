@@ -322,7 +322,8 @@ async function Browse({ facets }: { facets: Awaited<ReturnType<typeof getLibrary
                 </Link>
                 <span className="text-xs tabular-nums">{formatInteger(group.poets.length)}</span>
               </h3>
-              <ul className="mt-1 divide-y divide-line border-y border-line">
+              {/* Two columns on wide screens: a long era reads as an index, not a scroll. */}
+              <ul className="mt-1 divide-y divide-line border-y border-line md:columns-2 md:gap-x-10 [&>li]:break-inside-avoid">
                 {group.poets.map((poet) => (
                   <PoetLine key={poet.slug} poet={poet} />
                 ))}

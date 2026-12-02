@@ -172,6 +172,77 @@
   white-space: nowrap;
 }
 
+@layer components {
+  /* The home page verse: the largest verse on the site, set straight on the page. */
+  .verse-hero {
+    font-size: calc(var(--verse-size) * 1.15);
+    line-height: 2.1;
+  }
+
+  @media (min-width: 48rem) {
+    .verse-hero {
+      font-size: calc(var(--verse-size) * 1.45);
+    }
+  }
+
+  /*
+   * The tagline as navigation: «اقرأ الشعر، وألقِه، وساجِل به.» Each clause opens
+   * the place where it is done. On wide screens the three clauses read across as
+   * one line, parted by the same rubric mark that parts the hemistichs of a verse.
+   */
+  .tagline-doors {
+    display: grid;
+    gap: 2.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tagline-door {
+    display: block;
+    border-radius: var(--radius-control);
+    text-align: center;
+  }
+
+  .tagline-clause {
+    display: block;
+    font-family: var(--font-verse);
+    font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--color-ink);
+    transition: color 150ms ease;
+  }
+
+  .tagline-door:hover .tagline-clause,
+  .tagline-door:focus-visible .tagline-clause {
+    color: var(--color-rubric);
+  }
+
+  @media (min-width: 48rem) {
+    .tagline-doors {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+    }
+
+    .tagline-doors > li {
+      position: relative;
+      padding-inline: 1.5rem;
+    }
+
+    .tagline-doors > li + li::before {
+      content: '';
+      position: absolute;
+      inset-inline-start: -0.25rem;
+      top: 1.75rem;
+      width: 0.5rem;
+      height: 0.5rem;
+      rotate: 45deg;
+      background-color: var(--color-rubric);
+    }
+  }
+}
+
 /* The one orchestrated motion: a new verse settles into place. */
 @keyframes verse-in {
   from {

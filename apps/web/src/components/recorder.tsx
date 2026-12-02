@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { AudioPlayer } from '@/components/audio-player';
 import { Button } from '@/components/ui/button';
 import { formatInteger } from '@/lib/format';
 
@@ -189,7 +190,7 @@ export function Recorder<T extends UploadAnswer>({
         </div>
       ) : status === 'recorded' || status === 'sending' ? (
         <div className="space-y-3">
-          <audio controls src={clip?.url} className="w-full" aria-label="استمع إلى تسجيلك" />
+          {clip ? <AudioPlayer src={clip.url} label="استمع إلى تسجيلك" preload="metadata" /> : null}
           <div className="flex flex-wrap gap-3">
             <Button onClick={send} disabled={status === 'sending'}>
               {status === 'sending' ? 'نرسل ونتعرّف…' : sendLabel}

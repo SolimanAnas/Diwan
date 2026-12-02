@@ -123,7 +123,7 @@ test('a practice duel recap is shared publicly, then withdrawn', async ({ page, 
   await expect(page.getByTestId('recap-status')).toContainText('الملخص منشور');
 
   await visitor.goto(recapUrl);
-  await expect(visitor.getByTestId('recap-headline')).toContainText('فاز المكتبة (تدريب)');
+  await expect(visitor.getByTestId('recap-headline')).toContainText('فازت المكتبة (تدريب)');
   const turns = visitor.getByTestId('recap-turn');
   await expect(turns).toHaveCount(2);
   await expectNoHorizontalOverflow(visitor);

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { AudioPlayer } from '@/components/audio-player';
 import { VerifiedSeal } from '@/components/trust-marks';
 import { Verse } from '@/components/verse';
 import { formatInteger } from '@/lib/format';
@@ -57,24 +57,7 @@ export function VerseAudio({
   label: string;
   preload?: 'none' | 'metadata';
 }) {
-  const [failed, setFailed] = useState(false);
-  if (verse.audioUrl && !failed) {
-    return (
-      <audio
-        controls
-        preload={preload}
-        src={verse.audioUrl}
-        className="w-full"
-        aria-label={label}
-        onError={() => setFailed(true)}
-        // The element may fail before React hydrates and attaches onError.
-        ref={(element) => {
-          if (element?.error) setFailed(true);
-        }}
-      />
-    );
-  }
-  if (failed) return <p className="text-sm text-ink-soft">التسجيل غير متاح.</p>;
+  if (verse.audioUrl) return <AudioPlayer src={verse.audioUrl} label={label} preload={preload} />;
   return verse.audioDeleted ? <p className="text-sm text-ink-soft">حُذف التسجيل.</p> : null;
 }
 

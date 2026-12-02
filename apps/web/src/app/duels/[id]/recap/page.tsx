@@ -21,7 +21,8 @@ function headline(recap: RecapView): string {
   if (recap.result.winner === null) return `تعادل ${a.name} و${b.name}`;
   const winner = recap.players[recap.result.winner];
   const loser = recap.players[recap.result.winner === 0 ? 1 : 0];
-  return `فاز ${winner.name} على ${loser.name}`;
+  // «المكتبة» is feminine: the verb agrees with it.
+  return `${winner.kind === 'library_bot' ? 'فازت' : 'فاز'} ${winner.name} على ${loser.name}`;
 }
 
 export async function generateMetadata({
