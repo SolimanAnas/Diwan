@@ -60,7 +60,7 @@ test.describe('library', () => {
 
     await page.goto('/library');
     await page.locator('#content summary', { hasText: 'خيارات التصفية' }).click();
-    await page.getByLabel('البحر').selectOption({ label: 'المتقارب' });
+    await page.locator('#content').getByLabel('البحر').selectOption({ label: 'المتقارب' });
     await expect(page).toHaveURL(/meter=mutaqarib/u);
     // The corpus grows, so check a lower bound (the original seed's verses on
     // this meter), not an exact count.
