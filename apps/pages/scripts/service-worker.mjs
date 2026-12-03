@@ -23,8 +23,10 @@ function walk(dir) {
 }
 
 // Not on install: page data (.txt, fetched as pages are opened), poem and poet
-// pages (cached when read), and .woff (every current browser uses .woff2).
-const skip = /(^|\/)(sw\.js|\.nojekyll|404\.html|[^/]*\.txt|[^/]*\.woff)$|^(poems|poets)\//u;
+// pages (cached when read), SQLite WASM runtime (loaded lazily when opted in),
+// and .woff (every current browser uses .woff2).
+const skip =
+  /(^|\/)(sw\.js|\.nojekyll|404\.html|diwan-sqlite-worker\.js|[^/]*\.txt|[^/]*\.woff)$|^(poems|poets|sqlite)\//u;
 const files = walk(out)
   .map((path) => relative(out, path).split(sep).join('/'))
   .filter((path) => !skip.test(path))

@@ -10,6 +10,7 @@ export default tseslint.config(
       '**/.next/**',
       '**/.next-e2e/**',
       'apps/pages/out/**',
+      'apps/pages/public/sqlite/**',
       '**/next-env.d.ts',
       '**/playwright-report/**',
       '**/test-results/**',
