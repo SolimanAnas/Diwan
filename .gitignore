@@ -162,6 +162,7 @@ playwright-report/
 test-results/
 blob-report/
 .DS_Store
+desktop.ini
 .next-e2e
 .next-build
 scrapper/
@@ -169,6 +170,7 @@ scrapper/
 # Static edition: build output and icons copied from apps/web at build time
 apps/pages/out
 apps/pages/public/brand
+apps/pages/public/sqlite
 apps/pages/public/favicon.ico
 
 # Code graph tooling output (generated, not source)
@@ -176,3 +178,6 @@ graphify-out/
 
 # Local agent/session state
 .omo/
+
+# Exported SQLite distribution (hosted on GitHub Releases / R2, never committed)
+packages/db/dist-sqlite/

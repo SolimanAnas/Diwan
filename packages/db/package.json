@@ -22,7 +22,9 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
     "role": "tsx src/scripts/set-role.ts",
-    "import:scrapper2": "tsx src/scripts/import-scrapper2.ts"
+    "import:scrapper2": "tsx src/scripts/import-scrapper2.ts",
+    "export:sqlite": "tsx src/scripts/export-sqlite.ts",
+    "benchmark:sqlite": "tsx src/scripts/benchmark-sqlite.ts"
   },
   "dependencies": {
     "@workspace/arabic": "workspace:*",
