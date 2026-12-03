@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/button';
 import { FormMessage, TextAreaField, TextField } from '@/components/field';
+import { SqliteArchiveCard } from '@/components/sqlite-archive-card';
 import { THEME_STORAGE_KEY, VERSE_SIZE_STORAGE_KEY } from '@/components/theme-script';
 import { resetState, updateState, useLocalState } from '@/lib/client/store';
 
@@ -190,6 +191,8 @@ export function SettingsView() {
           </p>
         )}
       </section>
+
+      <SqliteArchiveCard />
 
       <section className="space-y-3" aria-labelledby="data">
         <h2 id="data" className="font-verse text-xl font-bold">

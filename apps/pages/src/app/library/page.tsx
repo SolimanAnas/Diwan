@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { LibrarySwitch } from '@/components/library-switch';
 import { RhymesIndexSection, StartsIndexSection } from '@/components/letter-index-sections';
 import { LibrarySearch } from '@/components/search';
+import { SqliteArchiveCard } from '@/components/sqlite-archive-card';
 import { getLetterFacets, getLibrary, poemsBy, type Poet } from '@/lib/corpus';
 import { formatCount, formatInteger, POEM_FORMS, POET_FORMS, VERSE_FORMS } from '@/lib/format';
 
@@ -53,8 +54,9 @@ export default function LibraryPage() {
         {formatCount(library.poets.length, POET_FORMS)}. كل قصيدة بنسبتها ومرجعها.
       </p>
 
-      <div className="mt-8">
+      <div className="mt-8 space-y-8">
         <LibrarySearch />
+        <SqliteArchiveCard />
       </div>
 
       <div className="mt-10 space-y-10">
