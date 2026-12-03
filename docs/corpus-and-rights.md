@@ -187,3 +187,18 @@ Letter equivalences belong to the duel rules, not to the data.
   - The page is a 404 for everyone else.
   - Correcting the corpus itself is still an editorial change to the seed
     file, followed by a re-import.
+
+## Extended archive import (`scrapper_2`)
+
+The 1M+ classical archive (`scrapper/scrapper_2/poets`) is kept out of Git via
+`.gitignore` (`scrapper/`) and imported directly into PostgreSQL (`sources`,
+`poets`, `poems`, and `verses`) under `import_key = 'scrapper2-classical-archive'`:
+
+```powershell
+pnpm --filter @workspace/db import:scrapper2
+```
+
+- `apps/web` serves all archive poems and verses directly from PostgreSQL (`DATABASE_URL`); the raw `.txt` files are never read at runtime and are not needed in the repository or production web container.
+- Imported archive poems are marked `rights_status = 'public_domain'`, `attribution_confidence = 'attributed'`, and `verification_status = 'unreviewed'` so they stay clearly distinct from editorially verified seed verses.
+- For separate production databases, run `pnpm --filter @workspace/db import:scrapper2` against the target `DATABASE_URL` or transfer via `pg_dump` / `pg_restore`.
+- `apps/pages` (the static edition) builds only from `packages/db/seed/corpus/*.json` and does not include the `scrapper_2` archive.

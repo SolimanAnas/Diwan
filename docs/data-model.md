@@ -44,6 +44,7 @@ eras ─┐            meters ─┐        themes ─┐
 - `verses` keep the canonical `sadr` and `ajuz` exactly as entered, plus derived
   `sadr_norm`, `ajuz_norm`, `text_norm`, `phonetic_key`, `first_letter`, and
   `rhyme_letter`.
+- Both curated seed files (`packages/db/seed/corpus/*.json` via `pnpm db:seed`) and the optional 1M+ classical archive (`scrapper/scrapper_2/poets` via `pnpm --filter @workspace/db import:scrapper2`, stored under `sources.import_key = 'scrapper2-classical-archive'`) are served from PostgreSQL (`poets`, `poems`, `verses`) at runtime.
 
 Constraints that encode the trust policy:
 
