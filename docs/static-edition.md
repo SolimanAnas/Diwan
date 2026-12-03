@@ -28,7 +28,7 @@ private to the device, never sent anywhere, and erased from Settings.
   or licensed, and not rejected, are included.
 - It uses the web app's stylesheet (`apps/web/src/app/globals.css`) and brand
   icons as they are, so both look the same.
-- Search runs in the browser over `search-index.json` (every verse), ignoring
+- Search runs in the browser over `library-data.json` (every curated verse), ignoring
   diacritics, hamza forms and tatweel.
 - `library-data.json` carries every verse with its first and last letter. The
   browser uses it for «أكمل البيت», the verse of the day, matching a typed
@@ -57,6 +57,14 @@ pnpm --filter pages build     # → apps/pages/out (base path /Diwan)
 pnpm --filter pages preview   # serves out/ at http://localhost:3200/Diwan/
 pnpm --filter pages dev       # development server (no service worker)
 ```
+
+## Full Offline SQLite Archive (1M+ Verses)
+
+- PostgreSQL remains the authoritative master database. `pnpm --filter @workspace/db export:sqlite` exports all eligible (`is_published = true`, `rights_status IN ('public_domain', 'licensed')`, `verification_status <> 'rejected'`) poets, poems, and verses into a read-only SQLite database (`diwan.db`) with `verses_fts` (FTS5) and compresses it to `diwan.db.gz` alongside `diwan-manifest.json` (with SHA-256 checksums) in `packages/db/dist-sqlite/` (git-ignored).
+- `pnpm --filter @workspace/db benchmark:sqlite` benchmarks Arabic search (normalization, diacritics, hamza variants, prefix, and phrase queries) against PostgreSQL.
+- `apps/pages` keeps its initial GitHub Pages deployment lightweight (~3 MB with the curated 3,345-verse seed) and **never** includes `diwan.db` / `diwan.db.gz` in the Git repo or GitHub Pages artifact.
+- Users can opt in from `/library/` or `/settings/` to download `diwan.db.gz` (hosted on GitHub Releases by default, configurable via `NEXT_PUBLIC_SQLITE_BASE_URL` for Cloudflare R2 or another CDN), verify SHA-256, decompress via `DecompressionStream('gzip')` into browser OPFS (`@sqlite.org/sqlite-wasm` `opfs-sahpool` in a Dedicated Worker), and browse/search all 1M+ verses offline at `/archive/` while preserving all existing local user data (`diwan.local.v1`).
+- Browsers without OPFS support (or private browsing) fall back seamlessly to the curated 3,345-verse seed.
 
 `PAGES_BASE_PATH` sets the path it is served under (`/Diwan` by default; empty
 for a domain root). `NEXT_PUBLIC_FULL_APP_URL`, when set, adds links to the

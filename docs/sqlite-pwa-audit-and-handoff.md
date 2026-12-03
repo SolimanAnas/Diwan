@@ -1,0 +1,93 @@
+# Diwan — PostgreSQL, Curated PWA & Offline SQLite Handoff Report
+
+**Date:** 2026-12-03  
+**Purpose:** Technical status, exact measurements, implemented optimizations, and remaining release blockers for future agents working on Diwan (`apps/web`, `apps/pages`, and `packages/db`).
+
+---
+
+## 1. Corpus & Database Architecture
+
+PostgreSQL remains the authoritative master database (`apps/web`). The static PWA (`apps/pages`) ships a lightweight curated seed by default and supports an optional client-side OPFS SQLite archive for full offline access.
+
+| Layer                                 | Poets |  Poems |    Verses | Exact Measured Size                                                | Source / Location                                                            |
+| ------------------------------------- | ----: | -----: | --------: | ------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| **PostgreSQL (`poetry`)**             |   518 | 84,244 | 1,041,365 | `955,366,423` B (`911 MB` total; `900 MB` corpus tables + indexes) | `packages/db/seed/corpus/*.json` + `scrapper/scrapper_2/poets` (git-ignored) |
+| **Curated PWA (`apps/pages`)**        |    68 |    106 |     3,345 | `499,383` B (`487.68 KB` raw / `157,986` B gzip)                   | `apps/pages/out/library-data.json`                                           |
+| **Exported SQLite (`diwan.db`)**      |   518 | 84,244 | 1,041,365 | `642,334,720` B (`612.58 MB`)                                      | `packages/db/dist-sqlite/diwan.db` (git-ignored)                             |
+| **Compressed SQLite (`diwan.db.gz`)** |   518 | 84,244 | 1,041,365 | `217,013,269` B (`206.96 MB`)                                      | `packages/db/dist-sqlite/diwan.db.gz` (git-ignored)                          |
+
+> **Note on `pg_stat_user_tables` vs `COUNT(*)`:** Earlier estimates of `519` poets and `1,041,097` verses came from `pg_stat_user_tables.n_live_tup` (Postgres's approximate autovacuum stat). Exact `SELECT COUNT(*)` confirms 100% parity (`518` poets, `84,244` poems, `1,041,365` verses) across PostgreSQL and `diwan.db`, with `0` duplicate positions, `0` orphans, and `0` ineligible records.
+
+---
+
+## 2. Curated PWA Storage Optimizations (Completed)
+
+| Metric (`apps/pages/out`)        |                                     Before |                                      After | Delta                                     |
+| -------------------------------- | -----------------------------------------: | -----------------------------------------: | ----------------------------------------- |
+| **Initial SW install precache**  |      `6,752,982` B (`6.44 MB`, `78` files) |      `4,707,720` B (`4.49 MB`, `73` files) | **`-2,045,262` B (`-1.95 MB`, `-30.3%`)** |
+| **Corpus JSON size**             |         `960,570` B (`0.92 MB`, `2` files) |          `499,383` B (`0.48 MB`, `1` file) | **`-461,187` B (`-450.38 KB`, `-48.0%`)** |
+| **Total `apps/pages/out` build** | `38,026,468` B (`36.26 MB`, `1,228` files) | `37,568,640` B (`35.83 MB`, `1,227` files) | **`-457,828` B (`-447.10 KB`)**           |
+
+- **Removed `search-index.json`**: `apps/pages/src/components/search.tsx` now reuses `loadLibrary()` (`library-data.json`) for curated search; `apps/pages/src/app/search-index.json/route.ts` was deleted.
+- **Lazy SQLite runtime caching**: `apps/pages/scripts/service-worker.mjs` excludes `diwan-sqlite-worker.js` and `sqlite/` (`index.mjs`, `sqlite3.wasm`, `sqlite3-opfs-async-proxy.js`) from install-time precache; they are cached lazily at runtime when fetched.
+- **Pre-rendered poem/poet HTML + `.txt` RSC sidecars** (`106` poem HTMLs = `9.75 MB`, `68` poet HTMLs = `2.11 MB`, `955` `.txt` files = `17.40 MB`) remain excluded from install precache.
+
+---
+
+## 3. SQLite Export & Arabic FTS5 Search Behavior
+
+- **Exporter**: `packages/db/src/scripts/export-sqlite.ts` (`pnpm --filter @workspace/db export:sqlite`) uses Node's built-in `node:sqlite`, filters strictly to `is_published = true`, `verification_status <> 'rejected'`, and `rights_status IN ('public_domain', 'licensed')`, and builds `verses_fts(text_norm)` (`fts5`, `tokenize='unicode61 remove_diacritics 0'`).
+- **Latest exported manifest (`20261203-1041365`)**:
+  - `diwan.db` SHA-256: `6dc668a50bf76a0bb74e3e5be05fbcd53e2fe3d726d8aa04dd4cff11bfb0f14a`
+  - `diwan.db.gz` SHA-256: `13443b9270f25635f2915b3a07a3ad0686d49cd456dfad0cb1943348e1033ea4`
+- **Search benchmark (`COUNT(*)` parity & latency)**:
+  - Cross-hemistich exact phrase (`حبيب ومنزل بسقط اللوى`): PG `1` (`32.26 ms`) vs SQLite FTS5 `1` (`0.22 ms`) — exact match.
+  - Multi-word phrase (`على قدر اهل العزم`): PG `6` (`17.67 ms`) vs SQLite FTS5 `6` (`1.02 ms`) — exact match.
+  - With/without diacritics (`قِفَا نَبْكِ` / `قفا نبك`): PG `49` (`81.04 ms` / `3.05 ms`) vs SQLite FTS5 `48` (`0.34 ms` / `0.11 ms`).
+  - Rare word (`حومل`): PG `55` (`5.18 ms`) vs SQLite FTS5 `20` (`0.11 ms`).
+  - **Why counts differ on single/prefixed Arabic words**: PostgreSQL uses `LIKE '%norm%'` (matches inside attached prefixes like `فحومل` / `ومنزل`), whereas FTS5 `unicode61` tokenizes on word boundaries (`"token"*`).
+  - **Multi-word queries are now phrase matches (fixed 2026-12-03)**: `buildFtsMatch()` in `apps/pages/public/diwan-sqlite-worker.js` used to emit `"a"* "b"* "c"*` (all tokens, any order/position). It now emits a single FTS5 phrase with a prefix on the last token (`"a b c"*`), escaping `"` as `""`. The benchmark (`packages/db/src/scripts/benchmark-sqlite.ts`) already used a phrase query (`"a b c"`), so the counts above are phrase counts — but the shipped worker did not match them until this fix. The only remaining difference is the worker's trailing `*` (prefix on the last word), which can return slightly more rows than the benchmark.
+
+---
+
+## 4. Browser SQLite Worker & OPFS Files
+
+- `apps/pages/src/lib/sqlite/config.ts`: `NEXT_PUBLIC_SQLITE_BASE_URL` (defaults to `https://github.com/SolimanAnas/Diwan/releases/latest/download`).
+- `apps/pages/public/diwan-sqlite-worker.js`: Dedicated Worker using `@sqlite.org/sqlite-wasm` (`opfs-sahpool` VFS — no `COOP`/`COEP` headers required), HTTP `Range` resumable download, streaming JS `StreamingSha256`, `DecompressionStream('gzip')` into chunked `poolUtil.importDb()`, and versioned `active.json` activation.
+- `apps/pages/src/lib/sqlite/client.ts`: typed RPC client + OPFS/Worker/DecompressionStream capability detection.
+- `apps/pages/src/components/sqlite-archive-card.tsx` & `apps/pages/src/app/archive/`: download/update/remove UI (in `/library/` and `/settings/`) and offline reader preserving `diwan.local.v1` user data.
+
+---
+
+## 5. Outstanding Release Blockers (Fix Before Publishing Release)
+
+1. **GitHub Releases CORS `302` Blocker (Critical)**:
+   - Verified via live `fetch(..., { Origin: 'https://solimananas.github.io', redirect: 'manual' })`: `https://github.com/<owner>/<repo>/releases/latest/download/...` returns `302 Found` **without** `Access-Control-Allow-Origin`. Browsers on GitHub Pages will block cross-origin `fetch()` of `diwan-manifest.json` and `diwan.db.gz`.
+   - **Resolution**: Host `diwan-manifest.json` and `diwan.db.gz` on **Cloudflare R2 / S3** with `Access-Control-Allow-Origin: *` and `Access-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges` (setting `NEXT_PUBLIC_SQLITE_BASE_URL`), or fetch release assets via the CORS-enabled `api.github.com` asset endpoint (`Accept: application/octet-stream`).
+   - **Caveat on the `api.github.com` alternative**: it is unverified — that endpoint redirects to a signed storage URL whose CORS headers have not been tested, and unauthenticated API calls are limited to 60 requests/hour per IP. **Cloudflare R2 (or S3) is the recommended path.**
+   - **Default URL still broken**: `apps/pages/src/lib/sqlite/config.ts` still defaults `NEXT_PUBLIC_SQLITE_BASE_URL` to GitHub Releases. Before release, either switch the default to the CORS-enabled host or hide the archive card when no host is configured.
+2. ~~**Update Storage Quota Underestimation**~~ — **Resolved 2026-12-03**:
+   - The check in `handleInstall()` (`apps/pages/public/diwan-sqlite-worker.js`) now runs after the resume offset is known and requires `(compressedBytes − existing .gz.part bytes) + uncompressedBytes + 32 MB` of free space (`quota − usage`). The old DB and any partial `.gz.part` are already counted in `navigator.storage.estimate().usage` and stay on disk until the new DB is activated, so this covers the peak of an update (old DB `642 MB` + `.gz.part` `217 MB` + new DB `642 MB` ≈ `1.53 GB` total footprint) without double-counting, and no longer over-requires space when resuming.
+3. **Cross-Browser Manual QA Needed**:
+   - Manual verification on Chrome, Edge, Firefox, and Safari 16.4+ for private browsing fallback, insufficient quota errors, interrupted/resumed downloads (`HTTP 206`), DB replacement, and DB removal against a live CORS-enabled host.
+
+### Known gaps (not blockers, need a decision)
+
+- **Arabic attached-prefix recall**: FTS5 `unicode61` matches whole words, so words with attached `و ف ب ل ك ال` are missed (`حومل`: PG `55` vs FTS5 `20`). Options: FTS5 `trigram` tokenizer (substring matching like `LIKE`, larger DB) or an extra indexed column with prefixes stripped.
+- **Integrity-check cost on mobile**: the worker computes SHA-256 in pure JS over both the `.gz` (`217 MB`) and the decompressed DB (`642 MB`). This may take minutes on mid-range phones. Verifying only the `.gz` is likely enough, since gzip also checks a CRC32 while decompressing.
+- **Filter-only query latency**: searches with only filters (rhyme or first letter, no words) count across ~1M verses with joins. They have not been benchmarked on the full DB.
+- **Repo hygiene**: `apps/pages/public/diwan-sqlite-worker.js` is untracked and **must be committed**. `desktop.ini` and `icons/icon_high_quality.ico` are Windows folder-icon files and should not be committed (consider ignoring `desktop.ini`). `apps/pages/public/sqlite/sqlite3-opfs-async-proxy.js` is not needed by the `opfs-sahpool` VFS and could be dropped from the `prepare.mjs` copy list.
+- **Formatting**: `diwan-sqlite-worker.js` was reformatted with Prettier on 2026-12-04 and now passes `prettier --check`.
+
+---
+
+## 6. Key Commands & Verification Status
+
+Latest verified status (`eslint.config.mjs` ignores `apps/pages/public/sqlite/**`):
+
+- `pnpm lint` (`eslint . --max-warnings=0`): **passed**
+- `pnpm --filter pages typecheck`: **passed**
+- `pnpm --filter pages build`: **passed** (`194` pages, `sw.js: 73 files`)
+- `pnpm --filter @workspace/db test`: **4/4 files, 32/32 tests passed** (`test/sqlite-export.test.ts` included)
+- `pnpm --filter @workspace/db export:sqlite`: exports `packages/db/dist-sqlite/{diwan.db, diwan.db.gz, diwan-manifest.json}`
+- `pnpm --filter @workspace/db benchmark:sqlite`: benchmarks PG vs SQLite FTS5

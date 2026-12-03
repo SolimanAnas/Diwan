@@ -4,69 +4,103 @@ import { normalizeForSearch } from '@workspace/arabic';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Verse } from '@/components/verse';
+import { loadLibrary, type ClientLibrary } from '@/lib/client/library';
 import { formatCount, formatInteger, VERSE_FORMS } from '@/lib/format';
-import { withBase } from '@/lib/paths';
+import { getSqliteStatus, querySqliteSearch } from '@/lib/sqlite/client';
 
-interface Index {
-  poems: [slug: string, title: string, poet: string][];
-  verses: [poem: number, position: number, sadr: string, ajuz: string][];
-}
-
-interface Prepared {
-  index: Index;
-  verseText: string[];
-  poemText: string[];
+interface SqliteResult {
+  total: number;
+  hits: {
+    id: string;
+    sadr: string;
+    ajuz: string | null;
+    position: number;
+    poemSlug: string;
+    poemTitle: string | null;
+    poetName: string | null;
+  }[];
 }
 
 const LIMIT = 40;
 
 /**
- * Search in the browser: the index (every verse) is one static file, stored
- * by the service worker, so search works offline too. Diacritics, hamza
- * forms and tatweel are ignored, as in the full app.
+ * Search in the browser: uses the local OPFS SQLite FTS5 archive when installed
+ * (1M+ verses), and falls back to the built-in curated `library-data.json` via
+ * `loadLibrary()` (3,345 verses) otherwise.
  */
 export function LibrarySearch() {
   const [query, setQuery] = useState('');
-  const [data, setData] = useState<Prepared | null>(null);
+  const [sqliteReady, setSqliteReady] = useState<boolean | null>(null);
+  const [sqliteResult, setSqliteResult] = useState<SqliteResult | null>(null);
+  const [library, setLibrary] = useState<ClientLibrary | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const initial = new URLSearchParams(location.search).get('q');
     if (initial) setQuery(initial);
+    let active = true;
+    getSqliteStatus().then((st) => {
+      if (active) setSqliteReady(st.installed);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
+  const needle = normalizeForSearch(query.trim());
+
+  // Query OPFS SQLite FTS5 when installed.
   useEffect(() => {
-    if (data || query.trim().length < 2) return;
+    if (sqliteReady !== true || needle.length < 2) return;
+    let active = true;
+    querySqliteSearch({ qNorm: needle, pageSize: LIMIT })
+      .then((res) => {
+        if (active) setSqliteResult({ total: res.total, hits: res.hits });
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [needle, sqliteReady]);
+
+  // Fallback to curated library-data.json when OPFS SQLite is not installed.
+  useEffect(() => {
+    if (sqliteReady !== false || library || query.trim().length < 2) return;
     let live = true;
-    fetch(withBase('/search-index.json'))
-      .then((response) => response.json() as Promise<Index>)
-      .then((index) => {
-        if (!live) return;
-        setData({
-          index,
-          verseText: index.verses.map(([, , sadr, ajuz]) => normalizeForSearch(`${sadr} ${ajuz}`)),
-          poemText: index.poems.map(([, title, poet]) => normalizeForSearch(`${title} ${poet}`)),
-        });
+    loadLibrary()
+      .then((lib) => {
+        if (live) setLibrary(lib);
       })
       .catch(() => live && setFailed(true));
     return () => {
       live = false;
     };
-  }, [data, query]);
+  }, [library, query, sqliteReady]);
 
-  const needle = normalizeForSearch(query.trim());
+  const poemText = useMemo(() => {
+    if (!library) return null;
+    return library.poems.map((poem) => {
+      const poetName = poem.poetIndex >= 0 ? (library.poets[poem.poetIndex]?.name ?? '') : '';
+      return normalizeForSearch(`${poem.title} ${poetName}`);
+    });
+  }, [library]);
+
   const results = useMemo(() => {
-    if (!data || needle.length < 2) return null;
+    if (!library || !poemText || needle.length < 2) return null;
     const verses: number[] = [];
     let total = 0;
-    data.verseText.forEach((text, index) => {
-      if (!text.includes(needle)) return;
+    library.verses.forEach((verse, index) => {
+      if (!verse.textNorm.includes(needle)) return;
       total += 1;
       if (verses.length < LIMIT) verses.push(index);
     });
-    const poems = data.poemText.flatMap((text, index) => (text.includes(needle) ? [index] : []));
+    const poems = poemText.flatMap((text, index) => (text.includes(needle) ? [index] : []));
     return { verses, total, poems: poems.slice(0, 12) };
-  }, [data, needle]);
+  }, [library, needle, poemText]);
+
+  const usingSqlite = sqliteReady === true;
 
   return (
     <section id="search" aria-labelledby="search-title" className="scroll-mt-20">
@@ -84,7 +118,12 @@ export function LibrarySearch() {
         }}
       >
         <label className="block space-y-1.5">
-          <span className="block text-sm font-medium">ابحث في الأبيات والقصائد والشعراء</span>
+          <span className="block text-sm font-medium">
+            ابحث في الأبيات والقصائد والشعراء
+            {usingSqlite ? (
+              <span className="ms-2 text-xs font-normal text-gilt">(الأرشيف الكامل SQLite)</span>
+            ) : null}
+          </span>
           <input
             type="search"
             value={query}
@@ -100,6 +139,34 @@ export function LibrarySearch() {
       <div aria-live="polite" className="mt-6">
         {failed ? (
           <p className="text-danger">تعذّر تحميل فهرس البحث. أعد المحاولة حين يعود الاتصال.</p>
+        ) : needle.length >= 2 && usingSqlite && sqliteResult ? (
+          <div className="space-y-6">
+            <p className="text-sm text-ink-soft" data-testid="search-summary">
+              {sqliteResult.total === 0
+                ? 'لم نجد شيئًا. جرّب كلمة أخرى، أو جزءًا من الكلمة.'
+                : `${formatCount(sqliteResult.total, VERSE_FORMS)}${
+                    sqliteResult.total > LIMIT ? `، نعرض أول ${formatInteger(LIMIT)}` : ''
+                  }`}
+            </p>
+            <ol className="space-y-3">
+              {sqliteResult.hits.map((hit) => (
+                <li
+                  key={hit.id}
+                  data-testid="search-result"
+                  className="rounded-(--radius-sheet) border border-line bg-surface p-4"
+                >
+                  <Verse sadr={hit.sadr} ajuz={hit.ajuz} className="verse-compact" />
+                  <Link
+                    href={`/archive/?poem=${hit.poemSlug}#v${hit.position}`}
+                    className="mt-2 inline-block text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline"
+                  >
+                    {hit.poetName || 'مجهول القائل'}
+                    {hit.poemTitle ? ` — ${hit.poemTitle}` : ''}
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </div>
         ) : needle.length >= 2 && !results ? (
           <p className="text-ink-soft">نحمّل الفهرس…</p>
         ) : results ? (
@@ -114,14 +181,16 @@ export function LibrarySearch() {
             {results.poems.length > 0 ? (
               <ul className="flex flex-wrap gap-2">
                 {results.poems.map((index) => {
-                  const [slug, title, poet] = data!.index.poems[index]!;
+                  const poem = library!.poems[index]!;
+                  const poet =
+                    poem.poetIndex >= 0 ? (library!.poets[poem.poetIndex]?.name ?? '') : '';
                   return (
-                    <li key={slug}>
+                    <li key={poem.slug}>
                       <Link
-                        href={`/poems/${slug}/`}
+                        href={`/poems/${poem.slug}/`}
                         className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-sm hover:border-ink-soft"
                       >
-                        {title || 'قصيدة'}
+                        {poem.title || 'قصيدة'}
                         {poet ? <span className="ms-1 text-ink-soft">— {poet}</span> : null}
                       </Link>
                     </li>
@@ -131,21 +200,23 @@ export function LibrarySearch() {
             ) : null}
             <ol className="space-y-3">
               {results.verses.map((index) => {
-                const [poem, position, sadr, ajuz] = data!.index.verses[index]!;
-                const [slug, title, poet] = data!.index.poems[poem]!;
+                const verse = library!.verses[index]!;
+                const poem = library!.poems[verse.poemIndex]!;
+                const poet =
+                  poem.poetIndex >= 0 ? (library!.poets[poem.poetIndex]?.name ?? '') : '';
                 return (
                   <li
-                    key={`${slug}-${position}`}
+                    key={`${poem.slug}-${verse.position}`}
                     data-testid="search-result"
                     className="rounded-(--radius-sheet) border border-line bg-surface p-4"
                   >
-                    <Verse sadr={sadr} ajuz={ajuz || null} className="verse-compact" />
+                    <Verse sadr={verse.sadr} ajuz={verse.ajuz} className="verse-compact" />
                     <Link
-                      href={`/poems/${slug}/#v${position}`}
+                      href={`/poems/${poem.slug}/#v${verse.position}`}
                       className="mt-2 inline-block text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline"
                     >
                       {poet || 'مجهول القائل'}
-                      {title ? ` — ${title}` : ''}
+                      {poem.title ? ` — ${poem.title}` : ''}
                     </Link>
                   </li>
                 );
