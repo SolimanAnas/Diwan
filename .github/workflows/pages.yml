@@ -2,20 +2,15 @@ name: Static edition (GitHub Pages)
 
 # Builds apps/pages (the library as static files, installable and readable
 # offline) and publishes it to GitHub Pages. The full app is not affected.
+#
+# It runs on every push to main, not only when the static edition changes:
+# if the repository's Pages source is still "Deploy from a branch", GitHub
+# also builds the repository with Jekyll on each push, and a push this
+# workflow skipped would leave that build as the live site (404 pages).
+# Set Settings > Pages > Source to "GitHub Actions" to remove the race.
 on:
   push:
     branches: [main]
-    paths:
-      - 'apps/pages/**'
-      - 'packages/db/seed/**'
-      - 'packages/db/src/corpus-import.ts'
-      - 'packages/arabic/**'
-      - 'packages/brand/**'
-      - 'packages/duel-engine/**'
-      - 'packages/matching/**'
-      - 'apps/web/public/brand/**'
-      - 'apps/web/src/app/globals.css'
-      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
