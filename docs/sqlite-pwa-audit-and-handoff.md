@@ -52,7 +52,7 @@ PostgreSQL remains the authoritative master database (`apps/web`). The static PW
 
 ## 4. Browser SQLite Worker & OPFS Files
 
-- `apps/pages/src/lib/sqlite/config.ts`: `NEXT_PUBLIC_SQLITE_BASE_URL` (defaults to `https://github.com/SolimanAnas/Diwan/releases/latest/download`).
+- `apps/pages/src/lib/sqlite/config.ts`: `NEXT_PUBLIC_SQLITE_BASE_URL` (defaults to the Cloudflare R2 bucket `diwan-archive`: `https://pub-a51d15bcf2be4351a5bade718cc2cdd0.r2.dev`; also set explicitly in `.github/workflows/pages.yml`).
 - `apps/pages/public/diwan-sqlite-worker.js`: Dedicated Worker using `@sqlite.org/sqlite-wasm` (`opfs-sahpool` VFS — no `COOP`/`COEP` headers required), HTTP `Range` resumable download, streaming JS `StreamingSha256`, `DecompressionStream('gzip')` into chunked `poolUtil.importDb()`, and versioned `active.json` activation.
 - `apps/pages/src/lib/sqlite/client.ts`: typed RPC client + OPFS/Worker/DecompressionStream capability detection.
 - `apps/pages/src/components/sqlite-archive-card.tsx` & `apps/pages/src/app/archive/`: download/update/remove UI (in `/library/` and `/settings/`) and offline reader preserving `diwan.local.v1` user data.
@@ -61,11 +61,13 @@ PostgreSQL remains the authoritative master database (`apps/web`). The static PW
 
 ## 5. Outstanding Release Blockers (Fix Before Publishing Release)
 
-1. **GitHub Releases CORS `302` Blocker (Critical)**:
-   - Verified via live `fetch(..., { Origin: 'https://solimananas.github.io', redirect: 'manual' })`: `https://github.com/<owner>/<repo>/releases/latest/download/...` returns `302 Found` **without** `Access-Control-Allow-Origin`. Browsers on GitHub Pages will block cross-origin `fetch()` of `diwan-manifest.json` and `diwan.db.gz`.
-   - **Resolution**: Host `diwan-manifest.json` and `diwan.db.gz` on **Cloudflare R2 / S3** with `Access-Control-Allow-Origin: *` and `Access-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges` (setting `NEXT_PUBLIC_SQLITE_BASE_URL`), or fetch release assets via the CORS-enabled `api.github.com` asset endpoint (`Accept: application/octet-stream`).
-   - **Caveat on the `api.github.com` alternative**: it is unverified — that endpoint redirects to a signed storage URL whose CORS headers have not been tested, and unauthenticated API calls are limited to 60 requests/hour per IP. **Cloudflare R2 (or S3) is the recommended path.**
-   - **Default URL still broken**: `apps/pages/src/lib/sqlite/config.ts` still defaults `NEXT_PUBLIC_SQLITE_BASE_URL` to GitHub Releases. Before release, either switch the default to the CORS-enabled host or hide the archive card when no host is configured.
+1. ~~**GitHub Releases CORS `302` Blocker**~~ — **Resolved 2026-12-04 (hosted on Cloudflare R2)**:
+   - GitHub Releases could not be used: `https://github.com/<owner>/<repo>/releases/latest/download/...` returns `302 Found` without `Access-Control-Allow-Origin`, so browsers on GitHub Pages block the `fetch()`.
+   - The archive now lives in the R2 bucket **`diwan-archive`** (Western Europe, Standard class) on the owner's Cloudflare account, served from the public development URL **`https://pub-a51d15bcf2be4351a5bade718cc2cdd0.r2.dev`**. Uploaded objects: `diwan-manifest.json` (`application/json`, `Cache-Control: no-cache`) and `diwan.db.gz` (`application/gzip`, `Cache-Control: public, max-age=31536000, immutable`).
+   - **CORS policy**: origins `https://solimananas.github.io`, `http://localhost:3000`, `http://localhost:3001`; methods `GET`, `HEAD`; allowed header `Range`; exposed `Content-Length`, `Content-Range`, `Accept-Ranges`, `ETag`; max age `86400`.
+   - **Verified with `curl` using `Origin: https://solimananas.github.io`**: manifest `200` with ACAO; `HEAD diwan.db.gz` `200`, `Content-Length: 217013269`, `Accept-Ranges: bytes`; `Range: bytes=217000000-` → `206 Partial Content` with `Content-Range`; preflight `204` allowing `range`; other origins get no ACAO. The full download's SHA-256 matches the manifest (`13443b92…33ea4`).
+   - **Publishing a new archive version**: `wrangler login`, then `wrangler r2 object put diwan-archive/<file> --file <file> --remote` for both files (run in `packages/db/dist-sqlite/`). Because `diwan.db.gz` is cached as `immutable`, **give each new version a new file name** (for example `diwan-<version>.db.gz`) and set `compressedFile` in the manifest to it — the client already downloads `manifest.compressedFile` — or browsers may reuse the old file. Upload the archive first, then the manifest.
+   - **Production note**: Cloudflare describes `r2.dev` URLs as rate-limited and not recommended for production. Connecting a custom domain to the bucket (and updating `NEXT_PUBLIC_SQLITE_BASE_URL` and the CORS origins) is recommended before heavy traffic.
 2. ~~**Update Storage Quota Underestimation**~~ — **Resolved 2026-12-03**:
    - The check in `handleInstall()` (`apps/pages/public/diwan-sqlite-worker.js`) now runs after the resume offset is known and requires `(compressedBytes − existing .gz.part bytes) + uncompressedBytes + 32 MB` of free space (`quota − usage`). The old DB and any partial `.gz.part` are already counted in `navigator.storage.estimate().usage` and stay on disk until the new DB is activated, so this covers the peak of an update (old DB `642 MB` + `.gz.part` `217 MB` + new DB `642 MB` ≈ `1.53 GB` total footprint) without double-counting, and no longer over-requires space when resuming.
 3. **Cross-Browser Manual QA Needed**:

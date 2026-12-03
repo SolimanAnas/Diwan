@@ -1,10 +1,11 @@
 /**
  * Configurable hosting layer for the read-only SQLite archive distribution.
- * Defaults to GitHub Releases; override NEXT_PUBLIC_SQLITE_BASE_URL to migrate
- * to Cloudflare R2 or another CDN without code changes.
+ * Defaults to the Cloudflare R2 bucket `diwan-archive` (public r2.dev URL, with a
+ * CORS policy for the GitHub Pages origin and HTTP Range). GitHub Releases cannot
+ * be used: its download redirect has no CORS headers. Override
+ * NEXT_PUBLIC_SQLITE_BASE_URL to move to a custom domain or another CDN.
  */
-export const DEFAULT_SQLITE_BASE_URL =
-  'https://github.com/SolimanAnas/Diwan/releases/latest/download';
+export const DEFAULT_SQLITE_BASE_URL = 'https://pub-a51d15bcf2be4351a5bade718cc2cdd0.r2.dev';
 
 export function getSqliteBaseUrl(): string {
   const configured = process.env.NEXT_PUBLIC_SQLITE_BASE_URL?.trim();

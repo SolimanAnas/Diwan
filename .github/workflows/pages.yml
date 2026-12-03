@@ -28,6 +28,8 @@ jobs:
     timeout-minutes: 15
     env:
       PAGES_BASE_PATH: /${{ github.event.repository.name }}
+      # Offline archive host (Cloudflare R2 bucket diwan-archive); see docs/static-edition.md.
+      NEXT_PUBLIC_SQLITE_BASE_URL: https://pub-a51d15bcf2be4351a5bade718cc2cdd0.r2.dev
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
