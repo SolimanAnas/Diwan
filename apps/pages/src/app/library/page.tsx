@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LibrarySwitch } from '@/components/library-switch';
+import { RhymesIndexSection, StartsIndexSection } from '@/components/letter-index-sections';
 import { LibrarySearch } from '@/components/search';
-import { getLibrary, poemsBy, type Poet } from '@/lib/corpus';
+import { getLetterFacets, getLibrary, poemsBy, type Poet } from '@/lib/corpus';
 import { formatCount, formatInteger, POEM_FORMS, POET_FORMS, VERSE_FORMS } from '@/lib/format';
 
 const MUALLAQAT_SLUGS = [
@@ -28,6 +29,7 @@ export const metadata: Metadata = {
 
 export default function LibraryPage() {
   const library = getLibrary();
+  const facets = getLetterFacets();
   const muallaqatPoets = library.poets
     .filter((poet) => MUALLAQAT_ORDER.has(poet.slug))
     .sort((a, b) => (MUALLAQAT_ORDER.get(a.slug) ?? 99) - (MUALLAQAT_ORDER.get(b.slug) ?? 99));
@@ -53,6 +55,11 @@ export default function LibraryPage() {
 
       <div className="mt-8">
         <LibrarySearch />
+      </div>
+
+      <div className="mt-10 space-y-10">
+        <RhymesIndexSection allRhymes={facets.rhymes} popularRhymes={facets.popularRhymes} />
+        <StartsIndexSection allStarts={facets.starts} popularStarts={facets.popularStarts} />
       </div>
 
       <section id="poets" aria-labelledby="poets-title" className="mt-14 scroll-mt-20">

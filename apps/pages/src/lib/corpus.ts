@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cache } from 'react';
+import { firstLetter } from '@workspace/arabic';
 import { parseCorpusFile, validateCorpus, type CorpusFile } from '@workspace/db/corpus-import';
 import { ERAS, METERS } from '../../../../packages/db/seed/reference';
 
@@ -152,3 +153,40 @@ export const getLibrary = cache((): Library => {
 export function poemsBy(poetSlug: string): Poem[] {
   return getLibrary().poems.filter((poem) => poem.poet?.slug === poetSlug);
 }
+
+export interface LetterCount {
+  letter: string;
+  verseCount: number;
+}
+
+/** Verses per rhyme letter and per opening letter; «popular» counts verified poems only. */
+export const getLetterFacets = cache(() => {
+  const tally = () => new Map<string, number>();
+  const rhymes = tally();
+  const popularRhymes = tally();
+  const starts = tally();
+  const popularStarts = tally();
+  const bump = (map: Map<string, number>, key: string | null | undefined, by: number) => {
+    if (key) map.set(key, (map.get(key) ?? 0) + by);
+  };
+  for (const poem of getLibrary().poems) {
+    const verified = poem.provenance.verification.status === 'verified';
+    bump(rhymes, poem.rhymeLetter, poem.verses.length);
+    if (verified) bump(popularRhymes, poem.rhymeLetter, poem.verses.length);
+    for (const verse of poem.verses) {
+      const letter = firstLetter(verse.sadr)?.letter;
+      bump(starts, letter, 1);
+      if (verified) bump(popularStarts, letter, 1);
+    }
+  }
+  const list = (map: Map<string, number>): LetterCount[] =>
+    [...map]
+      .map(([letter, verseCount]) => ({ letter, verseCount }))
+      .sort((a, b) => a.letter.localeCompare(b.letter, 'ar'));
+  return {
+    rhymes: list(rhymes),
+    popularRhymes: list(popularRhymes),
+    starts: list(starts),
+    popularStarts: list(popularStarts),
+  };
+});
