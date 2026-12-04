@@ -5,6 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@/components/button';
 import { FullAppNote } from '@/components/full-app-note';
+import { RankBadge } from '@/components/rank-badge';
+import { UiIcon } from '@/components/ui-icon';
+import { ACHIEVEMENT_MAP, unlockedAchievementKeys } from '@/lib/client/achievements';
 import { createDuel, trimDuels } from '@/lib/client/duel';
 import {
   BOT_LEVELS,
@@ -64,7 +67,13 @@ export function DuelLobby() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-10 px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-14">
       <header className="space-y-2">
-        <h1 className="font-verse text-3xl font-bold sm:text-4xl">السجال الشعري</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="flex items-center gap-2.5 font-verse text-3xl font-bold sm:text-4xl">
+            <UiIcon name="swords" size="lg" />
+            <span>السجال الشعري</span>
+          </h1>
+          <RankBadge rating={career.rating} showRating size="sm" />
+        </div>
         <p className="max-w-[62ch] text-ink-soft">
           ردّ ببيت يبدأ بالحرف المطلوب، أمام خصم افتراضي يجيب من أبيات المكتبة.
         </p>
@@ -191,9 +200,12 @@ export function DuelLobby() {
       </section>
 
       <section aria-labelledby="career" className="space-y-3">
-        <h2 id="career" className="font-verse text-2xl font-bold">
-          سجلّك
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="career" className="font-verse text-2xl font-bold">
+            سجلّك
+          </h2>
+          <RankBadge rating={career.rating} showRating size="md" />
+        </div>
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-5">
           {[
             ['سجالات', career.played],
@@ -217,6 +229,33 @@ export function DuelLobby() {
           السجال أمام الخصم الافتراضي يمنح خبرة ولا يغيّر التصنيف، كما في التطبيق الكامل. لوحة
           المتصدرين والسجالات المصنّفة مع الناس هناك.
         </p>
+        {(() => {
+          const keys = unlockedAchievementKeys({
+            wins: career.wins,
+            rankedPlayed: 0,
+            bestStreak: career.bestStreak,
+            peakRating: career.rating,
+          });
+          if (keys.length === 0) return null;
+          return (
+            <ul className="flex flex-wrap gap-2 pt-1" aria-label="الأوسمة المفتوحة">
+              {keys.map((key) => {
+                const def = ACHIEVEMENT_MAP.get(key);
+                if (!def) return null;
+                return (
+                  <li
+                    key={key}
+                    title={def.descriptionAr}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-gilt/40 bg-gilt/10 px-3 py-1 text-xs font-medium text-ink"
+                  >
+                    <UiIcon name="medal" size="xs" />
+                    <span>{def.titleAr}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          );
+        })()}
       </section>
 
       {duels.length > 0 ? (

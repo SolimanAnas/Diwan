@@ -4,6 +4,9 @@ import Link from 'next/link';
 import { Button, buttonClass } from '@/components/button';
 import { PostCard } from '@/components/post-card';
 import { WithQuery } from '@/components/query-page';
+import { RankBadge } from '@/components/rank-badge';
+import { UiIcon } from '@/components/ui-icon';
+import { ACHIEVEMENT_MAP, unlockedAchievementKeys } from '@/lib/client/achievements';
 import type { ClientLibrary } from '@/lib/client/library';
 import { LibraryGate } from '@/components/use-library';
 import { allPosts, SAMPLE_AUTHORS } from '@/lib/client/posts';
@@ -76,20 +79,52 @@ function Profile({ handle, library }: { handle: string | null; library: ClientLi
           ) : null}
         </div>
         {own ? (
-          <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2 text-sm">
-            <div>
-              <dt className="text-ink-soft">سجالات</dt>
-              <dd className="font-semibold tabular-nums">{formatInteger(state.career.played)}</dd>
+          <div className="mt-4 space-y-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <RankBadge rating={state.career.rating} showRating size="md" />
             </div>
-            <div>
-              <dt className="text-ink-soft">فوز</dt>
-              <dd className="font-semibold tabular-nums">{formatInteger(state.career.wins)}</dd>
-            </div>
-            <div>
-              <dt className="text-ink-soft">خبرة</dt>
-              <dd className="font-semibold tabular-nums">{formatInteger(state.career.xp)}</dd>
-            </div>
-          </dl>
+            <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+              <div>
+                <dt className="text-ink-soft">سجالات</dt>
+                <dd className="font-semibold tabular-nums">{formatInteger(state.career.played)}</dd>
+              </div>
+              <div>
+                <dt className="text-ink-soft">فوز</dt>
+                <dd className="font-semibold tabular-nums">{formatInteger(state.career.wins)}</dd>
+              </div>
+              <div>
+                <dt className="text-ink-soft">خبرة</dt>
+                <dd className="font-semibold tabular-nums">{formatInteger(state.career.xp)}</dd>
+              </div>
+            </dl>
+            {(() => {
+              const keys = unlockedAchievementKeys({
+                wins: state.career.wins,
+                rankedPlayed: 0,
+                bestStreak: state.career.bestStreak,
+                peakRating: state.career.rating,
+              });
+              if (keys.length === 0) return null;
+              return (
+                <ul className="flex flex-wrap gap-2" aria-label="الأوسمة">
+                  {keys.map((key) => {
+                    const def = ACHIEVEMENT_MAP.get(key);
+                    if (!def) return null;
+                    return (
+                      <li
+                        key={key}
+                        title={def.descriptionAr}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-gilt/40 bg-gilt/10 px-3 py-1 text-xs font-medium text-ink"
+                      >
+                        <UiIcon name="medal" size="xs" />
+                        <span>{def.titleAr}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              );
+            })()}
+          </div>
         ) : null}
       </header>
       <div className="mt-8 divide-y divide-line border-t border-line">
