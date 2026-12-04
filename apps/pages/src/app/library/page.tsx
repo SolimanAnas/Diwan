@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { LibraryHeaderSummary } from '@/components/corpus-stats';
 import { LibrarySwitch } from '@/components/library-switch';
 import { RhymesIndexSection, StartsIndexSection } from '@/components/letter-index-sections';
 import { LibrarySearch } from '@/components/search';
 import { SqliteArchiveCard } from '@/components/sqlite-archive-card';
 import { getLetterFacets, getLibrary, poemsBy, type Poet } from '@/lib/corpus';
-import { formatCount, POEM_FORMS, POET_FORMS, VERSE_FORMS } from '@/lib/format';
+import { formatCount, POEM_FORMS, POET_FORMS } from '@/lib/format';
 
 const MUALLAQAT_SLUGS = [
   'imru-al-qays',
@@ -48,11 +49,11 @@ export default function LibraryPage() {
     <div className="mx-auto w-full max-w-4xl px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-14">
       <LibrarySwitch active="library" />
       <h1 className="font-verse text-3xl font-bold sm:text-4xl">المكتبة</h1>
-      <p className="mt-2 text-ink-soft">
-        {formatCount(library.poems.length, POEM_FORMS)}،{' '}
-        {formatCount(library.verseCount, VERSE_FORMS)}، لـ
-        {formatCount(library.poets.length, POET_FORMS)}. كل قصيدة بنسبتها ومرجعها.
-      </p>
+      <LibraryHeaderSummary
+        verses={library.verseCount}
+        poems={library.poems.length}
+        poets={library.poets.length}
+      />
 
       <div className="mt-8 space-y-8">
         <LibrarySearch />

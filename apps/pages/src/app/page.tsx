@@ -1,11 +1,10 @@
 import { getBrand } from '@workspace/brand';
 import Image from 'next/image';
 import Link from 'next/link';
-import { CorpusStats } from '@/components/corpus-stats';
+import { CorpusStats, HomeLibraryDoor } from '@/components/corpus-stats';
 import { HomeHero } from '@/components/home-hero';
 import { VerseShowcase, type ShowcaseVerse } from '@/components/verse-showcase';
 import { getLibrary } from '@/lib/corpus';
-import { formatCount, POEM_FORMS, POET_FORMS, VERSE_FORMS } from '@/lib/format';
 import { FULL_APP_URL, withBase } from '@/lib/paths';
 
 export default function HomePage() {
@@ -34,13 +33,6 @@ export default function HomePage() {
 
   // The tagline is the map of the site: each clause opens the place where it is done.
   const doors = [
-    {
-      clause: 'اقرأ الشعر،',
-      icon: { src: withBase('/brand/door-library.webp'), width: 300, height: 242 },
-      href: '/library/',
-      place: 'المكتبة',
-      line: `${formatCount(library.verseCount, VERSE_FORMS)} من ${formatCount(library.poems.length, POEM_FORMS)}، و${formatCount(library.poets.length, POET_FORMS)}، كلها بنسبتها ومرجعها.`,
-    },
     {
       clause: 'وألقِه،',
       icon: { src: withBase('/brand/door-majlis.webp'), width: 300, height: 226 },
@@ -95,6 +87,13 @@ export default function HomePage() {
             {brand.tagline}
           </h1>
           <ol className="tagline-doors">
+            <li>
+              <HomeLibraryDoor
+                verses={library.verseCount}
+                poems={library.poems.length}
+                poets={library.poets.length}
+              />
+            </li>
             {doors.map((door) => (
               <li key={door.href}>
                 <Link href={door.href} className="tagline-door group">

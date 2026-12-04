@@ -2,9 +2,12 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Button } from '@/components/button';
+import { buttonClass } from '@/components/button';
+import { LibrarySwitch } from '@/components/library-switch';
 import { WithQuery } from '@/components/query-page';
+import { ReadingFontScope } from '@/components/reading-font-scope';
 import { SaveButton } from '@/components/save-button';
+import { LibrarySearch } from '@/components/search';
 import { SqliteArchiveCard } from '@/components/sqlite-archive-card';
 import { Verse } from '@/components/verse';
 import {
@@ -147,20 +150,28 @@ function ArchiveInner({
           </p>
         </header>
 
-        <ol className="space-y-5 rounded-(--radius-sheet) border border-line bg-surface/75 px-4 py-6 sm:px-8 sm:py-8">
-          {verses.map((v) => (
-            <li
-              key={v.position}
-              id={`v${v.position}`}
-              className="grid grid-cols-[2.25rem_1fr] items-start gap-2 sm:grid-cols-[3rem_1fr]"
-            >
-              <span className="mt-3 text-sm text-ink-soft tabular-nums">
-                {formatInteger(v.sourceLine ?? v.position)}
-              </span>
-              <Verse sadr={v.sadr} ajuz={v.ajuz} />
-            </li>
-          ))}
-        </ol>
+        <ReadingFontScope baseRem={1.65}>
+          <ol className="space-y-5 rounded-(--radius-sheet) border border-line bg-surface/75 px-4 py-6 sm:px-8 sm:py-8">
+            {verses.map((v) => (
+              <li
+                key={v.position}
+                id={`v${v.position}`}
+                className="grid grid-cols-[2.25rem_1fr] items-start gap-2 sm:grid-cols-[3rem_1fr]"
+              >
+                <span className="mt-3 text-sm text-ink-soft tabular-nums">
+                  {formatInteger(v.sourceLine ?? v.position)}
+                </span>
+                <Verse
+                  sadr={v.sadr}
+                  ajuz={v.ajuz}
+                  poetName={poem.poetName}
+                  poemTitle={poem.titleAr}
+                  sharePath={`/archive/?poem=${poem.slug}#v${v.position}`}
+                />
+              </li>
+            ))}
+          </ol>
+        </ReadingFontScope>
       </div>
     );
   }
@@ -240,19 +251,22 @@ function ArchiveInner({
 
   return (
     <div className="space-y-8">
+      <LibrarySwitch active="library" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-verse text-3xl font-bold sm:text-4xl">الأرشيف الكامل (SQLite)</h1>
+          <h1 className="font-verse text-3xl font-bold sm:text-4xl">الأرشيف الكامل</h1>
           <p className="mt-1 text-sm text-ink-soft">
             {status.counts
               ? `${formatInteger(status.counts.poets)} شاعرًا · ${formatInteger(status.counts.poems)} قصيدة · ${formatInteger(status.counts.verses)} بيت`
               : ''}
           </p>
         </div>
-        <Button variant="secondary" onClick={() => (location.href = '/library/')}>
-          البحث السريع
-        </Button>
+        <Link href="/library/" className={buttonClass('secondary')}>
+          المكتبة الأساسية
+        </Link>
       </div>
+
+      <LibrarySearch />
 
       {facets ? (
         <section aria-labelledby="archive-poets-list">

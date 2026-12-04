@@ -1,7 +1,10 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { withBase } from '@/lib/paths';
 import { getSqliteArchiveUrl, getSqliteManifestUrl, type SqliteManifest } from './config';
+
+const SQLITE_COUNTS_CACHE_KEY = 'diwan:sqlite-counts';
 
 export interface SqliteStatus {
   supported: boolean;
@@ -28,6 +31,76 @@ const pending = new Map<
   { resolve: (value: unknown) => void; reject: (err: Error) => void }
 >();
 const progressListeners = new Set<ProgressListener>();
+const statusListeners = new Set<(status: SqliteStatus) => void>();
+let latestStatus: SqliteStatus | null = null;
+
+function readCachedCounts(): SqliteStatus['counts'] | undefined {
+  try {
+    const raw = window.localStorage.getItem(SQLITE_COUNTS_CACHE_KEY);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as { poets?: number; poems?: number; verses?: number };
+    if (
+      typeof parsed.poets === 'number' &&
+      typeof parsed.poems === 'number' &&
+      typeof parsed.verses === 'number'
+    ) {
+      return { poets: parsed.poets, poems: parsed.poems, verses: parsed.verses };
+    }
+  } catch {
+    // Ignore storage errors.
+  }
+  return undefined;
+}
+
+function writeCachedCounts(counts: SqliteStatus['counts'] | undefined) {
+  try {
+    if (counts) {
+      window.localStorage.setItem(SQLITE_COUNTS_CACHE_KEY, JSON.stringify(counts));
+    } else {
+      window.localStorage.removeItem(SQLITE_COUNTS_CACHE_KEY);
+    }
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+function emitStatus(status: SqliteStatus) {
+  latestStatus = status;
+  writeCachedCounts(status.installed ? status.counts : undefined);
+  for (const listener of statusListeners) listener(status);
+}
+
+export function subscribeSqliteStatus(listener: (status: SqliteStatus) => void): () => void {
+  statusListeners.add(listener);
+  return () => statusListeners.delete(listener);
+}
+
+export function useSqliteStatus(): SqliteStatus | null {
+  const [status, setStatus] = useState<SqliteStatus | null>(() => {
+    if (latestStatus) return latestStatus;
+    return null;
+  });
+
+  useEffect(() => {
+    let active = true;
+    const cached = readCachedCounts();
+    if (!latestStatus && cached) {
+      setStatus({ supported: true, installed: true, counts: cached });
+    }
+    const unsub = subscribeSqliteStatus((next) => {
+      if (active) setStatus(next);
+    });
+    getSqliteStatus().then((st) => {
+      if (active) setStatus(st);
+    });
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, []);
+
+  return status;
+}
 
 function ensureWorker(): Worker {
   if (worker) return worker;
@@ -88,14 +161,21 @@ export async function getSqliteStatus(): Promise<SqliteStatus> {
   }
   initPromise ??= callWorker<SqliteStatus>('init', {
     basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? '',
-  }).catch((err: unknown) => {
-    initPromise = null;
-    return {
-      supported: false,
-      installed: false,
-      unsupportedReason: err instanceof Error ? err.message : 'تعذّر تهيئة SQLite المحلي.',
-    };
-  });
+  })
+    .then((st) => {
+      emitStatus(st);
+      return st;
+    })
+    .catch((err: unknown) => {
+      initPromise = null;
+      const fallback: SqliteStatus = {
+        supported: false,
+        installed: false,
+        unsupportedReason: err instanceof Error ? err.message : 'تعذّر تهيئة SQLite المحلي.',
+      };
+      emitStatus(fallback);
+      return fallback;
+    });
   return initPromise;
 }
 
@@ -122,6 +202,7 @@ export async function installFullSqliteLibrary(manifest?: SqliteManifest): Promi
     counts: installed.counts,
   };
   initPromise = Promise.resolve(status);
+  emitStatus(status);
   return status;
 }
 
@@ -133,6 +214,7 @@ export async function removeFullSqliteLibrary(): Promise<SqliteStatus> {
   await callWorker('remove');
   const status: SqliteStatus = { supported: true, installed: false };
   initPromise = Promise.resolve(status);
+  emitStatus(status);
   return status;
 }
 
