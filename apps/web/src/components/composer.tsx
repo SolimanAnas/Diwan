@@ -39,7 +39,7 @@ const KINDS: { value: Kind; label: string }[] = [
 ];
 
 const inputClass =
-  'block w-full rounded-(--radius-control) border border-line bg-surface px-4 py-2.5 font-verse text-xl leading-loose text-ink placeholder:font-sans placeholder:text-base placeholder:text-ink-soft/70 hover:border-ink-soft';
+  'block w-full rounded-(--radius-control) border border-line bg-surface px-4 py-2.5 font-verse text-xl leading-loose text-ink placeholder:font-sans placeholder:text-base placeholder:text-ink-soft/90 hover:border-ink-soft';
 
 export function Composer({
   libraryVerse,

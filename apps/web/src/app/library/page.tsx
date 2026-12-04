@@ -11,6 +11,7 @@ import {
   formatHijriGregorian,
   formatInteger,
   POEM_FORMS,
+  POET_FORMS,
   RESULT_FORMS,
 } from '@/lib/format';
 import {
@@ -67,7 +68,7 @@ function SearchForm({
           placeholder="كلمة من بيت، أو اسم شاعر أو قصيدة"
           enterKeyHint="search"
           autoComplete="off"
-          className="min-h-12 min-w-0 flex-1 rounded-(--radius-control) border border-line bg-surface px-4 text-base text-ink placeholder:text-ink-soft/70 hover:border-ink-soft sm:text-lg"
+          className="min-h-12 min-w-0 flex-1 rounded-(--radius-control) border border-line bg-surface px-4 text-base text-ink placeholder:text-ink-soft/90 hover:border-ink-soft sm:text-lg"
         />
         <button type="submit" className={buttonClass('primary', 'min-h-12 shrink-0 px-4 sm:px-5')}>
           ابحث
@@ -176,12 +177,14 @@ function SearchForm({
   );
 }
 
-function ResultItem({ hit }: { hit: VerseHit }) {
+function ResultItem({ hit, q }: { hit: VerseHit; q: string }) {
+  // The verse link is stretched over the whole row (after:inset-0), so a tap
+  // anywhere opens the verse; the poet and poem links sit above it (relative z-10).
   return (
-    <li className="py-6">
+    <li className="relative py-6">
       <Link
         href={`/verses/${hit.id}`}
-        className="block rounded-lg focus-visible:outline-offset-8"
+        className="block rounded-lg after:absolute after:inset-0 after:content-[''] focus-visible:outline-offset-8"
         aria-label={`افتح البيت: ${hit.sadr}`}
       >
         <Verse
@@ -192,9 +195,10 @@ function ResultItem({ hit }: { hit: VerseHit }) {
           poetName={hit.poetName}
           poemTitle={hit.poemTitle}
           sharePath={`/verses/${hit.id}`}
+          highlight={q}
         />
       </Link>
-      <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
+      <p className="relative z-10 mt-3 flex w-fit flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
         {hit.verified ? (
           <span className="inline-flex items-center text-gilt" title="موثّق">
             <VerifiedSeal className="size-4" />
@@ -228,9 +232,9 @@ function PoetLine({ poet }: { poet: PoetSummary }) {
     <li className="flex items-center justify-between gap-2 py-1">
       <Link
         href={`/poets/${poet.slug}`}
-        className="flex min-h-11 min-w-0 flex-1 items-baseline justify-between gap-4 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-surface hover:text-ink"
+        className="flex min-h-11 min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-surface hover:text-ink"
       >
-        <span className="truncate font-verse text-xl font-bold">{poet.nameAr}</span>
+        <span className="min-w-0 font-verse text-xl font-bold">{poet.nameAr}</span>
         <span className="shrink-0 text-sm text-ink-soft">
           {years ? `ت ${years}، ` : ''}
           {formatCount(poet.poemCount, POEM_FORMS)}
@@ -280,7 +284,7 @@ async function Results({ query }: { query: LibraryQuery }) {
       ) : (
         <ol className="divide-y divide-line">
           {result.hits.map((hit) => (
-            <ResultItem key={hit.id} hit={hit} />
+            <ResultItem key={hit.id} hit={hit} q={query.q} />
           ))}
         </ol>
       )}
@@ -412,7 +416,7 @@ async function Browse({
                 <span>شعراء المعلّقات</span>
               </span>
               <span className="text-xs font-normal text-ink-soft tabular-nums">
-                {formatInteger(muallaqatOrdered.length)}
+                {formatCount(muallaqatOrdered.length, POET_FORMS)}
               </span>
             </h3>
             <ul className="mt-2 divide-y divide-line/70 border-t border-line/70 md:columns-2 md:gap-x-10 [&>li]:break-inside-avoid">
@@ -436,7 +440,7 @@ async function Browse({
                     <span>{group.name}</span>
                   </span>
                   <span className="inline-flex items-center gap-2.5 text-xs font-normal text-ink-soft tabular-nums">
-                    <span>{formatInteger(group.poets.length)} شاعرًا</span>
+                    <span>{formatCount(group.poets.length, POET_FORMS)}</span>
                     <svg
                       viewBox="0 0 16 16"
                       aria-hidden="true"

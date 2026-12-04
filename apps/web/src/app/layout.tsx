@@ -3,15 +3,15 @@ import '@fontsource/amiri/700.css';
 import '@fontsource/ibm-plex-sans-arabic/400.css';
 import '@fontsource/ibm-plex-sans-arabic/500.css';
 import '@fontsource/ibm-plex-sans-arabic/600.css';
+import '@fontsource/tajawal/800.css';
 import './globals.css';
 import { brandCssVariables, getBrand } from '@workspace/brand';
 import type { Metadata, Viewport } from 'next';
-import Link from 'next/link';
 import Script from 'next/script';
 import type { ReactNode } from 'react';
-import { InstallApp } from '@/components/install-app';
 import { Providers } from '@/components/providers';
 import { ServiceWorker } from '@/components/service-worker';
+import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { themeScript } from '@/components/theme-script';
 
@@ -61,37 +61,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           >
             تخطَّ إلى المحتوى
           </a>
-          <div className="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pb-0">
+          <div className="flex min-h-dvh flex-col pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:pb-0">
             <SiteHeader />
             <main id="content" className="flex-1">
               {children}
             </main>
-            <footer className="border-t border-line">
-              <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-6 text-sm text-ink-soft sm:px-6">
-                <p>{brand.name}</p>
-                <div className="flex flex-wrap gap-x-5 gap-y-2">
-                  <Link
-                    href="/library"
-                    className="underline-offset-4 hover:text-ink hover:underline"
-                  >
-                    المكتبة
-                  </Link>
-                  <Link
-                    href="/about/trust"
-                    className="underline-offset-4 hover:text-ink hover:underline"
-                  >
-                    كيف نوثّق الشعر
-                  </Link>
-                  <InstallApp variant="inline" />
-                  <Link
-                    href="/about/takedown"
-                    className="underline-offset-4 hover:text-ink hover:underline"
-                  >
-                    طلب إزالة نص محمي
-                  </Link>
-                </div>
-              </div>
-            </footer>
+            <SiteFooter />
           </div>
         </Providers>
       </body>

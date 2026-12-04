@@ -3,6 +3,7 @@ import { getBrand } from '@workspace/brand';
 const { numberingSystem } = getBrand();
 
 const integerFormat = new Intl.NumberFormat('ar', { numberingSystem, useGrouping: false });
+const groupedIntegerFormat = new Intl.NumberFormat('ar', { numberingSystem, useGrouping: true });
 const monthYearFormat = new Intl.DateTimeFormat('ar', {
   numberingSystem,
   calendar: 'gregory',
@@ -21,7 +22,11 @@ const dayMonthYearFormat = new Intl.DateTimeFormat('ar', {
 
 /** A year or count in the brand's numbering system (Arabic-Indic by default). */
 export function formatInteger(value: number): string {
-  return integerFormat.format(value);
+  // Years and line numbers stay ungrouped (١٩٣٢); corpus-sized counts are grouped (١,٠٤١,٣٦٥).
+  // The Arabic thousands separator (U+066C ٬) sits high in Amiri and IBM Plex Sans Arabic
+  // and reads as an apostrophe, so a baseline comma is used instead.
+  if (Math.abs(value) < 10000) return integerFormat.format(value);
+  return groupedIntegerFormat.format(value).replaceAll('٬', ',');
 }
 
 export function formatMonthYear(date: Date): string {

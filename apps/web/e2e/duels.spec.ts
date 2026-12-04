@@ -97,6 +97,7 @@ test('practice duel: record, type what was recited, the library answers, recordi
 
   // Settings: delete my recordings; the duel keeps the text but not the audio.
   await page.goto('/settings');
+  await page.locator('#settings-voice summary').click();
   await expect(page.getByTestId('consent-status')).toContainText('وافقت على التسجيل الصوتي');
   await expect(page.getByTestId('recording-count')).toHaveText('تسجيل واحد');
   await page.getByRole('button', { name: 'احذف تسجيلاتي' }).click();

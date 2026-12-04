@@ -4,7 +4,7 @@ import { useId, type ComponentProps, type ReactNode } from 'react';
 
 const control =
   'block w-full rounded-(--radius-control) border border-line bg-surface px-4 py-2.5 text-base text-ink ' +
-  'placeholder:text-ink-soft/70 hover:border-ink-soft focus-visible:border-focus ' +
+  'placeholder:text-ink-soft/90 hover:border-ink-soft focus-visible:border-focus ' +
   'aria-[invalid=true]:border-danger disabled:opacity-60';
 
 interface FieldShellProps {

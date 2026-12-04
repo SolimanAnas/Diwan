@@ -1,8 +1,10 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Button } from '@/components/button';
+import { DailyStage } from '@/components/daily-stage';
 import { LibraryGate } from '@/components/use-library';
 import { SaveButton } from '@/components/save-button';
 import { Verse } from '@/components/verse';
@@ -10,6 +12,7 @@ import { completeVersePuzzle, dailyVerse, verseHints, type Puzzle } from '@/lib/
 import { buildDayKey } from '@/lib/client/daily-rules';
 import { poemOf, poetOf, type ClientLibrary } from '@/lib/client/library';
 import { updateState, useLocalState } from '@/lib/client/store';
+import { withBase } from '@/lib/paths';
 import { formatDate, formatInteger } from '@/lib/format';
 
 export function DailyView() {
@@ -39,7 +42,7 @@ function Daily({ library }: { library: ClientLibrary }) {
               بيت اليوم
             </h2>
           </div>
-          <div className="manuscript-frame space-y-6 p-6 sm:p-10">
+          <DailyStage>
             <Verse
               sadr={verse.sadr}
               ajuz={verse.ajuz}
@@ -47,7 +50,14 @@ function Daily({ library }: { library: ClientLibrary }) {
               poetName={poet?.name}
               poemTitle={poem.title}
             />
-            <div className="border-t border-line/70 pt-5 text-center">
+            <div className="text-center">
+              <Image
+                src={withBase('/brand/ornament-floral.webp')}
+                alt=""
+                width={640}
+                height={62}
+                className="mx-auto mb-5 h-auto w-48"
+              />
               <p className="font-verse text-2xl font-bold">
                 {poet ? (
                   <Link
@@ -73,7 +83,7 @@ function Daily({ library }: { library: ClientLibrary }) {
                 <SaveButton kind="verses" id={verse.id} label="البيت" />
               </div>
             </div>
-          </div>
+          </DailyStage>
         </section>
       ) : null}
 

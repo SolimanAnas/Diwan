@@ -127,7 +127,7 @@ export function CompleteVerseGame({ initialPuzzle }: { initialPuzzle: CompleteVe
 
       {hints.length > 0 ? <p className="mt-2 text-sm text-ink-soft">{hints.join(' · ')}</p> : null}
 
-      <div className="mt-6 rounded-(--radius-control) border border-line/80 bg-paper/75 p-5 text-center">
+      <div className="mt-6 rounded-(--radius-control) bg-paper/75 p-5 text-center">
         {answered && correctOption ? (
           <Verse
             sadr={puzzle.sadr}

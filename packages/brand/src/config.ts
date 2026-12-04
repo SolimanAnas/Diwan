@@ -58,12 +58,11 @@ export interface BrandConfig {
 }
 
 export const defaultBrand: BrandConfig = {
-  // Working name only — replace when the final name is chosen.
-  name: 'مجلس',
-  nameLatin: 'Majlis',
+  name: 'ديوان',
+  nameLatin: 'Diwan',
   tagline: 'اقرأ الشعر، وألقِه، وساجِل به.',
   description:
-    'مجلسٌ للشعر العربي الفصيح: تقرأ فيه القصائد بنسبتها الموثّقة، وتنشر أبياتك، وتساجل غيرك بصوتك.',
+    'ديوانٌ للشعر العربي الفصيح: تقرأ فيه القصائد بنسبتها الموثّقة، وتنشر أبياتك، وتساجل غيرك بصوتك.',
   numberingSystem: 'arab',
   colors: {
     light: {

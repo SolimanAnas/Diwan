@@ -2,7 +2,7 @@ import { schema } from '@workspace/db';
 import { AUDIO_RETENTION_DAYS } from '@workspace/recognition/policy';
 import { and, count, eq, isNull } from 'drizzle-orm';
 import type { Metadata } from 'next';
-import type { ReactNode } from 'react';
+import Image from 'next/image';
 import { InstallApp } from '@/components/install-app';
 import { getDb } from '@/lib/db';
 import { getTaste, getTasteOptions, TASTE_MAX } from '@/lib/taste';
@@ -10,6 +10,7 @@ import { requireProfile } from '@/lib/viewer';
 import { activePublicSharingConsent, activeRecordingConsent } from '@/lib/voice';
 import { AppearanceSettings } from './appearance-settings';
 import { ProfileForm } from './profile-form';
+import { SettingsGroup, SettingsLink, SettingsPanel, SettingsRow } from './settings-ui';
 import { SignOutButton } from './sign-out-button';
 import { TasteForm } from './taste-form';
 import { VoiceSettings } from './voice-settings';
@@ -33,20 +34,6 @@ async function getVoiceStatus(userId: string) {
 
 export const metadata: Metadata = { title: 'الإعدادات' };
 
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <section
-      aria-labelledby={id}
-      className="grid gap-6 border-t border-line py-10 md:grid-cols-[12rem_1fr]"
-    >
-      <h2 id={id} className="font-verse text-2xl font-bold">
-        {title}
-      </h2>
-      <div className="min-w-0">{children}</div>
-    </section>
-  );
-}
-
 export default async function SettingsPage() {
   const viewer = await requireProfile('/settings');
   const [taste, options, voice] = await Promise.all([
@@ -56,58 +43,93 @@ export default async function SettingsPage() {
   ]);
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
-      <h1 className="mb-8 font-verse text-3xl font-bold">الإعدادات</h1>
-
-      <Section id="settings-profile" title="الملف">
-        <ProfileForm displayName={viewer.profile.displayName} bio={viewer.profile.bio ?? ''} />
-      </Section>
-
-      <Section id="settings-taste" title="ذائقتك">
-        <p className="mb-5 text-sm text-ink-soft">تظهر في ملفك، ليعرف أهل المجلس ما تحب.</p>
-        <TasteForm
-          themes={options.themes}
-          poets={options.poets}
-          initialThemes={taste.interests.map((t) => t.slug)}
-          initialPoets={taste.favoritePoets.map((p) => p.slug)}
-          max={TASTE_MAX}
+    <div className="mx-auto w-full max-w-2xl space-y-7 px-4 py-6 sm:px-6 sm:py-10">
+      <header className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="font-brand text-3xl font-extrabold leading-tight">الإعدادات</h1>
+          <p className="mt-1 text-ink-soft">خصّص تجربة ديوان كما تحب.</p>
+        </div>
+        <Image
+          src="/brand/settings-icon.webp"
+          alt=""
+          width={360}
+          height={324}
+          priority
+          className="h-auto w-24 shrink-0 sm:w-28"
         />
-      </Section>
+      </header>
 
-      <Section id="settings-voice" title="الصوت">
-        <VoiceSettings
-          consentedAt={voice.consentedAt}
-          sharingSince={voice.sharingSince}
-          recordings={voice.recordings}
-          retentionDays={AUDIO_RETENTION_DAYS}
+      <SettingsGroup>
+        <SettingsRow
+          id="settings-profile"
+          icon="user-circle"
+          title="الحساب"
+          hint="اسمك ونبذتك، وبريدك ومعرّفك"
+        >
+          <ProfileForm displayName={viewer.profile.displayName} bio={viewer.profile.bio ?? ''} />
+          <dl className="mt-8 grid gap-4 border-t border-line/70 pt-6 text-base sm:grid-cols-2">
+            <div>
+              <dt className="text-sm text-ink-soft">البريد</dt>
+              <dd>
+                <bdi dir="ltr">{viewer.user.email}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm text-ink-soft">المعرّف</dt>
+              <dd>
+                <bdi dir="ltr">@{viewer.profile.handle}</bdi>
+              </dd>
+            </div>
+          </dl>
+        </SettingsRow>
+        <SettingsRow
+          id="settings-taste"
+          icon="book-heart"
+          title="ذائقتك"
+          hint="ما تحب من الشعراء والموضوعات، تظهر في ملفك"
+        >
+          <TasteForm
+            themes={options.themes}
+            poets={options.poets}
+            initialThemes={taste.interests.map((t) => t.slug)}
+            initialPoets={taste.favoritePoets.map((p) => p.slug)}
+            max={TASTE_MAX}
+          />
+        </SettingsRow>
+        <SettingsRow
+          id="settings-voice"
+          icon="waveform"
+          title="الصوت"
+          hint="موافقتك على التسجيل، وتسجيلاتك المحفوظة"
+        >
+          <VoiceSettings
+            consentedAt={voice.consentedAt}
+            sharingSince={voice.sharingSince}
+            recordings={voice.recordings}
+            retentionDays={AUDIO_RETENTION_DAYS}
+          />
+        </SettingsRow>
+        <SettingsLink
+          href="/my-library"
+          icon="bookmark"
+          title="مكتبتي"
+          hint="الأبيات والقصائد التي حفظتها"
         />
-      </Section>
+      </SettingsGroup>
 
-      <Section id="settings-appearance" title="المظهر">
-        <AppearanceSettings />
-      </Section>
+      <SettingsGroup title="المظهر">
+        <SettingsPanel>
+          <AppearanceSettings />
+        </SettingsPanel>
+      </SettingsGroup>
 
-      <Section id="settings-app" title="التطبيق">
-        <InstallApp />
-      </Section>
+      <SettingsGroup title="التطبيق">
+        <SettingsPanel>
+          <InstallApp />
+        </SettingsPanel>
+      </SettingsGroup>
 
-      <Section id="settings-account" title="الحساب">
-        <dl className="mb-6 space-y-3 text-base">
-          <div>
-            <dt className="text-sm text-ink-soft">البريد</dt>
-            <dd>
-              <bdi dir="ltr">{viewer.user.email}</bdi>
-            </dd>
-          </div>
-          <div>
-            <dt className="text-sm text-ink-soft">المعرّف</dt>
-            <dd>
-              <bdi dir="ltr">@{viewer.profile.handle}</bdi>
-            </dd>
-          </div>
-        </dl>
-        <SignOutButton />
-      </Section>
+      <SignOutButton />
     </div>
   );
 }

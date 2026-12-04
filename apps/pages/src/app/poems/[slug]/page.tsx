@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Fragment } from 'react';
+import { ReadingFontScope } from '@/components/reading-font-scope';
 import { SaveButton, SaveVerse } from '@/components/save-button';
 import { Verse } from '@/components/verse';
-import { getLibrary } from '@/lib/corpus';
+import { getLibrary, poemsInPoetOrder } from '@/lib/corpus';
 import { formatCount, formatInteger, VERSE_FORMS } from '@/lib/format';
 import {
   ATTRIBUTION_LABELS,
@@ -42,6 +43,10 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
   if (!poem) notFound();
   const { provenance } = poem;
   const source = provenance.source;
+  const siblings = poem.poet ? poemsInPoetOrder(poem.poet.slug) : [];
+  const at = siblings.findIndex((p) => p.slug === poem.slug);
+  const previousPoem = at > 0 ? siblings[at - 1] : null;
+  const nextPoem = at >= 0 && at < siblings.length - 1 ? siblings[at + 1] : null;
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-14">
@@ -101,10 +106,11 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
         </p>
       ) : null}
 
-      <ol
-        className="mt-6 space-y-3 rounded-(--radius-sheet) border border-line bg-surface/75 px-3 py-4 sm:px-8 sm:py-8"
-        aria-label="الأبيات"
-      >
+      <ReadingFontScope baseRem={1.65}>
+        <ol
+          className="mt-4 space-y-3 rounded-(--radius-sheet) border border-line bg-surface/75 px-3 py-4 sm:px-8 sm:py-8"
+          aria-label="الأبيات"
+        >
         {poem.verses.map((verse, index) => {
           const previous = poem.verses[index - 1];
           const gap =
@@ -134,6 +140,7 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
                 </div>
                 <div>
                   <Verse
+                    verseId={`${poem.slug}#${verse.position}`}
                     sadr={verse.sadr}
                     ajuz={verse.ajuz}
                     poetName={poem.poet?.nameAr}
@@ -146,6 +153,41 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
           );
         })}
       </ol>
+      </ReadingFontScope>
+
+      {previousPoem || nextPoem ? (
+        <nav
+          aria-label={poem.poet ? `قصائد ${poem.poet.nameAr}` : 'قصائد الشاعر'}
+          className="mt-10 grid grid-cols-2 gap-3"
+        >
+          {previousPoem ? (
+            <Link
+              href={`/poems/${previousPoem.slug}/`}
+              rel="prev"
+              className="flex min-h-14 flex-col justify-center rounded-(--radius-sheet) border border-line bg-surface px-4 py-2 transition-colors duration-150 hover:border-ink-soft"
+            >
+              <span className="text-sm text-ink-soft">→ القصيدة السابقة</span>
+              <span className="truncate font-verse text-lg">
+                {previousPoem.titleAr ?? 'قصيدة بلا عنوان'}
+              </span>
+            </Link>
+          ) : (
+            <span />
+          )}
+          {nextPoem ? (
+            <Link
+              href={`/poems/${nextPoem.slug}/`}
+              rel="next"
+              className="flex min-h-14 flex-col justify-center rounded-(--radius-sheet) border border-line bg-surface px-4 py-2 text-end transition-colors duration-150 hover:border-ink-soft"
+            >
+              <span className="text-sm text-ink-soft">القصيدة التالية ←</span>
+              <span className="truncate font-verse text-lg">
+                {nextPoem.titleAr ?? 'قصيدة بلا عنوان'}
+              </span>
+            </Link>
+          ) : null}
+        </nav>
+      ) : null}
 
       <details className="mt-8 rounded-(--radius-sheet) border border-line bg-surface p-5">
         <summary className="cursor-pointer font-medium">عن هذه القصيدة ومصدرها</summary>

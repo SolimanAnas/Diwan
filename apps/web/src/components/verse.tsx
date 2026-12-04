@@ -1,5 +1,6 @@
 'use client';
 
+import { highlightSegments } from '@workspace/arabic';
 import { useRef, useState } from 'react';
 import { VerseShareSheet } from './verse-share-sheet';
 
@@ -11,6 +12,8 @@ interface VerseProps {
   poetName?: string | null;
   poemTitle?: string | null;
   sharePath?: string | null;
+  /** Search query whose words are marked in the verse text. */
+  highlight?: string;
 }
 
 const LONG_PRESS_MS = 480;
@@ -29,6 +32,7 @@ export function Verse({
   poetName,
   poemTitle,
   sharePath,
+  highlight,
 }: VerseProps) {
   const [shareOpen, setShareOpen] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -93,12 +97,16 @@ export function Verse({
           .join(' ')}
       >
         <p className="verse-line">
-          <span className="verse-hemistich verse-sadr">{sadr}</span>
+          <span className="verse-hemistich verse-sadr">
+            <Marked text={sadr} query={highlight} />
+          </span>
           {ajuz ? (
             <>
               <span className="sr-only-copyable"> … </span>
               <span className="verse-gutter" aria-hidden="true" />
-              <span className="verse-hemistich verse-ajuz">{ajuz}</span>
+              <span className="verse-hemistich verse-ajuz">
+                <Marked text={ajuz} query={highlight} />
+              </span>
             </>
           ) : null}
         </p>
@@ -112,5 +120,19 @@ export function Verse({
         />
       ) : null}
     </>
+  );
+}
+
+/** The text with the words of a search query marked, or the text as is without a query. */
+function Marked({ text, query }: { text: string; query?: string }) {
+  if (!query) return text;
+  return highlightSegments(text, query).map((segment, index) =>
+    segment.match ? (
+      <mark key={index} className="search-match">
+        {segment.text}
+      </mark>
+    ) : (
+      segment.text
+    ),
   );
 }

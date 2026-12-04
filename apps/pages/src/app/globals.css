@@ -46,6 +46,15 @@
 .index-door:active::before {
   scale: 1.5;
 }
+.index-door:has(.index-door-icon)::before {
+  display: none;
+}
+.index-door-icon {
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  object-fit: contain;
+}
 .index-door-title {
   display: block;
   font-family: var(--font-verse);
@@ -136,7 +145,7 @@
 /* Bars that stick above the tab bar, with room for the home indicator. */
 .dock {
   position: sticky;
-  bottom: calc(4rem + env(safe-area-inset-bottom));
+  bottom: calc(5.75rem + env(safe-area-inset-bottom));
   z-index: 10;
   margin-inline: -1rem;
   padding: 0.75rem 1rem;
@@ -159,7 +168,7 @@
 .fab {
   position: fixed;
   inset-inline-start: 1rem;
-  bottom: calc(5rem + env(safe-area-inset-bottom));
+  bottom: calc(6.75rem + env(safe-area-inset-bottom));
   z-index: 25;
   display: inline-flex;
   align-items: center;

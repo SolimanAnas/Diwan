@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { SaveButton } from '@/components/save-button';
 import { notFound } from 'next/navigation';
 import { Verse } from '@/components/verse';
-import { getLibrary, poemsBy } from '@/lib/corpus';
+import { getLibrary, poemsInPoetOrder } from '@/lib/corpus';
 import { formatCount, formatHijriGregorian, POEM_FORMS, VERSE_FORMS } from '@/lib/format';
 
 export const dynamicParams = false;
@@ -26,13 +26,7 @@ export async function generateMetadata({ params }: PageProps<'/poets/[slug]'>): 
 export default async function PoetPage({ params }: PageProps<'/poets/[slug]'>) {
   const poet = findPoet((await params).slug);
   if (!poet) notFound();
-  const poems = [...poemsBy(poet.slug)].sort((a, b) => {
-    const aVerified = a.provenance.verification.status === 'verified' ? 1 : 0;
-    const bVerified = b.provenance.verification.status === 'verified' ? 1 : 0;
-    if (bVerified !== aVerified) return bVerified - aVerified;
-    if (b.verses.length !== a.verses.length) return b.verses.length - a.verses.length;
-    return (a.titleAr ?? '').localeCompare(b.titleAr ?? '', 'ar');
-  });
+  const poems = poemsInPoetOrder(poet.slug);
   const born = formatHijriGregorian(poet.birthYearAh, poet.birthYearCe);
   const died = formatHijriGregorian(poet.deathYearAh, poet.deathYearCe);
 

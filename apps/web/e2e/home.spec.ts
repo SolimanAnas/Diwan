@@ -12,7 +12,8 @@ test.describe('home', () => {
     const figure = page.locator('figure');
     await expect(figure.locator('.verse-sadr')).not.toBeEmpty();
     await expect(figure.locator('.verse-ajuz')).not.toBeEmpty();
-    await expect(figure.getByText('موثّق')).toBeVisible();
+    // The verse carries its poet; the full provenance lives in the panel below it.
+    await expect(figure.locator('figcaption p').first()).not.toBeEmpty();
 
     await page.getByText('عن هذا البيت ومصدره').click();
     const reference = page.getByRole('link', { name: /ويكي|ويكيبيديا/u });

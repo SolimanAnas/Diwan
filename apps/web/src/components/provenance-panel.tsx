@@ -28,6 +28,8 @@ interface ProvenancePanelProps {
   /** Extra content at the bottom, e.g. the report button. */
   footer?: ReactNode;
   summary?: string;
+  /** Inside an already framed card: render as a divided section instead of a second card. */
+  embedded?: boolean;
 }
 
 /**
@@ -41,15 +43,25 @@ export function ProvenancePanel({
   provenance,
   linkPoem = true,
   footer,
+  embedded = false,
   summary = 'عن هذا النص ومصدره',
 }: ProvenancePanelProps) {
   const verified = provenance.verificationStatus === 'verified';
   const poetYears = poet ? formatHijriGregorian(poet.deathYearAh, poet.deathYearCe) : null;
   const linkClass = 'underline decoration-line underline-offset-4 hover:decoration-ink';
+  const inset = embedded ? 'px-1' : 'px-5';
 
   return (
-    <details className="group rounded-(--radius-sheet) border border-line/85 bg-surface/80 backdrop-blur-md transition-colors duration-200 hover:border-ink-soft/60">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 rounded-(--radius-sheet) px-5 text-base font-medium [&::-webkit-details-marker]:hidden">
+    <details
+      className={
+        embedded
+          ? 'group border-t border-line/70 pt-2'
+          : 'group rounded-(--radius-sheet) border border-line/85 bg-surface/80 backdrop-blur-md transition-colors duration-200 hover:border-ink-soft/60'
+      }
+    >
+      <summary
+        className={`flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 rounded-(--radius-sheet) ${inset} text-base font-medium [&::-webkit-details-marker]:hidden`}
+      >
         {summary}
         <svg
           viewBox="0 0 16 16"
@@ -65,7 +77,7 @@ export function ProvenancePanel({
           />
         </svg>
       </summary>
-      <dl className="divide-y divide-line border-t border-line px-5 pb-2 text-sm">
+      <dl className={`divide-y divide-line border-t border-line ${inset} pb-2 text-sm`}>
         <Row term="الشاعر">
           {poet ? (
             <>
@@ -129,7 +141,9 @@ export function ProvenancePanel({
         </Row>
         <Row term="الحقوق">{RIGHTS_LABELS[provenance.rightsStatus]}</Row>
       </dl>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-sm">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-3 border-t border-line ${inset} py-3 text-sm`}
+      >
         <Link href="/about/trust" className={`text-ink ${linkClass}`}>
           ما معنى هذه العلامات
         </Link>

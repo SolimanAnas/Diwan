@@ -22,6 +22,7 @@
     "db:generate": "pnpm --filter @workspace/db generate",
     "db:migrate": "pnpm --filter @workspace/db migrate",
     "db:seed": "pnpm --filter @workspace/db seed",
+    "db:seed-demo": "pnpm --filter @workspace/db seed:demo",
     "db:reset": "pnpm --filter @workspace/db reset",
     "db:role": "pnpm --filter @workspace/db role",
     "eval:asr": "pnpm --filter @workspace/recognition evaluate",

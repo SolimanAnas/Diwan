@@ -13,6 +13,11 @@ describe('formatInteger', () => {
     expect(formatInteger(354)).toBe('٣٥٤');
     expect(formatInteger(1932)).toBe('١٩٣٢');
   });
+
+  it('groups counts of five digits or more', () => {
+    expect(formatInteger(1041365)).toBe('١,٠٤١,٣٦٥');
+    expect(formatInteger(9999)).toBe('٩٩٩٩');
+  });
 });
 
 describe('formatCount (Arabic number agreement)', () => {

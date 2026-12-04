@@ -22,6 +22,8 @@
   --color-focus: var(--brand-focus);
 
   --font-sans: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+  /* The brand name «ديوان» (header and home hero). */
+  --font-brand: 'Tajawal', 'IBM Plex Sans Arabic', system-ui, sans-serif;
   --font-verse: 'Amiri', 'Noto Naskh Arabic', 'Times New Roman', serif;
 
   /* Arabic needs a slightly larger base size and generous leading for diacritics. */
@@ -39,15 +41,24 @@
 :root {
   /* Verse size is a reader preference (Settings → المظهر). */
   --verse-size: 1.75rem;
+  /*
+   * On a narrow screen a verse shrinks to fit (the 5cqi terms below). The ratio
+   * is the chosen size over the default, so that shrinking keeps the four sizes
+   * distinct instead of flattening them all to one phone size.
+   */
+  --verse-ratio: 1;
 }
 :root[data-verse-size='s'] {
   --verse-size: 1.5rem;
+  --verse-ratio: 0.857;
 }
 :root[data-verse-size='l'] {
   --verse-size: 2rem;
+  --verse-ratio: 1.143;
 }
 :root[data-verse-size='xl'] {
   --verse-size: 2.375rem;
+  --verse-ratio: 1.357;
 }
 
 @layer base {
@@ -93,8 +104,10 @@
     *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
+      /* No movement, but colour and opacity changes still confirm hovers, presses and state. */
+      transition-property:
+        color, background-color, border-color, outline-color, opacity, text-decoration-color !important;
     }
   }
 }
@@ -111,7 +124,7 @@
   .verse {
     container: verse / inline-size;
     font-family: var(--font-verse);
-    font-size: clamp(1.125rem, 5cqi, var(--verse-size));
+    font-size: clamp(1rem, calc(5cqi * var(--verse-ratio)), var(--verse-size));
     line-height: 1.95;
   }
 
@@ -183,26 +196,35 @@
 }
 
 @layer components {
-  /* The home page verse: the largest verse on the site, set straight on the page. */
+  /* The verse a page is about (home, daily): bold and a size above the reader's. */
   .verse-hero {
-    font-size: clamp(1.25rem, 5.4cqi, calc(var(--verse-size) * 1.15));
-    line-height: 2;
+    font-size: clamp(1.25rem, calc(6.2cqi * var(--verse-ratio)), calc(var(--verse-size) * 1.3));
+    font-weight: 700;
+    line-height: 1.9;
+  }
+  /* Stacked on a phone, the two hemistichs get air between them so each reads as one line. */
+  @container verse (max-width: 40rem) {
+    .verse-hero .verse-line {
+      row-gap: 0.5em;
+    }
   }
 
   /* Verses in running lists (a duel's turns, search results): a step smaller than the reader's size. */
   .verse-compact {
-    font-size: clamp(1.05rem, 4.6cqi, calc(var(--verse-size) * 0.82));
+    font-size: clamp(0.95rem, calc(4.6cqi * var(--verse-ratio)), calc(var(--verse-size) * 0.82));
     line-height: 1.9;
   }
 
   /* Reading view zoom (- / +) scales the computed verse font size across all viewports. */
   .reading-font-scope .verse {
-    font-size: calc(clamp(1.125rem, 5cqi, var(--verse-size)) * var(--reading-font-scale, 1));
+    font-size: calc(
+      clamp(1rem, calc(5cqi * var(--verse-ratio)), var(--verse-size)) * var(--reading-font-scale, 1)
+    );
   }
 
   @media (min-width: 48rem) {
     .verse-hero {
-      font-size: clamp(1.45rem, 3.2cqi, calc(var(--verse-size) * 1.45));
+      font-size: clamp(1.5rem, calc(2.9cqi * var(--verse-ratio)), calc(var(--verse-size) * 1.45));
     }
   }
 
@@ -211,26 +233,75 @@
    * the place where it is done. On wide screens the three clauses read across as
    * one line, parted by the same rubric mark that parts the hemistichs of a verse.
    */
+  /* On a phone: two compact cards side by side, the third full width beneath them. */
   .tagline-doors {
     display: grid;
-    gap: 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  .tagline-doors > li:last-child {
+    grid-column: 1 / -1;
+  }
+
   .tagline-door {
-    display: block;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    height: 100%;
     border-radius: var(--radius-sheet);
     border: 1px solid color-mix(in srgb, var(--color-line) 75%, transparent);
     background-color: color-mix(in srgb, var(--color-surface) 72%, transparent);
-    padding: 1.25rem 1.5rem;
-    text-align: center;
+    padding: 0.75rem 0.875rem 0.875rem;
+    text-align: start;
     backdrop-filter: blur(14px) saturate(160%);
     transition:
       transform 200ms cubic-bezier(0.4, 0, 0.2, 1),
       border-color 200ms ease,
       box-shadow 200ms ease;
+  }
+
+  /* The full-width card reads sideways: text at the start, the picture at the end. */
+  .tagline-doors > li:last-child .tagline-door {
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-inline-end: 2.25rem;
+  }
+
+  /* A chevron at the end edge says "this opens". */
+  .tagline-door::after {
+    content: '‹';
+    position: absolute;
+    inset-inline-end: 0.875rem;
+    bottom: 0.75rem;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--color-ink-soft);
+    transition:
+      color 150ms ease,
+      translate 200ms ease;
+  }
+
+  .tagline-doors > li:last-child .tagline-door::after {
+    bottom: auto;
+    top: 50%;
+    translate: 0 -50%;
+  }
+
+  .tagline-door:hover::after {
+    color: var(--color-rubric);
+  }
+
+  .tagline-body {
+    display: block;
+    min-width: 0;
+    flex: 1;
   }
 
   .tagline-door:hover {
@@ -243,10 +314,23 @@
     transform: scale(0.98);
   }
 
+  /* A small illustration above each clause: it leads the eye, it is not a heading. */
+  .tagline-icon {
+    display: block;
+    height: 3.25rem;
+    width: auto;
+    margin: 0 0 0.25rem;
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .tagline-door:hover .tagline-icon {
+    transform: translateY(-3px);
+  }
+
   .tagline-clause {
     display: block;
     font-family: var(--font-verse);
-    font-size: clamp(1.85rem, 1.4rem + 2vw, 2.75rem);
+    font-size: 1.375rem;
     font-weight: 700;
     line-height: 1.5;
     color: var(--color-ink);
@@ -264,7 +348,16 @@
       gap: 0;
     }
 
-    .tagline-door {
+    .tagline-doors > li:last-child {
+      grid-column: auto;
+    }
+
+    .tagline-door,
+    .tagline-doors > li:last-child .tagline-door {
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      text-align: center;
       border-color: transparent;
       background-color: transparent;
       padding: 0.75rem 0.5rem;
@@ -274,6 +367,19 @@
 
     .tagline-door:hover {
       box-shadow: none;
+    }
+
+    .tagline-door::after {
+      display: none;
+    }
+
+    .tagline-icon {
+      height: 4.25rem;
+      margin: 0 auto 0.5rem;
+    }
+
+    .tagline-clause {
+      font-size: clamp(2rem, 1.4rem + 1.4vw, 2.75rem);
     }
 
     .tagline-doors > li {
@@ -317,4 +423,120 @@
       inset 0 0 0 1px color-mix(in srgb, var(--color-line) 35%, transparent),
       0 18px 44px -26px color-mix(in srgb, var(--color-ink) 24%, transparent);
   }
+}
+
+/* Search matches: a gilt underline and tint, so the match does not rely on colour alone. */
+.search-match {
+  background-color: color-mix(in srgb, var(--color-gilt) 16%, transparent);
+  color: inherit;
+  border-radius: 0.2em;
+  text-decoration: underline;
+  text-decoration-color: var(--color-gilt);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.45em;
+  text-decoration-skip-ink: none;
+}
+
+/*
+ * Form fields need an outline of 3:1 against their surroundings (WCAG 1.4.11),
+ * which the hairline colour used for cards and dividers does not reach. This
+ * beats the plain border-line utility but not hover, focus or invalid states.
+ */
+@layer utilities {
+  :is(input, select, textarea).border-line {
+    border-color: color-mix(in srgb, var(--color-ink-soft) 76%, var(--color-surface));
+  }
+}
+
+/*
+ * A parchment leaf (DailyStage). The paper is light in both themes, so the leaf
+ * resets the colour tokens to warm ink; everything inside reads them as usual.
+ */
+.parchment-leaf {
+  --brand-ink: #2b1f10;
+  --brand-ink-soft: #5b4629;
+  --brand-line: #c3a46a;
+  --brand-surface: #f7ecd2;
+  --brand-paper: #f3e3bf;
+  --brand-rubric: #9a2f25;
+  --brand-gilt: #6f5212;
+  --brand-action: #2b1f10;
+  --brand-on-action: #f7ecd2;
+  color: var(--brand-ink);
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 12px 24px rgb(0 0 0 / 0.35));
+}
+
+/*
+ * Home hero: a wide 2:1 scene shown at full width along the bottom of the hero,
+ * with its own sky colour continued above it, so the book and the quill stay in
+ * view on a phone. The lower edge fades into the page. Set as a background (not
+ * <img>) so a theme only fetches its own picture.
+ */
+.home-hero-art {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: -1;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(#6c99d6, #8fb3e3);
+  mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+}
+/* The scene fills the hero behind the name and tagline, cropped from the top so the book and quill stay in view. */
+.home-hero-art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--hero-day) center bottom / cover no-repeat;
+}
+[data-theme='dark'] .home-hero-art {
+  background: #000f26;
+}
+[data-theme='dark'] .home-hero-art::before {
+  background-image: var(--hero-night);
+}
+
+.home-hero-name {
+  color: #17203a;
+  text-shadow: 0 1px 14px rgb(255 255 255 / 0.55);
+}
+.home-hero-tagline {
+  color: #17203a;
+  text-shadow: 0 1px 10px rgb(255 255 255 / 0.6);
+}
+[data-theme='dark'] .home-hero-name {
+  color: #f1dda6;
+  text-shadow: 0 2px 12px rgb(0 0 0 / 0.45);
+}
+[data-theme='dark'] .home-hero-tagline {
+  color: #f3eee0;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
+}
+
+/*
+ * On the home page the header sits over the sky: no bar. It is taken out of
+ * the flow so the scene starts at the very top, and scrolls away with it (the
+ * tab bar stays the navigation on phones). Ink stays dark on the day sky and
+ * turns light on the night sky.
+ */
+body:has(.home-hero) .site-header {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  background: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+  --brand-surface: rgb(255 255 255 / 0.55);
+  --brand-paper: rgb(255 255 255 / 0.55);
+  --brand-line: rgb(23 32 58 / 0.25);
+}
+[data-theme='dark'] body:has(.home-hero) .site-header {
+  --brand-ink: #f3eee0;
+  --brand-ink-soft: #d8d2c2;
+  --brand-line: rgb(243 238 224 / 0.35);
+  --brand-surface: rgb(11 21 48 / 0.35);
+  --brand-paper: rgb(11 21 48 / 0.35);
 }

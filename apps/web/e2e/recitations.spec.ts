@@ -72,6 +72,7 @@ test('recitation posts and voice replies: published voice, honest labels, privac
 
   // The author makes their published recordings private: nobody else can play them.
   await page.goto('/settings');
+  await page.locator('#settings-voice summary').click();
   await expect(page.getByTestId('sharing-status')).toContainText('يسمع الناس تسجيلاتك المنشورة');
   await page.getByRole('button', { name: 'اجعل تسجيلاتي المنشورة خاصة' }).click();
   await expect(page.getByTestId('sharing-status')).toContainText('خاصة بك');

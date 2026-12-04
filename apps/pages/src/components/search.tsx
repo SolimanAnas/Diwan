@@ -173,12 +173,17 @@ export function LibrarySearch() {
                 <li
                   key={hit.id}
                   data-testid="search-result"
-                  className="rounded-(--radius-sheet) border border-line bg-surface p-4"
+                  className="relative rounded-(--radius-sheet) border border-line bg-surface p-4 hover:border-ink-soft"
                 >
-                  <Verse sadr={hit.sadr} ajuz={hit.ajuz} className="verse-compact" />
+                  <Verse
+                    sadr={hit.sadr}
+                    ajuz={hit.ajuz}
+                    className="verse-compact"
+                    highlight={query}
+                  />
                   <Link
                     href={`/archive/?poem=${hit.poemSlug}#v${hit.position}`}
-                    className="mt-2 inline-block text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline"
+                    className="mt-2 inline-block text-sm text-ink-soft underline-offset-4 after:absolute after:inset-0 after:rounded-(--radius-sheet) after:content-[''] hover:text-ink hover:underline"
                   >
                     {hit.poetName || 'مجهول القائل'}
                     {hit.poemTitle ? ` — ${hit.poemTitle}` : ''}
@@ -228,12 +233,17 @@ export function LibrarySearch() {
                   <li
                     key={`${poem.slug}-${verse.position}`}
                     data-testid="search-result"
-                    className="rounded-(--radius-sheet) border border-line bg-surface p-4"
+                    className="relative rounded-(--radius-sheet) border border-line bg-surface p-4 hover:border-ink-soft"
                   >
-                    <Verse sadr={verse.sadr} ajuz={verse.ajuz} className="verse-compact" />
+                    <Verse
+                      sadr={verse.sadr}
+                      ajuz={verse.ajuz}
+                      className="verse-compact"
+                      highlight={query}
+                    />
                     <Link
                       href={`/poems/${poem.slug}/#v${verse.position}`}
-                      className="mt-2 inline-block text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline"
+                      className="mt-2 inline-block text-sm text-ink-soft underline-offset-4 after:absolute after:inset-0 after:rounded-(--radius-sheet) after:content-[''] hover:text-ink hover:underline"
                     >
                       {poet || 'مجهول القائل'}
                       {poem.title ? ` — ${poem.title}` : ''}

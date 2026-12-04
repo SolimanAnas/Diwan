@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { CompleteVerseGame } from '@/components/complete-verse-game';
+import { DailyStage } from '@/components/daily-stage';
 import { ProvenancePanel } from '@/components/provenance-panel';
 import { ShareButton } from '@/components/share-button';
 import { TrustMarks } from '@/components/trust-marks';
@@ -41,7 +43,7 @@ export default async function DailyPage() {
         </div>
 
         {daily ? (
-          <div className="manuscript-frame space-y-6 p-6 sm:p-10">
+          <DailyStage>
             <Verse
               sadr={daily.verse.sadr}
               ajuz={daily.verse.ajuz}
@@ -51,7 +53,14 @@ export default async function DailyPage() {
               sharePath={`/verses/${daily.verse.id}`}
             />
 
-            <div className="border-t border-line/70 pt-5 text-center">
+            <div className="text-center">
+              <Image
+                src="/brand/ornament-floral.webp"
+                alt=""
+                width={640}
+                height={62}
+                className="mx-auto mb-5 h-auto w-48"
+              />
               <p className="font-verse text-2xl font-bold">
                 {daily.verse.poet ? (
                   <Link
@@ -104,8 +113,9 @@ export default async function DailyPage() {
               rhymeLetter={daily.verse.rhymeLetter}
               provenance={daily.verse.provenance}
               summary="عن بيت اليوم ومصدره"
+              embedded
             />
-          </div>
+          </DailyStage>
         ) : (
           <p className="manuscript-frame p-6 text-center text-ink-soft">
             لا توجد أبيات موثّقة بعد لعرض بيت اليوم.

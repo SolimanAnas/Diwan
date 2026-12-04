@@ -155,7 +155,41 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
         </ol>
       </ReadingFontScope>
 
-      <div className="mt-10 flex flex-wrap items-center gap-3">
+      {poem.previousPoem || poem.nextPoem ? (
+        <nav
+          aria-label={poem.poet ? `قصائد ${poem.poet.nameAr}` : 'قصائد الشاعر'}
+          className="mt-10 grid grid-cols-2 gap-3"
+        >
+          {poem.previousPoem ? (
+            <Link
+              href={`/poems/${poem.previousPoem.slug}`}
+              rel="prev"
+              className="flex min-h-14 flex-col justify-center rounded-(--radius-sheet) border border-line bg-surface px-4 py-2 transition-colors duration-150 hover:border-ink-soft"
+            >
+              <span className="text-sm text-ink-soft">→ القصيدة السابقة</span>
+              <span className="truncate font-verse text-lg">
+                {poem.previousPoem.titleAr ?? 'قصيدة بلا عنوان'}
+              </span>
+            </Link>
+          ) : (
+            <span />
+          )}
+          {poem.nextPoem ? (
+            <Link
+              href={`/poems/${poem.nextPoem.slug}`}
+              rel="next"
+              className="flex min-h-14 flex-col justify-center rounded-(--radius-sheet) border border-line bg-surface px-4 py-2 text-end transition-colors duration-150 hover:border-ink-soft"
+            >
+              <span className="text-sm text-ink-soft">القصيدة التالية ←</span>
+              <span className="truncate font-verse text-lg">
+                {poem.nextPoem.titleAr ?? 'قصيدة بلا عنوان'}
+              </span>
+            </Link>
+          ) : null}
+        </nav>
+      ) : null}
+
+      <div className="mt-6 flex flex-wrap items-center gap-3">
         <ShareButton
           title={poem.titleAr ?? 'قصيدة'}
           text={poem.verses[0] ? `${poem.verses[0].sadr} … ${poem.verses[0].ajuz ?? ''}` : ''}

@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useSyncExternalStore } from 'react';
@@ -7,6 +8,7 @@ import { Button } from '@/components/button';
 import { FormMessage, TextAreaField, TextField } from '@/components/field';
 import { SqliteArchiveCard } from '@/components/sqlite-archive-card';
 import { THEME_STORAGE_KEY, VERSE_SIZE_STORAGE_KEY } from '@/components/theme-script';
+import { withBase } from '@/lib/paths';
 import { resetState, updateState, useLocalState } from '@/lib/client/store';
 
 const THEMES = [
@@ -96,7 +98,17 @@ export function SettingsView() {
 
   return (
     <div className="mx-auto w-full max-w-xl space-y-10 px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-14">
-      <h1 className="font-verse text-3xl font-bold">الإعدادات</h1>
+      <header className="flex items-center justify-between gap-4">
+        <h1 className="font-verse text-3xl font-bold">الإعدادات</h1>
+        <Image
+          src={withBase('/brand/settings-icon.webp')}
+          alt=""
+          width={360}
+          height={324}
+          priority
+          className="h-auto w-20 shrink-0 sm:w-24"
+        />
+      </header>
 
       <section className="space-y-4" aria-labelledby="appearance">
         <h2 id="appearance" className="font-verse text-xl font-bold">

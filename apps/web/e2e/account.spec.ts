@@ -47,6 +47,7 @@ test.describe('account: sign in, onboarding, profile, settings', () => {
     await page.getByRole('link', { name: 'عدّل ملفك' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'الإعدادات' })).toBeVisible();
 
+    await page.locator('#settings-profile summary').click();
     await page.getByLabel('نبذة').fill('أحب المتنبي وأبا تمام.');
     await page.getByRole('button', { name: 'احفظ التعديلات' }).click();
     await expect(page.getByText('حُفظت التعديلات.')).toBeVisible();
@@ -85,6 +86,7 @@ test.describe('account: sign in, onboarding, profile, settings', () => {
     await expect(page).toHaveURL(new RegExp(`/u/${handle}$`, 'u'));
     await page.goto('/settings');
     await page.getByRole('button', { name: 'الخروج من هذا الجهاز' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'اخرج' }).click();
     await expect(page).toHaveURL(/\/$/u);
     await expect(page.getByRole('banner').getByRole('link', { name: 'الدخول' })).toBeVisible();
   });

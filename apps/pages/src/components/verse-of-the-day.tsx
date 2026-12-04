@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+import { withBase } from '@/lib/paths';
 import Link from 'next/link';
 import { Verse } from '@/components/verse';
 import { useHydrated } from '@/lib/use-hydrated';
@@ -32,6 +34,13 @@ export function VerseOfTheDay({ verses }: { verses: DayVerse[] }) {
         sharePath={`/poems/${verse.poemSlug}/#v${verse.position}`}
       />
       <figcaption className="mt-6 text-center text-ink-soft">
+        <Image
+          src={withBase('/brand/separator.webp')}
+          alt=""
+          width={640}
+          height={48}
+          className="mx-auto mb-5 h-auto w-full max-w-md"
+        />
         <Link
           href={`/poems/${verse.poemSlug}/#v${verse.position}`}
           className="underline-offset-4 hover:text-ink hover:underline"

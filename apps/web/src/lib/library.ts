@@ -395,6 +395,11 @@ function toPoetRef(row: {
   };
 }
 
+export interface PoemLink {
+  slug: string;
+  titleAr: string | null;
+}
+
 export interface PoemPage {
   id: string;
   slug: string;
@@ -404,6 +409,9 @@ export interface PoemPage {
   completeness: 'complete' | 'excerpt';
   poet: PoetRef | null;
   provenance: Provenance;
+  /** The poet's neighbouring poems, in the order the poet page lists them. */
+  previousPoem: PoemLink | null;
+  nextPoem: PoemLink | null;
   verses: {
     id: string;
     position: number;
@@ -456,6 +464,7 @@ export async function getPoemPage(slug: string): Promise<PoemPage | null> {
       meterName: meters.nameAr,
       rhymeLetter: poems.rhymeLetter,
       completeness: poems.completeness,
+      poetId: poems.poetId,
       ...poetRefColumns(),
       ...provenanceColumns(),
     })
@@ -467,6 +476,8 @@ export async function getPoemPage(slug: string): Promise<PoemPage | null> {
     .where(and(eq(poems.slug, slug), visiblePoem))
     .limit(1);
   if (!poem) return null;
+
+  const neighbours = poem.poetId ? await getPoemNeighbours(poem.poetId, poem.slug) : null;
 
   const verseRows = await db
     .select({
@@ -489,7 +500,43 @@ export async function getPoemPage(slug: string): Promise<PoemPage | null> {
     completeness: poem.completeness,
     poet: toPoetRef(poem),
     provenance: toProvenance(poem),
+    previousPoem: neighbours?.previous ?? null,
+    nextPoem: neighbours?.next ?? null,
     verses: verseRows,
+  };
+}
+
+/**
+ * The poems before and after this one in the poet's list, ordered as on the poet
+ * page (title, then slug; untitled poems last).
+ */
+async function getPoemNeighbours(
+  poetId: string,
+  slug: string,
+): Promise<{ previous: PoemLink | null; next: PoemLink | null }> {
+  const rows = await getDb().execute<{
+    prev_slug: string | null;
+    prev_title: string | null;
+    next_slug: string | null;
+    next_title: string | null;
+  }>(sql`
+    SELECT prev_slug, prev_title, next_slug, next_title FROM (
+      SELECT
+        ${poems.slug} AS slug,
+        lag(${poems.slug}) OVER w AS prev_slug,
+        lag(${poems.titleAr}) OVER w AS prev_title,
+        lead(${poems.slug}) OVER w AS next_slug,
+        lead(${poems.titleAr}) OVER w AS next_title
+      FROM ${poems}
+      WHERE ${poems.poetId} = ${poetId} AND ${visiblePoem}
+      WINDOW w AS (ORDER BY ${poems.titleNorm} ASC NULLS LAST, ${poems.slug} ASC)
+    ) AS ordered
+    WHERE slug = ${slug}
+  `);
+  const row = rows[0];
+  return {
+    previous: row?.prev_slug ? { slug: row.prev_slug, titleAr: row.prev_title } : null,
+    next: row?.next_slug ? { slug: row.next_slug, titleAr: row.next_title } : null,
   };
 }
 

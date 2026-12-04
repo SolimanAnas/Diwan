@@ -5,7 +5,7 @@ import { RhymesIndexSection, StartsIndexSection } from '@/components/letter-inde
 import { LibrarySearch } from '@/components/search';
 import { SqliteArchiveCard } from '@/components/sqlite-archive-card';
 import { getLetterFacets, getLibrary, poemsBy, type Poet } from '@/lib/corpus';
-import { formatCount, formatInteger, POEM_FORMS, POET_FORMS, VERSE_FORMS } from '@/lib/format';
+import { formatCount, POEM_FORMS, POET_FORMS, VERSE_FORMS } from '@/lib/format';
 
 const MUALLAQAT_SLUGS = [
   'imru-al-qays',
@@ -77,7 +77,7 @@ export default function LibraryPage() {
                 <span>شعراء المعلّقات</span>
               </span>
               <span className="text-xs font-normal text-ink-soft tabular-nums">
-                {formatInteger(muallaqatPoets.length)}
+                {formatCount(muallaqatPoets.length, POET_FORMS)}
               </span>
             </h3>
             <ul className="mt-2 grid gap-x-8 sm:grid-cols-2">
@@ -110,7 +110,7 @@ export default function LibraryPage() {
                   <span>{era.name}</span>
                 </span>
                 <span className="inline-flex items-center gap-2.5 text-xs font-normal text-ink-soft tabular-nums">
-                  <span>{formatInteger(era.poets.length)} شاعرًا</span>
+                  <span>{formatCount(era.poets.length, POET_FORMS)}</span>
                   <svg
                     viewBox="0 0 16 16"
                     aria-hidden="true"

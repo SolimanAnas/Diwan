@@ -57,6 +57,11 @@ export default defineConfig({
       // Duel recordings from the tests stay outside the repository.
       AUDIO_STORAGE_DIR:
         process.env.AUDIO_STORAGE_DIR ?? join(tmpdir(), 'poetry-platform-e2e', 'audio'),
+      // Tests never touch real object storage, whatever the root .env configures.
+      AUDIO_S3_ENDPOINT: '',
+      AUDIO_S3_BUCKET: '',
+      AUDIO_S3_ACCESS_KEY_ID: '',
+      AUDIO_S3_SECRET_ACCESS_KEY: '',
       // Locally, keep the test server's build cache apart from `pnpm dev`.
       ...(process.env.CI ? {} : { NEXT_DIST_DIR: '.next-e2e' }),
     },

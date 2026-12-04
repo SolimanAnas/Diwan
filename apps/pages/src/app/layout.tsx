@@ -3,6 +3,7 @@ import '@fontsource/amiri/700.css';
 import '@fontsource/ibm-plex-sans-arabic/400.css';
 import '@fontsource/ibm-plex-sans-arabic/500.css';
 import '@fontsource/ibm-plex-sans-arabic/600.css';
+import '@fontsource/tajawal/800.css';
 import './globals.css';
 import { brandCssVariables, getBrand } from '@workspace/brand';
 import type { Metadata, Viewport } from 'next';
@@ -56,7 +57,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           تخطَّ إلى المحتوى
         </a>
-        <div className="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pb-0">
+        <div className="flex min-h-dvh flex-col pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:pb-0">
           <SiteHeader name={brand.name} />
           <main id="content" className="flex-1">
             {children}

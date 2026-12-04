@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
-import { BrandMark } from '@/components/brand-mark';
 import { Button, ButtonLink } from '@/components/ui/button';
 
 export const metadata: Metadata = {
@@ -45,7 +45,13 @@ export default function NotFound() {
       >
         <div className="relative mx-auto max-w-2xl">
           <div className="inline-flex items-center gap-2.5 rounded-full border border-line bg-paper/85 px-4 py-1.5 text-xs font-medium text-ink-soft">
-            <BrandMark className="h-4 w-4 text-ink" />
+            <Image
+              src="/brand/icon-192.png"
+              alt=""
+              width={192}
+              height={192}
+              className="size-5 rounded-[0.3rem]"
+            />
             <span>خطأ ٤٠٤</span>
             <span aria-hidden="true" className="h-1 w-1 rotate-45 bg-rubric" />
             <span>صفحة مفقودة</span>
@@ -93,7 +99,7 @@ export default function NotFound() {
               placeholder="ابحث عن بيت، أو شاعر، أو قصيدة…"
               enterKeyHint="search"
               autoComplete="off"
-              className="min-h-12 min-w-0 flex-1 rounded-(--radius-control) border border-line bg-paper/75 px-4 text-base text-ink placeholder:text-ink-soft/75 transition-colors hover:border-ink-soft"
+              className="min-h-12 min-w-0 flex-1 rounded-(--radius-control) border border-line bg-paper/75 px-4 text-base text-ink placeholder:text-ink-soft/90 transition-colors hover:border-ink-soft"
             />
             <Button type="submit" variant="primary" className="min-h-12 shrink-0 px-6">
               ابحث في الديوان

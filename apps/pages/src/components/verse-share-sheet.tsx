@@ -38,18 +38,105 @@ function wrapArabicLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: 
   return lines;
 }
 
-async function renderVerseCardPng(verse: ShareableVerse): Promise<Blob> {
-  if (typeof document !== 'undefined' && document.fonts?.ready) {
-    await document.fonts.ready;
+/** Layout of /brand/share-frame.webp (1254 px square), measured on the artwork. */
+const FRAME = {
+  size: 1254,
+  centerX: 627,
+  /** The frame's own gilt divider; the sadr sits above it, the ajuz below. */
+  dividerY: 524,
+  sadrZone: [232, 500],
+  ajuzZone: [552, 800],
+  textWidth: 780,
+  /** Navy name plate, and the small plate beneath it for the poem title. */
+  plate: { y: 1024, width: 300 },
+  titlePlate: { y: 1111, width: 340 },
+} as const;
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error(`Could not load ${src}`));
+    image.src = src;
+  });
+}
+
+/** Shrink the font until the text fits, then cut it with an ellipsis if it still does not. */
+function fitText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  font: (px: number) => string,
+  from: number,
+  to: number,
+): string {
+  for (let px = from; px >= to; px -= 2) {
+    ctx.font = font(px);
+    if (ctx.measureText(text).width <= maxWidth) return text;
+  }
+  let cut = text;
+  while (cut.length > 1 && ctx.measureText(`${cut}…`).width > maxWidth) cut = cut.slice(0, -1);
+  return `${cut.trimEnd()}…`;
+}
+
+/** Lines centred vertically in a zone, shrinking the font for long hemistichs. */
+function drawHemistich(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  zone: readonly [number, number],
+) {
+  const [top, bottom] = zone;
+  let px = 60;
+  let lines: string[] = [];
+  for (; px >= 40; px -= 4) {
+    ctx.font = `700 ${px}px Amiri, "Noto Naskh Arabic", serif`;
+    lines = wrapArabicLines(ctx, text, FRAME.textWidth);
+    if (lines.length * px * 1.75 <= bottom - top) break;
+  }
+  const lineHeight = px * 1.75;
+  let y = (top + bottom) / 2 - ((lines.length - 1) * lineHeight) / 2;
+  for (const line of lines) {
+    ctx.fillText(line, FRAME.centerX, y);
+    y += lineHeight;
+  }
+}
+
+async function drawFramedCard(
+  ctx: CanvasRenderingContext2D,
+  verse: ShareableVerse,
+  frameSrc: string,
+) {
+  const frame = await loadImage(frameSrc);
+  // The frame has rounded, transparent corners; sit it on the app's ink navy.
+  ctx.fillStyle = '#17203A';
+  ctx.fillRect(0, 0, FRAME.size, FRAME.size);
+  ctx.drawImage(frame, 0, 0, FRAME.size, FRAME.size);
+
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#17203A';
+  if (verse.ajuz) {
+    drawHemistich(ctx, verse.sadr, FRAME.sadrZone);
+    drawHemistich(ctx, verse.ajuz, FRAME.ajuzZone);
+  } else {
+    drawHemistich(ctx, verse.sadr, [FRAME.sadrZone[0], FRAME.ajuzZone[1]]);
   }
 
-  const size = 1080;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D context unavailable');
+  const amiri = (px: number) => `700 ${px}px Amiri, "Noto Naskh Arabic", serif`;
+  const plex = (px: number) => `500 ${px}px "IBM Plex Sans Arabic", system-ui, sans-serif`;
+  ctx.fillStyle = '#F3E3B5';
+  const poet = fitText(ctx, verse.poetName || 'مجهول القائل', FRAME.plate.width, amiri, 40, 26);
+  ctx.fillText(poet, FRAME.centerX, FRAME.plate.y + 2);
+  if (verse.poemTitle) {
+    ctx.fillStyle = '#6B5418';
+    const title = fitText(ctx, `«${verse.poemTitle}»`, FRAME.titlePlate.width, plex, 26, 18);
+    ctx.fillText(title, FRAME.centerX, FRAME.titlePlate.y);
+  }
+}
 
+/** The plain card, drawn when the frame artwork cannot be loaded (e.g. offline). */
+function drawPlainCard(ctx: CanvasRenderingContext2D, verse: ShareableVerse, size: number) {
   const isDark =
     typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches;
   const palette = isDark
@@ -160,6 +247,23 @@ async function renderVerseCardPng(verse: ShareableVerse): Promise<Blob> {
     ctx.fillStyle = palette.inkSoft;
     ctx.font = '400 24px "IBM Plex Sans Arabic", system-ui, sans-serif';
     ctx.fillText(`«${verse.poemTitle}»`, size / 2, footerY + 42);
+  }
+}
+
+async function renderVerseCardPng(verse: ShareableVerse): Promise<Blob> {
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    await document.fonts.ready;
+  }
+
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D context unavailable');
+  try {
+    canvas.width = canvas.height = FRAME.size;
+    await drawFramedCard(ctx, verse, withBase('/brand/share-frame.webp'));
+  } catch {
+    canvas.width = canvas.height = 1080;
+    drawPlainCard(ctx, verse, 1080);
   }
 
   return new Promise((resolve, reject) => {

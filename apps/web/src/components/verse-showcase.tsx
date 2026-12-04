@@ -1,11 +1,12 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
 import { ATTRIBUTION_LABELS } from '@/lib/labels';
 import type { FeaturedVerse } from '@/lib/library';
 import { ProvenancePanel } from './provenance-panel';
-import { TrustMarks } from './trust-marks';
+import { UiIcon } from './ui-icon';
 import { Verse } from './verse';
 
 /** The home page verse, its attribution, and the evidence behind it. */
@@ -33,7 +34,7 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
   const { poet, poem } = verse;
 
   return (
-    <section aria-labelledby="verse-heading" className="space-y-8">
+    <section aria-labelledby="verse-heading" className="space-y-6">
       <h2 id="verse-heading" className="sr-only">
         بيت من الديوان
       </h2>
@@ -57,8 +58,15 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
             sharePath={`/verses/${verse.id}`}
           />
         </Link>
-        <figcaption className="mx-auto mt-10 max-w-xl space-y-1 border-t border-line pt-6 text-center">
-          <p className="font-verse text-2xl font-bold">
+        <figcaption className="mx-auto mt-6 max-w-xl text-center">
+          <Image
+            src="/brand/separator.webp"
+            alt=""
+            width={640}
+            height={48}
+            className="mx-auto mb-5 h-auto w-full max-w-md sm:mb-6"
+          />
+          <p className="font-verse text-2xl font-bold leading-snug">
             {poet ? (
               <Link href={`/poets/${poet.slug}`} className="hover:underline underline-offset-8">
                 {poet.nameAr}
@@ -68,7 +76,7 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
             )}
           </p>
           {poem.titleAr ? (
-            <p className="text-ink-soft">
+            <p className="mt-1.5 text-ink-soft">
               من{' '}
               <Link
                 href={`/poems/${poem.slug}`}
@@ -78,34 +86,40 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
               </Link>
             </p>
           ) : null}
-          <TrustMarks provenance={verse.provenance} className="justify-center pt-2" />
         </figcaption>
       </figure>
 
-      <div className="flex flex-col items-center gap-4">
-        <button
-          type="button"
-          onClick={showAnother}
-          disabled={loading}
-          className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-(--radius-control) border border-line bg-surface/85 px-5 text-base font-medium text-ink backdrop-blur-sm transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:-translate-y-0.5 hover:border-ink-soft hover:shadow-sm motion-safe:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {loading ? 'جارٍ الاختيار…' : 'بيت آخر'}
-        </button>
+      <div className="mx-auto max-w-2xl space-y-3">
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <ProvenancePanel
+              poet={poet}
+              poem={poem}
+              rhymeLetter={verse.rhymeLetter}
+              provenance={verse.provenance}
+              summary="عن هذا البيت ومصدره"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={showAnother}
+            disabled={loading}
+            aria-label="بيت آخر"
+            title="بيت آخر"
+            className="inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-(--radius-control) border border-line bg-surface/85 text-ink backdrop-blur-sm transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:border-ink-soft hover:shadow-sm motion-safe:active:scale-[0.94] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <UiIcon
+              name="refresh"
+              size="md"
+              className={loading ? 'motion-safe:animate-spin' : ''}
+            />
+          </button>
+        </div>
         {error ? (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="text-center text-sm text-danger">
             {error}
           </p>
         ) : null}
-      </div>
-
-      <div className="mx-auto max-w-2xl">
-        <ProvenancePanel
-          poet={poet}
-          poem={poem}
-          rhymeLetter={verse.rhymeLetter}
-          provenance={verse.provenance}
-          summary="عن هذا البيت ومصدره"
-        />
       </div>
     </section>
   );

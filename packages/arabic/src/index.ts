@@ -18,3 +18,4 @@ export {
   type FirstLetter,
   type SplitVerse,
 } from './letters';
+export { highlightSegments, type HighlightSegment } from './highlight';

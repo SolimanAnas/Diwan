@@ -154,6 +154,17 @@ export function poemsBy(poetSlug: string): Poem[] {
   return getLibrary().poems.filter((poem) => poem.poet?.slug === poetSlug);
 }
 
+/** A poet's poems in the order the poet page lists them: verified first, then longest, then by title. */
+export function poemsInPoetOrder(poetSlug: string): Poem[] {
+  return poemsBy(poetSlug).sort((a, b) => {
+    const aVerified = a.provenance.verification.status === 'verified' ? 1 : 0;
+    const bVerified = b.provenance.verification.status === 'verified' ? 1 : 0;
+    if (bVerified !== aVerified) return bVerified - aVerified;
+    if (b.verses.length !== a.verses.length) return b.verses.length - a.verses.length;
+    return (a.titleAr ?? '').localeCompare(b.titleAr ?? '', 'ar');
+  });
+}
+
 export interface LetterCount {
   letter: string;
   verseCount: number;

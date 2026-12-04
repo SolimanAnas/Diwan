@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { ButtonLink, Button, buttonClass } from '@/components/button';
 import { FullAppNote } from '@/components/full-app-note';
+import { MajlisBanner } from '@/components/majlis-banner';
 import { PostCard } from '@/components/post-card';
 import type { ClientLibrary } from '@/lib/client/library';
 import { LibraryGate } from '@/components/use-library';
@@ -46,14 +47,10 @@ function Feed({ library }: { library: ClientLibrary }) {
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-14">
-      <div className="flex items-baseline justify-between gap-4">
-        <h1 className="font-verse text-3xl font-bold">المجلس</h1>
-        {signedIn ? (
-          <ButtonLink href="/compose/" className="min-h-11 px-4 text-sm max-sm:hidden">
-            انشر
-          </ButtonLink>
-        ) : null}
-      </div>
+      <MajlisBanner
+        subtitle="أبيات وخواطر أهل المجلس، بنسبتها الموثّقة."
+        composeHref={signedIn ? '/compose/' : undefined}
+      />
 
       <nav aria-label="أقسام المجلس" className="sticky-tabs mt-6 flex gap-6 border-b border-line">
         {signedIn ? (
