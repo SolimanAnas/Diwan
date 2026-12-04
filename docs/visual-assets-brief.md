@@ -75,15 +75,15 @@ each medal).
 > lighting, transparent background, centered, no text, no letters, no numbers,
 > no ribbon, no people.
 
-| # | Key | Title (shown by the app) | Enamel colour | Central emblem |
-|---|-----|--------------------------|---------------|----------------|
-| 1 | `first_win` | أول انتصار | deep green | a single quill pen crossing a small laurel sprig |
-| 2 | `streak_3` | ثلاثية متتالية | royal blue | three small gold diamonds in a row, like rubric marks |
-| 3 | `streak_5` | خماسية متتالية | deep blue with a brighter gold rim | five small gold diamonds arranged in an arc, under a tiny star |
-| 4 | `ranked_10` | منافس متمرّس | burgundy | an open book with a small hourglass in front of it |
-| 5 | `rank_knight` | فارس القافية | rubric red (#A3352B) | a stylised horse head in profile, made of flowing calligraphic-looking strokes (no actual letters) |
-| 6 | `rank_prince` | أمير الشعر | royal purple | a small crown resting on a closed book |
-| 7 | `rank_legend` | أسطورة الديوان | midnight navy with a gold starburst rim | an eight-pointed star (khatam) radiating light over an open book |
+| #   | Key           | Title (shown by the app) | Enamel colour                           | Central emblem                                                                                     |
+| --- | ------------- | ------------------------ | --------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| 1   | `first_win`   | أول انتصار               | deep green                              | a single quill pen crossing a small laurel sprig                                                   |
+| 2   | `streak_3`    | ثلاثية متتالية           | royal blue                              | three small gold diamonds in a row, like rubric marks                                              |
+| 3   | `streak_5`    | خماسية متتالية           | deep blue with a brighter gold rim      | five small gold diamonds arranged in an arc, under a tiny star                                     |
+| 4   | `ranked_10`   | منافس متمرّس              | burgundy                                | an open book with a small hourglass in front of it                                                 |
+| 5   | `rank_knight` | فارس القافية             | rubric red (#A3352B)                    | a stylised horse head in profile, made of flowing calligraphic-looking strokes (no actual letters) |
+| 6   | `rank_prince` | أمير الشعر               | royal purple                            | a small crown resting on a closed book                                                             |
+| 7   | `rank_legend` | أسطورة الديوان           | midnight navy with a gold starburst rim | an eight-pointed star (khatam) radiating light over an open book                                   |
 
 **Tip for consistency:** generate the seven medals in one image if the model
 allows ("a row of seven medals, left to right: ..."), or generate medal 1

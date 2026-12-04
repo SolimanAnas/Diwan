@@ -6,7 +6,7 @@ import { useState } from 'react';
 import {
   ATTRIBUTION_LABELS,
   RIGHTS_LABELS,
-  TEXT_ORIGIN_LABELS,
+  type TEXT_ORIGIN_LABELS,
   VERIFICATION_LABELS,
 } from '@/lib/labels';
 import { withBase } from '@/lib/paths';
@@ -90,7 +90,10 @@ export function VerseShowcase({ verses }: { verses: ShowcaseVerse[] }) {
           />
           <p className="font-verse text-2xl font-bold leading-snug">
             {verse.poetName && verse.poetSlug ? (
-              <Link href={`/poets/${verse.poetSlug}/`} className="underline-offset-8 hover:underline">
+              <Link
+                href={`/poets/${verse.poetSlug}/`}
+                className="underline-offset-8 hover:underline"
+              >
                 {verse.poetName}
               </Link>
             ) : (
@@ -114,9 +117,7 @@ export function VerseShowcase({ verses }: { verses: ShowcaseVerse[] }) {
       <div className="mx-auto max-w-2xl space-y-3">
         <div className="flex items-start gap-3">
           <details className="min-w-0 flex-1 rounded-(--radius-control) border border-line bg-surface/85 px-4 py-3 text-sm backdrop-blur-sm">
-            <summary className="cursor-pointer font-medium text-ink">
-              عن هذا البيت ومصدره
-            </summary>
+            <summary className="cursor-pointer font-medium text-ink">عن هذا البيت ومصدره</summary>
             <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 border-t border-line/70 pt-3 sm:grid-cols-2">
               {verse.eraName ? (
                 <div>

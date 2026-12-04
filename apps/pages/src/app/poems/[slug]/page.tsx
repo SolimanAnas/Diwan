@@ -111,48 +111,48 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
           className="mt-4 space-y-3 rounded-(--radius-sheet) border border-line bg-surface/75 px-3 py-4 sm:px-8 sm:py-8"
           aria-label="الأبيات"
         >
-        {poem.verses.map((verse, index) => {
-          const previous = poem.verses[index - 1];
-          const gap =
-            index > 0 &&
-            verse.sourceLine !== null &&
-            previous?.sourceLine != null &&
-            verse.sourceLine !== previous.sourceLine + 1;
-          return (
-            <Fragment key={verse.position}>
-              {gap ? (
+          {poem.verses.map((verse, index) => {
+            const previous = poem.verses[index - 1];
+            const gap =
+              index > 0 &&
+              verse.sourceLine !== null &&
+              previous?.sourceLine != null &&
+              verse.sourceLine !== previous.sourceLine + 1;
+            return (
+              <Fragment key={verse.position}>
+                {gap ? (
+                  <li
+                    aria-hidden="true"
+                    className="text-center text-xl tracking-[0.6em] text-ink-soft"
+                  >
+                    ⋯
+                  </li>
+                ) : null}
                 <li
-                  aria-hidden="true"
-                  className="text-center text-xl tracking-[0.6em] text-ink-soft"
+                  id={`v${verse.position}`}
+                  className="-mx-2 grid scroll-mt-24 grid-cols-[2.25rem_1fr] items-start gap-2 rounded-xl px-2 py-2 target:bg-gilt/10 sm:grid-cols-[3rem_1fr]"
                 >
-                  ⋯
+                  <div className="flex flex-col items-center">
+                    <span className="mt-3 text-sm text-ink-soft tabular-nums">
+                      {formatInteger(verse.sourceLine ?? verse.position)}
+                    </span>
+                    <SaveVerse id={`${poem.slug}#${verse.position}`} />
+                  </div>
+                  <div>
+                    <Verse
+                      verseId={`${poem.slug}#${verse.position}`}
+                      sadr={verse.sadr}
+                      ajuz={verse.ajuz}
+                      poetName={poem.poet?.nameAr}
+                      poemTitle={poem.titleAr}
+                      sharePath={`/poems/${poem.slug}/#v${verse.position}`}
+                    />
+                  </div>
                 </li>
-              ) : null}
-              <li
-                id={`v${verse.position}`}
-                className="-mx-2 grid scroll-mt-24 grid-cols-[2.25rem_1fr] items-start gap-2 rounded-xl px-2 py-2 target:bg-gilt/10 sm:grid-cols-[3rem_1fr]"
-              >
-                <div className="flex flex-col items-center">
-                  <span className="mt-3 text-sm text-ink-soft tabular-nums">
-                    {formatInteger(verse.sourceLine ?? verse.position)}
-                  </span>
-                  <SaveVerse id={`${poem.slug}#${verse.position}`} />
-                </div>
-                <div>
-                  <Verse
-                    verseId={`${poem.slug}#${verse.position}`}
-                    sadr={verse.sadr}
-                    ajuz={verse.ajuz}
-                    poetName={poem.poet?.nameAr}
-                    poemTitle={poem.titleAr}
-                    sharePath={`/poems/${poem.slug}/#v${verse.position}`}
-                  />
-                </div>
-              </li>
-            </Fragment>
-          );
-        })}
-      </ol>
+              </Fragment>
+            );
+          })}
+        </ol>
       </ReadingFontScope>
 
       {previousPoem || nextPoem ? (
