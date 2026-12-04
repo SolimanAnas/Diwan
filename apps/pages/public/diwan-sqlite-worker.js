@@ -312,11 +312,9 @@ async function handleInstall({ manifest, archiveUrl }) {
 
     const dbName = `/diwan-${manifest.version}.db`;
     let writtenDbBytes = 0;
-    const dbHasher = new StreamingSha256();
     await poolUtil.importDb(dbName, async () => {
       const { value, done } = await decompressedReader.read();
       if (done) return undefined;
-      dbHasher.update(value);
       writtenDbBytes += value.byteLength;
       emitProgress({
         phase: 'decompressing',
@@ -326,10 +324,7 @@ async function handleInstall({ manifest, archiveUrl }) {
       return value;
     });
 
-    if (manifest.sha256 && dbHasher.digestHex() !== manifest.sha256) {
-      await poolUtil.unlink(dbName).catch(() => {});
-      throw new Error('فشل التحقق من سلامة قاعدة البيانات بعد فك الضغط (SHA-256).');
-    }
+    // the downloaded .gz is already verified by SHA-256, gzip itself checks CRC32 and length while decompressing, and the meta version row is checked below, so hashing the 642 MB database again only cost time on phones.
 
     emitProgress({
       phase: 'activating',
@@ -391,19 +386,49 @@ async function handleRemove() {
   return { removed: true };
 }
 
-function buildFtsMatch(normQuery) {
+// attached Arabic proclitics (wa/fa/bi/li/ka/al combinations) so a word also matches when written with a prefix; exact mode matches whole words only.
+const ARABIC_PREFIXES = [
+  '',
+  'و',
+  'ف',
+  'ب',
+  'ل',
+  'ك',
+  'وب',
+  'ول',
+  'فب',
+  'فل',
+  'وك',
+  'فك',
+  'لل',
+  'ال',
+  'وال',
+  'فال',
+  'بال',
+  'كال',
+  'وبال',
+  'فبال',
+  'وكال',
+  'ولل',
+  'فلل',
+];
+
+function buildFtsMatch(normQuery, exact = false) {
   const tokens = normQuery
     .trim()
     .split(/\s+/)
     .filter(Boolean)
     .map((t) => t.replace(/"/g, '""'));
   if (tokens.length === 0) return '';
-  return `"${tokens.join(' ')}"*`;
+  if (exact) return `"${tokens.join(' ')}"`;
+  const [first, ...rest] = tokens;
+  return ARABIC_PREFIXES.map((p) => `"${[p + first, ...rest].join(' ')}"*`).join(' OR ');
 }
 
 function handleSearch(params) {
   const {
     qNorm = '',
+    exact = false,
     era = '',
     meter = '',
     rhyme = '',
@@ -440,7 +465,7 @@ function handleSearch(params) {
     where.push("pm.verification_status = 'verified'");
   }
 
-  const ftsQuery = buildFtsMatch(qNorm);
+  const ftsQuery = buildFtsMatch(qNorm, exact);
   const joinFts = ftsQuery ? 'JOIN verses_fts f ON f.rowid = v.id' : '';
   if (ftsQuery) {
     where.push('verses_fts MATCH ?');

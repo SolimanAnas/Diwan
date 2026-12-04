@@ -138,6 +138,7 @@ export async function removeFullSqliteLibrary(): Promise<SqliteStatus> {
 
 export async function querySqliteSearch(params: {
   qNorm?: string;
+  exact?: boolean;
   era?: string;
   meter?: string;
   rhyme?: string;

@@ -52,7 +52,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </Script>
         <style dangerouslySetInnerHTML={{ __html: brandCssVariables(brand) }} />
       </head>
-      <body className="min-h-dvh">
+      <body className="min-h-dvh" suppressHydrationWarning>
         <Providers>
           <ServiceWorker />
           <a

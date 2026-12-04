@@ -30,14 +30,17 @@ const LIMIT = 40;
  */
 export function LibrarySearch() {
   const [query, setQuery] = useState('');
+  const [exact, setExact] = useState(false);
   const [sqliteReady, setSqliteReady] = useState<boolean | null>(null);
   const [sqliteResult, setSqliteResult] = useState<SqliteResult | null>(null);
   const [library, setLibrary] = useState<ClientLibrary | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    const initial = new URLSearchParams(location.search).get('q');
+    const params = new URLSearchParams(location.search);
+    const initial = params.get('q');
     if (initial) setQuery(initial);
+    setExact(params.get('exact') === '1');
     let active = true;
     getSqliteStatus().then((st) => {
       if (active) setSqliteReady(st.installed);
@@ -53,7 +56,7 @@ export function LibrarySearch() {
   useEffect(() => {
     if (sqliteReady !== true || needle.length < 2) return;
     let active = true;
-    querySqliteSearch({ qNorm: needle, pageSize: LIMIT })
+    querySqliteSearch({ qNorm: needle, exact, pageSize: LIMIT })
       .then((res) => {
         if (active) setSqliteResult({ total: res.total, hits: res.hits });
       })
@@ -63,7 +66,7 @@ export function LibrarySearch() {
     return () => {
       active = false;
     };
-  }, [needle, sqliteReady]);
+  }, [needle, exact, sqliteReady]);
 
   // Fallback to curated library-data.json when OPFS SQLite is not installed.
   useEffect(() => {
@@ -92,13 +95,19 @@ export function LibrarySearch() {
     const verses: number[] = [];
     let total = 0;
     library.verses.forEach((verse, index) => {
-      if (!verse.textNorm.includes(needle)) return;
+      const matchesVerse = exact
+        ? ` ${verse.textNorm} `.includes(` ${needle} `)
+        : verse.textNorm.includes(needle);
+      if (!matchesVerse) return;
       total += 1;
       if (verses.length < LIMIT) verses.push(index);
     });
-    const poems = poemText.flatMap((text, index) => (text.includes(needle) ? [index] : []));
+    const poems = poemText.flatMap((text, index) => {
+      const matchesPoem = exact ? ` ${text} `.includes(` ${needle} `) : text.includes(needle);
+      return matchesPoem ? [index] : [];
+    });
     return { verses, total, poems: poems.slice(0, 12) };
-  }, [library, needle, poemText]);
+  }, [library, needle, poemText, exact]);
 
   const usingSqlite = sqliteReady === true;
 
@@ -114,6 +123,8 @@ export function LibrarySearch() {
           const url = new URL(location.href);
           if (query.trim()) url.searchParams.set('q', query.trim());
           else url.searchParams.delete('q');
+          if (exact) url.searchParams.set('exact', '1');
+          else url.searchParams.delete('exact');
           history.replaceState(null, '', url);
         }}
       >
@@ -133,6 +144,15 @@ export function LibrarySearch() {
             dir="rtl"
             autoComplete="off"
           />
+        </label>
+        <label className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm text-ink-soft">
+          <input
+            type="checkbox"
+            checked={exact}
+            onChange={(event) => setExact(event.target.checked)}
+            className="size-4 accent-current"
+          />
+          مطابقة الكلمات تمامًا
         </label>
       </form>
 

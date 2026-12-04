@@ -47,13 +47,18 @@ PostgreSQL remains the authoritative master database (`apps/web`). The static PW
   - Rare word (`حومل`): PG `55` (`5.18 ms`) vs SQLite FTS5 `20` (`0.11 ms`).
   - **Why counts differ on single/prefixed Arabic words**: PostgreSQL uses `LIKE '%norm%'` (matches inside attached prefixes like `فحومل` / `ومنزل`), whereas FTS5 `unicode61` tokenizes on word boundaries (`"token"*`).
   - **Multi-word queries are now phrase matches (fixed 2026-12-03)**: `buildFtsMatch()` in `apps/pages/public/diwan-sqlite-worker.js` used to emit `"a"* "b"* "c"*` (all tokens, any order/position). It now emits a single FTS5 phrase with a prefix on the last token (`"a b c"*`), escaping `"` as `""`. The benchmark (`packages/db/src/scripts/benchmark-sqlite.ts`) already used a phrase query (`"a b c"`), so the counts above are phrase counts — but the shipped worker did not match them until this fix. The only remaining difference is the worker's trailing `*` (prefix on the last word), which can return slightly more rows than the benchmark.
+  - **Search modes (2026-12-04)**: the library search box has a «مطابقة الكلمات تمامًا» (exact words) checkbox, kept in the URL as `exact=1`.
+    - **Default**: the first word is also matched with attached Arabic prefixes. `buildFtsMatch()` ORs 23 forms (`ARABIC_PREFIXES`: `و ف ب ل ك`, their pairs, `ال`, `وال فال بال كال`, `لل`, …), each as a phrase with a trailing `*`, so `حومل` also finds `فحومل`/`وحومل` and suffixed forms. Only the first word of a phrase is expanded, because FTS5 phrases cannot contain `OR`.
+    - **Exact**: a plain FTS5 phrase with no prefix expansion and no trailing `*` (`"a b c"`), i.e. whole words only. The curated fallback (`library-data.json`) uses a space-delimited whole-word check in this mode.
+    - Measured on the full archive (app normalization): `حومل` 55 / exact 20; `منزل` 3,410 / 1,107; `العزم` 1,101 / 736; `قفا نبك` 49 / 47; `علي قدر اهل العزم` 6 / 6. Default mode finds every word-start match that PostgreSQL `LIKE` finds (`LIKE`'s extras are the term inside unrelated longer words, e.g. 147 for `سيف`), in 1–35 ms, with no change to the DB or the R2 file.
+    - Rejected: an FTS5 `trigram` index (same recall, but the download grows from 217 MB to 292 MB, or 323 MB alongside the current index, and it cannot search words under 3 letters).
 
 ---
 
 ## 4. Browser SQLite Worker & OPFS Files
 
 - `apps/pages/src/lib/sqlite/config.ts`: `NEXT_PUBLIC_SQLITE_BASE_URL` (defaults to the Cloudflare R2 bucket `diwan-archive`: `https://pub-a51d15bcf2be4351a5bade718cc2cdd0.r2.dev`; also set explicitly in `.github/workflows/pages.yml`).
-- `apps/pages/public/diwan-sqlite-worker.js`: Dedicated Worker using `@sqlite.org/sqlite-wasm` (`opfs-sahpool` VFS — no `COOP`/`COEP` headers required), HTTP `Range` resumable download, streaming JS `StreamingSha256`, `DecompressionStream('gzip')` into chunked `poolUtil.importDb()`, and versioned `active.json` activation.
+- `apps/pages/public/diwan-sqlite-worker.js`: Dedicated Worker using `@sqlite.org/sqlite-wasm` (`opfs-sahpool` VFS — no `COOP`/`COEP` headers required), HTTP `Range` resumable download, streaming JS `StreamingSha256` over the downloaded `.gz` only, `DecompressionStream('gzip')` into chunked `poolUtil.importDb()`, and versioned `active.json` activation.
 - `apps/pages/src/lib/sqlite/client.ts`: typed RPC client + OPFS/Worker/DecompressionStream capability detection.
 - `apps/pages/src/components/sqlite-archive-card.tsx` & `apps/pages/src/app/archive/`: download/update/remove UI (in `/library/` and `/settings/`) and offline reader preserving `diwan.local.v1` user data.
 
@@ -75,9 +80,9 @@ PostgreSQL remains the authoritative master database (`apps/web`). The static PW
 
 ### Known gaps (not blockers, need a decision)
 
-- **Arabic attached-prefix recall**: FTS5 `unicode61` matches whole words, so words with attached `و ف ب ل ك ال` are missed (`حومل`: PG `55` vs FTS5 `20`). Options: FTS5 `trigram` tokenizer (substring matching like `LIKE`, larger DB) or an extra indexed column with prefixes stripped.
-- **Integrity-check cost on mobile**: the worker computes SHA-256 in pure JS over both the `.gz` (`217 MB`) and the decompressed DB (`642 MB`). This may take minutes on mid-range phones. Verifying only the `.gz` is likely enough, since gzip also checks a CRC32 while decompressing.
-- **Filter-only query latency**: searches with only filters (rhyme or first letter, no words) count across ~1M verses with joins. They have not been benchmarked on the full DB.
+- ~~**Arabic attached-prefix recall**~~ — **Resolved 2026-12-04** with query-side prefix expansion plus an exact-words option (see §3, _Search modes_).
+- ~~**Integrity-check cost on mobile**~~ — **Resolved 2026-12-04**: the worker's pure-JS SHA-256 runs at ~33 MB/s on a desktop (native: 0.13 s for 217 MB), so hashing `.gz` + DB (~860 MB) took ~26 s on desktop and an estimated 1.5–2 min on mid-range phones. The DB hash was removed: the `.gz` SHA-256, gzip's own CRC32/length check during decompression, and the `meta` version-row check already cover integrity. The manifest still carries `sha256` for the DB, for tooling.
+- ~~**Filter-only query latency**~~ — **Measured 2026-12-04, no change needed**: counting 126,709 verses with rhyme `ل` (with joins) takes 108 ms; one 25-row page with rhyme + era filters takes 1.5 ms.
 - **Repo hygiene**: `apps/pages/public/diwan-sqlite-worker.js` is untracked and **must be committed**. `desktop.ini` and `icons/icon_high_quality.ico` are Windows folder-icon files and should not be committed (consider ignoring `desktop.ini`). `apps/pages/public/sqlite/sqlite3-opfs-async-proxy.js` is not needed by the `opfs-sahpool` VFS and could be dropped from the `prepare.mjs` copy list.
 - **Formatting**: `diwan-sqlite-worker.js` was reformatted with Prettier on 2026-12-04 and now passes `prettier --check`.
 
