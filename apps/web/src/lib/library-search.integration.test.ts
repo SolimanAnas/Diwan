@@ -145,5 +145,13 @@ describe.skipIf(!baseUrl)('searchVerses (integration)', () => {
     const batch2Verse = await searchVerses(parseLibraryQuery({ q: 'دق شوال في قفا رمضان' }));
     expect(batch2Verse.total).toBeGreaterThanOrEqual(1);
     expect(batch2Verse.hits.some((h) => h.poemSlug === 'safi-hilli-daqqa-shawwal')).toBe(true);
+
+    const batch3Poet = await searchVerses(parseLibraryQuery({ q: 'الكميت بن زيد' }));
+    expect(batch3Poet.total).toBeGreaterThanOrEqual(1);
+    expect(batch3Poet.hits.some((h) => h.poetSlug === 'al-kumayt-bin-zayd')).toBe(true);
+
+    const batch3Title = await searchVerses(parseLibraryQuery({ q: 'لم أر كالفتيان' }));
+    expect(batch3Title.total).toBeGreaterThanOrEqual(1);
+    expect(batch3Title.hits.some((h) => h.poemSlug === 'adi-bin-zayd-158-5')).toBe(true);
   });
 });
