@@ -1,6 +1,6 @@
 import 'server-only';
 import { schema } from '@workspace/db';
-import { and, asc, count, desc, eq, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import { getDb } from './db';
 import { LIBRARY_PAGE_SIZE, type LibraryQuery } from './library-params';
 
@@ -25,74 +25,393 @@ export interface VerseHit {
 export interface VerseSearchResult {
   hits: VerseHit[];
   total: number;
+  totalCapped: boolean;
   hasMore: boolean;
+}
+
+const TOTAL_COUNT_CAP = 1000;
+const FUZZY_MIN_QUERY_LENGTH = 3;
+
+interface RankedVerseRow {
+  id: string;
+  sadr: string;
+  ajuz: string | null;
+  sourceLine: number | null;
+  position: number;
+  poemSlug: string;
+  poemTitle: string | null;
+  poetSlug: string | null;
+  poetName: string | null;
+  poetNameNorm: string | null;
+  meterName: string | null;
+  verificationStatus: 'unreviewed' | 'verified' | 'needs_correction' | 'rejected';
+  rankGroup: 1 | 2 | 3;
+  similarity: number;
+}
+
+function compareRankedRows(a: RankedVerseRow, b: RankedVerseRow): number {
+  if (a.rankGroup !== b.rankGroup) return a.rankGroup - b.rankGroup;
+  if (a.rankGroup === 3 && a.similarity !== b.similarity) {
+    return b.similarity - a.similarity;
+  }
+  const poetCmp = (a.poetNameNorm ?? '\uffff').localeCompare(b.poetNameNorm ?? '\uffff');
+  if (poetCmp !== 0) return poetCmp;
+  const slugCmp = a.poemSlug.localeCompare(b.poemSlug);
+  if (slugCmp !== 0) return slugCmp;
+  return a.position - b.position;
 }
 
 /**
  * Verse search: diacritics-insensitive and spelling-variant tolerant (both sides
  * are normalised by packages/arabic), partial (substring), and fuzzy (pg_trgm
- * word similarity). A query also matches poet names and poem titles. Ranking:
- * verse text containing the query, then poet/title matches, then fuzzy matches.
+ * word similarity). A query also matches poet names and poem titles.
+ *
+ * Uses three index-backed candidate branches instead of a cross-table OR:
+ *   1. Exact normalized substring in `verses.text_norm` (GIN trigram index).
+ *   2. Poet name / poem title discovery (GIN trigram indexes → `poem_id` index).
+ *   3. Fuzzy `pg_trgm` fallback on `verses.text_norm` (only when needed).
+ *
+ * Ranking: exact verse text (1) > poet/title match (2) > fuzzy match (3).
  */
 export async function searchVerses(query: LibraryQuery): Promise<VerseSearchResult> {
-  const conditions: SQL[] = [visiblePoem!];
-  if (query.era) conditions.push(eq(poets.eraSlug, query.era));
-  if (query.meter) conditions.push(eq(poems.meterSlug, query.meter));
-  if (query.rhyme) conditions.push(eq(verses.rhymeLetter, query.rhyme));
-  if (query.start) conditions.push(eq(verses.firstLetter, query.start));
-  if (query.poet) conditions.push(eq(poets.slug, query.poet));
-  if (query.verified) conditions.push(eq(poems.verificationStatus, 'verified'));
+  const db = getDb();
+  const baseConditions: SQL[] = [visiblePoem!];
+  if (query.era) baseConditions.push(eq(poets.eraSlug, query.era));
+  if (query.meter) baseConditions.push(eq(poems.meterSlug, query.meter));
+  if (query.rhyme) baseConditions.push(eq(verses.rhymeLetter, query.rhyme));
+  if (query.start) baseConditions.push(eq(verses.firstLetter, query.start));
+  if (query.poet) baseConditions.push(eq(poets.slug, query.poet));
+  if (query.verified) baseConditions.push(eq(poems.verificationStatus, 'verified'));
 
   const q = query.qNorm;
-  const contains = q ? sql`${verses.textNorm} LIKE ${`%${q}%`}` : sql`false`;
-  if (q) {
-    conditions.push(
-      or(
-        contains,
-        sql`${q} <% ${verses.textNorm}`,
-        sql`${poets.nameNorm} LIKE ${`%${q}%`}`,
-        sql`${poems.titleNorm} LIKE ${`%${q}%`}`,
-      )!,
-    );
+  const offset = (query.page - 1) * LIBRARY_PAGE_SIZE;
+  const need = offset + LIBRARY_PAGE_SIZE + 1;
+
+  // Filter-only search (no query string): single indexed query + capped count.
+  if (!q) {
+    const [rows, countRows] = await Promise.all([
+      db
+        .select({
+          id: verses.id,
+          sadr: verses.sadr,
+          ajuz: verses.ajuz,
+          sourceLine: verses.sourceLine,
+          poemSlug: poems.slug,
+          poemTitle: poems.titleAr,
+          poetSlug: poets.slug,
+          poetName: poets.nameAr,
+          meterName: meters.nameAr,
+          verificationStatus: poems.verificationStatus,
+        })
+        .from(verses)
+        .innerJoin(poems, eq(poems.id, verses.poemId))
+        .leftJoin(poets, eq(poets.id, poems.poetId))
+        .leftJoin(meters, eq(meters.slug, poems.meterSlug))
+        .where(and(...baseConditions))
+        .orderBy(asc(poets.nameNorm), asc(poems.slug), asc(verses.position))
+        .limit(LIBRARY_PAGE_SIZE + 1)
+        .offset(offset),
+      db
+        .select({ id: verses.id })
+        .from(verses)
+        .innerJoin(poems, eq(poems.id, verses.poemId))
+        .leftJoin(poets, eq(poets.id, poems.poetId))
+        .where(and(...baseConditions))
+        .limit(TOTAL_COUNT_CAP + 1),
+    ]);
+
+    const hasMore = rows.length > LIBRARY_PAGE_SIZE;
+    const page = rows.slice(0, LIBRARY_PAGE_SIZE);
+    const totalCapped = countRows.length > TOTAL_COUNT_CAP;
+    return {
+      hits: page.map(({ verificationStatus, ...hit }) => ({
+        ...hit,
+        verified: verificationStatus === 'verified',
+      })),
+      total: totalCapped ? TOTAL_COUNT_CAP : countRows.length,
+      totalCapped,
+      hasMore,
+    };
   }
 
-  const offset = (query.page - 1) * LIBRARY_PAGE_SIZE;
-  const rows = await getDb()
-    .select({
-      id: verses.id,
-      sadr: verses.sadr,
-      ajuz: verses.ajuz,
-      sourceLine: verses.sourceLine,
-      poemSlug: poems.slug,
-      poemTitle: poems.titleAr,
-      poetSlug: poets.slug,
-      poetName: poets.nameAr,
-      meterName: meters.nameAr,
-      verificationStatus: poems.verificationStatus,
-      total: sql<number>`count(*) over ()`.mapWith(Number),
-    })
-    .from(verses)
-    .innerJoin(poems, eq(poems.id, verses.poemId))
-    .leftJoin(poets, eq(poets.id, poems.poetId))
-    .leftJoin(meters, eq(meters.slug, poems.meterSlug))
-    .where(and(...conditions))
-    .orderBy(
-      ...(q ? [desc(contains), desc(sql`word_similarity(${q}, ${verses.textNorm})`)] : []),
-      asc(poets.nameNorm),
-      asc(poems.slug),
-      asc(verses.position),
-    )
-    .limit(LIBRARY_PAGE_SIZE + 1)
-    .offset(offset);
+  const pattern = `%${q}%`;
+  const selectFields = {
+    id: verses.id,
+    sadr: verses.sadr,
+    ajuz: verses.ajuz,
+    sourceLine: verses.sourceLine,
+    position: verses.position,
+    poemSlug: poems.slug,
+    poemTitle: poems.titleAr,
+    poetSlug: poets.slug,
+    poetName: poets.nameAr,
+    poetNameNorm: poets.nameNorm,
+    meterName: meters.nameAr,
+    verificationStatus: poems.verificationStatus,
+  };
 
-  const hasMore = rows.length > LIBRARY_PAGE_SIZE;
-  const page = rows.slice(0, LIBRARY_PAGE_SIZE);
+  // Branch 1 (exact normalized verse text) and Branch 2 (poet/title poem IDs)
+  // always run in parallel so poet/title discovery is never skipped.
+  // Branch 1 uses a MATERIALIZED CTE on `verses` so PostgreSQL always hits the
+  // GIN trigram index (`verses_text_norm_trgm_idx`) instead of scanning `poems`
+  // when sorting by `poets.name_norm`.
+  const verseOnlyFilters: SQL[] = [sql`${verses.textNorm} LIKE ${pattern}`];
+  if (query.rhyme) verseOnlyFilters.push(eq(verses.rhymeLetter, query.rhyme));
+  if (query.start) verseOnlyFilters.push(eq(verses.firstLetter, query.start));
+  const exactCandLimit = Math.max(need * 4, 2000);
+
+  const poemConditions: SQL[] = [
+    visiblePoem!,
+    or(sql`${poets.nameNorm} LIKE ${pattern}`, sql`${poems.titleNorm} LIKE ${pattern}`)!,
+  ];
+  if (query.era) poemConditions.push(eq(poets.eraSlug, query.era));
+  if (query.meter) poemConditions.push(eq(poems.meterSlug, query.meter));
+  if (query.poet) poemConditions.push(eq(poets.slug, query.poet));
+  if (query.verified) poemConditions.push(eq(poems.verificationStatus, 'verified'));
+
+  const poemJoinFilters: SQL[] = [visiblePoem!];
+  if (query.era) poemJoinFilters.push(eq(poets.eraSlug, query.era));
+  if (query.meter) poemJoinFilters.push(eq(poems.meterSlug, query.meter));
+  if (query.poet) poemJoinFilters.push(eq(poets.slug, query.poet));
+  if (query.verified) poemJoinFilters.push(eq(poems.verificationStatus, 'verified'));
+
+  const [exactRaw, matchingPoems] = await Promise.all([
+    db.execute<{
+      id: string;
+      sadr: string;
+      ajuz: string | null;
+      source_line: number | null;
+      position: number;
+      poem_slug: string;
+      poem_title: string | null;
+      poet_slug: string | null;
+      poet_name: string | null;
+      poet_name_norm: string | null;
+      meter_name: string | null;
+      verification_status: 'unreviewed' | 'verified' | 'needs_correction' | 'rejected';
+    }>(sql`
+      WITH cand AS MATERIALIZED (
+        SELECT id, poem_id, sadr, ajuz, source_line, "position"
+        FROM verses
+        WHERE ${and(...verseOnlyFilters)}
+        LIMIT ${exactCandLimit}
+      )
+      SELECT cand.id, cand.sadr, cand.ajuz, cand.source_line, cand."position",
+             poems.slug AS poem_slug, poems.title_ar AS poem_title,
+             poets.slug AS poet_slug, poets.name_ar AS poet_name, poets.name_norm AS poet_name_norm,
+             meters.name_ar AS meter_name, poems.verification_status
+      FROM cand
+      INNER JOIN poems ON poems.id = cand.poem_id
+      LEFT JOIN poets ON poets.id = poems.poet_id
+      LEFT JOIN meters ON meters.slug = poems.meter_slug
+      WHERE ${and(...poemJoinFilters)}
+      ORDER BY poets.name_norm ASC, poems.slug ASC, cand."position" ASC
+      LIMIT ${need}
+    `),
+    db
+      .select({ id: poems.id })
+      .from(poems)
+      .leftJoin(poets, eq(poets.id, poems.poetId))
+      .where(and(...poemConditions))
+      .orderBy(asc(poets.nameNorm), asc(poems.slug))
+      .limit(need),
+  ]);
+
+  const exactRows: Omit<RankedVerseRow, 'rankGroup' | 'similarity'>[] = [...exactRaw].map((r) => ({
+    id: r.id,
+    sadr: r.sadr,
+    ajuz: r.ajuz,
+    sourceLine: r.source_line,
+    position: r.position,
+    poemSlug: r.poem_slug,
+    poemTitle: r.poem_title,
+    poetSlug: r.poet_slug,
+    poetName: r.poet_name,
+    poetNameNorm: r.poet_name_norm,
+    meterName: r.meter_name,
+    verificationStatus: r.verification_status,
+  }));
+
+  let titleRows: Omit<RankedVerseRow, 'rankGroup' | 'similarity'>[] = [];
+  if (matchingPoems.length > 0) {
+    const poemIds = matchingPoems.map((p) => p.id);
+    const verseFilters: SQL[] = [inArray(verses.poemId, poemIds)];
+    if (query.rhyme) verseFilters.push(eq(verses.rhymeLetter, query.rhyme));
+    if (query.start) verseFilters.push(eq(verses.firstLetter, query.start));
+    titleRows = await db
+      .select(selectFields)
+      .from(verses)
+      .innerJoin(poems, eq(poems.id, verses.poemId))
+      .leftJoin(poets, eq(poets.id, poems.poetId))
+      .leftJoin(meters, eq(meters.slug, poems.meterSlug))
+      .where(and(...verseFilters))
+      .orderBy(asc(poets.nameNorm), asc(poems.slug), asc(verses.position))
+      .limit(need);
+  }
+
+  // Merge Branches 1 & 2, keeping highest priority rankGroup per verse ID.
+  const byId = new Map<string, RankedVerseRow>();
+  for (const r of exactRows) {
+    byId.set(r.id, { ...r, rankGroup: 1, similarity: 1 });
+  }
+  for (const r of titleRows) {
+    if (!byId.has(r.id)) {
+      byId.set(r.id, { ...r, rankGroup: 2, similarity: 0 });
+    }
+  }
+
+  // Branch 3 (fuzzy fallback) only runs when Branches 1 + 2 do not fill need.
+  let fuzzyChecked = false;
+  let fuzzyRowsCount = 0;
+  if (byId.size < need && q.length >= FUZZY_MIN_QUERY_LENGTH) {
+    fuzzyChecked = true;
+    const fuzzyOnlyFilters: SQL[] = [sql`${q} <% ${verses.textNorm}`];
+    if (query.rhyme) fuzzyOnlyFilters.push(eq(verses.rhymeLetter, query.rhyme));
+    if (query.start) fuzzyOnlyFilters.push(eq(verses.firstLetter, query.start));
+    const fuzzyCandLimit = Math.max(need * 4, 500);
+
+    const fuzzyRaw = await db.execute<{
+      id: string;
+      sadr: string;
+      ajuz: string | null;
+      source_line: number | null;
+      position: number;
+      poem_slug: string;
+      poem_title: string | null;
+      poet_slug: string | null;
+      poet_name: string | null;
+      poet_name_norm: string | null;
+      meter_name: string | null;
+      verification_status: 'unreviewed' | 'verified' | 'needs_correction' | 'rejected';
+      sim: number;
+    }>(sql`
+      WITH cand AS MATERIALIZED (
+        SELECT id, poem_id, sadr, ajuz, source_line, "position",
+               word_similarity(${q}, text_norm) AS sim
+        FROM verses
+        WHERE ${and(...fuzzyOnlyFilters)}
+        LIMIT ${fuzzyCandLimit}
+      )
+      SELECT cand.id, cand.sadr, cand.ajuz, cand.source_line, cand."position",
+             poems.slug AS poem_slug, poems.title_ar AS poem_title,
+             poets.slug AS poet_slug, poets.name_ar AS poet_name, poets.name_norm AS poet_name_norm,
+             meters.name_ar AS meter_name, poems.verification_status,
+             cand.sim
+      FROM cand
+      INNER JOIN poems ON poems.id = cand.poem_id
+      LEFT JOIN poets ON poets.id = poems.poet_id
+      LEFT JOIN meters ON meters.slug = poems.meter_slug
+      WHERE ${and(...poemJoinFilters)}
+      ORDER BY cand.sim DESC, poets.name_norm ASC, poems.slug ASC, cand."position" ASC
+      LIMIT ${need}
+    `);
+
+    const fuzzyRows = [...fuzzyRaw];
+
+    fuzzyRowsCount = fuzzyRows.length;
+    for (const r of fuzzyRows) {
+      if (!byId.has(r.id)) {
+        byId.set(r.id, {
+          id: r.id,
+          sadr: r.sadr,
+          ajuz: r.ajuz,
+          sourceLine: r.source_line,
+          position: r.position,
+          poemSlug: r.poem_slug,
+          poemTitle: r.poem_title,
+          poetSlug: r.poet_slug,
+          poetName: r.poet_name,
+          poetNameNorm: r.poet_name_norm,
+          meterName: r.meter_name,
+          verificationStatus: r.verification_status,
+          rankGroup: 3,
+          similarity: Number(r.sim),
+        });
+      }
+    }
+  }
+
+  const merged = [...byId.values()].sort(compareRankedRows);
+  const page = merged.slice(offset, offset + LIBRARY_PAGE_SIZE);
+  const hasMore = merged.length > offset + LIBRARY_PAGE_SIZE;
+
+  // Determine accurate total (capped at TOTAL_COUNT_CAP = 1000 when large).
+  let total = merged.length;
+  let totalCapped = false;
+  if (
+    exactRows.length >= need ||
+    titleRows.length >= need ||
+    fuzzyRowsCount >= need ||
+    merged.length > TOTAL_COUNT_CAP ||
+    (!fuzzyChecked && q.length >= FUZZY_MIN_QUERY_LENGTH && hasMore)
+  ) {
+    const idCap = TOTAL_COUNT_CAP + 1;
+    const countIds = new Set<string>(byId.keys());
+    if (countIds.size <= TOTAL_COUNT_CAP) {
+      const extraQueries: Promise<{ id: string }[]>[] = [];
+      if (exactRows.length >= need) {
+        extraQueries.push(
+          db
+            .select({ id: verses.id })
+            .from(verses)
+            .innerJoin(poems, eq(poems.id, verses.poemId))
+            .leftJoin(poets, eq(poets.id, poems.poetId))
+            .where(and(...baseConditions, sql`${verses.textNorm} LIKE ${pattern}`))
+            .limit(idCap),
+        );
+      }
+      if (titleRows.length >= need && matchingPoems.length > 0) {
+        const poemIds = matchingPoems.map((p) => p.id);
+        const verseFilters: SQL[] = [inArray(verses.poemId, poemIds)];
+        if (query.rhyme) verseFilters.push(eq(verses.rhymeLetter, query.rhyme));
+        if (query.start) verseFilters.push(eq(verses.firstLetter, query.start));
+        extraQueries.push(
+          db
+            .select({ id: verses.id })
+            .from(verses)
+            .where(and(...verseFilters))
+            .limit(idCap),
+        );
+      }
+      const extraBatches = await Promise.all(extraQueries);
+      for (const batch of extraBatches) {
+        for (const row of batch) countIds.add(row.id);
+      }
+      if (countIds.size <= TOTAL_COUNT_CAP && q.length >= FUZZY_MIN_QUERY_LENGTH && !fuzzyChecked) {
+        const fuzzyIds = await db
+          .select({ id: verses.id })
+          .from(verses)
+          .innerJoin(poems, eq(poems.id, verses.poemId))
+          .leftJoin(poets, eq(poets.id, poems.poetId))
+          .where(and(...baseConditions, sql`${q} <% ${verses.textNorm}`))
+          .limit(idCap);
+        for (const row of fuzzyIds) countIds.add(row.id);
+      }
+    }
+    if (countIds.size > TOTAL_COUNT_CAP) {
+      total = TOTAL_COUNT_CAP;
+      totalCapped = true;
+    } else {
+      total = countIds.size;
+    }
+  }
+
   return {
-    hits: page.map(({ verificationStatus, total: _total, ...hit }) => ({
-      ...hit,
-      verified: verificationStatus === 'verified',
-    })),
-    total: rows[0]?.total ?? 0,
+    hits: page.map(
+      ({
+        verificationStatus,
+        position: _position,
+        poetNameNorm: _poetNameNorm,
+        rankGroup: _rankGroup,
+        similarity: _similarity,
+        ...hit
+      }) => ({
+        ...hit,
+        verified: verificationStatus === 'verified',
+      }),
+    ),
+    total,
+    totalCapped,
     hasMore,
   };
 }
@@ -656,4 +975,24 @@ export async function getRandomVerifiedVerse(excludeId?: string): Promise<Featur
     poet: toPoetRef(row),
     provenance: toProvenance(row),
   };
+}
+
+/**
+ * Which of these (poem slug, verse position) pairs exist in the curated library.
+ * The offline archive uses this to tell which of its results are curated verses.
+ */
+export async function findCuratedVerses(
+  pairs: { slug: string; position: number }[],
+): Promise<Set<string>> {
+  if (pairs.length === 0) return new Set();
+  const rows = await getDb()
+    .select({ slug: poems.slug, position: verses.position })
+    .from(verses)
+    .innerJoin(poems, and(eq(poems.id, verses.poemId), visiblePoem))
+    .where(
+      or(
+        ...pairs.map((pair) => and(eq(poems.slug, pair.slug), eq(verses.position, pair.position))),
+      ),
+    );
+  return new Set(rows.map((row) => `${row.slug}:${row.position}`));
 }
