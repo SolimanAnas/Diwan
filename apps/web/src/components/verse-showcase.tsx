@@ -66,15 +66,31 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
             height={48}
             className="mx-auto mb-5 h-auto w-full max-w-md sm:mb-6"
           />
-          <p className="font-verse text-2xl font-bold leading-snug">
-            {poet ? (
-              <Link href={`/poets/${poet.slug}`} className="hover:underline underline-offset-8">
-                {poet.nameAr}
-              </Link>
-            ) : (
-              ATTRIBUTION_LABELS.unknown
-            )}
-          </p>
+          <div className="relative flex items-center justify-center px-11">
+            <p className="font-verse text-2xl font-bold leading-snug">
+              {poet ? (
+                <Link href={`/poets/${poet.slug}`} className="hover:underline underline-offset-8">
+                  {poet.nameAr}
+                </Link>
+              ) : (
+                ATTRIBUTION_LABELS.unknown
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={showAnother}
+              disabled={loading}
+              aria-label="بيت آخر"
+              title="بيت آخر"
+              className="absolute right-0 top-1/2 inline-flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-(--radius-control) border border-line bg-surface/80 text-ink-soft backdrop-blur-sm transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:border-ink-soft hover:text-ink hover:shadow-xs motion-safe:active:scale-[0.94] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <UiIcon
+                name="refresh"
+                size="sm"
+                className={loading ? 'motion-safe:animate-spin' : ''}
+              />
+            </button>
+          </div>
           {poem.titleAr ? (
             <p className="mt-1.5 text-ink-soft">
               من{' '}
@@ -90,31 +106,13 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
       </figure>
 
       <div className="mx-auto max-w-2xl space-y-3">
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <ProvenancePanel
-              poet={poet}
-              poem={poem}
-              rhymeLetter={verse.rhymeLetter}
-              provenance={verse.provenance}
-              summary="عن هذا البيت ومصدره"
-            />
-          </div>
-          <button
-            type="button"
-            onClick={showAnother}
-            disabled={loading}
-            aria-label="بيت آخر"
-            title="بيت آخر"
-            className="inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-(--radius-control) border border-line bg-surface/85 text-ink backdrop-blur-sm transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:border-ink-soft hover:shadow-sm motion-safe:active:scale-[0.94] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <UiIcon
-              name="refresh"
-              size="md"
-              className={loading ? 'motion-safe:animate-spin' : ''}
-            />
-          </button>
-        </div>
+        <ProvenancePanel
+          poet={poet}
+          poem={poem}
+          rhymeLetter={verse.rhymeLetter}
+          provenance={verse.provenance}
+          summary="عن هذا البيت ومصدره"
+        />
         {error ? (
           <p role="alert" className="text-center text-sm text-danger">
             {error}

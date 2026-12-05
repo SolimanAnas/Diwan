@@ -88,18 +88,30 @@ export function VerseShowcase({ verses }: { verses: ShowcaseVerse[] }) {
             height={48}
             className="mx-auto mb-5 h-auto w-full max-w-md sm:mb-6"
           />
-          <p className="font-verse text-2xl font-bold leading-snug">
-            {verse.poetName && verse.poetSlug ? (
-              <Link
-                href={`/poets/${verse.poetSlug}/`}
-                className="underline-offset-8 hover:underline"
-              >
-                {verse.poetName}
-              </Link>
-            ) : (
-              ATTRIBUTION_LABELS.unknown
-            )}
-          </p>
+          <div className="relative flex items-center justify-center px-11">
+            <p className="font-verse text-2xl font-bold leading-snug">
+              {verse.poetName && verse.poetSlug ? (
+                <Link
+                  href={`/poets/${verse.poetSlug}/`}
+                  className="underline-offset-8 hover:underline"
+                >
+                  {verse.poetName}
+                </Link>
+              ) : (
+                ATTRIBUTION_LABELS.unknown
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={showAnother}
+              disabled={verses.length <= 1}
+              aria-label="بيت آخر"
+              title="بيت آخر"
+              className="absolute right-0 top-1/2 inline-flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-(--radius-control) border border-line bg-surface/80 text-ink-soft backdrop-blur-sm transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:border-ink-soft hover:text-ink hover:shadow-xs motion-safe:active:scale-[0.94] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <UiIcon name="refresh" size="sm" />
+            </button>
+          </div>
           {verse.poemTitle ? (
             <p className="mt-1.5 text-ink-soft">
               من{' '}
@@ -115,59 +127,46 @@ export function VerseShowcase({ verses }: { verses: ShowcaseVerse[] }) {
       </figure>
 
       <div className="mx-auto max-w-2xl space-y-3">
-        <div className="flex items-start gap-3">
-          <details className="min-w-0 flex-1 rounded-(--radius-control) border border-line bg-surface/85 px-4 py-3 text-sm backdrop-blur-sm">
-            <summary className="cursor-pointer font-medium text-ink">عن هذا البيت ومصدره</summary>
-            <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 border-t border-line/70 pt-3 sm:grid-cols-2">
-              {verse.eraName ? (
-                <div>
-                  <dt className="text-ink-soft">العصر</dt>
-                  <dd className="font-medium text-ink">{verse.eraName}</dd>
-                </div>
-              ) : null}
-              {verse.meterName ? (
-                <div>
-                  <dt className="text-ink-soft">البحر</dt>
-                  <dd className="font-medium text-ink">{verse.meterName}</dd>
-                </div>
-              ) : null}
-              {verse.rhymeLetter ? (
-                <div>
-                  <dt className="text-ink-soft">القافية</dt>
-                  <dd className="font-medium text-ink">{verse.rhymeLetter}</dd>
-                </div>
-              ) : null}
+        <details className="w-full rounded-(--radius-control) border border-line bg-surface/85 px-4 py-3 text-sm backdrop-blur-sm">
+          <summary className="cursor-pointer font-medium text-ink">عن هذا البيت ومصدره</summary>
+          <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 border-t border-line/70 pt-3 sm:grid-cols-2">
+            {verse.eraName ? (
               <div>
-                <dt className="text-ink-soft">التحقق</dt>
-                <dd className="font-medium text-ink">
-                  {VERIFICATION_LABELS[verse.verificationStatus]}
-                </dd>
+                <dt className="text-ink-soft">العصر</dt>
+                <dd className="font-medium text-ink">{verse.eraName}</dd>
               </div>
+            ) : null}
+            {verse.meterName ? (
               <div>
-                <dt className="text-ink-soft">المصدر</dt>
-                <dd className="font-medium text-ink">
-                  {verse.sourceName}
-                  {verse.sourceLocator ? ` — ${verse.sourceLocator}` : ''}
-                </dd>
+                <dt className="text-ink-soft">البحر</dt>
+                <dd className="font-medium text-ink">{verse.meterName}</dd>
               </div>
+            ) : null}
+            {verse.rhymeLetter ? (
               <div>
-                <dt className="text-ink-soft">الحقوق</dt>
-                <dd className="font-medium text-ink">{RIGHTS_LABELS[verse.rightsStatus]}</dd>
+                <dt className="text-ink-soft">القافية</dt>
+                <dd className="font-medium text-ink">{verse.rhymeLetter}</dd>
               </div>
-            </dl>
-          </details>
-
-          <button
-            type="button"
-            onClick={showAnother}
-            disabled={verses.length <= 1}
-            aria-label="بيت آخر"
-            title="بيت آخر"
-            className="inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-(--radius-control) border border-line bg-surface/85 text-ink backdrop-blur-sm transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:border-ink-soft hover:shadow-sm motion-safe:active:scale-[0.94] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <UiIcon name="refresh" size="md" />
-          </button>
-        </div>
+            ) : null}
+            <div>
+              <dt className="text-ink-soft">التحقق</dt>
+              <dd className="font-medium text-ink">
+                {VERIFICATION_LABELS[verse.verificationStatus]}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-ink-soft">المصدر</dt>
+              <dd className="font-medium text-ink">
+                {verse.sourceName}
+                {verse.sourceLocator ? ` — ${verse.sourceLocator}` : ''}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-ink-soft">الحقوق</dt>
+              <dd className="font-medium text-ink">{RIGHTS_LABELS[verse.rightsStatus]}</dd>
+            </div>
+          </dl>
+        </details>
       </div>
     </section>
   );
