@@ -24,9 +24,27 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: brand.assets.iconMaskable, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
     shortcuts: [
-      { name: 'المجلس', url: '/feed' },
-      { name: 'السجال', url: '/duels' },
-      { name: 'المكتبة', url: '/library' },
+      {
+        name: 'المجلس',
+        url: '/feed',
+        icons: [
+          { src: '/brand/diwan-majlis.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+        ],
+      },
+      {
+        name: 'السجال',
+        url: '/duels',
+        icons: [
+          { src: '/brand/diwan-sijal.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+        ],
+      },
+      {
+        name: 'المكتبة',
+        url: '/library',
+        icons: [
+          { src: '/brand/diwan-library.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+        ],
+      },
     ],
   };
 }

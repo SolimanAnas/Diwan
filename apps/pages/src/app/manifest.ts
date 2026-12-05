@@ -31,6 +31,43 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: 'maskable',
       },
     ],
-    shortcuts: [{ name: 'المكتبة', url: withBase('/library/') }],
+    shortcuts: [
+      {
+        name: 'المجلس',
+        url: withBase('/feed/'),
+        icons: [
+          {
+            src: withBase('/brand/diwan-majlis.png'),
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any',
+          },
+        ],
+      },
+      {
+        name: 'السجال',
+        url: withBase('/duels/'),
+        icons: [
+          {
+            src: withBase('/brand/diwan-sijal.png'),
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any',
+          },
+        ],
+      },
+      {
+        name: 'المكتبة',
+        url: withBase('/library/'),
+        icons: [
+          {
+            src: withBase('/brand/diwan-library.png'),
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any',
+          },
+        ],
+      },
+    ],
   };
 }
