@@ -70,17 +70,18 @@ describe.skipIf(!baseUrl)('searchVerses (integration)', () => {
   });
 
   it('preserves poet/title discovery even when exact verse hits exceed page size', async () => {
-    // "على" appears in many verses (>20) AND in poem title "على قدر أهل العزم".
-    const page1 = await searchVerses(parseLibraryQuery({ q: 'على', page: '1' }));
+    // "على" within Abbasid poems has >20 exact verse hits AND matches the title
+    // "على قدر أهل العزم" (mutanabbi-ala-qadr).
+    const page1 = await searchVerses(parseLibraryQuery({ q: 'على', era: 'abbasid', page: '1' }));
     expect(page1.hits.length).toBe(LIBRARY_PAGE_SIZE);
     expect(page1.hasMore).toBe(true);
 
-    // Collect pages to verify title-matched poem verses remain discoverable even
-    // when exact verse hits exceed page size.
     const allIds = new Set(page1.hits.map((h) => h.id));
     let foundTitleMatch = page1.hits.some((h) => h.poemSlug === 'mutanabbi-ala-qadr');
     for (let p = 2; p <= 20 && !foundTitleMatch; p++) {
-      const next = await searchVerses(parseLibraryQuery({ q: 'على', page: String(p) }));
+      const next = await searchVerses(
+        parseLibraryQuery({ q: 'على', era: 'abbasid', page: String(p) }),
+      );
       for (const h of next.hits) {
         expect(allIds.has(h.id)).toBe(false);
         allIds.add(h.id);
@@ -136,5 +137,13 @@ describe.skipIf(!baseUrl)('searchVerses (integration)', () => {
     expect(diacriticsFree.hits.some((h) => h.poemSlug === 'ibn-al-nahhas-khudh-bi-yadi')).toBe(
       true,
     );
+
+    const batch2Poet = await searchVerses(parseLibraryQuery({ q: 'رؤبة بن العجاج' }));
+    expect(batch2Poet.total).toBeGreaterThanOrEqual(1);
+    expect(batch2Poet.hits.some((h) => h.poetSlug === 'ruba-bin-al-ajjaj')).toBe(true);
+
+    const batch2Verse = await searchVerses(parseLibraryQuery({ q: 'دق شوال في قفا رمضان' }));
+    expect(batch2Verse.total).toBeGreaterThanOrEqual(1);
+    expect(batch2Verse.hits.some((h) => h.poemSlug === 'safi-hilli-daqqa-shawwal')).toBe(true);
   });
 });
