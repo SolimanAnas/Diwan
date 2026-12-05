@@ -1,19 +1,33 @@
+'use client';
+
 import { getBrand } from '@workspace/brand';
 import Image from 'next/image';
 import Link from 'next/link';
-import { getViewer } from '@/lib/viewer';
+import { useViewer } from '@/lib/use-viewer';
 import { AccountMenu } from './account-menu';
 import { HeaderNav, MobileTabBar } from './site-nav';
 import { buttonClass } from './ui/button';
 
-export async function SiteHeader() {
+function AccountSkeleton() {
+  return (
+    <span
+      aria-hidden="true"
+      className="block h-11 w-24 animate-pulse rounded-full border border-line bg-surface/70"
+    />
+  );
+}
+
+export function SiteHeader() {
   const brand = getBrand();
-  const viewer = await getViewer();
+  const { status, signedIn, viewer } = useViewer();
+  const loading = status === 'loading';
   const account = viewer?.profile
     ? { href: `/u/${viewer.profile.handle}`, label: 'ملفّي' }
     : viewer
       ? { href: '/onboarding', label: 'ملفّي' }
-      : { href: '/sign-in', label: 'الدخول' };
+      : signedIn
+        ? { href: '/settings', label: 'الحساب' }
+        : { href: '/sign-in', label: 'الدخول' };
 
   return (
     <>
@@ -41,7 +55,9 @@ export async function SiteHeader() {
           </div>
 
           <nav aria-label="الحساب" className="flex shrink-0 items-center gap-2">
-            {viewer?.profile ? (
+            {loading ? (
+              <AccountSkeleton />
+            ) : viewer?.profile ? (
               <AccountMenu
                 displayName={viewer.profile.displayName}
                 handle={viewer.profile.handle}
@@ -54,6 +70,10 @@ export async function SiteHeader() {
               >
                 أكمل ملفك
               </Link>
+            ) : signedIn ? (
+              <Link href="/settings" className={buttonClass('secondary', 'min-h-11 px-4 text-sm')}>
+                الحساب
+              </Link>
             ) : (
               <Link href="/sign-in" className={buttonClass('secondary', 'min-h-11 px-4 text-sm')}>
                 الدخول
@@ -62,7 +82,7 @@ export async function SiteHeader() {
           </nav>
         </div>
       </header>
-      <MobileTabBar account={account} />
+      <MobileTabBar account={account} accountPending={loading} />
     </>
   );
 }

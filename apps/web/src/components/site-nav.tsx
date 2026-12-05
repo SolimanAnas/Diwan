@@ -9,6 +9,7 @@ interface NavItem {
   label: string;
   icon: ReactNode;
   isActive: (path: string) => boolean;
+  isAccount?: boolean;
 }
 
 const iconProps = {
@@ -73,6 +74,7 @@ function items(account: { href: string; label: string }): NavItem[] {
     {
       href: account.href,
       label: account.label,
+      isAccount: true,
       isActive: (path) =>
         ['/u/', '/settings', '/sign-in', '/onboarding', '/moderation'].some((prefix) =>
           path.startsWith(prefix),
@@ -117,7 +119,13 @@ export function HeaderNav() {
 }
 
 /** Bottom tab bar on phones, within thumb reach. */
-export function MobileTabBar({ account }: { account: { href: string; label: string } }) {
+export function MobileTabBar({
+  account,
+  accountPending = false,
+}: {
+  account: { href: string; label: string };
+  accountPending?: boolean;
+}) {
   const path = usePathname();
   return (
     <nav
@@ -126,6 +134,19 @@ export function MobileTabBar({ account }: { account: { href: string; label: stri
     >
       <ul className="grid grid-cols-5">
         {items(account).map((item) => {
+          if (item.isAccount && accountPending) {
+            return (
+              <li key="account-pending">
+                <span
+                  aria-hidden="true"
+                  className="flex min-h-16 flex-col items-center justify-center gap-1"
+                >
+                  <span className="h-7 w-10 animate-pulse rounded-full bg-line/50" />
+                  <span className="h-1.5 w-8 animate-pulse rounded-full bg-line/40" />
+                </span>
+              </li>
+            );
+          }
           const active = item.isActive(path);
           return (
             <li key={item.label}>

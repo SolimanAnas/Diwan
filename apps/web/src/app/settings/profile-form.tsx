@@ -1,10 +1,11 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useEffect, useActionState, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { FormMessage, TextAreaField, TextField } from '@/components/ui/field';
 import { formatInteger } from '@/lib/format';
 import { BIO_MAX, DISPLAY_NAME_MAX } from '@/lib/profile-rules';
+import { refreshViewer } from '@/lib/use-viewer';
 import { updateProfile, type ProfileSettingsState } from './actions';
 
 export function ProfileForm({ displayName, bio }: { displayName: string; bio: string }) {
@@ -12,6 +13,10 @@ export function ProfileForm({ displayName, bio }: { displayName: string; bio: st
     values: { displayName, bio },
   });
   const [bioLength, setBioLength] = useState([...(state.values?.bio ?? bio)].length);
+
+  useEffect(() => {
+    if (state.saved) refreshViewer();
+  }, [state.saved, state.values?.displayName]);
 
   return (
     <form action={action} className="space-y-5" noValidate>
