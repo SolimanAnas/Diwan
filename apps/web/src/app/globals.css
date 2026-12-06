@@ -470,6 +470,135 @@
 }
 
 /*
+ * The home verse card: the parchment frame (verse-card.webp, 16:9, transparent
+ * corners) with its title tab on top, the verse in the upper half, the divider
+ * at 56%, then poet, poem and actions below it. Every size is a share of the
+ * card's width (cqw), so the layout scales as a whole.
+ */
+.verse-card {
+  position: relative;
+  container: vcard / inline-size;
+  aspect-ratio: 1.6;
+  max-width: 42rem;
+  margin-inline: auto;
+  background-image: url(/brand/verse-card.webp);
+  background-size: 100% 100%;
+  font-family: var(--font-verse);
+}
+.verse-card > * {
+  position: absolute;
+  inset-inline: 0;
+  margin: 0;
+}
+.verse-card-tab {
+  top: 1.5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6cqw;
+  height: 9%;
+  color: #fff3d6;
+  font-size: 4.2cqw;
+  font-weight: 700;
+  line-height: 1;
+}
+.verse-card-tab svg {
+  width: 4.4cqw;
+  height: 4.4cqw;
+}
+.verse-card-verse {
+  top: 17%;
+  height: 33%;
+  padding-inline: 15.5cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.verse-card-verse > a {
+  width: 100%;
+}
+.verse-card .verse-hero {
+  font-size: 6.4cqw;
+  line-height: 1.4;
+}
+.verse-card .verse-hero .verse-line {
+  row-gap: 0.12em;
+}
+.verse-card-verse.is-medium .verse-hero {
+  font-size: 5.4cqw;
+}
+.verse-card-verse.is-long .verse-hero {
+  font-size: 4.6cqw;
+}
+.verse-card-caption {
+  top: 60%;
+  text-align: center;
+}
+.verse-card-poet {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 4.6cqw;
+  line-height: 1.3;
+}
+.verse-card-refresh {
+  position: absolute;
+  inset-inline-end: 6cqw;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 7.5cqw;
+  height: 7.5cqw;
+  border-radius: 9999px;
+  border: 1px solid var(--brand-line);
+  background: rgb(255 248 232 / 0.7);
+  color: var(--brand-ink-soft);
+  cursor: pointer;
+}
+.verse-card-refresh:disabled {
+  opacity: 0.6;
+}
+.verse-card-poem {
+  margin: 0.6cqw 0 0;
+  font-size: 3.4cqw;
+  color: var(--brand-ink-soft);
+}
+.verse-card-actions {
+  top: 80%;
+  display: flex;
+  justify-content: center;
+  gap: 2cqw;
+  padding-inline: 6cqw;
+}
+.verse-card-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2cqw;
+  min-height: 8cqw;
+  padding-inline: 3cqw;
+  border-radius: 9999px;
+  border: 1px solid var(--brand-line);
+  background: rgb(255 248 232 / 0.75);
+  color: var(--brand-ink);
+  font-family: inherit;
+  font-size: 3.1cqw;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.verse-card-actions button.is-on {
+  color: var(--brand-rubric);
+  border-color: var(--brand-rubric);
+}
+.verse-card-actions button [data-ui-icon] {
+  width: 4cqw;
+  height: 4cqw;
+}
+
+/*
  * Home hero: a wide 2:1 scene shown at full width along the bottom of the hero,
  * with its own sky colour continued above it, so the book and the quill stay in
  * view on a phone. The lower edge fades into the page. Set as a background (not
@@ -491,6 +620,7 @@
   position: absolute;
   inset: 0;
   background: var(--hero-day) center bottom / cover no-repeat;
+  /* On a phone the hero is exactly the picture's 2:1 shape, so nothing is cropped. */
 }
 [data-theme='dark'] .home-hero-art {
   background: #000f26;

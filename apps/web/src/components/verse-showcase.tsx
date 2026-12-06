@@ -1,19 +1,24 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
+import { copyToClipboard } from '@/lib/clipboard';
 import { ATTRIBUTION_LABELS } from '@/lib/labels';
 import type { FeaturedVerse } from '@/lib/library';
+import { useMyLibrary } from './my-library-provider';
 import { ProvenancePanel } from './provenance-panel';
 import { UiIcon } from './ui-icon';
 import { Verse } from './verse';
+import { VerseShareSheet } from './verse-share-sheet';
 
 /** The home page verse, its attribution, and the evidence behind it. */
 export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse }) {
   const [verse, setVerse] = useState(initialVerse);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const { isVerseSaved, toggleVerse } = useMyLibrary();
 
   async function showAnother() {
     setLoading(true);
@@ -32,6 +37,20 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
   }
 
   const { poet, poem } = verse;
+  const longest = Math.max(verse.sadr.length, verse.ajuz?.length ?? 0);
+  // Keep both lines of the verse inside the card: smaller type for a longer hemistich.
+  const sizeClass = longest > 34 ? 'is-long' : longest > 26 ? 'is-medium' : '';
+  const saved = isVerseSaved(verse.id);
+
+  async function copyVerse() {
+    const lines = [verse.sadr, verse.ajuz].filter(Boolean).join('\n');
+    const source = [poet?.nameAr, poem.titleAr ? `«${poem.titleAr}»` : null]
+      .filter(Boolean)
+      .join(' — ');
+    const ok = await copyToClipboard(source ? `${lines}\n— ${source}` : lines);
+    setNotice(ok ? 'نُسخ البيت' : 'تعذّر النسخ');
+    setTimeout(() => setNotice(null), 2500);
+  }
 
   return (
     <section aria-labelledby="verse-heading" className="space-y-6">
@@ -41,35 +60,45 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
 
       <figure
         key={verse.id}
-        className="motion-safe:animate-[verse-in_420ms_ease-out]"
+        className="verse-card parchment-leaf motion-safe:animate-[verse-in_420ms_ease-out]"
         aria-live="polite"
       >
-        <Link
-          href={`/verses/${verse.id}`}
-          className="block rounded-lg transition-opacity duration-150 hover:opacity-90"
-          aria-label="افتح صفحة البيت"
-        >
-          <Verse
-            sadr={verse.sadr}
-            ajuz={verse.ajuz}
-            className="verse-hero"
-            poetName={poet?.nameAr}
-            poemTitle={poem.titleAr}
-            sharePath={`/verses/${verse.id}`}
-          />
-        </Link>
-        <figcaption className="mx-auto mt-6 max-w-xl text-center">
-          <Image
-            src="/brand/separator.webp"
-            alt=""
-            width={640}
-            height={48}
-            className="mx-auto mb-5 h-auto w-full max-w-md sm:mb-6"
-          />
-          <div className="relative flex items-center justify-center px-11">
-            <p className="font-verse text-2xl font-bold leading-snug">
+        <p className="verse-card-tab">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+            <path d="M3.5 10h17M8 3v4M16 3v4" strokeLinecap="round" />
+          </svg>
+          <span>بيت اليوم</span>
+        </p>
+
+        <div className={`verse-card-verse ${sizeClass}`}>
+          <Link
+            href={`/verses/${verse.id}`}
+            className="block rounded-lg transition-opacity duration-150 hover:opacity-90"
+            aria-label="افتح صفحة البيت"
+          >
+            <Verse
+              sadr={verse.sadr}
+              ajuz={verse.ajuz}
+              className="verse-hero"
+              poetName={poet?.nameAr}
+              poemTitle={poem.titleAr}
+              sharePath={`/verses/${verse.id}`}
+            />
+          </Link>
+        </div>
+
+        <figcaption className="verse-card-caption">
+          <div className="verse-card-poet">
+            <p className="font-verse font-bold">
               {poet ? (
-                <Link href={`/poets/${poet.slug}`} className="hover:underline underline-offset-8">
+                <Link href={`/poets/${poet.slug}`} className="hover:underline underline-offset-4">
                   {poet.nameAr}
                 </Link>
               ) : (
@@ -82,7 +111,7 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
               disabled={loading}
               aria-label="بيت آخر"
               title="بيت آخر"
-              className="absolute right-0 top-1/2 inline-flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-(--radius-control) border border-line bg-surface/80 text-ink-soft backdrop-blur-sm transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:border-ink-soft hover:text-ink hover:shadow-xs motion-safe:active:scale-[0.94] disabled:cursor-not-allowed disabled:opacity-60"
+              className="verse-card-refresh"
             >
               <UiIcon
                 name="refresh"
@@ -92,18 +121,54 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
             </button>
           </div>
           {poem.titleAr ? (
-            <p className="mt-1.5 text-ink-soft">
+            <p className="verse-card-poem">
               من{' '}
-              <Link
-                href={`/poems/${poem.slug}`}
-                className="hover:text-ink hover:underline underline-offset-4"
-              >
+              <Link href={`/poems/${poem.slug}`} className="hover:underline underline-offset-4">
                 «{poem.titleAr}»
               </Link>
             </p>
           ) : null}
         </figcaption>
+
+        <div className="verse-card-actions">
+          <button
+            type="button"
+            aria-pressed={saved}
+            onClick={() => void toggleVerse(verse.id)}
+            className={saved ? 'is-on' : ''}
+          >
+            <UiIcon name={saved ? 'heart-filled' : 'heart-outline'} size="xs" />
+            <span>{saved ? 'في المفضلة' : 'إضافة للمفضلة'}</span>
+          </button>
+          <button type="button" onClick={copyVerse}>
+            <UiIcon name="copy" size="xs" />
+            <span>نسخ</span>
+          </button>
+          <button type="button" onClick={() => setShareOpen(true)}>
+            <UiIcon name="share" size="xs" />
+            <span>مشاركة</span>
+          </button>
+        </div>
       </figure>
+      {notice ? (
+        <p role="status" className="text-center text-sm text-ink-soft">
+          {notice}
+        </p>
+      ) : null}
+      {shareOpen ? (
+        <VerseShareSheet
+          open={shareOpen}
+          onOpenChange={setShareOpen}
+          verse={{
+            verseId: verse.id,
+            sadr: verse.sadr,
+            ajuz: verse.ajuz,
+            poetName: poet?.nameAr,
+            poemTitle: poem.titleAr,
+            sharePath: `/verses/${verse.id}`,
+          }}
+        />
+      ) : null}
 
       <div className="mx-auto max-w-2xl space-y-3">
         <ProvenancePanel
