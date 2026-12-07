@@ -22,25 +22,16 @@ test('ranked invite duel: progression summary, career profile, leaderboard, and 
     await signInWithProfile(guest, uniqueEmail('ranked-guest'), guestHandle, 'خصم مصنف');
 
     await host.goto('/duels');
+    await host.getByRole('tab', { name: 'المنافسة المُصنّفة' }).click();
     const queueCard = host.getByTestId('ranked-queue-card');
     await expect(queueCard).toBeVisible();
 
-    // RankBadge renders a single sprite slice from /brand/rank-badges.png (not the full sheet).
-    const sprite = queueCard.locator('[data-rank-tier]').first();
-    await expect(sprite).toBeVisible();
-    const styles = await sprite.evaluate((el) => {
-      const computed = window.getComputedStyle(el);
-      return {
-        backgroundImage: computed.backgroundImage,
-        backgroundSize: el.style.backgroundSize,
-        backgroundPosition: el.style.backgroundPosition,
-      };
-    });
-    expect(styles.backgroundImage).toContain('/brand/rank-badges.png');
-    expect(styles.backgroundSize).toMatch(/^\d+(\.\d+)?% auto$/u);
-    expect(styles.backgroundPosition).not.toBe('');
-    const spriteRes = await host.request.get('/brand/rank-badges.png');
-    expect(spriteRes.status()).toBe(200);
+    // RankBadge renders the tier's own badge image.
+    const badge = queueCard.locator('[data-rank-tier]').first();
+    await expect(badge).toBeVisible();
+    await expect(badge).toHaveAttribute('src', /rank-poet/u);
+    const badgeRes = await host.request.get('/brand/rank-poet.webp');
+    expect(badgeRes.status()).toBe(200);
 
     // Start a ranked friend duel.
     await host.getByRole('tab', { name: 'سجال مخصّص' }).click();
@@ -105,10 +96,12 @@ test('ranked matchmaking queue: join, reconnect on reload, cancel, and match two
 
     // Player A joins queue, reloads page to verify reconnect recovery, then cancels.
     await pageA.goto('/duels');
+    await pageA.getByRole('tab', { name: 'المنافسة المُصنّفة' }).click();
     await pageA.getByRole('button', { name: 'ابحث عن خصم مُصنّف' }).click();
     await expect(pageA.getByText(/جارٍ البحث عن خصم/u)).toBeVisible();
 
     await pageA.reload();
+    await pageA.getByRole('tab', { name: 'المنافسة المُصنّفة' }).click();
     await expect(pageA.getByText(/جارٍ البحث عن خصم/u)).toBeVisible();
 
     await pageA.getByRole('button', { name: 'إلغاء البحث' }).click();
@@ -119,6 +112,7 @@ test('ranked matchmaking queue: join, reconnect on reload, cancel, and match two
     await expect(pageA.getByText(/جارٍ البحث عن خصم/u)).toBeVisible();
 
     await pageB.goto('/duels');
+    await pageB.getByRole('tab', { name: 'المنافسة المُصنّفة' }).click();
     await pageB.getByRole('button', { name: 'ابحث عن خصم مُصنّف' }).click();
 
     await Promise.all([

@@ -26,7 +26,7 @@ export function DuelHub({
   /** The reader's duels, or null when there are none yet. */
   duelList: ReactNode | null;
 }) {
-  const [tab, setTab] = useState<Tab>('ranked');
+  const [tab, setTab] = useState<Tab>('custom');
   const [opponent, setOpponent] = useState<DuelOpponent>('friend');
 
   function tryBot() {

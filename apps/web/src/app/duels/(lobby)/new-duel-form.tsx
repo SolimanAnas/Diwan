@@ -161,7 +161,7 @@ export function NewDuelForm({
       <div className="space-y-6">
         <fieldset>
           <legend className="mb-2 text-sm font-medium">وقت الإنشاد في كل دور</legend>
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-4 gap-2.5">
             {TURN_SECONDS_OPTIONS.map((seconds) => (
               <label key={seconds} className={chip}>
                 <input

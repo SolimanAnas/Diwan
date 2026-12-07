@@ -17,7 +17,7 @@ import type {
 
 export type { DuelMode, InvalidReason, Phase, ReviewOutcome, Seat, TextSource, Verdict };
 
-export const TURN_SECONDS_OPTIONS = [45, 60, 90] as const;
+export const TURN_SECONDS_OPTIONS = [45, 60, 90, 120] as const;
 export const STRIKE_OPTIONS = [1, 2, 3] as const;
 
 /** Letters offered in same-letter duels (comparison classes: ا covers أ إ آ). */

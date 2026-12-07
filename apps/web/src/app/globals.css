@@ -925,3 +925,43 @@ body:has(.home-hero) .site-header,
     transform: translateY(-100%);
   }
 }
+
+/* Level progress bar: grows in, with a slow sheen passing over the fill. */
+.level-bar {
+  position: relative;
+  overflow: hidden;
+  transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.level-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.4) 50%, transparent 70%);
+  transform: translateX(120%);
+  animation: level-sheen 2.8s ease-in-out 1.2s infinite;
+}
+@keyframes level-sheen {
+  to {
+    transform: translateX(-120%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .level-bar::after {
+    animation: none;
+  }
+}
+
+/* The duel's score + timer bar stays pinned; when the site header slides away it moves up to the edge. */
+.turn-bar {
+  transition: top 0.25s;
+}
+body:has(.site-header[data-hidden='true']) .turn-bar {
+  top: 0.5rem;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}

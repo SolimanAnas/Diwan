@@ -121,6 +121,8 @@ export function DuelRoom({ initial, inviteUrl }: { initial: DuelView; inviteUrl:
         </p>
       ) : null}
 
+      <OpponentVerseToast view={view} />
+
       <DuelHistory view={view} />
 
       {view.status === 'active' ? <ForfeitButton view={view} run={run} pending={pending} /> : null}
@@ -151,7 +153,7 @@ function TurnBar({ view, offset }: { view: DuelView; offset: number }) {
   const acting = turn ? (turn.phase === 'reviewing' ? 1 - turn.seat : turn.seat) : null;
   return (
     <div
-      className={`${turn ? 'sticky top-[4.5rem] z-10' : 'relative'} mt-3 overflow-hidden rounded-(--radius-sheet) border border-line bg-surface/95 backdrop-blur-md`}
+      className={`${turn ? 'turn-bar sticky top-[4.5rem] z-30' : 'relative'} mt-3 overflow-hidden rounded-(--radius-sheet) border border-line bg-surface/95 backdrop-blur-md`}
     >
       <div
         className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-3 pt-2.5 pb-3 sm:px-4"
@@ -344,9 +346,10 @@ function TurnClock({
           {seconds > 0 ? `${formatInteger(seconds)} ث` : 'انتهى'}
         </span>
       </div>
+      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2 bg-line/60" />
       <span
         aria-hidden="true"
-        className="absolute start-0 bottom-0 h-1 transition-[width,background-color] duration-300 ease-linear motion-reduce:transition-none"
+        className="absolute start-0 bottom-0 h-2 transition-[width,background-color] duration-300 ease-linear motion-reduce:transition-none"
         style={{ width: `${fraction * 100}%`, backgroundColor: color }}
       />
     </>
@@ -504,7 +507,7 @@ function VerseTextForm({
           rows={3}
           maxLength={MAX_VERSE_CHARS}
           dir="rtl"
-          className="block w-full rounded-(--radius-control) border border-line bg-surface px-4 py-2.5 font-verse text-xl leading-loose hover:border-ink-soft focus-visible:border-focus"
+          className="block w-full rounded-(--radius-control) border border-line bg-surface px-4 py-2.5 font-verse text-xl leading-loose hover:border-ink-soft focus-visible:border-ink focus-visible:ring-2 focus-visible:ring-gilt/45 focus-visible:outline-none"
         />
         <span className="block text-sm text-ink-soft">{hint}</span>
       </label>
@@ -973,6 +976,58 @@ function ForfeitButton({ view, run, pending }: { view: DuelView; run: Run; pendi
           انسحب من السجال
         </Button>
       )}
+    </div>
+  );
+}
+
+/** A brief toast with the verse the opponent has just submitted (3 seconds). */
+function OpponentVerseToast({ view }: { view: DuelView }) {
+  const [seen, setSeen] = useState(view.history.length);
+  const [toast, setToast] = useState<{ id: number; name: string; text: string } | null>(null);
+  if (view.history.length !== seen) {
+    setSeen(view.history.length);
+    const latest = view.history[0];
+    if (view.history.length > seen && latest && latest.seat !== view.viewerSeat && latest.verse) {
+      const verse = latest.verse;
+      setToast({
+        id: view.history.length,
+        name: view.players[latest.seat]?.name ?? 'خصمك',
+        text: [verse.sadr, verse.ajuz].filter(Boolean).join(' … '),
+      });
+    }
+  }
+  const id = toast?.id;
+  useEffect(() => {
+    if (!id) return;
+    const timer = setTimeout(() => setToast(null), 3000);
+    return () => clearTimeout(timer);
+  }, [id]);
+  if (!toast) return null;
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      data-testid="opponent-verse-toast"
+      className="fixed inset-x-4 bottom-28 z-50 mx-auto max-w-md rounded-(--radius-sheet) border border-line bg-ink px-4 py-3 text-center text-paper shadow-xl motion-safe:animate-[toast-in_0.25s_ease-out] sm:bottom-8"
+    >
+      <button
+        type="button"
+        onClick={() => setToast(null)}
+        aria-label="إغلاق"
+        className="absolute start-1 top-1 inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-paper/80 hover:bg-paper/15 hover:text-paper"
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4">
+          <path
+            d="m4 4 8 8m0-8-8 8"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+        </svg>
+      </button>
+      <p className="px-8 text-xs opacity-75">{toast.name} أنشد:</p>
+      <p className="mt-1 px-6 font-verse text-lg leading-relaxed">{toast.text}</p>
     </div>
   );
 }

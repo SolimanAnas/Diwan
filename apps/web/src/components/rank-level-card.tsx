@@ -2,8 +2,10 @@
 
 import { progressToNextRank, RANK_TIERS } from '@workspace/duel-engine';
 import { Dialog } from 'radix-ui';
+import { useEffect, useState } from 'react';
 import { formatInteger } from '@/lib/format';
 import { RankBadge } from './rank-badge';
+import { RANK_COLORS } from './rank-sprite';
 
 function rangeLabel(min: number, max: number | null): string {
   return max === null
@@ -17,6 +19,12 @@ function rangeLabel(min: number, max: number | null): string {
  */
 export function RankLevelCard({ rating, xp }: { rating: number; xp: number }) {
   const progress = progressToNextRank(rating);
+  // Fill from empty on arrival so the bar visibly grows to the reader's progress.
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setShown(progress.progressPct));
+    return () => cancelAnimationFrame(frame);
+  }, [progress.progressPct]);
   const currentIndex = RANK_TIERS.findIndex((tier) => tier.id === progress.current.id);
 
   return (
@@ -45,11 +53,17 @@ export function RankLevelCard({ rating, xp }: { rating: number; xp: number }) {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-label="التقدّم نحو المستوى التالي"
-          className="h-2 w-full overflow-hidden rounded-full bg-line/70"
+          className="h-3 w-full overflow-hidden rounded-full bg-line/70"
         >
           <div
-            className="h-full rounded-full bg-accent"
-            style={{ width: `${progress.progressPct}%` }}
+            className="level-bar h-full rounded-full motion-reduce:transition-none"
+            style={{
+              width: `${shown}%`,
+              backgroundImage: `linear-gradient(to left, ${RANK_COLORS[progress.current.id]}, ${
+                RANK_COLORS[progress.next?.id ?? progress.current.id]
+              })`,
+              minWidth: '0.75rem',
+            }}
           />
         </div>
         <p className="mt-1.5 text-xs text-ink-soft">

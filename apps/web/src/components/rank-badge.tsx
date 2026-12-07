@@ -1,6 +1,7 @@
 import { rankForRating, type RankTierId } from '@workspace/duel-engine';
 import { formatInteger } from '@/lib/format';
-import { RANK_SPRITE_MAP } from './rank-sprite';
+import Image from 'next/image';
+import { RANK_IMAGES } from './rank-sprite';
 
 const TIER_STYLES: Record<RankTierId, string> = {
   novice: 'border-line bg-paper/80 text-ink-soft',
@@ -12,9 +13,9 @@ const TIER_STYLES: Record<RankTierId, string> = {
 };
 
 const SPRITE_SIZES = {
-  sm: 'h-7 w-4',
-  md: 'h-9 w-5',
-  lg: 'h-14 w-8',
+  sm: 'size-7',
+  md: 'size-9',
+  lg: 'size-28',
 } as const;
 
 export function RankBadge({
@@ -32,21 +33,18 @@ export function RankBadge({
   dot?: boolean;
 }) {
   const tier = rankForRating(rating);
-  const sprite = RANK_SPRITE_MAP[tier.id];
+  const art = RANK_IMAGES[tier.id];
   const label = `${tier.nameAr} (${formatInteger(rating)})`;
 
   const icon = (
-    <span
-      role="img"
-      aria-label={iconOnly ? label : undefined}
-      aria-hidden={!iconOnly}
+    <Image
+      src={art.src}
+      alt={iconOnly ? label : ''}
+      width={256}
+      height={256}
+      sizes={size === 'lg' ? '112px' : '40px'}
       data-rank-tier={tier.id}
-      className={`inline-block shrink-0 bg-no-repeat ${SPRITE_SIZES[size]}`}
-      style={{
-        backgroundImage: "url('/brand/rank-badges.png')",
-        backgroundSize: sprite.backgroundSize,
-        backgroundPosition: sprite.backgroundPosition,
-      }}
+      className={`shrink-0 object-contain ${SPRITE_SIZES[size]}`}
     />
   );
 
