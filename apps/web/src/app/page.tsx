@@ -6,7 +6,7 @@ import { CorpusStats } from '@/components/corpus-stats';
 import { HomeHero } from '@/components/home-hero';
 import { VerseShowcase } from '@/components/verse-showcase';
 import { formatCount, POEM_FORMS, POET_FORMS, VERSE_FORMS } from '@/lib/format';
-import { getLibraryStats, getRandomVerifiedVerse } from '@/lib/library';
+import { getCuratedHeroVerse, getLibraryStats } from '@/lib/library';
 import { getViewer } from '@/lib/viewer';
 
 export default async function HomePage() {
@@ -14,7 +14,7 @@ export default async function HomePage() {
   const brand = getBrand();
   const [viewer, verse, stats] = await Promise.all([
     getViewer(),
-    getRandomVerifiedVerse(),
+    getCuratedHeroVerse(),
     getLibraryStats(),
   ]);
   const signedIn = Boolean(viewer?.profile);

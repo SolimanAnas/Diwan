@@ -16,8 +16,11 @@ import { isVerseSaved } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+const HERO_VERSE_ID_RE = /^hero-verse-\d+$/u;
 
-const loadVerse = cache(async (id: string) => (UUID_RE.test(id) ? getVersePage(id) : null));
+const loadVerse = cache(async (id: string) =>
+  UUID_RE.test(id) || HERO_VERSE_ID_RE.test(id) ? getVersePage(id) : null,
+);
 
 export async function generateMetadata({ params }: PageProps<'/verses/[id]'>): Promise<Metadata> {
   const verse = await loadVerse((await params).id);

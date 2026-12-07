@@ -1,13 +1,40 @@
 import 'server-only';
 import { schema } from '@workspace/db';
-import { and, asc, count, desc, eq, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { getDb } from './db';
+import { CURATED_HERO_VERSE_REFS } from './hero-verses';
+import {
+  getAllHeroFeaturedVerses,
+  getHeroFeaturedVerse,
+  getHeroPoemPage,
+  getHeroPoetPage,
+  getHeroVersePage,
+  isHeroPoemSlug,
+  isHeroPoetSlug,
+  isHeroVerseId,
+} from './hero-verses-data';
 import { LIBRARY_PAGE_SIZE, type LibraryQuery } from './library-params';
 
 const { verses, poems, poets, sources, meters, eras, posts, savedItems } = schema;
 
 /** Only published poems that were not rejected on review are ever shown. */
 const visiblePoem = and(eq(poems.isPublished, true), ne(poems.verificationStatus, 'rejected'));
+
+const curatedHeroVerseMatch =
+  CURATED_HERO_VERSE_REFS.length > 0
+    ? or(
+        ...CURATED_HERO_VERSE_REFS.map((r) =>
+          and(eq(poems.slug, r.poemSlug), eq(verses.position, r.position)),
+        ),
+      )
+    : sql`false`;
+
+export const curatedHeroVerseWhere = and(
+  visiblePoem,
+  eq(poems.verificationStatus, 'verified'),
+  isNotNull(verses.ajuz),
+  curatedHeroVerseMatch,
+);
 
 export interface VerseHit {
   id: string;
@@ -622,7 +649,9 @@ export async function getPoetPage(slug: string): Promise<PoetPage | null> {
     .leftJoin(eras, eq(eras.slug, poets.eraSlug))
     .where(eq(poets.slug, slug))
     .limit(1);
-  if (!poet) return null;
+  if (!poet) {
+    return getHeroPoetPage(slug);
+  }
 
   const poemRows = await db
     .select({
@@ -794,7 +823,9 @@ export async function getPoemPage(slug: string): Promise<PoemPage | null> {
     .leftJoin(meters, eq(meters.slug, poems.meterSlug))
     .where(and(eq(poems.slug, slug), visiblePoem))
     .limit(1);
-  if (!poem) return null;
+  if (!poem) {
+    return getHeroPoemPage(slug);
+  }
 
   const neighbours = poem.poetId ? await getPoemNeighbours(poem.poetId, poem.slug) : null;
 
@@ -874,6 +905,9 @@ export interface VersePage {
 }
 
 export async function getVersePage(id: string): Promise<VersePage | null> {
+  if (isHeroVerseId(id)) {
+    return getHeroVersePage(id);
+  }
   const db = getDb();
   const [row] = await db
     .select({
@@ -935,6 +969,63 @@ export interface FeaturedVerse {
   poem: { slug: string; titleAr: string | null; meterName: string | null };
   poet: PoetRef | null;
   provenance: Provenance;
+}
+
+export async function getCuratedHeroVerse(excludeId?: string): Promise<FeaturedVerse | null> {
+  const heroExtras = getAllHeroFeaturedVerses().filter((v) => v.id !== excludeId);
+
+  if (CURATED_HERO_VERSE_REFS.length === 0) {
+    if (heroExtras.length === 0) return null;
+    return heroExtras[Math.floor(Math.random() * heroExtras.length)] ?? null;
+  }
+
+  const db = getDb();
+  const conditions: SQL[] = [curatedHeroVerseWhere!];
+  if (excludeId) conditions.push(ne(verses.id, excludeId));
+
+  const run = (where: SQL | undefined) =>
+    db
+      .select({
+        id: verses.id,
+        sadr: verses.sadr,
+        ajuz: verses.ajuz,
+        rhymeLetter: verses.rhymeLetter,
+        poemSlug: poems.slug,
+        poemTitle: poems.titleAr,
+        meterName: meters.nameAr,
+        ...poetRefColumns(),
+        ...provenanceColumns(),
+      })
+      .from(verses)
+      .innerJoin(poems, eq(poems.id, verses.poemId))
+      .innerJoin(sources, eq(sources.id, poems.sourceId))
+      .leftJoin(poets, eq(poets.id, poems.poetId))
+      .leftJoin(eras, eq(eras.slug, poets.eraSlug))
+      .leftJoin(meters, eq(meters.slug, poems.meterSlug))
+      .where(where)
+      .orderBy(sql`random()`)
+      .limit(1);
+
+  let [row] = await run(and(...conditions));
+  if (!row && excludeId) {
+    [row] = await run(curatedHeroVerseWhere);
+  }
+
+  const dbVerse: FeaturedVerse | null = row
+    ? {
+        id: row.id,
+        sadr: row.sadr,
+        ajuz: row.ajuz,
+        rhymeLetter: row.rhymeLetter,
+        poem: { slug: row.poemSlug, titleAr: row.poemTitle, meterName: row.meterName },
+        poet: toPoetRef(row),
+        provenance: toProvenance(row),
+      }
+    : null;
+
+  const pool: FeaturedVerse[] = [...heroExtras, ...(dbVerse ? [dbVerse] : [])];
+  if (pool.length === 0) return null;
+  return pool[Math.floor(Math.random() * pool.length)] ?? null;
 }
 
 /**

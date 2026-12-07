@@ -1,0 +1,293 @@
+{
+  "schemaVersion": 1,
+  "kind": "hero-poets",
+  "poets": [
+    {
+      "id": "hero-poet-1",
+      "slug": "zhyr-bn-aby-slma",
+      "nameAr": "زهير بن أبي سلمى",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-2",
+      "slug": "almtnby",
+      "nameAr": "المتنبي",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-3",
+      "slug": "abw-alatahyh",
+      "nameAr": "أبو العتاهية",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-4",
+      "slug": "alamam-alshafay",
+      "nameAr": "الإمام الشافعي",
+      "reviewStatus": "review",
+      "reviewLabel": "قيد المراجعة"
+    },
+    {
+      "id": "hero-poet-5",
+      "slug": "abw-alqasm-alshaby",
+      "nameAr": "أبو القاسم الشابي",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-6",
+      "slug": "abn-alwrdy",
+      "nameAr": "ابن الوردي",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-7",
+      "slug": "ahmd-shwqy",
+      "nameAr": "أحمد شوقي",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-8",
+      "slug": "hatm-altaiy",
+      "nameAr": "حاتم الطائي",
+      "reviewStatus": "review",
+      "reviewLabel": "قيد المراجعة"
+    },
+    {
+      "id": "hero-poet-9",
+      "slug": "antrh-bn-shdad",
+      "nameAr": "عنترة بن شداد",
+      "reviewStatus": "review",
+      "reviewLabel": "قيد المراجعة"
+    },
+    {
+      "id": "hero-poet-10",
+      "slug": "abw-alaswd-alduly",
+      "nameAr": "أبو الأسود الدؤلي",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-11",
+      "slug": "hafz-abrahym",
+      "nameAr": "حافظ إبراهيم",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-12",
+      "slug": "abw-fras-alhmdany",
+      "nameAr": "أبو فراس الحمداني",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-13",
+      "slug": "lbyd-bn-rbyah",
+      "nameAr": "لبيد بن ربيعة",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-14",
+      "slug": "abw-tmam",
+      "nameAr": "أبو تمام",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-15",
+      "slug": "abw-altyb-almtnby",
+      "nameAr": "أبو الطيب المتنبي",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-16",
+      "slug": "aylya-abw-mady",
+      "nameAr": "إيليا أبو ماضي",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-17",
+      "slug": "amrw-alqys",
+      "nameAr": "امرؤ القيس",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-18",
+      "slug": "trfh-bn-alabd",
+      "nameAr": "طرفة بن العبد",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-19",
+      "slug": "amrw-bn-klthwm",
+      "nameAr": "عمرو بن كلثوم",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-20",
+      "slug": "alsmwal-bn-aadya",
+      "nameAr": "السموأل بن عادياء",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-21",
+      "slug": "alnabghh-aldhbyany",
+      "nameAr": "النابغة الذبياني",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-22",
+      "slug": "alhtyyh",
+      "nameAr": "الحطيئة",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-23",
+      "slug": "kab-bn-zhyr",
+      "nameAr": "كعب بن زهير",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-24",
+      "slug": "hsan-bn-thabt",
+      "nameAr": "حسان بن ثابت",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-25",
+      "slug": "alkhnsa",
+      "nameAr": "الخنساء",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-26",
+      "slug": "jryr",
+      "nameAr": "جرير",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-27",
+      "slug": "alfrzdq",
+      "nameAr": "الفرزدق",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-28",
+      "slug": "jmyl-bthynh",
+      "nameAr": "جميل بثينة",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-29",
+      "slug": "abw-nwas",
+      "nameAr": "أبو نواس",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-30",
+      "slug": "albhtry",
+      "nameAr": "البحتري",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-31",
+      "slug": "alshryf-alrdy",
+      "nameAr": "الشريف الرضي",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-32",
+      "slug": "abw-alala-almary",
+      "nameAr": "أبو العلاء المعري",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-33",
+      "slug": "abn-zydwn",
+      "nameAr": "ابن زيدون",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-34",
+      "slug": "lsan-aldyn-bn-alkhtyb",
+      "nameAr": "لسان الدين بن الخطيب",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-35",
+      "slug": "abw-albqa-alrndy",
+      "nameAr": "أبو البقاء الرندي",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-36",
+      "slug": "shrf-aldyn-albwsyry",
+      "nameAr": "شرف الدين البوصيري",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-37",
+      "slug": "sfy-aldyn-alhly",
+      "nameAr": "صفي الدين الحلي",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-38",
+      "slug": "altghrayy",
+      "nameAr": "الطغرائي",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-39",
+      "slug": "alamam-aly-bn-aby-talb",
+      "nameAr": "الإمام علي بن أبي طالب",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-40",
+      "slug": "mhmwd-samy-albarwdy",
+      "nameAr": "محمود سامي البارودي",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    },
+    {
+      "id": "hero-poet-41",
+      "slug": "marwf-alrsafy",
+      "nameAr": "معروف الرصافي",
+      "reviewStatus": "ok",
+      "reviewLabel": null
+    }
+  ]
+}
