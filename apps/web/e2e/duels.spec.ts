@@ -12,7 +12,7 @@ function handleFor(prefix: string) {
 async function startDuel(
   page: Page,
   opponent: 'صديق' | 'خصم افتراضي',
-  level?: 'النديم' | 'المُساجِل' | 'الفحل',
+  level?: 'النديم' | 'المُساجِل' | 'الجهبذ',
 ) {
   await page.goto('/duels');
   await expect(page.getByRole('heading', { name: 'السجال', level: 1 })).toBeVisible();
@@ -33,12 +33,12 @@ test('practice duel: record, type what was recited, the library answers, recordi
 }) => {
   const email = uniqueEmail('duel-practice');
   await signInWithProfile(page, email, handleFor('dp'), 'منشد التدريب');
-  await startDuel(page, 'خصم افتراضي', 'الفحل');
+  await startDuel(page, 'خصم افتراضي', 'الجهبذ');
 
   await expect(page.getByTestId('required-letter')).toContainText('البيت الأول حرّ');
   // The opponent is named, and always labelled as a computer opponent.
-  await expect(page.getByText('الفحل: خصم آلي يجيب من أبيات المكتبة')).toBeVisible();
-  await expect(page.getByTestId('their-score')).toContainText('الفحل');
+  await expect(page.getByText('الجهبذ: خصم آلي يجيب من أبيات المكتبة')).toBeVisible();
+  await expect(page.getByTestId('their-score')).toContainText('الجهبذ');
   await expect(page.getByTestId('countdown')).toBeVisible();
   await expectNoHorizontalOverflow(page);
 

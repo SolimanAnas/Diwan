@@ -7,6 +7,7 @@ import { cache } from 'react';
 import { FollowButton } from '@/components/follow-button';
 import { PostCard } from '@/components/post-card';
 import { ProfileMenu } from '@/components/profile-menu';
+import { Glyph } from '@/components/glyph';
 import { RankBadge } from '@/components/rank-badge';
 import { ButtonLink, buttonClass } from '@/components/ui/button';
 import { getDb } from '@/lib/db';
@@ -235,14 +236,18 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
                       أعلى تصنيف: {formatInteger(career.peakRating)}
                     </span>
                   </div>
-                  <span className="text-sm font-semibold text-gilt tabular-nums">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-gilt tabular-nums">
+                    <Glyph name="levels" className="size-7" />
                     {formatInteger(career.xp)} XP
                   </span>
                 </div>
 
                 <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-line/70 pt-4 text-sm sm:grid-cols-4">
                   <div>
-                    <dt className="text-xs text-ink-soft">السجالات</dt>
+                    <dt className="flex items-center gap-1.5 text-xs text-ink-soft">
+                      <Glyph name="challenges" className="size-6" />
+                      السجالات
+                    </dt>
                     <dd className="font-semibold tabular-nums">
                       {formatInteger(career.totalDuels)}
                     </dd>
@@ -259,7 +264,10 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
                     <dd className="font-semibold tabular-nums">{formatInteger(career.winRate)}٪</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-ink-soft">أفضل سلسلة</dt>
+                    <dt className="flex items-center gap-1.5 text-xs text-ink-soft">
+                      <Glyph name="streak" className="size-6" />
+                      أفضل سلسلة
+                    </dt>
                     <dd className="font-semibold tabular-nums">
                       {formatInteger(career.bestStreak)}
                     </dd>
@@ -275,7 +283,10 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
 
                 {career.achievements.length > 0 ? (
                   <div className="mt-4 border-t border-line/70 pt-4">
-                    <h3 className="text-xs font-medium text-ink-soft">الإنجازات</h3>
+                    <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
+                      <Glyph name="achievements" className="size-8" />
+                      الإنجازات
+                    </h3>
                     <ul className="mt-2 flex flex-wrap gap-2">
                       {career.achievements.map((ach) => (
                         <li

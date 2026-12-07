@@ -1,5 +1,6 @@
 'use client';
 
+import { Glyph } from '@/components/glyph';
 import Link from 'next/link';
 import { useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
@@ -119,7 +120,8 @@ export function CompleteVerseGame({ initialPuzzle }: { initialPuzzle: CompleteVe
         </div>
 
         {streak > 0 ? (
-          <span className="rounded-full border border-gilt/40 bg-gilt/10 px-3.5 py-1 text-xs font-semibold text-gilt tabular-nums">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-gilt/40 bg-gilt/10 py-1 pe-3.5 ps-1.5 text-xs font-semibold text-gilt tabular-nums">
+            <Glyph name="streak" className="size-6" />
             سلسلة {formatInteger(streak)} {streak === 1 ? 'يوم' : 'أيام'}
           </span>
         ) : null}

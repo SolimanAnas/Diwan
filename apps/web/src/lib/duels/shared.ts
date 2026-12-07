@@ -56,7 +56,7 @@ export const BOT_PROFILES: Record<
     tone: 'amber',
   },
   hard: {
-    name: 'الفحل',
+    name: 'الجهبذ',
     blurb: 'لا يسهو، ويختار أبياتًا تنتهي بأصعب الحروف.',
     tone: 'red',
   },

@@ -10,7 +10,7 @@ evaluate and switch on a real speech provider.
   - **against a friend**, through a private invite link (`/duels/join/<code>`);
   - **against a virtual opponent** (_خصم افتراضي_, practice), at one of three
     levels: **النديم** (easy, green), **المُساجِل** (medium, amber) and
-    **الفحل** (hard, red). It only recites verified corpus verses and is
+    **الجهبذ** (hard, red). It only recites verified corpus verses and is
     always labelled _خصم آلي يجيب من أبيات المكتبة_. The names are titles, not
     poets, and not an AI persona. Names and blurbs live in one constant
     (`apps/web/src/lib/duels/shared.ts → BOT_PROFILES`); the level is stored
@@ -18,7 +18,7 @@ evaluate and switch on a real speech provider.
     - النديم passes 20% of its turns on purpose and prefers verses whose last
       letter many verses start with (an easy reply for the player);
     - المُساجِل picks at random among the verses that fit;
-    - الفحل never lapses and prefers verses ending on letters few verses start
+    - الجهبذ never lapses and prefers verses ending on letters few verses start
       with (`apps/web/src/lib/duels/bot.ts`).
       Duels saved before levels existed show as المُساجِل.
 - **Choose the rules:**

@@ -430,11 +430,11 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     const view = await views.getDuelView(duelId, player);
     expect(view!.players[1]).toMatchObject({
       kind: 'library_bot',
-      name: 'الفحل',
+      name: 'الجهبذ',
       botLevel: 'hard',
     });
     const [mine] = await views.listMyDuels(player);
-    expect(mine).toMatchObject({ opponentName: 'الفحل', opponentIsBot: true });
+    expect(mine).toMatchObject({ opponentName: 'الجهبذ', opponentIsBot: true });
   });
 
   it('rejects rules outside the offered options', async () => {
