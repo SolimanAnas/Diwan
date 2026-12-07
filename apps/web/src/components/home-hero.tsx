@@ -9,7 +9,7 @@ import type { CSSProperties } from 'react';
 export function HomeHero({ name, tagline }: { name: string; tagline: string }) {
   const art = {
     '--hero-day': 'url(/brand/hero-banner.webp)',
-    '--hero-night': 'url(/brand/hero-night.webp)',
+    '--hero-night': 'url(/brand/hero-banner-night.webp)',
   } as CSSProperties;
   const wordmarkStyle: CSSProperties = {
     maskImage: 'url(/brand/diwan-wordmark.png)',

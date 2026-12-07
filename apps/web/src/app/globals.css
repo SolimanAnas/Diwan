@@ -641,16 +641,16 @@
   position: absolute;
   top: 44%;
   bottom: 12%;
-  left: 14%;
-  right: 29%;
+  left: 15%;
+  right: 31%;
   display: grid;
   place-items: center;
   text-align: center;
   color: #f8ecc8;
   font-family: var(--font-verse);
-  font-size: 3.9cqw;
+  font-size: 3.6cqw;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.3;
   text-wrap: balance;
 }
 .challenge-banner-go {
@@ -694,7 +694,7 @@
   /* On a phone the hero is exactly the picture's 2:1 shape, so nothing is cropped. */
 }
 [data-theme='dark'] .home-hero-art {
-  background: #000f26;
+  background: #06202c;
 }
 [data-theme='dark'] .home-hero-art::before {
   background-image: var(--hero-night);
