@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { formatRelativeTime } from '@/lib/format';
 import type { PostView } from '@/lib/posts';
-import { ReadMorePoetry, ReadMoreText } from './read-more';
+import { Poetry } from './poetry';
 import { PostActions } from './post-actions';
 import { PostAttribution } from './post-attribution';
 import { PostAudio } from './post-audio';
+import { PostCollapse } from './post-collapse';
+import { PostVerse } from './post-verse';
 import { Verse } from './verse';
 
 const KIND_LABELS: Record<PostView['kind'], string> = {
@@ -20,10 +22,11 @@ interface PostCardProps {
   signedIn: boolean;
   /** Link the timestamp to the post page (off on the post page itself). */
   linkToPost?: boolean;
-  compact?: boolean;
+  /** Raised, rounded card (the مجلس feed) instead of a flat row. */
+  framed?: boolean;
 }
 
-export function PostCard({ post, signedIn, linkToPost = true }: PostCardProps) {
+export function PostCard({ post, signedIn, linkToPost = true, framed = false }: PostCardProps) {
   const createdAt = new Date(post.createdAt);
   const time = (
     <time dateTime={post.createdAt} title={createdAt.toISOString()}>
@@ -34,7 +37,14 @@ export function PostCard({ post, signedIn, linkToPost = true }: PostCardProps) {
   const initial = [...post.author.displayName.trim()][0] ?? '؟';
 
   return (
-    <article className="flex gap-3 px-3 py-3 sm:px-4" aria-labelledby={`post-${post.id}-author`}>
+    <article
+      className={`flex gap-3 px-3 py-3 sm:px-4 ${
+        framed
+          ? 'rounded-3xl border border-line/80 bg-surface shadow-[0_8px_24px_-16px_rgb(80_55_10/0.35)]'
+          : ''
+      }`}
+      aria-labelledby={`post-${post.id}-author`}
+    >
       <Link
         href={`/u/${post.author.handle}`}
         aria-hidden="true"
@@ -85,49 +95,49 @@ export function PostCard({ post, signedIn, linkToPost = true }: PostCardProps) {
           </p>
         ) : null}
 
-        <div className="mt-1.5 space-y-2.5">
-          {post.kind === 'thought' && post.body ? (
-            <ReadMoreText
-              text={post.body}
-              collapsible={linkToPost}
-              className="max-w-[62ch] text-base leading-8"
-            />
-          ) : null}
+        <div className="mt-1.5">
+          <PostCollapse enabled={linkToPost}>
+            <div className="space-y-2.5">
+              {post.kind === 'thought' && post.body ? (
+                <p className="max-w-[62ch] whitespace-pre-line text-base leading-8">{post.body}</p>
+              ) : null}
 
-          {(post.kind === 'verse' || post.kind === 'recitation') &&
-          post.verse &&
-          post.attribution !== 'unverified' ? (
-            // Linked to the corpus: show the corpus wording, not the typed one.
-            <Verse sadr={post.verse.sadr} ajuz={post.verse.ajuz} className="verse-compact" />
-          ) : post.poetryLines ? (
-            <ReadMorePoetry lines={post.poetryLines} collapsible={linkToPost} />
-          ) : null}
+              {(post.kind === 'verse' || post.kind === 'recitation') &&
+              post.verse &&
+              post.attribution !== 'unverified' ? (
+                // Linked to the corpus: show the corpus wording, not the typed one.
+                <PostVerse>
+                  <Verse sadr={post.verse.sadr} ajuz={post.verse.ajuz} className="verse-post" />
+                </PostVerse>
+              ) : post.poetryLines ? (
+                <PostVerse>
+                  <Poetry lines={post.poetryLines} className="verse-post" />
+                </PostVerse>
+              ) : null}
 
-          {post.audio ? (
-            <PostAudio audio={post.audio} authorName={post.author.displayName} />
-          ) : null}
+              {post.audio ? (
+                <PostAudio audio={post.audio} authorName={post.author.displayName} />
+              ) : null}
 
-          {post.image ? (
-            // eslint-disable-next-line @next/next/no-img-element -- our own picture route, already shrunk
-            <img
-              src={post.image.url}
-              alt="صورة مرفقة بالمنشور"
-              width={post.image.width}
-              height={post.image.height}
-              loading="lazy"
-              className="max-h-[28rem] w-auto max-w-full rounded-(--radius-sheet) border border-line bg-paper object-contain"
-            />
-          ) : null}
+              {post.image ? (
+                // eslint-disable-next-line @next/next/no-img-element -- our own picture route, already shrunk
+                <img
+                  src={post.image.url}
+                  alt="صورة مرفقة بالمنشور"
+                  width={post.image.width}
+                  height={post.image.height}
+                  loading="lazy"
+                  className="max-h-[28rem] w-auto max-w-full rounded-(--radius-sheet) border border-line bg-paper object-contain"
+                />
+              ) : null}
 
-          {post.kind !== 'thought' && post.body ? (
-            <ReadMoreText
-              text={post.body}
-              collapsible={linkToPost}
-              className="max-w-[62ch] text-ink-soft"
-            />
-          ) : null}
+              {post.kind !== 'thought' && post.body ? (
+                <p className="max-w-[62ch] whitespace-pre-line text-ink-soft">{post.body}</p>
+              ) : null}
 
-          {post.kind !== 'thought' ? <PostAttribution post={post} /> : null}
+              {post.kind !== 'thought' ? <PostAttribution post={post} /> : null}
+            </div>
+          </PostCollapse>
         </div>
 
         <PostActions post={post} signedIn={signedIn} />

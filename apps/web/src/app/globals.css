@@ -746,3 +746,54 @@ body:has(.home-hero) .site-header,
   --brand-surface: rgb(11 21 48 / 0.35);
   --brand-paper: rgb(11 21 48 / 0.35);
 }
+
+/*
+ * The مجلس in warm parchment: cream paper, ivory cards, deep teal actions and
+ * gilt accents. Light theme only; dark keeps the brand colours.
+ */
+/* Light theme only (explicit, or the system's when nothing is chosen); dark keeps the brand colours. */
+:root[data-theme='light']:has(.majlis-theme) {
+  --brand-paper: #f7f0e2;
+  --brand-surface: #fffbf1;
+  --brand-line: #e4d7bb;
+  --brand-ink: #14282b;
+  --brand-ink-soft: #5e6a66;
+  --brand-rubric: #9a6a12;
+  --brand-gilt: #c19a3a;
+  --brand-action: #0f3d40;
+  --brand-on-action: #f6e7bd;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']):has(.majlis-theme) {
+    --brand-paper: #f7f0e2;
+    --brand-surface: #fffbf1;
+    --brand-line: #e4d7bb;
+    --brand-ink: #14282b;
+    --brand-ink-soft: #5e6a66;
+    --brand-rubric: #9a6a12;
+    --brand-gilt: #c19a3a;
+    --brand-action: #0f3d40;
+    --brand-on-action: #f6e7bd;
+  }
+}
+.majlis-theme {
+  min-height: calc(100dvh - 3.5rem);
+  padding-bottom: 7rem;
+}
+
+/* A verse in a post: Amiri, large, centred, the focus of the card. */
+.verse-post {
+  font-size: clamp(1.4rem, 6vw, calc(var(--verse-size) * 0.8));
+  font-weight: 700;
+  line-height: 2.05;
+  text-align: center;
+}
+.verse-post .verse-line {
+  justify-items: center;
+}
+.verse-post .verse-sadr,
+.verse-post .verse-ajuz {
+  justify-self: center;
+  text-align: center;
+  padding-inline: 0;
+}

@@ -40,119 +40,123 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
     }`;
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-0 py-2 sm:px-4 sm:py-6">
-      <div className="px-3 sm:px-0">
-        <MajlisBanner subtitle="أبيات وقصائد وخواطر ينشرها أهل المجلس، بنسبتها الموثّقة." />
-      </div>
+    <div className="majlis-theme">
+      <div className="mx-auto w-full max-w-2xl px-0 py-2 sm:px-4 sm:py-6">
+        <div className="px-3 sm:px-0">
+          <MajlisBanner subtitle="أبيات وقصائد وخواطر ينشرها أهل المجلس، بنسبتها الموثّقة." />
+        </div>
 
-      {/* Signed out there is only one view, and a tab bar with one tab is noise. */}
-      {signedIn ? (
-        <nav
-          aria-label="أقسام المجلس"
-          className="sticky top-14 z-10 mt-2 grid grid-cols-3 border-b border-line bg-paper/90 backdrop-blur-xl"
-        >
-          <Link
-            href="/feed"
-            aria-current={tab === 'following' ? 'page' : undefined}
-            className={tabClass(tab === 'following')}
+        {/* Signed out there is only one view, and a tab bar with one tab is noise. */}
+        {signedIn ? (
+          <nav
+            aria-label="أقسام المجلس"
+            className="sticky top-14 z-10 mt-2 grid grid-cols-3 border-b border-line bg-paper/90 backdrop-blur-xl"
           >
-            من تتابعهم
-          </Link>
-          <Link
-            href="/feed?tab=discover"
-            aria-current={tab === 'discover' ? 'page' : undefined}
-            className={tabClass(tab === 'discover')}
-          >
-            اكتشف
-          </Link>
-          <Link
-            href="/feed?tab=mine"
-            aria-current={tab === 'mine' ? 'page' : undefined}
-            className={tabClass(tab === 'mine')}
-          >
-            منشوراتي
-          </Link>
-        </nav>
-      ) : null}
+            <Link
+              href="/feed"
+              aria-current={tab === 'following' ? 'page' : undefined}
+              className={tabClass(tab === 'following')}
+            >
+              من تتابعهم
+            </Link>
+            <Link
+              href="/feed?tab=discover"
+              aria-current={tab === 'discover' ? 'page' : undefined}
+              className={tabClass(tab === 'discover')}
+            >
+              اكتشف
+            </Link>
+            <Link
+              href="/feed?tab=mine"
+              aria-current={tab === 'mine' ? 'page' : undefined}
+              className={tabClass(tab === 'mine')}
+            >
+              منشوراتي
+            </Link>
+          </nav>
+        ) : null}
 
-      {!signedIn && feed.posts.length > 0 ? (
-        <p className="manuscript-frame mx-3 mt-3 p-3 text-sm sm:mx-0">
-          <Link href="/sign-in?next=%2Ffeed" className="font-medium underline underline-offset-4">
-            ادخل المجلس
-          </Link>{' '}
-          لتنشر وتردّ وتتابع من تحب قراءته.
-        </p>
-      ) : null}
+        {!signedIn && feed.posts.length > 0 ? (
+          <p className="manuscript-frame mx-3 mt-3 p-3 text-sm sm:mx-0">
+            <Link href="/sign-in?next=%2Ffeed" className="font-medium underline underline-offset-4">
+              ادخل المجلس
+            </Link>{' '}
+            لتنشر وتردّ وتتابع من تحب قراءته.
+          </p>
+        ) : null}
 
-      {feed.posts.length === 0 ? (
-        <div className="manuscript-frame mx-3 mt-3 p-6 text-center sm:mx-0">
-          {tab === 'mine' ? (
-            <>
-              <p className="text-lg">لم تنشر شيئًا بعد.</p>
-              <p className="mt-2 text-ink-soft">بيت تحبه، أو خاطرة، أو شيء من نظمك: ابدأ من هنا.</p>
-              <div className="mt-6 flex flex-wrap justify-center gap-3">
-                <ButtonLink href="/compose">انشر بيتًا</ButtonLink>
-                <Link href="/feed?tab=discover" className={buttonClass('secondary')}>
-                  اكتشف
-                </Link>
-              </div>
-            </>
-          ) : tab === 'following' ? (
-            <>
-              <p className="text-lg">لا منشورات ممن تتابعهم بعد.</p>
-              <p className="mt-2 text-ink-soft">تابع قرّاء من «اكتشف»، أو كن أول من ينشر.</p>
-              <div className="mt-6 flex flex-wrap justify-center gap-3">
-                <Link href="/feed?tab=discover" className={buttonClass('secondary')}>
-                  اكتشف
-                </Link>
-                <ButtonLink href="/compose">انشر بيتًا</ButtonLink>
-              </div>
-            </>
-          ) : (
-            <>
-              <Image
-                src="/brand/inkwell.webp"
-                alt=""
-                width={480}
-                height={321}
-                className="mx-auto mb-4 h-auto w-40"
-              />
-              <p className="text-lg">لم ينشر أحد في المجلس بعد.</p>
-              <p className="mx-auto mt-2 max-w-[40ch] text-pretty text-ink-soft">
-                هنا ينشر القرّاء بيتًا أحبّوه أو خاطرة، بنسبتها الموثّقة، ويردّ بعضهم على بعض.
-              </p>
-              <div className="mt-6 flex flex-wrap justify-center gap-3">
-                {signedIn ? (
+        {feed.posts.length === 0 ? (
+          <div className="manuscript-frame mx-3 mt-3 p-6 text-center sm:mx-0">
+            {tab === 'mine' ? (
+              <>
+                <p className="text-lg">لم تنشر شيئًا بعد.</p>
+                <p className="mt-2 text-ink-soft">
+                  بيت تحبه، أو خاطرة، أو شيء من نظمك: ابدأ من هنا.
+                </p>
+                <div className="mt-6 flex flex-wrap justify-center gap-3">
                   <ButtonLink href="/compose">انشر بيتًا</ButtonLink>
-                ) : (
-                  <ButtonLink href="/sign-in?next=%2Fcompose">ادخل لتنشر أول بيت</ButtonLink>
-                )}
-                <Link href="/daily" className={buttonClass('secondary')}>
-                  بيت اليوم
-                </Link>
-              </div>
-            </>
-          )}
-        </div>
-      ) : (
-        <div className="divide-y divide-line">
-          {feed.posts.map((post) => (
-            <PostCard key={post.id} post={post} signedIn={signedIn} />
-          ))}
-        </div>
-      )}
+                  <Link href="/feed?tab=discover" className={buttonClass('secondary')}>
+                    اكتشف
+                  </Link>
+                </div>
+              </>
+            ) : tab === 'following' ? (
+              <>
+                <p className="text-lg">لا منشورات ممن تتابعهم بعد.</p>
+                <p className="mt-2 text-ink-soft">تابع قرّاء من «اكتشف»، أو كن أول من ينشر.</p>
+                <div className="mt-6 flex flex-wrap justify-center gap-3">
+                  <Link href="/feed?tab=discover" className={buttonClass('secondary')}>
+                    اكتشف
+                  </Link>
+                  <ButtonLink href="/compose">انشر بيتًا</ButtonLink>
+                </div>
+              </>
+            ) : (
+              <>
+                <Image
+                  src="/brand/inkwell.webp"
+                  alt=""
+                  width={480}
+                  height={321}
+                  className="mx-auto mb-4 h-auto w-40"
+                />
+                <p className="text-lg">لم ينشر أحد في المجلس بعد.</p>
+                <p className="mx-auto mt-2 max-w-[40ch] text-pretty text-ink-soft">
+                  هنا ينشر القرّاء بيتًا أحبّوه أو خاطرة، بنسبتها الموثّقة، ويردّ بعضهم على بعض.
+                </p>
+                <div className="mt-6 flex flex-wrap justify-center gap-3">
+                  {signedIn ? (
+                    <ButtonLink href="/compose">انشر بيتًا</ButtonLink>
+                  ) : (
+                    <ButtonLink href="/sign-in?next=%2Fcompose">ادخل لتنشر أول بيت</ButtonLink>
+                  )}
+                  <Link href="/daily" className={buttonClass('secondary')}>
+                    بيت اليوم
+                  </Link>
+                </div>
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="mt-3 space-y-3 px-3 sm:px-0">
+            {feed.posts.map((post) => (
+              <PostCard key={post.id} post={post} signedIn={signedIn} framed />
+            ))}
+          </div>
+        )}
 
-      {feed.nextCursor ? (
-        <div className="mt-3 flex justify-center pb-24 sm:pb-6">
-          <Link
-            href={`/feed?${new URLSearchParams({ ...(tab !== 'following' ? { tab } : {}), cursor: feed.nextCursor }).toString()}`}
-            className={buttonClass('secondary')}
-          >
-            منشورات أقدم
-          </Link>
-        </div>
-      ) : null}
-      {signedIn ? <ComposeFab /> : null}
+        {feed.nextCursor ? (
+          <div className="mt-3 flex justify-center pb-24 sm:pb-6">
+            <Link
+              href={`/feed?${new URLSearchParams({ ...(tab !== 'following' ? { tab } : {}), cursor: feed.nextCursor }).toString()}`}
+              className={buttonClass('secondary')}
+            >
+              منشورات أقدم
+            </Link>
+          </div>
+        ) : null}
+        {signedIn ? <ComposeFab /> : null}
+      </div>
     </div>
   );
 }

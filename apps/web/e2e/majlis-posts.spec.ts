@@ -36,8 +36,8 @@ test.describe('majlis posts: picture, edit, read more', () => {
     await page.goto('/feed?tab=mine');
     const card = page.locator('article').first();
     await expect(card.getByAltText('صورة مرفقة بالمنشور')).toBeVisible();
-    await expect(card.getByRole('button', { name: 'قراءة المزيد…' })).toBeVisible();
-    await card.getByRole('button', { name: 'قراءة المزيد…' }).click();
+    await expect(card.getByRole('button', { name: 'عرض المزيد' })).toBeVisible();
+    await card.getByRole('button', { name: 'عرض المزيد' }).click();
     await expect(card.getByText('سطر طويل رقم 12')).toBeVisible();
 
     await card.getByRole('button', { name: 'خيارات أخرى' }).click();

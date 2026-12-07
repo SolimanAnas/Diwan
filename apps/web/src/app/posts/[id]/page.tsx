@@ -63,7 +63,7 @@ export default async function PostPage({ params }: PageProps<'/posts/[id]'>) {
         {replies.length > 0 ? (
           <div className="divide-y divide-line">
             {replies.map((reply) => (
-              <PostCard key={reply.id} post={reply} signedIn={signedIn} compact />
+              <PostCard key={reply.id} post={reply} signedIn={signedIn} />
             ))}
           </div>
         ) : null}
