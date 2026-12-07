@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoHorizontalOverflow } from './helpers';
+import { expectNoHorizontalOverflow, resultsHeading } from './helpers';
 
 /** The number in the results heading («٣٠ نتيجة», «نتيجتان», «نتيجة واحدة»). */
 async function resultCount(page: Page): Promise<number> {
-  const heading = page.locator('#results-heading').first();
+  const heading = resultsHeading(page);
   await expect(heading).toHaveText(/نتيج|نتائج/u);
   const text = (await heading.textContent()) ?? '';
   if (text.includes('نتيجة واحدة')) return 1;
@@ -49,7 +49,7 @@ test.describe('library', () => {
       .fill('اذا الشعب يوما اراد الحياه');
     await page.getByRole('button', { name: 'ابحث', exact: true }).click();
     await expect(page).toHaveURL(/\/library\?q=/u);
-    await expect(page.locator('#results-heading').first()).toHaveText('نتيجة واحدة');
+    await expect(resultsHeading(page)).toHaveText('نتيجة واحدة');
     await expect(page.locator('ol .verse-sadr').first()).toContainText('الشَّعْبُ');
     await expectNoHorizontalOverflow(page);
   });
@@ -81,14 +81,19 @@ test.describe('library', () => {
 
   test('explains when nothing matches and offers to clear the filters', async ({ page }) => {
     await page.goto('/library?q=' + encodeURIComponent('زرافة') + '&meter=tawil');
-    await expect(page.locator('#results-heading').first()).toHaveText('لا نتائج');
+    await expect(resultsHeading(page)).toHaveText('لا نتائج');
     await page.getByRole('link', { name: 'أزل التصفية وابحث في المكتبة كلها' }).click();
     await expect(page).toHaveURL(/\/library\?q=[^&]+$/u);
   });
 
   test('unknown poets, poems and verses are 404s', async ({ page }) => {
-    expect((await page.goto('/poets/no-such-poet'))?.status()).toBe(404);
-    expect((await page.goto('/poems/no-such-poem'))?.status()).toBe(404);
+    // Poets and poems may live in the reader's optional local archive, so an unknown
+    // slug renders a noindex page whose client view reports it missing (no archive here).
+    for (const path of ['/poets/no-such-poet', '/poems/no-such-poem']) {
+      expect((await page.goto(path))?.status()).toBe(200);
+      await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(1);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('غير متاح');
+    }
     expect((await page.goto('/verses/00000000-0000-4000-8000-000000000000'))?.status()).toBe(404);
   });
 });

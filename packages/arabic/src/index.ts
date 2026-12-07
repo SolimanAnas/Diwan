@@ -1,9 +1,16 @@
-export { containsArabic, isArabicLetter } from './chars';
+export {
+  containsArabic,
+  DIACRITICS_PATTERN,
+  FORMAT_CHARS_PATTERN,
+  isArabicLetter,
+  TATWEEL,
+} from './chars';
 export {
   hasDiacritics,
   normalizeForSearch,
   phoneticKey,
   removeTatweel,
+  SEARCH_LETTER_FOLDS,
   stripDiacritics,
   toAsciiDigits,
   tokenize,

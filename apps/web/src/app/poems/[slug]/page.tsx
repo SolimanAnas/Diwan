@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache, Fragment } from 'react';
 import { FavoriteButton } from '@/components/favorite-button';
+import { ArchivePoem } from '@/components/archive-views';
 import { ProvenancePanel } from '@/components/provenance-panel';
 import { ReadingFontScope } from '@/components/reading-font-scope';
 import { ShareButton } from '@/components/share-button';
@@ -18,7 +19,7 @@ const loadPoem = cache(async (slug: string) => (SLUG_RE.test(slug) ? getPoemPage
 
 export async function generateMetadata({ params }: PageProps<'/poems/[slug]'>): Promise<Metadata> {
   const poem = await loadPoem((await params).slug);
-  if (!poem) return { title: 'قصيدة غير موجودة' };
+  if (!poem) return { title: 'قصيدة من الأرشيف', robots: { index: false, follow: false } };
   const title = poem.titleAr ?? 'قصيدة';
   return {
     title: poem.poet ? `${title} — ${poem.poet.nameAr}` : title,
@@ -29,8 +30,10 @@ export async function generateMetadata({ params }: PageProps<'/poems/[slug]'>): 
 }
 
 export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
-  const poem = await loadPoem((await params).slug);
-  if (!poem) notFound();
+  const { slug } = await params;
+  const poem = await loadPoem(slug);
+  // Not in the curated library: it may be in the reader's local archive.
+  if (!poem) return SLUG_RE.test(slug) ? <ArchivePoem slug={slug} /> : notFound();
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14">

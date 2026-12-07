@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
+import { cookies } from 'next/headers';
+import { ArchivePoet, ArchivePoetMore } from '@/components/archive-views';
 import { FavoriteButton } from '@/components/favorite-button';
 import { Verse } from '@/components/verse';
 import { formatCount, formatHijriGregorian, VERSE_FORMS } from '@/lib/format';
@@ -44,7 +46,7 @@ const loadPoet = cache(async (slug: string) => (SLUG_RE.test(slug) ? getPoetPage
 
 export async function generateMetadata({ params }: PageProps<'/poets/[slug]'>): Promise<Metadata> {
   const page = await loadPoet((await params).slug);
-  if (!page) return { title: 'شاعر غير موجود' };
+  if (!page) return { title: 'شاعر من الأرشيف', robots: { index: false, follow: false } };
   return {
     title: page.poet.nameAr,
     description: `قصائد ${page.poet.nameAr} في المكتبة، بنسبتها ومراجعها.`,
@@ -54,10 +56,12 @@ export async function generateMetadata({ params }: PageProps<'/poets/[slug]'>): 
 export default async function PoetPage({ params, searchParams }: PageProps<'/poets/[slug]'>) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const page = await loadPoet(slug);
-  if (!page) notFound();
+  if (!page) return SLUG_RE.test(slug) ? <ArchivePoet slug={slug} /> : notFound();
   const sort = parseSort(query.sort);
   const { poet } = page;
   const poems = sortPoems(page.poems, sort);
+  // Only a hint: the component validates the real archive and renders nothing without one.
+  const archiveHint = (await cookies()).get('diwan-archive')?.value === '1';
   const born = formatHijriGregorian(poet.birthYearAh, poet.birthYearCe);
   const died = formatHijriGregorian(poet.deathYearAh, poet.deathYearCe);
 
@@ -189,6 +193,10 @@ export default async function PoetPage({ params, searchParams }: PageProps<'/poe
           ))}
         </ul>
       </section>
+
+      {archiveHint ? (
+        <ArchivePoetMore slug={poet.slug} curatedSlugs={page.poems.map((poem) => poem.slug)} />
+      ) : null}
 
       <p className="mt-10 text-sm text-ink-soft">
         لم ننشر سيرة للشاعر بعد: لا ننشر سيرة إلا بمرجع موثّق.

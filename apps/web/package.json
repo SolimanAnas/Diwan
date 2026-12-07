@@ -19,6 +19,7 @@
     "@fontsource/ibm-plex-sans-arabic": "^5.3.0",
     "@fontsource/tajawal": "^5.3.0",
     "@workspace/arabic": "workspace:*",
+    "@workspace/archive-client": "workspace:*",
     "@workspace/brand": "workspace:*",
     "@workspace/db": "workspace:*",
     "@workspace/duel-engine": "workspace:*",

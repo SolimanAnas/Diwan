@@ -102,6 +102,9 @@ importers:
       '@workspace/arabic':
         specifier: workspace:*
         version: link:../../packages/arabic
+      '@workspace/archive-client':
+        specifier: workspace:*
+        version: link:../../packages/archive-client
       '@workspace/brand':
         specifier: workspace:*
         version: link:../../packages/brand
@@ -181,6 +184,25 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/archive-client:
+    dependencies:
+      '@sqlite.org/sqlite-wasm':
+        specifier: 3.54.1-build1
+        version: 3.54.1-build1
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.7
+        version: 22.20.7
+      '@types/react':
+        specifier: ^19.2.0
+        version: 19.3.3
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
 
   packages/brand:
     devDependencies:

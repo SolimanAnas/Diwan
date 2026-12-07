@@ -1,0 +1,27 @@
+{
+  "name": "@workspace/archive-client",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Browser client for the optional offline SQLite archive: resumable download from R2, OPFS storage, and local queries in a Web Worker.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./config": "./src/config.ts",
+    "./assets/*": "./assets/*"
+  },
+  "scripts": {
+    "sync-assets": "node scripts/sync-assets.mjs",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@sqlite.org/sqlite-wasm": "3.54.1-build1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.2.0",
+    "typescript": "~6.0.3"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}

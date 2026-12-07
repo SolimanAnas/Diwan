@@ -182,3 +182,7 @@ graphify-out/
 # Exported SQLite distribution (hosted on GitHub Releases / R2, never committed)
 packages/db/dist-sqlite/
 .neon
+
+# Generated from packages/archive-client (node scripts/next-with-env.mjs)
+apps/web/public/sqlite
+apps/web/public/diwan-sqlite-worker.js

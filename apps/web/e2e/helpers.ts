@@ -74,3 +74,13 @@ export async function signInWithProfile(page: Page, email: string, handle: strin
     await page.waitForURL(new RegExp(`/u/${handle}$`, 'u'));
   }
 }
+
+/*
+ * The results heading inside the page content. React streams a resolved Suspense boundary into a
+ * hidden staging container (div#S:n) first and moves it into place with a swap script, so for a
+ * moment the id exists twice. Scoping to the live content keeps the assertion exact (one real
+ * element, exact text) without matching that staging copy.
+ */
+export function resultsHeading(page: Page) {
+  return page.locator('main#content #results-heading');
+}

@@ -1,7 +1,16 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
+import { cookies } from 'next/headers';
+import { LazyArchivePanel } from '@/components/archive-panel';
+import { ArchiveResults } from '@/components/archive-views';
 import { FavoriteButton } from '@/components/favorite-button';
-import { FilterSelect } from '@/components/filter-select';
+import { ArchiveBrowse } from '@/components/archive-browse';
+import { ArchiveActiveFilters, ArchiveFilterGrid } from '@/components/archive-filters';
+import { LibraryDiscovery } from '@/components/library-discovery';
+import { PoetSortNav } from '@/components/library-poet-sort';
+import { FilterChips } from '@/components/library-filter-chips';
+import { FilterGrid } from '@/components/library-filter-grid';
 import { LetterToggleIndexSection, RhymesIndexSection } from '@/components/rhymes-index-section';
 import { VerifiedSeal } from '@/components/trust-marks';
 import { buttonClass } from '@/components/ui/button';
@@ -35,15 +44,13 @@ export const metadata: Metadata = {
   description: 'ابحث في الشعر العربي الموثّق بالكلمة أو الشاعر أو البحر أو القافية.',
 };
 
-const selectClass =
-  'block w-full min-h-11 rounded-(--radius-control) border border-line bg-surface/85 px-3 text-base text-ink backdrop-blur-sm transition-colors duration-150 hover:border-ink-soft';
-
 function SearchForm({
   query,
   facets,
 }: {
   query: LibraryQuery;
-  facets: Awaited<ReturnType<typeof getLibraryFacets>>;
+  /** Curated facets, or null while the reader's own archive supplies the options. */
+  facets: Awaited<ReturnType<typeof getLibraryFacets>> | null;
 }) {
   const activeFilterCount = [
     query.poet,
@@ -55,123 +62,77 @@ function SearchForm({
   ].filter(Boolean).length;
 
   return (
-    <form action="/library" method="get" role="search" className="space-y-3">
-      <div className="flex gap-2">
+    <form action="/library" method="get" role="search" className="relative">
+      <div className="flex items-center gap-2 pe-[3.5rem]">
         <label htmlFor="library-q" className="sr-only">
           ابحث في المكتبة
         </label>
-        <input
-          id="library-q"
-          name="q"
-          type="search"
-          defaultValue={query.q}
-          placeholder="كلمة من بيت، أو اسم شاعر أو قصيدة"
-          enterKeyHint="search"
-          autoComplete="off"
-          className="min-h-12 min-w-0 flex-1 rounded-(--radius-control) border border-line bg-surface px-4 text-base text-ink placeholder:text-ink-soft/90 hover:border-ink-soft sm:text-lg"
-        />
-        <button type="submit" className={buttonClass('primary', 'min-h-12 shrink-0 px-4 sm:px-5')}>
-          ابحث
-        </button>
+        <div className="relative min-w-0 flex-1">
+          <input
+            id="library-q"
+            name="q"
+            type="search"
+            defaultValue={query.q}
+            placeholder="ابحث عن بيت، شاعر، أو قصيدة…"
+            enterKeyHint="search"
+            autoComplete="off"
+            className="min-h-12 w-full rounded-full border border-line bg-surface ps-12 pe-4 text-base text-ink shadow-[inset_0_1px_2px_rgb(80_55_10/0.08)] placeholder:text-ink-soft/80 hover:border-ink-soft focus:border-accent sm:text-lg"
+          />
+          <button
+            type="submit"
+            aria-label="ابحث"
+            className="absolute start-1.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-ink hover:bg-selected"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              className="size-5 fill-none stroke-current"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            >
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="m16 16 4 4" />
+            </svg>
+          </button>
+        </div>
       </div>
 
       <details className="group" open={activeFilterCount > 0 || undefined}>
-        <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 rounded-(--radius-control) px-1 text-sm font-medium text-ink-soft transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
-          <span className="inline-flex items-center gap-2">
-            <span>خيارات التصفية</span>
-            {activeFilterCount > 0 ? (
-              <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-rubric/12 px-2 py-0.5 text-xs font-semibold text-rubric tabular-nums">
-                {formatInteger(activeFilterCount)}
-              </span>
-            ) : null}
-          </span>
+        <summary
+          aria-label="خيارات التصفية"
+          className="absolute end-0 top-0 grid size-12 cursor-pointer list-none place-items-center rounded-2xl border border-line bg-surface text-ink hover:border-accent group-open:bg-selected [&::-webkit-details-marker]:hidden"
+        >
           <svg
-            viewBox="0 0 16 16"
+            viewBox="0 0 24 24"
             aria-hidden="true"
-            className="size-4 transition-transform duration-200 group-open:rotate-180"
+            className="size-5 fill-none stroke-current"
+            strokeWidth="1.7"
+            strokeLinecap="round"
           >
-            <path
-              d="M3.5 6l4.5 4.5L12.5 6"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
+            <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+            <circle cx="15" cy="7" r="2" />
+            <circle cx="9" cy="17" r="2" />
           </svg>
+          {activeFilterCount > 0 ? (
+            <span className="absolute -start-1.5 -top-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-action px-1.5 text-xs font-semibold text-on-action tabular-nums">
+              {formatInteger(activeFilterCount)}
+            </span>
+          ) : null}
+          <span className="sr-only">خيارات التصفية</span>
         </summary>
 
-        <div className="mt-3 grid grid-cols-2 gap-3 border-t border-line/70 pt-3 sm:grid-cols-5">
-          <label className="space-y-1 text-sm">
-            <span className="text-ink-soft">الشاعر</span>
-            <FilterSelect name="poet" defaultValue={query.poet ?? ''} className={selectClass}>
-              <option value="">كل الشعراء</option>
-              {facets.poets.map((poet) => (
-                <option key={poet.slug} value={poet.slug}>
-                  {poet.nameAr}
-                </option>
-              ))}
-            </FilterSelect>
-          </label>
-          <label className="space-y-1 text-sm">
-            <span className="text-ink-soft">العصر</span>
-            <FilterSelect name="era" defaultValue={query.era ?? ''} className={selectClass}>
-              <option value="">كل العصور</option>
-              {facets.eras.map((era) => (
-                <option key={era.slug} value={era.slug}>
-                  {era.nameAr}
-                </option>
-              ))}
-            </FilterSelect>
-          </label>
-          <label className="space-y-1 text-sm">
-            <span className="text-ink-soft">البحر</span>
-            <FilterSelect name="meter" defaultValue={query.meter ?? ''} className={selectClass}>
-              <option value="">كل البحور</option>
-              {facets.meters.map((meter) => (
-                <option key={meter.slug} value={meter.slug}>
-                  {meter.nameAr}
-                </option>
-              ))}
-            </FilterSelect>
-          </label>
-          <label className="space-y-1 text-sm">
-            <span className="text-ink-soft">بداية البيت</span>
-            <FilterSelect name="start" defaultValue={query.start ?? ''} className={selectClass}>
-              <option value="">كل الحروف</option>
-              {facets.starts.map((item) => (
-                <option key={item.letter} value={item.letter}>
-                  {item.letter}
-                </option>
-              ))}
-            </FilterSelect>
-          </label>
-          <label className="col-span-2 space-y-1 text-sm sm:col-span-1">
-            <span className="text-ink-soft">القافية</span>
-            <FilterSelect name="rhyme" defaultValue={query.rhyme ?? ''} className={selectClass}>
-              <option value="">كل القوافي</option>
-              {facets.rhymes.map((rhyme) => (
-                <option key={rhyme.letter} value={rhyme.letter}>
-                  {rhyme.letter}
-                </option>
-              ))}
-            </FilterSelect>
-          </label>
-          <label className="col-span-2 flex min-h-10 cursor-pointer items-center gap-2 text-sm text-ink-soft sm:col-span-5">
-            <input
-              type="checkbox"
-              name="verified"
-              value="1"
-              defaultChecked={query.verified}
-              className="size-4 accent-rubric"
-            />
-            <span>الأبيات الموثّقة والمشهورة فقط</span>
-          </label>
+        <div className="pt-3">
+          {facets ? (
+            <FilterGrid query={query} facets={facets} />
+          ) : (
+            <ArchiveFilterGrid query={query} />
+          )}
+          <noscript>
+            <button type="submit" className={buttonClass('secondary', 'mt-3')}>
+              طبّق التصفية
+            </button>
+          </noscript>
         </div>
-        <noscript>
-          <button type="submit" className={buttonClass('secondary', 'mt-3')}>
-            طبّق التصفية
-          </button>
-        </noscript>
       </details>
     </form>
   );
@@ -232,10 +193,10 @@ function PoetLine({ poet }: { poet: PoetSummary }) {
     <li className="flex items-center justify-between gap-2 py-1">
       <Link
         href={`/poets/${poet.slug}`}
-        className="flex min-h-11 min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-surface hover:text-ink"
+        className="block min-h-11 min-w-0 flex-1 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-surface hover:text-ink"
       >
         <span className="min-w-0 font-verse text-xl font-bold">{poet.nameAr}</span>
-        <span className="shrink-0 text-sm text-ink-soft">
+        <span className="block text-sm text-ink-soft">
           {years ? `ت ${years}، ` : ''}
           {formatCount(poet.poemCount, POEM_FORMS)}
         </span>
@@ -263,7 +224,11 @@ async function Results({ query }: { query: LibraryQuery }) {
       ) : null}
 
       <h2 id="results-heading" className="text-sm font-medium text-ink-soft" aria-live="polite">
-        {result.total === 0 ? 'لا نتائج' : formatCount(result.total, RESULT_FORMS)}
+        {result.total === 0
+          ? 'لا نتائج'
+          : result.totalCapped
+            ? `أكثر من ${formatCount(result.total, RESULT_FORMS)}`
+            : formatCount(result.total, RESULT_FORMS)}
       </h2>
 
       {result.hits.length === 0 ? (
@@ -336,12 +301,6 @@ const MUALLAQAT_ORDER = new Map<string, number>(
   MUALLAQAT_SLUGS.map((slug, index) => [slug, index]),
 );
 
-const POET_SORT_OPTIONS: { value: PoetSort; label: string }[] = [
-  { value: 'era', label: 'حسب العصر' },
-  { value: 'name', label: 'حسب الاسم' },
-  { value: 'popular', label: 'حسب الشهرة' },
-];
-
 function sortPoetsList(list: PoetSummary[], poetSort: PoetSort): PoetSummary[] {
   const copy = [...list];
   if (poetSort === 'name') {
@@ -381,50 +340,45 @@ async function Browse({
   const flatSorted = poetSort === 'era' ? [] : sortPoetsList(restPoets, poetSort);
 
   return (
-    <div className="mt-12 grid gap-12 lg:grid-cols-[1fr_18rem]">
+    <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_18rem]">
       <section id="poets" aria-labelledby="poets-heading" className="scroll-mt-20">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-3">
           <h2 id="poets-heading" className="font-verse text-2xl font-bold">
             الشعراء
           </h2>
-          <nav aria-label="ترتيب الشعراء" className="flex flex-wrap items-center gap-1.5">
-            {POET_SORT_OPTIONS.map((option) => {
-              const active = poetSort === option.value;
-              return (
-                <Link
-                  key={option.value}
-                  href={`${libraryHref({ poetSort: option.value })}#poets`}
-                  aria-current={active ? 'page' : undefined}
-                  className={`inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-medium transition-colors duration-150 sm:text-sm ${
-                    active
-                      ? 'border-action bg-action text-on-action'
-                      : 'border-line bg-surface/80 text-ink-soft hover:border-ink-soft hover:text-ink'
-                  }`}
-                >
-                  {option.label}
-                </Link>
-              );
-            })}
-          </nav>
+          <PoetSortNav poetSort={poetSort} />
         </div>
 
         {muallaqatOrdered.length > 0 ? (
-          <div className="manuscript-frame mt-5 p-4 sm:p-5">
-            <h3 className="flex items-center justify-between gap-2 text-sm font-semibold text-ink">
-              <span className="inline-flex items-center gap-2">
-                <span aria-hidden="true" className="size-1.5 rotate-45 bg-rubric" />
+          <details className="group mt-4 rounded-2xl border border-line/80 bg-surface shadow-[0_6px_16px_-12px_rgb(80_55_10/0.3)] transition-colors hover:border-accent">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
+              <span className="inline-flex items-center gap-2.5">
+                <span aria-hidden="true" className="size-1.5 rotate-45 bg-accent" />
                 <span>شعراء المعلّقات</span>
               </span>
-              <span className="text-xs font-normal text-ink-soft tabular-nums">
-                {formatCount(muallaqatOrdered.length, POET_FORMS)}
+              <span className="inline-flex items-center gap-2.5 text-xs font-normal text-ink-soft tabular-nums">
+                <span>{formatCount(muallaqatOrdered.length, POET_FORMS)}</span>
+                <svg
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                  className="size-4 transition-transform duration-200 group-open:rotate-180"
+                >
+                  <path
+                    d="M3.5 6l4.5 4.5L12.5 6"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />
+                </svg>
               </span>
-            </h3>
-            <ul className="mt-2 divide-y divide-line/70 border-t border-line/70 md:columns-2 md:gap-x-10 [&>li]:break-inside-avoid">
+            </summary>
+            <ul className="divide-y divide-line border-t border-line/70 px-4 pb-2 md:columns-2 md:gap-x-10 [&>li]:break-inside-avoid">
               {muallaqatOrdered.map((poet) => (
                 <PoetLine key={poet.slug} poet={poet} />
               ))}
             </ul>
-          </div>
+          </details>
         ) : null}
 
         <div className="mt-6 space-y-3">
@@ -432,11 +386,11 @@ async function Browse({
             [...byEra.entries()].map(([slug, group]) => (
               <details
                 key={slug}
-                className="group rounded-(--radius-control) border border-line/80 bg-surface/65 backdrop-blur-sm transition-colors hover:border-ink-soft/60"
+                className="group rounded-2xl border border-line/80 bg-surface shadow-[0_6px_16px_-12px_rgb(80_55_10/0.3)] transition-colors hover:border-accent"
               >
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
                   <span className="inline-flex items-center gap-2.5">
-                    <span aria-hidden="true" className="size-1.5 rotate-45 bg-rubric" />
+                    <span aria-hidden="true" className="size-1.5 rotate-45 bg-accent" />
                     <span>{group.name}</span>
                   </span>
                   <span className="inline-flex items-center gap-2.5 text-xs font-normal text-ink-soft tabular-nums">
@@ -480,7 +434,7 @@ async function Browse({
             <div>
               <h3 className="flex items-center justify-between gap-2 text-sm font-medium text-ink-soft">
                 <span className="inline-flex items-center gap-2">
-                  <span aria-hidden="true" className="size-1.5 rotate-45 bg-rubric" />
+                  <span aria-hidden="true" className="size-1.5 rotate-45 bg-accent" />
                   <span>
                     {poetSort === 'popular'
                       ? 'سائر الشعراء — الأكثر قصائد'
@@ -506,7 +460,7 @@ async function Browse({
       </section>
 
       <div className="space-y-10">
-        <section aria-labelledby="meters-heading">
+        <section id="meters" aria-labelledby="meters-heading" className="scroll-mt-20">
           <h2 id="meters-heading" className="font-verse text-2xl font-bold">
             البحور
           </h2>
@@ -525,7 +479,9 @@ async function Browse({
           </ul>
         </section>
 
-        <RhymesIndexSection allRhymes={facets.rhymes} popularRhymes={facets.popularRhymes} />
+        <div id="rhymes" className="scroll-mt-20">
+          <RhymesIndexSection allRhymes={facets.rhymes} popularRhymes={facets.popularRhymes} />
+        </div>
 
         <LetterToggleIndexSection
           headingId="starts-heading"
@@ -549,93 +505,93 @@ function ActiveFilters({
   query: LibraryQuery;
   facets: Awaited<ReturnType<typeof getLibraryFacets>>;
 }) {
-  const chips: { label: string; href: string }[] = [];
-  if (query.poet) {
-    const name = facets.poets.find((p) => p.slug === query.poet)?.nameAr ?? query.poet;
-    chips.push({ label: `الشاعر: ${name}`, href: libraryHref({ ...query, poet: null, page: 1 }) });
-  }
-  if (query.era) {
-    const name = facets.eras.find((e) => e.slug === query.era)?.nameAr ?? query.era;
-    chips.push({ label: `العصر: ${name}`, href: libraryHref({ ...query, era: null, page: 1 }) });
-  }
-  if (query.meter) {
-    const name = facets.meters.find((m) => m.slug === query.meter)?.nameAr ?? query.meter;
-    chips.push({ label: `البحر: ${name}`, href: libraryHref({ ...query, meter: null, page: 1 }) });
-  }
-  if (query.start) {
-    chips.push({
-      label: `بداية البيت: ${query.start}`,
-      href: libraryHref({ ...query, start: null, page: 1 }),
-    });
-  }
-  if (query.rhyme) {
-    chips.push({
-      label: `القافية: ${query.rhyme}`,
-      href: libraryHref({ ...query, rhyme: null, page: 1 }),
-    });
-  }
-  if (query.verified) {
-    chips.push({
-      label: 'الأبيات الموثّقة فقط',
-      href: libraryHref({ ...query, verified: false, page: 1 }),
-    });
-  }
-
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-2">
-      {chips.map((chip) => (
-        <Link
-          key={chip.label}
-          href={chip.href}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm text-ink transition-colors duration-150 hover:border-rubric"
-          aria-label={`أزل تصفية ${chip.label}`}
-        >
-          <span>{chip.label}</span>
-          <span aria-hidden="true" className="text-ink-soft">
-            ×
-          </span>
-        </Link>
-      ))}
-      <Link
-        href="/library"
-        className="inline-flex min-h-9 items-center px-2 text-sm text-ink-soft underline underline-offset-4 transition-colors hover:text-ink"
-      >
-        امسح البحث والتصفية
-      </Link>
-    </div>
+    <FilterChips
+      query={query}
+      names={{
+        poet: facets.poets.find((p) => p.slug === query.poet)?.nameAr,
+        era: facets.eras.find((e) => e.slug === query.era)?.nameAr,
+        meter: facets.meters.find((m) => m.slug === query.meter)?.nameAr,
+      }}
+    />
   );
 }
 
 export default async function LibraryPage({ searchParams }: PageProps<'/library'>) {
   const query = parseLibraryQuery(await searchParams);
-  const facets = await getLibraryFacets();
   const searching = hasSearch(query);
+  // The cookie is only a hint that this browser holds the archive; the client
+  // validates the real database and asks the server for curated results if not.
+  const archiveHint = (await cookies()).get('diwan-archive')?.value === '1';
+  // With a hint the options come from the local archive, so Neon is not queried for them.
+  const facets = archiveHint ? null : await getLibraryFacets();
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-verse text-3xl font-bold sm:text-4xl">المكتبة</h1>
-          <p className="mt-2 max-w-[60ch] text-ink-soft">
-            شعر موثّق بنسبته ومرجعه. ابحث بالكلمة مشكولةً أو غير مشكولة، أو تصفّح بالشاعر والبحر
-            والقافية.
+    <div className="mx-auto w-full max-w-5xl px-3 pt-2 pb-8 sm:px-6 sm:pt-6">
+      <section className="library-hero relative isolate overflow-hidden rounded-3xl border border-line/70">
+        <Image
+          src="/brand/library-banner.webp"
+          alt=""
+          fill
+          priority
+          sizes="(min-width: 64rem) 64rem, 100vw"
+          className="-z-10 object-cover object-left"
+        />
+        <div className="w-[56%] flex min-h-[7.5rem] flex-col justify-center py-3 pe-4 ps-1 sm:min-h-40 sm:pe-8">
+          <h1 className="font-verse text-3xl font-bold leading-tight text-ink sm:text-4xl">
+            المكتبة
+          </h1>
+          <span aria-hidden="true" className="my-1 flex items-center gap-1.5">
+            <span className="h-px flex-1 bg-accent/60" />
+            <span className="size-1.5 rotate-45 bg-accent" />
+            <span className="h-px flex-1 bg-accent/60" />
+          </span>
+          <p className="text-[0.8125rem] leading-snug text-ink/85 sm:text-base">
+            شعر موثّق بنسبته ومرجعه: ابحث بالكلمة، أو تصفّح بالشاعر والبحر والقافية.
           </p>
         </div>
-        <Link href="/saved" className={buttonClass('secondary', 'shrink-0')}>
+        <Link
+          href="/saved"
+          className="absolute end-2 top-2 inline-flex min-h-9 items-center rounded-full border border-line/80 bg-surface/85 px-3 text-xs font-medium text-ink backdrop-blur-sm hover:border-accent"
+        >
           مكتبتي
         </Link>
-      </div>
-      <div className="manuscript-frame mt-8 p-4 sm:p-6">
+      </section>
+
+      <div className="manuscript-surface mt-3 p-3 sm:p-4">
         <SearchForm query={query} facets={facets} />
       </div>
+      {!searching ? <LibraryDiscovery /> : null}
       {searching ? (
         <>
-          <ActiveFilters query={query} facets={facets} />
-          <Results query={query} />
+          {facets ? (
+            <ActiveFilters query={query} facets={facets} />
+          ) : (
+            <ArchiveActiveFilters query={query} />
+          )}
+          {archiveHint ? <ArchiveResults query={query} /> : <Results query={query} />}
         </>
-      ) : (
+      ) : facets ? (
         <Browse facets={facets} poetSort={query.poetSort} />
+      ) : (
+        <ArchiveBrowse poetSort={query.poetSort} />
       )}
+      <details
+        id="library-archive"
+        className="manuscript-frame group mt-8 [&_summary::-webkit-details-marker]:hidden"
+      >
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <span>
+            <span className="block font-verse text-xl font-bold">المكتبة الكاملة دون اتصال</span>
+            <span className="block text-sm text-ink-soft">
+              حمّل أكثر من مليون بيت لتبحث فيها على جهازك
+            </span>
+          </span>
+        </summary>
+        <div className="border-t border-line/70 px-4 pt-4 pb-5 sm:px-6">
+          <LazyArchivePanel />
+        </div>
+      </details>
     </div>
   );
 }

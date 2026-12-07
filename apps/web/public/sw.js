@@ -2,11 +2,12 @@
  * Service worker: makes the app installable and gives it an offline page.
  *
  * Deliberately conservative. It caches only files that never change once
- * built (hashed Next.js assets, fonts, brand icons) and one offline page.
+ * built (hashed Next.js assets, fonts, brand icons), one offline page, and the
+ * optional archive reader's worker and SQLite runtime.
  * Pages, API responses and recordings always come from the network and are
  * never stored, so nothing personal stays on a shared device after sign-out.
  */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const STATIC_CACHE = `static-${VERSION}`;
 const OFFLINE_URL = '/offline';
 const PRECACHE = [OFFLINE_URL, '/favicon.ico', '/brand/icon-192.png'];
@@ -49,6 +50,22 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request).catch(() =>
         caches.match(OFFLINE_URL).then((cached) => cached ?? Response.error()),
+      ),
+    );
+    return;
+  }
+
+  // The optional offline archive's worker and SQLite runtime keep one URL across
+  // releases: take the network copy when there is one, the stored copy offline.
+  if (url.pathname === '/diwan-sqlite-worker.js' || url.pathname.startsWith('/sqlite/')) {
+    event.respondWith(
+      caches.open(STATIC_CACHE).then((cache) =>
+        fetch(request)
+          .then((response) => {
+            if (response.ok) cache.put(request, response.clone());
+            return response;
+          })
+          .catch(() => cache.match(request).then((cached) => cached ?? Response.error())),
       ),
     );
     return;

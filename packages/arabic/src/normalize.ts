@@ -40,7 +40,7 @@ export function hasDiacritics(text: string): boolean {
  *   "شيئ", meet on one key.
  * - Keheh (Persian kaf) → kaf.
  */
-const SEARCH_LETTER_FOLDS: Readonly<Record<string, string>> = {
+export const SEARCH_LETTER_FOLDS: Readonly<Record<string, string>> = {
   '\u0622': '\u0627', // آ → ا
   '\u0623': '\u0627', // أ → ا
   '\u0625': '\u0627', // إ → ا

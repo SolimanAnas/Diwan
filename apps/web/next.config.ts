@@ -48,6 +48,7 @@ const nextConfig: NextConfig = {
   // Workspace packages ship TypeScript source.
   transpilePackages: [
     '@workspace/arabic',
+    '@workspace/archive-client',
     '@workspace/brand',
     '@workspace/db',
     '@workspace/duel-engine',

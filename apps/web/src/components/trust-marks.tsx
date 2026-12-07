@@ -17,7 +17,11 @@ export function VerifiedSeal({ className = 'size-4.5' }: { className?: string })
   );
 }
 
-/** «موثّق» (gilt seal) or the review state, followed by the attribution grade. */
+/**
+ * Quiet trust metadata: the gilt «موثّق» seal when verified, and the attribution
+ * grade only when it is worth a reader's attention (not an established one).
+ * Review state and the full provenance stay in the «عن هذه القصيدة ومصدرها» panel.
+ */
 export function TrustMarks({
   provenance,
   className = '',
@@ -26,6 +30,8 @@ export function TrustMarks({
   className?: string;
 }) {
   const verified = provenance.verificationStatus === 'verified';
+  const noteworthy = provenance.attributionConfidence !== 'established';
+  if (!verified && !noteworthy) return null;
   return (
     <p className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-sm ${className}`}>
       {verified ? (
@@ -33,18 +39,12 @@ export function TrustMarks({
           <VerifiedSeal />
           {VERIFICATION_LABELS.verified}
         </span>
-      ) : (
-        <span className="text-ink-soft">{VERIFICATION_LABELS[provenance.verificationStatus]}</span>
-      )}
-      <span
-        className={
-          provenance.attributionConfidence === 'established'
-            ? 'text-ink-soft'
-            : 'font-medium text-ink'
-        }
-      >
-        {ATTRIBUTION_LABELS[provenance.attributionConfidence]}
-      </span>
+      ) : null}
+      {noteworthy ? (
+        <span className="text-ink-soft">
+          {ATTRIBUTION_LABELS[provenance.attributionConfidence]}
+        </span>
+      ) : null}
     </p>
   );
 }

@@ -1,0 +1,268 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import {
+  cancelSqliteInstall,
+  fetchRemoteManifest,
+  getSqliteStatus,
+  installFullSqliteLibrary,
+  removeFullSqliteLibrary,
+  subscribeSqliteProgress,
+  type SqliteManifest,
+  type SqliteProgress,
+  type SqliteStatus,
+} from '@workspace/archive-client';
+import { Button } from '@/components/ui/button';
+import { formatInteger } from '@/lib/format';
+
+function formatMb(bytes: number): string {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** iPhone/iPad Safari (including iPadOS reporting itself as a Mac) not running as an installed app. */
+function isLikelyIos(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ios =
+    /iP(hone|ad|od)/u.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = window.matchMedia?.('(display-mode: standalone)').matches;
+  return ios && !standalone;
+}
+
+const PHASE_LABELS: Record<SqliteProgress['phase'], string> = {
+  downloading: 'جارٍ تحميل الأرشيف المضغوط…',
+  verifying: 'جارٍ التحقق من البصمة (SHA-256)…',
+  decompressing: 'جارٍ فك الضغط وبناء قاعدة البيانات المحلية…',
+  activating: 'جارٍ تفعيل الأرشيف…',
+};
+
+/**
+ * Download, update and remove the full offline archive (over a million verses).
+ * The archive is read-only and lives in this browser only; the curated library
+ * on the server is unchanged. Everything in it is unreviewed unless marked.
+ */
+export function ArchivePanel() {
+  const [status, setStatus] = useState<SqliteStatus | null>(null);
+  const [manifest, setManifest] = useState<SqliteManifest | null>(null);
+  const [progress, setProgress] = useState<SqliteProgress | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<SqliteManifest | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void getSqliteStatus().then((next) => {
+      if (active) setStatus(next);
+    });
+    const unsubscribe = subscribeSqliteProgress((next) => {
+      if (active) setProgress(next);
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
+  async function run(task: () => Promise<void>, fallback: string) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await task();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : fallback);
+    } finally {
+      setBusy(false);
+      setProgress(null);
+    }
+  }
+
+  const download = (override?: SqliteManifest) =>
+    run(async () => {
+      setConfirming(null);
+      setStatus(await installFullSqliteLibrary(override));
+      setManifest(null);
+      setNotice('تم تثبيت الأرشيف الكامل. بياناتك ومحفوظاتك كما هي.');
+    }, 'تعذّر تحميل قاعدة البيانات.');
+
+  /** Show the real download size first; nothing is fetched until the reader confirms. */
+  const askToDownload = () =>
+    run(async () => {
+      setConfirming(await fetchRemoteManifest());
+    }, 'تعذّر جلب بيانات الإصدار.');
+
+  const checkUpdate = () =>
+    run(async () => {
+      const remote = await fetchRemoteManifest();
+      setManifest(remote);
+      if (status?.installed && status.version === remote.version) {
+        setNotice('لديك أحدث إصدار من الأرشيف.');
+      }
+    }, 'تعذّر التحقق من التحديثات.');
+
+  const remove = () =>
+    run(async () => {
+      setStatus(await removeFullSqliteLibrary());
+      setNotice('تم حذف الأرشيف المحلي. عادت المكتبة إلى النسخة الأساسية الموثّقة.');
+    }, 'تعذّر حذف الأرشيف المحلي.');
+
+  if (!status) {
+    return <p className="text-sm text-ink-soft">جارٍ فحص التخزين المحلي…</p>;
+  }
+
+  const pct =
+    progress && progress.totalBytes > 0
+      ? Math.min(100, Math.round((progress.downloadedBytes / progress.totalBytes) * 100))
+      : 0;
+  const counts = status.counts;
+
+  return (
+    <div className="space-y-4" data-testid="archive-panel">
+      <p className="text-sm text-ink-soft">
+        {status.installed && !status.damaged && counts
+          ? `مُثبّتة على هذا الجهاز: ${formatInteger(counts.verses)} بيت · ${formatInteger(counts.poems)} قصيدة · ${formatInteger(counts.poets)} شاعر.`
+          : 'المكتبة على الخادم تضم الأبيات الموثّقة فقط. يمكنك تحميل الأرشيف الكامل (أكثر من مليون بيت) إلى هذا الجهاز لتتصفحه وتبحث فيه بسرعة.'}
+      </p>
+      <p className="text-xs text-ink-soft">
+        تُقرأ أبيات الأرشيف وتُنسخ وتُشارك كسائر المكتبة؛ والنشر في المجلس والسجال للأبيات الموثّقة.
+      </p>
+
+      {status.damaged ? (
+        <p
+          role="alert"
+          className="rounded-(--radius-control) border border-danger/40 bg-paper p-3 text-sm text-danger"
+        >
+          {status.reason ?? 'الأرشيف المحلي غير صالح.'} عادت المكتبة إلى النسخة الموثّقة. يمكنك إعادة
+          التحميل.
+        </p>
+      ) : null}
+
+      {!status.supported ? (
+        <p className="rounded-(--radius-control) border border-line bg-paper p-3 text-sm text-ink-soft">
+          {status.unsupportedReason ??
+            'التخزين المحلي المتقدم غير متاح في هذا المتصفح. تعمل المكتبة الموثّقة كالمعتاد.'}
+        </p>
+      ) : busy && progress ? (
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-3 text-xs text-ink-soft">
+            <span>{PHASE_LABELS[progress.phase]}</span>
+            <span className="tabular-nums" dir="ltr">
+              {formatMb(progress.downloadedBytes)} / {formatMb(progress.totalBytes)} ({pct}%)
+            </span>
+          </div>
+          <div
+            className="h-2 w-full overflow-hidden rounded-full bg-line/60"
+            role="progressbar"
+            aria-valuenow={pct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div
+              className="h-full bg-action transition-[width] duration-200"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+          {progress.phase === 'downloading' ? (
+            <Button variant="secondary" onClick={() => void cancelSqliteInstall()}>
+              إيقاف مؤقت
+            </Button>
+          ) : null}
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-3">
+          {!status.installed || status.damaged ? (
+            <Button onClick={() => void askToDownload()} disabled={busy}>
+              {busy ? 'جارٍ التحضير…' : 'تحميل المكتبة الكاملة'}
+            </Button>
+          ) : (
+            <>
+              <Button variant="secondary" onClick={() => void checkUpdate()} disabled={busy}>
+                التحقق من التحديثات
+              </Button>
+              <Button variant="quiet" onClick={() => void remove()} disabled={busy}>
+                حذف الأرشيف المحلي
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+
+      {confirming && !busy ? (
+        <div className="space-y-3 rounded-(--radius-control) border border-gilt/50 bg-paper p-3 text-sm">
+          <p>
+            حجم التحميل{' '}
+            <strong className="tabular-nums">{formatMb(confirming.compressedBytes)}</strong>، ويشغل
+            بعد التثبيت نحو{' '}
+            <strong className="tabular-nums">{formatMb(confirming.uncompressedBytes)}</strong> على
+            جهازك. يُفضَّل أن تكون على شبكة Wi‑Fi. إن انقطع التحميل فسيُستأنف من حيث توقف.
+          </p>
+          {isLikelyIos() ? (
+            <p className="text-ink-soft">
+              على iPhone وiPad قد يحذف Safari بيانات المواقع غير المستخدمة بعد نحو أسبوع. للحفاظ على
+              الأرشيف أضف ديوان إلى الشاشة الرئيسية من زر المشاركة. وإن حُذف فسيعود التطبيق إلى
+              المكتبة الموثّقة وتستطيع إعادة التحميل.
+            </p>
+          ) : null}
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={() => void download(confirming)}>ابدأ التحميل</Button>
+            <Button variant="quiet" onClick={() => setConfirming(null)}>
+              لاحقًا
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      {manifest && status.installed && manifest.version !== status.version ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-(--radius-control) border border-gilt/50 bg-paper p-3 text-sm">
+          <span>
+            يتوفر إصدار أحدث ({manifest.version} · {formatMb(manifest.compressedBytes)})
+          </span>
+          <Button onClick={() => void download(manifest)} disabled={busy}>
+            تحديث الآن
+          </Button>
+        </div>
+      ) : null}
+
+      {notice ? (
+        <p role="status" className="text-sm text-ink-soft">
+          {notice}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Mounts the archive panel only once its surrounding <details> has been opened, so
+ * the SQLite worker and WASM runtime (about 1 MB) are never fetched for readers
+ * who never look at the download section.
+ */
+export function LazyArchivePanel() {
+  const anchor = useRef<HTMLDivElement>(null);
+  const [armed, setArmed] = useState(false);
+
+  useEffect(() => {
+    const details = anchor.current?.closest('details');
+    if (!details) {
+      setArmed(true);
+      return;
+    }
+    if (details.open) {
+      setArmed(true);
+      return;
+    }
+    const onToggle = () => {
+      if (details.open) setArmed(true);
+    };
+    details.addEventListener('toggle', onToggle);
+    return () => details.removeEventListener('toggle', onToggle);
+  }, []);
+
+  return <div ref={anchor}>{armed ? <ArchivePanel /> : null}</div>;
+}

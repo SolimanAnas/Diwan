@@ -3,6 +3,7 @@ import { AUDIO_RETENTION_DAYS } from '@workspace/recognition/policy';
 import { and, count, eq, isNull } from 'drizzle-orm';
 import type { Metadata } from 'next';
 import Image from 'next/image';
+import { LazyArchivePanel } from '@/components/archive-panel';
 import { InstallApp } from '@/components/install-app';
 import { getDb } from '@/lib/db';
 import { getTaste, getTasteOptions, TASTE_MAX } from '@/lib/taste';
@@ -121,6 +122,17 @@ export default async function SettingsPage() {
         <SettingsPanel>
           <AppearanceSettings />
         </SettingsPanel>
+      </SettingsGroup>
+
+      <SettingsGroup title="المكتبة الكاملة">
+        <SettingsRow
+          id="settings-archive"
+          icon="books-shelf"
+          title="الأرشيف الكامل دون اتصال"
+          hint="أكثر من مليون بيت، تتصفحها وتبحث فيها على جهازك"
+        >
+          <LazyArchivePanel />
+        </SettingsRow>
       </SettingsGroup>
 
       <SettingsGroup title="التطبيق">
