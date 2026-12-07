@@ -16,8 +16,8 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: 'portrait',
     categories: ['books', 'education', 'social'],
     prefer_related_applications: false,
-    background_color: brand.colors.light.paper,
-    theme_color: brand.colors.light.paper,
+    background_color: brand.themes.warm.paper,
+    theme_color: brand.themes.warm.paper,
     icons: [
       { src: brand.assets.icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: brand.assets.icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },

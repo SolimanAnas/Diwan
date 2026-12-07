@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { brandCssVariables, contrastRatio, defaultBrand, withOverrides } from '../src';
+import {
+  brandCssVariables,
+  brandThemeCss,
+  contrastRatio,
+  defaultBrand,
+  withOverrides,
+} from '../src';
 
 describe('withOverrides', () => {
   it('replaces name, latin name and tagline when provided', () => {
@@ -61,6 +67,38 @@ describe('contrast (WCAG AA)', () => {
     it(`${theme}: action text and focus ring are clearly visible`, () => {
       expect(contrastRatio(t.onAction, t.action)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(t.focus, t.paper)).toBeGreaterThanOrEqual(3);
+    });
+  }
+});
+
+describe('the three app themes', () => {
+  it('emits warm on :root and light and dark by data-theme', () => {
+    const css = brandThemeCss(defaultBrand);
+    expect(css).toContain(`:root{--brand-paper:${defaultBrand.themes.warm.paper};`);
+    expect(css).toContain(
+      `:root[data-theme="light"]{--brand-paper:${defaultBrand.themes.light.paper};`,
+    );
+    expect(css).toContain(
+      `:root[data-theme="dark"]{--brand-paper:${defaultBrand.themes.dark.paper};`,
+    );
+    expect(css).toContain('--brand-accent:');
+    expect(css).toContain('--brand-selected:');
+  });
+
+  for (const name of ['warm', 'light', 'dark'] as const) {
+    const t = defaultBrand.themes[name];
+    it(`${name}: text colours reach 4.5:1 on paper, surface and the selected surface`, () => {
+      for (const text of [t.ink, t.inkSoft, t.rubric, t.gilt, t.danger, t.success]) {
+        for (const ground of [t.paper, t.surface, t.selected]) {
+          expect(contrastRatio(text, ground)).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    });
+
+    it(`${name}: buttons, focus ring and the decorative accent stay visible`, () => {
+      expect(contrastRatio(t.onAction, t.action)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(t.focus, t.paper)).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(t.accent, t.surface)).toBeGreaterThanOrEqual(3);
     });
   }
 });

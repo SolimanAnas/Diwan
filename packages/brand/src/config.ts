@@ -36,6 +36,18 @@ export interface ThemeTokens {
   readonly focus: string;
 }
 
+/**
+ * The three themes of the web app. `accent` is decorative gold (borders, ornaments;
+ * too pale for small text), `selected` is the highlighted surface (active tab, chosen row).
+ * Text on `paper`, `surface` and `selected` always reaches WCAG AA (see the brand tests).
+ */
+export interface AppThemeTokens extends ThemeTokens {
+  readonly accent: string;
+  readonly selected: string;
+}
+
+export type AppThemeName = 'warm' | 'light' | 'dark';
+
 export interface BrandConfig {
   /** Product name as shown to users (Arabic). */
   readonly name: string;
@@ -46,7 +58,10 @@ export interface BrandConfig {
   readonly description: string;
   /** How numbers are displayed: Arabic-Indic (٣٥٤) or Western (354). */
   readonly numberingSystem: 'arab' | 'latn';
+  /** The older two-theme palette; still read by apps/pages. The web app uses `themes`. */
   readonly colors: { readonly light: ThemeTokens; readonly dark: ThemeTokens };
+  /** Warm (the default), Light and Dark: the web app's theme system. */
+  readonly themes: Readonly<Record<AppThemeName, AppThemeTokens>>;
   /** Public asset paths (served by the web app from /public). */
   readonly assets: {
     readonly icon: string;
@@ -92,6 +107,56 @@ export const defaultBrand: BrandConfig = {
       danger: '#EE8A78',
       success: '#7FCFA5',
       focus: '#8FA8F5',
+    },
+  },
+  themes: {
+    warm: {
+      paper: '#F5EFDF',
+      surface: '#FFFCF3',
+      ink: '#202B3D',
+      inkSoft: '#66624F',
+      line: '#E4D9C3',
+      rubric: '#7A5A1E',
+      gilt: '#7A5A1E',
+      action: '#202B3D',
+      onAction: '#FFFCF3',
+      danger: '#A3352B',
+      success: '#1F6B45',
+      focus: '#2D4FB8',
+      accent: '#A7803F',
+      selected: '#E9DEC7',
+    },
+    light: {
+      paper: '#F7F8FA',
+      surface: '#FFFFFF',
+      ink: '#202B3D',
+      inkSoft: '#666D79',
+      line: '#E4E7ED',
+      rubric: '#7A5A1E',
+      gilt: '#7A5A1E',
+      action: '#202B3D',
+      onAction: '#FFFFFF',
+      danger: '#A3352B',
+      success: '#1F6B45',
+      focus: '#2D4FB8',
+      accent: '#A7803F',
+      selected: '#EDF0F5',
+    },
+    dark: {
+      paper: '#11182B',
+      surface: '#192239',
+      ink: '#F0EDE5',
+      inkSoft: '#A6ADBE',
+      line: '#2B3550',
+      rubric: '#C5A15A',
+      gilt: '#C5A15A',
+      action: '#F0EDE5',
+      onAction: '#11182B',
+      danger: '#EE8A78',
+      success: '#7FCFA5',
+      focus: '#8FA8F5',
+      accent: '#C5A15A',
+      selected: '#302B40',
     },
   },
   assets: {

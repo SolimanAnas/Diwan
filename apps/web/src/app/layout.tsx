@@ -5,7 +5,7 @@ import '@fontsource/ibm-plex-sans-arabic/500.css';
 import '@fontsource/ibm-plex-sans-arabic/600.css';
 import '@fontsource/tajawal/800.css';
 import './globals.css';
-import { brandCssVariables, getBrand } from '@workspace/brand';
+import { brandThemeCss, getBrand } from '@workspace/brand';
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import type { ReactNode } from 'react';
@@ -37,8 +37,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: brand.colors.light.paper },
-    { media: '(prefers-color-scheme: dark)', color: brand.colors.dark.paper },
+    // Warm is the default; the theme script updates this when another theme is chosen.
+    { color: brand.themes.warm.paper },
   ],
 };
 
@@ -50,7 +50,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Script id="theme-preferences" strategy="beforeInteractive">
           {themeScript}
         </Script>
-        <style dangerouslySetInnerHTML={{ __html: brandCssVariables(brand) }} />
+        <style dangerouslySetInnerHTML={{ __html: brandThemeCss(brand) }} />
       </head>
       <body className="min-h-dvh" suppressHydrationWarning>
         <Providers>

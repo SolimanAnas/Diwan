@@ -159,7 +159,7 @@ export function MobileTabBar({
               >
                 <span
                   className={`grid place-items-center rounded-full px-3 py-0.5 transition-colors duration-150 ${
-                    active ? 'bg-rubric/10 text-rubric' : ''
+                    active ? 'bg-selected text-ink' : ''
                   }`}
                 >
                   {item.icon}

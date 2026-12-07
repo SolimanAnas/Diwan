@@ -1,16 +1,18 @@
 'use client';
 
+import { getBrand } from '@workspace/brand';
 import { useEffect, useSyncExternalStore } from 'react';
 import { THEME_STORAGE_KEY, VERSE_SIZE_STORAGE_KEY } from '@/components/theme-script';
 import { Verse } from '@/components/verse';
 
-type ThemePreference = 'system' | 'light' | 'dark';
+type ThemePreference = 'warm' | 'light' | 'dark' | 'system';
 type VerseSize = 's' | 'm' | 'l' | 'xl';
 
 const THEMES: { value: ThemePreference; label: string }[] = [
-  { value: 'system', label: 'حسب الجهاز' },
+  { value: 'warm', label: 'دافئ' },
   { value: 'light', label: 'فاتح' },
   { value: 'dark', label: 'داكن' },
+  { value: 'system', label: 'حسب الجهاز' },
 ];
 
 const SIZES: { value: VerseSize; label: string }[] = [
@@ -58,7 +60,7 @@ function subscribe(listener: () => void) {
 
 function themeSnapshot(): ThemePreference {
   const stored = readStorage(THEME_STORAGE_KEY);
-  return stored === 'light' || stored === 'dark' ? stored : 'system';
+  return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'warm';
 }
 
 function sizeSnapshot(): VerseSize {
@@ -66,11 +68,20 @@ function sizeSnapshot(): VerseSize {
   return stored === 's' || stored === 'l' || stored === 'xl' ? stored : 'm';
 }
 
+const THEME_COLORS = getBrand().themes;
+
+/** Warm is the default; "حسب الجهاز" is dark when the device is dark, Warm otherwise. */
 function applyTheme(preference: ThemePreference) {
-  const dark =
-    preference === 'dark' ||
-    (preference === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const theme =
+    preference === 'system'
+      ? matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'warm'
+      : preference;
+  document.documentElement.dataset.theme = theme;
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', THEME_COLORS[theme].paper);
 }
 
 function applyVerseSize(size: VerseSize) {
@@ -119,7 +130,7 @@ function Segmented<T extends string>({
 
 export function AppearanceSettings() {
   // The server cannot know stored preferences, so it renders the defaults.
-  const theme = useSyncExternalStore(subscribe, themeSnapshot, () => 'system' as const);
+  const theme = useSyncExternalStore(subscribe, themeSnapshot, () => 'warm' as const);
   const size = useSyncExternalStore(subscribe, sizeSnapshot, () => 'm' as const);
 
   // Follow the operating system while "حسب الجهاز" is selected.
@@ -132,7 +143,7 @@ export function AppearanceSettings() {
   }, [theme]);
 
   function changeTheme(next: ThemePreference) {
-    writeStorage(THEME_STORAGE_KEY, next === 'system' ? null : next);
+    writeStorage(THEME_STORAGE_KEY, next === 'warm' ? null : next);
     applyTheme(next);
   }
 

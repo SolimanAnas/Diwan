@@ -15,6 +15,8 @@
   --color-line: var(--brand-line);
   --color-rubric: var(--brand-rubric);
   --color-gilt: var(--brand-gilt);
+  --color-accent: var(--brand-accent);
+  --color-selected: var(--brand-selected);
   --color-action: var(--brand-action);
   --color-on-action: var(--brand-on-action);
   --color-danger: var(--brand-danger);
@@ -69,17 +71,6 @@
 
   body {
     background-color: var(--color-paper);
-    background-image:
-      radial-gradient(
-        ellipse 75% 40% at 50% 0%,
-        color-mix(in srgb, var(--color-gilt) 7%, transparent),
-        transparent 70%
-      ),
-      radial-gradient(
-        ellipse 55% 30% at 15% 15%,
-        color-mix(in srgb, var(--color-rubric) 4%, transparent),
-        transparent 65%
-      );
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: var(--text-base);
@@ -484,14 +475,14 @@
   isolation: isolate;
   font-family: var(--font-verse);
 }
-/* The frame is the picture, a tenth less vivid than the file. */
+/* The frame is the picture, about a quarter less vivid than the file, with its gilt glow softened. */
 .verse-card::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
   background: url(/brand/verse-card-plain.webp) 100% 100% / 100% 100% no-repeat;
-  filter: saturate(0.88) brightness(1.04) contrast(0.94);
+  filter: saturate(0.76) brightness(1.01) contrast(0.9);
 }
 .verse-card > * {
   position: absolute;
@@ -615,7 +606,8 @@
   margin-inline: auto;
   aspect-ratio: 1200 / 292;
   background: url(/brand/challenge-banner.webp) center / 100% 100% no-repeat;
-  filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.18));
+  /* Gilt a little calmer than the file: less saturation, less glow. */
+  filter: saturate(0.86) brightness(0.97) contrast(0.95) drop-shadow(0 6px 12px rgb(0 0 0 / 0.14));
   transition: transform 200ms ease;
 }
 .challenge-banner:hover {
@@ -747,35 +739,7 @@ body:has(.home-hero) .site-header,
   --brand-paper: rgb(11 21 48 / 0.35);
 }
 
-/*
- * The مجلس in warm parchment: cream paper, ivory cards, deep teal actions and
- * gilt accents. Light theme only; dark keeps the brand colours.
- */
-/* Light theme only (explicit, or the system's when nothing is chosen); dark keeps the brand colours. */
-:root[data-theme='light']:has(.majlis-theme) {
-  --brand-paper: #f7f0e2;
-  --brand-surface: #fffbf1;
-  --brand-line: #e4d7bb;
-  --brand-ink: #14282b;
-  --brand-ink-soft: #5e6a66;
-  --brand-rubric: #9a6a12;
-  --brand-gilt: #c19a3a;
-  --brand-action: #0f3d40;
-  --brand-on-action: #f6e7bd;
-}
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']):has(.majlis-theme) {
-    --brand-paper: #f7f0e2;
-    --brand-surface: #fffbf1;
-    --brand-line: #e4d7bb;
-    --brand-ink: #14282b;
-    --brand-ink-soft: #5e6a66;
-    --brand-rubric: #9a6a12;
-    --brand-gilt: #c19a3a;
-    --brand-action: #0f3d40;
-    --brand-on-action: #f6e7bd;
-  }
-}
+/* The مجلس page keeps room for the floating publish button above the tab bar. */
 .majlis-theme {
   min-height: calc(100dvh - 3.5rem);
   padding-bottom: 7rem;

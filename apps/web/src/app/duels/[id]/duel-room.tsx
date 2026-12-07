@@ -273,7 +273,7 @@ function clockColor(fraction: number): string {
     return `color-mix(in oklab, var(--color-success) ${green}%, var(--color-gilt))`;
   }
   const gold = Math.round(fraction * 200);
-  return `color-mix(in oklab, var(--color-gilt) ${gold}%, var(--color-rubric))`;
+  return `color-mix(in oklab, var(--color-gilt) ${gold}%, var(--color-danger))`;
 }
 
 function TurnClock({

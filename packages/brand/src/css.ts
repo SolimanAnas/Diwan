@@ -1,4 +1,4 @@
-import type { BrandConfig, ThemeTokens } from './config';
+import type { AppThemeTokens, BrandConfig, ThemeTokens } from './config';
 
 const TOKEN_TO_VARIABLE: Readonly<Record<keyof ThemeTokens, string>> = {
   paper: '--brand-paper',
@@ -15,18 +15,42 @@ const TOKEN_TO_VARIABLE: Readonly<Record<keyof ThemeTokens, string>> = {
   focus: '--brand-focus',
 };
 
+const APP_TOKEN_TO_VARIABLE: Readonly<Record<keyof AppThemeTokens, string>> = {
+  ...TOKEN_TO_VARIABLE,
+  accent: '--brand-accent',
+  selected: '--brand-selected',
+};
+
+const NL = String.fromCharCode(10);
 const HEX_RE = /^#[0-9a-f]{6}$/iu;
 
-function declarations(tokens: ThemeTokens): string {
-  return (Object.keys(TOKEN_TO_VARIABLE) as (keyof ThemeTokens)[])
+function declarations<T extends ThemeTokens>(
+  tokens: T,
+  names: Readonly<Record<keyof T, string>> = TOKEN_TO_VARIABLE as Readonly<Record<keyof T, string>>,
+): string {
+  return (Object.keys(names) as (keyof T)[])
     .map((key) => {
-      const value = tokens[key];
+      const value = String(tokens[key]);
       if (!HEX_RE.test(value)) {
-        throw new Error(`Brand colour "${key}" must be a 6-digit hex colour, got "${value}"`);
+        throw new Error(`Brand colour "${String(key)}" must be a 6-digit hex colour, got "${value}"`);
       }
-      return `${TOKEN_TO_VARIABLE[key]}:${value};`;
+      return `${names[key]}:${String(value)};`;
     })
     .join('');
+}
+
+/**
+ * CSS custom properties for the web app's three themes. Warm is the root
+ * default; the theme script sets `data-theme` (warm, light or dark) before paint.
+ */
+export function brandThemeCss(brand: BrandConfig): string {
+  const { warm, light, dark } = brand.themes;
+  const rule = (tokens: AppThemeTokens) => declarations(tokens, APP_TOKEN_TO_VARIABLE);
+  return [
+    `:root{${rule(warm)}color-scheme:light;}`,
+    `:root[data-theme="light"]{${rule(light)}color-scheme:light;}`,
+    `:root[data-theme="dark"]{${rule(dark)}color-scheme:dark;}`,
+  ].join(NL);
 }
 
 /**
