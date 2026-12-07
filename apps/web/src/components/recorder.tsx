@@ -21,6 +21,10 @@ interface RecorderProps<T extends UploadAnswer> {
   maxBytes: number;
   sendLabel?: string;
   onResult: (result: T) => void;
+  /** Awaited before the microphone opens (e.g. let a cue finish so it is not recorded). */
+  beforeStart?: () => Promise<void>;
+  /** The microphone opened (`true`) or closed (`false`; `recorded` when a clip was kept). */
+  onActiveChange?: (active: boolean, recorded: boolean) => void;
 }
 
 function supported() {
@@ -42,8 +46,22 @@ export function Recorder<T extends UploadAnswer>({
   maxBytes,
   sendLabel = 'أرسل البيت',
   onResult,
+  beforeStart,
+  onActiveChange,
 }: RecorderProps<T>) {
   const [status, setStatus] = useState<Status>('idle');
+  const wasRecording = useRef(false);
+  const activeChange = useRef(onActiveChange);
+  useEffect(() => {
+    activeChange.current = onActiveChange;
+  });
+  useEffect(() => {
+    const recording = status === 'recording';
+    if (recording !== wasRecording.current) {
+      wasRecording.current = recording;
+      activeChange.current?.(recording, status === 'recorded');
+    }
+  }, [status]);
   const [problem, setProblem] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [clip, setClip] = useState<{ blob: Blob; url: string; durationMs: number } | null>(null);
@@ -90,6 +108,11 @@ export function Recorder<T extends UploadAnswer>({
       return;
     }
     setStatus('starting');
+    try {
+      await beforeStart?.();
+    } catch {
+      // Waiting is best effort.
+    }
     try {
       stream.current = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true },

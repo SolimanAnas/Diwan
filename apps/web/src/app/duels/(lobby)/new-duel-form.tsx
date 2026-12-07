@@ -4,6 +4,7 @@ import { useActionState, useState } from 'react';
 import { createDuelAction, type NewDuelState } from '@/app/actions/duels';
 import { Button } from '@/components/ui/button';
 import { FormMessage } from '@/components/ui/field';
+import { unlockDuelSound } from '@/lib/duels/duel-sound-unlock';
 import { submitKeepingInput } from '@/lib/forms';
 import { BotLevelDot } from '@/components/bot-level';
 import { RadioCard } from '@/components/radio-card';
@@ -41,7 +42,14 @@ export function NewDuelForm({
   const [mode, setMode] = useState<DuelMode>('last_letter');
 
   return (
-    <form onSubmit={submitKeepingInput(action)} className="space-y-5" noValidate>
+    <form
+      onSubmit={(event) => {
+        unlockDuelSound();
+        submitKeepingInput(action)(event);
+      }}
+      className="space-y-5"
+      noValidate
+    >
       <fieldset>
         <legend className="mb-2 text-sm font-medium">الخصم</legend>
         <div className="grid gap-2">

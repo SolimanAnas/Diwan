@@ -1,5 +1,6 @@
 'use client';
 
+import { unlockDuelSound } from '@/lib/duels/duel-sound-unlock';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { RankBadge } from '@/components/rank-badge';
@@ -168,7 +169,14 @@ export function RankedQueueCard({ initialRating }: { initialRating: number }) {
             </p>
           ) : null}
 
-          <Button onClick={startSearch} disabled={busy} className="min-h-12 w-full">
+          <Button
+            onClick={() => {
+              unlockDuelSound();
+              startSearch();
+            }}
+            disabled={busy}
+            className="min-h-12 w-full"
+          >
             {busy ? 'جارٍ البحث…' : 'ابحث عن خصم مُصنّف'}
           </Button>
         </div>

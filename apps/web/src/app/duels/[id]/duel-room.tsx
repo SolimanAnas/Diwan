@@ -37,11 +37,15 @@ import { DuelHistory, VerseAudio, VerseSource } from './duel-history';
 import { Recorder } from '@/components/recorder';
 import { useHydrated } from '@/lib/use-hydrated';
 import { useDuel, useRemaining } from './use-duel';
+import { useDuelSounds } from './use-duel-sounds';
+import { DuelSoundToggle } from '@/components/duel-sound-toggle';
+import { duelSound } from '@/lib/duels/duel-sound';
 
 type Run = (action: () => Promise<DuelActionResult | void>) => void;
 
 export function DuelRoom({ initial, inviteUrl }: { initial: DuelView; inviteUrl: string | null }) {
   const { view, accept, offset, connected } = useDuel(initial);
+  useDuelSounds(view, offset);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -62,14 +66,17 @@ export function DuelRoom({ initial, inviteUrl }: { initial: DuelView; inviteUrl:
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-5 sm:px-6 sm:py-10">
-      <p className="text-sm text-ink-soft">
-        <Link href="/duels" className="underline underline-offset-4">
-          السجال
-        </Link>{' '}
-        · {MODE_LABELS[view.mode]}
-        {view.rules.letter ? ` — حرف ${view.rules.letter}` : ''} ·{' '}
-        {formatInteger(view.rules.turnSeconds)} ثانية لكل بيت
-      </p>
+      <div className="flex items-start justify-between gap-3">
+        <p className="min-w-0 text-sm text-ink-soft">
+          <Link href="/duels" className="underline underline-offset-4">
+            السجال
+          </Link>{' '}
+          · {MODE_LABELS[view.mode]}
+          {view.rules.letter ? ` — حرف ${view.rules.letter}` : ''} ·{' '}
+          {formatInteger(view.rules.turnSeconds)} ثانية لكل بيت
+        </p>
+        <DuelSoundToggle className="-mt-2" />
+      </div>
       {bot ? (
         <p className="mt-0.5 flex items-center gap-1.5 text-sm text-ink-soft">
           <BotLevelDot level={bot.botLevel} />
@@ -580,6 +587,11 @@ function RecitePanel({
           maxSeconds={MAX_RECORDING_SECONDS}
           maxBytes={MAX_RECORDING_BYTES}
           onResult={onRecorded}
+          beforeStart={() => duelSound.whenIdle(130)}
+          onActiveChange={(active, recorded) => {
+            duelSound.setMicActive(active);
+            if (!active && recorded) duelSound.play('micStop');
+          }}
         />
       ) : (
         <ConsentPanel mock={view.mockRecognizer} onGranted={() => setGrantedHere(true)} />
