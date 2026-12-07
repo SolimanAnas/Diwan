@@ -4,6 +4,7 @@ import { schema } from '@workspace/db';
 import { INITIAL_RATING } from '@workspace/duel-engine';
 import { eq } from 'drizzle-orm';
 import { PageHero } from '@/components/page-hero';
+import { RankLevelCard } from '@/components/rank-level-card';
 import { getDb } from '@/lib/db';
 import { formatInteger, formatRelativeTime } from '@/lib/format';
 import { MODE_LABELS } from '@/lib/duels/shared';
@@ -32,12 +33,13 @@ export default async function DuelsPage() {
   const [duels, [stats]] = await Promise.all([
     listMyDuels(viewer.user.id),
     getDb()
-      .select({ rating: schema.playerDuelStats.rating })
+      .select({ rating: schema.playerDuelStats.rating, xp: schema.playerDuelStats.xp })
       .from(schema.playerDuelStats)
       .where(eq(schema.playerDuelStats.userId, viewer.user.id))
       .limit(1),
   ]);
   const myRating = stats?.rating ?? INITIAL_RATING;
+  const myXp = stats?.xp ?? 0;
 
   const duelList =
     duels.length === 0 ? null : (
@@ -153,6 +155,10 @@ export default async function DuelsPage() {
               <span className="tabular-nums text-ink-soft">{formatInteger(duels.length)}</span>
             </a>
           ) : null}
+        </div>
+
+        <div className="mt-4">
+          <RankLevelCard rating={myRating} xp={myXp} />
         </div>
 
         <DuelHub initialRating={myRating} duelList={duelList} />

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useState, useSyncExternalStore, useTransition } from 'react';
 import {
   cancelDuelAction,
   setRecapSharingAction,
@@ -508,6 +508,26 @@ function VerseTextForm({
   );
 }
 
+const INPUT_MODE_KEY = 'duel.inputMode';
+const INPUT_MODE_EVENT = 'duel-input-mode';
+
+function subscribeInputMode(onChange: () => void) {
+  window.addEventListener(INPUT_MODE_EVENT, onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener(INPUT_MODE_EVENT, onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
+
+function readInputMode(): 'record' | 'type' {
+  try {
+    return window.localStorage.getItem(INPUT_MODE_KEY) === 'type' ? 'type' : 'record';
+  } catch {
+    return 'record';
+  }
+}
+
 function RecitePanel({
   view,
   turn,
@@ -529,7 +549,23 @@ function RecitePanel({
     if (!result.ok && result.code === 'consent_required') setGrantedHere(false);
     onResult(result);
   };
-  const [typing, setTyping] = useState(false);
+  // The reader's preferred way to answer, kept on this device: «record» (the default) or «type».
+  const defaultMode = useSyncExternalStore(subscribeInputMode, readInputMode, () => 'record');
+  const [typingChoice, setTypingChoice] = useState<boolean | null>(null);
+  const typing = typingChoice ?? defaultMode === 'type';
+  const setTyping = (update: (value: boolean) => boolean) => setTypingChoice(update(typing));
+  const currentMode = typing ? 'type' : 'record';
+  function changeDefault(makeDefault: boolean) {
+    setTypingChoice(typing);
+    const next = makeDefault ? currentMode : 'record';
+    try {
+      if (next === 'type') window.localStorage.setItem(INPUT_MODE_KEY, 'type');
+      else window.localStorage.removeItem(INPUT_MODE_KEY);
+    } catch {
+      // Storage can be blocked; the choice then lasts until the page is closed.
+    }
+    window.dispatchEvent(new Event(INPUT_MODE_EVENT));
+  }
   return (
     <div className="mt-4 space-y-4">
       {view.mockRecognizer && consented ? (
@@ -560,6 +596,17 @@ function RecitePanel({
           تخطَّ الدور (يُحتسب خطأ)
         </Button>
       </div>
+      <label className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm text-ink-soft">
+        <input
+          type="checkbox"
+          checked={defaultMode === currentMode}
+          onChange={(event) => changeDefault(event.target.checked)}
+          className="size-5 shrink-0 cursor-pointer accent-ink"
+        />
+        <span>
+          {typing ? 'اجعل الكتابة هي الوضع الافتراضي' : 'اجعل التسجيل هو الوضع الافتراضي'}
+        </span>
+      </label>
       {typing ? (
         <VerseTextForm
           label="البيت مكتوبًا"
