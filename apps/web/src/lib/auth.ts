@@ -65,6 +65,9 @@ function createAuth() {
       window: 60,
       max: 100,
       customRules: {
+        // The header reads the session on every page; that read is cheap and not a guessing
+        // surface, and counting it makes busy visitors (or one shared address) lose their sign-in.
+        '/get-session': false,
         '/email-otp/send-verification-otp': { window: 60, max: env.AUTH_CODE_REQUESTS_PER_MINUTE },
         // Verifying is cheaper to allow than sending (each code also caps its own attempts).
         '/sign-in/email-otp': {

@@ -3,7 +3,7 @@ import { expectNoHorizontalOverflow } from './helpers';
 
 /** The number in the results heading («٣٠ نتيجة», «نتيجتان», «نتيجة واحدة»). */
 async function resultCount(page: Page): Promise<number> {
-  const heading = page.locator('#results-heading');
+  const heading = page.locator('#results-heading').first();
   await expect(heading).toHaveText(/نتيج|نتائج/u);
   const text = (await heading.textContent()) ?? '';
   if (text.includes('نتيجة واحدة')) return 1;
@@ -49,7 +49,7 @@ test.describe('library', () => {
       .fill('اذا الشعب يوما اراد الحياه');
     await page.getByRole('button', { name: 'ابحث', exact: true }).click();
     await expect(page).toHaveURL(/\/library\?q=/u);
-    await expect(page.locator('#results-heading')).toHaveText('نتيجة واحدة');
+    await expect(page.locator('#results-heading').first()).toHaveText('نتيجة واحدة');
     await expect(page.locator('ol .verse-sadr').first()).toContainText('الشَّعْبُ');
     await expectNoHorizontalOverflow(page);
   });
@@ -81,7 +81,7 @@ test.describe('library', () => {
 
   test('explains when nothing matches and offers to clear the filters', async ({ page }) => {
     await page.goto('/library?q=' + encodeURIComponent('زرافة') + '&meter=tawil');
-    await expect(page.locator('#results-heading')).toHaveText('لا نتائج');
+    await expect(page.locator('#results-heading').first()).toHaveText('لا نتائج');
     await page.getByRole('link', { name: 'أزل التصفية وابحث في المكتبة كلها' }).click();
     await expect(page).toHaveURL(/\/library\?q=[^&]+$/u);
   });
