@@ -34,7 +34,7 @@ test.describe('home', () => {
 
   test('explains the trust labels', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('link', { name: 'كيف نوثّق الشعر' }).first().click();
+    await page.getByRole('link', { name: 'منهج التوثيق' }).first().click();
     await expect(page.getByRole('heading', { level: 1, name: 'كيف نوثّق الشعر' })).toBeVisible();
     await expectNoHorizontalOverflow(page);
   });

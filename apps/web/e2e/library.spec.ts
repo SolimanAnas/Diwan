@@ -73,6 +73,8 @@ test.describe('library', () => {
     await page.goto('/library');
     await page.getByRole('link', { name: /^قافية ء/u }).click();
     expect(await resultCount(page)).toBeGreaterThanOrEqual(3);
+    // The hamza page lists many verses now, so find this one by search instead of by position.
+    await page.goto('/library?q=' + encodeURIComponent('دع الأيام تفعل ما تشاء'));
     await page.getByRole('link', { name: '«دع الأيام تفعل ما تشاء»' }).first().click();
     await expect(page.getByText('منسوب').first()).toBeVisible();
   });
