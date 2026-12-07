@@ -33,12 +33,12 @@ export function AccountMenu({
   return (
     <DropdownMenu.Root dir="rtl">
       <DropdownMenu.Trigger
-        className="flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface/85 ps-1.5 pe-3 text-sm text-ink backdrop-blur-sm transition-colors duration-150 hover:border-ink-soft"
+        className="flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface/85 ps-1 pe-2.5 text-sm text-ink backdrop-blur-sm transition-colors duration-150 hover:border-ink-soft"
         aria-label={`حساب ${displayName}`}
       >
         <span
           aria-hidden="true"
-          className="grid size-8 shrink-0 place-items-center rounded-full bg-action font-verse text-lg leading-none text-on-action"
+          className="grid size-7 shrink-0 place-items-center rounded-full bg-action font-verse text-base leading-none text-on-action"
         >
           {initial}
         </span>

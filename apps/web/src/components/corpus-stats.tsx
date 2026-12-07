@@ -34,9 +34,9 @@ export function CorpusStats({ verses, poems, poets, trailingSlash = false }: Cor
           <li key={item.label} className="min-w-0">
             <Link
               href={item.href}
-              className="group flex flex-col items-center justify-center gap-1 px-2 py-4 transition-colors duration-200 hover:bg-paper/55 active:scale-[0.98] sm:px-6 sm:py-5"
+              className="group flex flex-col items-center justify-center gap-0.5 px-2 py-2 transition-colors duration-200 hover:bg-paper/55 active:scale-[0.98] sm:px-6 sm:py-5"
             >
-              <span className="font-verse text-2xl font-bold leading-none text-ink tabular-nums transition-colors duration-200 group-hover:text-rubric sm:text-4xl">
+              <span className="font-verse text-xl font-bold leading-none text-ink tabular-nums transition-colors duration-200 group-hover:text-rubric sm:text-4xl">
                 {formatInteger(item.value)}
               </span>
               <span className="flex items-center gap-1.5 text-xs font-medium text-ink-soft sm:text-sm">

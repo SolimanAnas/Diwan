@@ -53,7 +53,7 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
   }
 
   return (
-    <section aria-labelledby="verse-heading" className="space-y-6">
+    <section aria-labelledby="verse-heading" className="space-y-3 sm:space-y-6">
       <h2 id="verse-heading" className="sr-only">
         بيت من الديوان
       </h2>

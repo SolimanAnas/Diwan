@@ -12,7 +12,7 @@ function AccountSkeleton() {
   return (
     <span
       aria-hidden="true"
-      className="block h-11 w-24 animate-pulse rounded-full border border-line bg-surface/70"
+      className="block h-9 w-24 animate-pulse rounded-full border border-line bg-surface/70"
     />
   );
 }
@@ -32,7 +32,7 @@ export function SiteHeader() {
   return (
     <>
       <header className="site-header sticky top-0 z-20 border-b border-line/80 bg-paper/80 backdrop-blur-xl backdrop-saturate-150">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-5 sm:gap-6">
             <Link
               href="/"
@@ -64,18 +64,15 @@ export function SiteHeader() {
                 canModerate={viewer.user.role !== 'user'}
               />
             ) : viewer ? (
-              <Link
-                href="/onboarding"
-                className={buttonClass('secondary', 'min-h-11 px-4 text-sm')}
-              >
+              <Link href="/onboarding" className={buttonClass('secondary', 'min-h-9 px-3 text-sm')}>
                 أكمل ملفك
               </Link>
             ) : signedIn ? (
-              <Link href="/settings" className={buttonClass('secondary', 'min-h-11 px-4 text-sm')}>
+              <Link href="/settings" className={buttonClass('secondary', 'min-h-9 px-3 text-sm')}>
                 الحساب
               </Link>
             ) : (
-              <Link href="/sign-in" className={buttonClass('secondary', 'min-h-11 px-4 text-sm')}>
+              <Link href="/sign-in" className={buttonClass('secondary', 'min-h-9 px-3 text-sm')}>
                 الدخول
               </Link>
             )}

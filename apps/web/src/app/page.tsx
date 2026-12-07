@@ -48,7 +48,7 @@ export default async function HomePage() {
     <>
       <HomeHero name={brand.name} tagline={brand.tagline} />
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
-        <div className="relative pt-4 pb-10 sm:pt-6 sm:pb-14">
+        <div className="relative -mt-3 pb-4 sm:mt-0 sm:pt-6 sm:pb-10">
           {verse ? (
             <VerseShowcase initialVerse={verse} />
           ) : (
@@ -59,27 +59,24 @@ export default async function HomePage() {
           )}
         </div>
 
-        <div className="space-y-4 pb-12 sm:pb-16">
+        <div className="space-y-3 pb-6 sm:space-y-4 sm:pb-16">
           <CorpusStats verses={stats.verses} poems={stats.poems} poets={stats.poets} />
-          <div className="mx-auto max-w-2xl">
-            <Link
-              href="/daily"
-              className="manuscript-frame group flex items-center justify-between gap-4 px-5 py-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-rubric/50"
-            >
-              <span className="flex min-w-0 items-center gap-2.5 text-sm font-medium text-ink">
-                <span aria-hidden="true" className="size-1.5 rotate-45 bg-rubric" />
-                <span className="text-pretty">الورد اليومي: بيت اليوم وتحدّي «أكمل البيت»</span>
-              </span>
-              <span className="shrink-0 whitespace-nowrap text-sm text-ink-soft transition-colors group-hover:text-rubric">
-                العب ←
-              </span>
-            </Link>
-          </div>
+          <Link
+            href="/daily"
+            className="challenge-banner"
+            aria-label="التحدي اليومي: العب أكمل البيت"
+          >
+            <span className="challenge-banner-tab">التحدي اليومي</span>
+            <span className="challenge-banner-text">بيت اليوم وتحدّي «أكمل البيت»</span>
+            <span aria-hidden="true" className="challenge-banner-go">
+              ‹
+            </span>
+          </Link>
         </div>
 
         <nav
           aria-labelledby="home-doors"
-          className="border-t border-line pt-10 pb-10 sm:pt-14 sm:pb-16"
+          className="border-t border-line pt-4 pb-6 sm:pt-14 sm:pb-16"
         >
           <h1 id="home-doors" className="sr-only">
             {brand.tagline}
@@ -100,7 +97,7 @@ export default async function HomePage() {
                     <span className="sr-only md:not-sr-only md:mt-3 md:block md:text-base md:font-semibold md:text-ink">
                       {door.place}
                     </span>
-                    <span className="mt-0.5 block text-pretty text-sm leading-6 text-ink-soft md:mx-auto md:mt-1 md:max-w-[34ch]">
+                    <span className="mt-0 block text-pretty text-xs leading-5 text-ink-soft md:mx-auto md:mt-1 md:max-w-[34ch] md:text-sm md:leading-6">
                       {door.line}
                     </span>
                   </span>

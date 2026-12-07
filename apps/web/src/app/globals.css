@@ -237,7 +237,7 @@
   .tagline-doors {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
+    gap: 0.5rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -256,7 +256,7 @@
     border-radius: var(--radius-sheet);
     border: 1px solid color-mix(in srgb, var(--color-line) 75%, transparent);
     background-color: color-mix(in srgb, var(--color-surface) 72%, transparent);
-    padding: 0.75rem 0.875rem 0.875rem;
+    padding: 0.5rem 0.75rem 0.5rem;
     text-align: start;
     backdrop-filter: blur(14px) saturate(160%);
     transition:
@@ -271,16 +271,16 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    padding-inline-end: 2.25rem;
+    padding-inline-end: 2rem;
   }
 
   /* A chevron at the end edge says "this opens". */
   .tagline-door::after {
     content: '‹';
     position: absolute;
-    inset-inline-end: 0.875rem;
-    bottom: 0.75rem;
-    font-size: 1.5rem;
+    inset-inline-end: 0.75rem;
+    bottom: 0.5rem;
+    font-size: 1.25rem;
     line-height: 1;
     color: var(--color-ink-soft);
     transition:
@@ -317,9 +317,9 @@
   /* A small illustration above each clause: it leads the eye, it is not a heading. */
   .tagline-icon {
     display: block;
-    height: 3.25rem;
+    height: 2.25rem;
     width: auto;
-    margin: 0 0 0.25rem;
+    margin: 0 0 0.125rem;
     transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
@@ -330,9 +330,9 @@
   .tagline-clause {
     display: block;
     font-family: var(--font-verse);
-    font-size: 1.375rem;
+    font-size: 1.125rem;
     font-weight: 700;
-    line-height: 1.5;
+    line-height: 1.4;
     color: var(--color-ink);
     transition: color 150ms ease;
   }
@@ -481,9 +481,17 @@
   aspect-ratio: 1.6;
   max-width: 42rem;
   margin-inline: auto;
-  background-image: url(/brand/verse-card.webp);
-  background-size: 100% 100%;
+  isolation: isolate;
   font-family: var(--font-verse);
+}
+/* The frame is the picture, a tenth less vivid than the file. */
+.verse-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url(/brand/verse-card.webp) 100% 100% / 100% 100% no-repeat;
+  filter: saturate(0.88) brightness(1.04) contrast(0.94);
 }
 .verse-card > * {
   position: absolute;
@@ -598,6 +606,69 @@
   height: 4cqw;
 }
 
+/* The daily challenge banner: the teal plate (challenge-banner.webp), text laid over it. */
+.challenge-banner {
+  position: relative;
+  display: block;
+  container: cbanner / inline-size;
+  max-width: 42rem;
+  margin-inline: auto;
+  aspect-ratio: 1200 / 292;
+  background: url(/brand/challenge-banner.webp) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.18));
+  transition: transform 200ms ease;
+}
+.challenge-banner:hover {
+  transform: translateY(-2px);
+}
+.challenge-banner:active {
+  transform: scale(0.99);
+}
+.challenge-banner-tab {
+  position: absolute;
+  inset-inline: 0;
+  top: 13%;
+  height: 26%;
+  display: grid;
+  place-items: center;
+  color: #4a3208;
+  font-family: var(--font-verse);
+  font-size: 3.3cqw;
+  font-weight: 700;
+  line-height: 1;
+}
+.challenge-banner-text {
+  position: absolute;
+  top: 44%;
+  bottom: 12%;
+  left: 14%;
+  right: 29%;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: #f8ecc8;
+  font-family: var(--font-verse);
+  font-size: 3.9cqw;
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.challenge-banner-go {
+  position: absolute;
+  inset-inline-end: auto;
+  left: 4.5cqw;
+  bottom: 16%;
+  display: grid;
+  place-items: center;
+  width: 7cqw;
+  height: 7cqw;
+  border-radius: 9999px;
+  border: 1px solid rgb(248 236 200 / 0.6);
+  color: #f8ecc8;
+  font-size: 5cqw;
+  line-height: 1;
+}
+
 /*
  * Home hero: a wide 2:1 scene shown at full width along the bottom of the hero,
  * with its own sky colour continued above it, so the book and the quill stay in
@@ -612,7 +683,7 @@
   height: 100%;
   overflow: hidden;
   background: linear-gradient(#6c99d6, #8fb3e3);
-  mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
 }
 /* The scene fills the hero behind the name and tagline, cropped from the top so the book and quill stay in view. */
 .home-hero-art::before {
@@ -663,6 +734,11 @@ body:has(.home-hero) .site-header {
   --brand-paper: rgb(255 255 255 / 0.55);
   --brand-line: rgb(23 32 58 / 0.25);
 }
+/* The new banner is teal at the top in both themes, so the header is light over it. */
+body:has(.home-hero) .site-header {
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.45);
+}
+body:has(.home-hero) .site-header,
 [data-theme='dark'] body:has(.home-hero) .site-header {
   --brand-ink: #f3eee0;
   --brand-ink-soft: #d8d2c2;
