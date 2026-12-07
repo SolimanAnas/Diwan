@@ -73,10 +73,10 @@ function SearchForm({
             name="q"
             type="search"
             defaultValue={query.q}
-            placeholder="ابحث عن بيت، شاعر، أو قصيدة…"
+            placeholder="ابحث عن بيت أو شاعر أو قصيدة"
             enterKeyHint="search"
             autoComplete="off"
-            className="min-h-12 w-full rounded-full border border-line bg-surface ps-12 pe-4 text-base text-ink shadow-[inset_0_1px_2px_rgb(80_55_10/0.08)] placeholder:text-ink-soft/80 hover:border-ink-soft focus:border-accent sm:text-lg"
+            className="min-h-12 w-full rounded-full border border-line bg-surface ps-12 pe-3 text-[0.9375rem] text-ink shadow-[inset_0_1px_2px_rgb(80_55_10/0.08)] placeholder:text-ink-soft/80 hover:border-ink-soft focus:border-accent sm:text-lg"
           />
           <button
             type="submit"
@@ -550,12 +550,6 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
             شعر موثّق بنسبته ومرجعه: ابحث بالكلمة، أو تصفّح بالشاعر والبحر والقافية.
           </p>
         </div>
-        <Link
-          href="/saved"
-          className="absolute end-2 top-2 inline-flex min-h-9 items-center rounded-full border border-line/80 bg-surface/85 px-3 text-xs font-medium text-ink backdrop-blur-sm hover:border-accent"
-        >
-          مكتبتي
-        </Link>
       </section>
 
       <div className="manuscript-surface mt-3 p-3 sm:p-4">

@@ -36,49 +36,54 @@ const CARDS = [
   },
 ] as const;
 
-/** Four ways into the library, each a small illustrated card that jumps to its section below. */
+/** Four ways into the library, each a small illustrated card that jumps to its section below, then the reader's saved list. */
 export function LibraryDiscovery() {
   return (
-    <ul className="mt-3 grid grid-cols-2 gap-2.5">
-      {CARDS.map((card) => (
-        <li key={card.title}>
-          <Link
-            href={card.href}
-            className="group relative flex h-[4.25rem] items-center gap-2 overflow-hidden rounded-2xl border border-line/80 bg-surface ps-2 pe-2.5 shadow-[0_6px_16px_-12px_rgb(80_55_10/0.35)] transition-colors hover:border-accent sm:h-20"
-          >
-            <span className="flex h-full w-[4.1rem] shrink-0 items-center justify-center sm:w-20">
-              <Image
-                src={card.art}
-                alt=""
-                width={card.width}
-                height={card.height}
-                sizes="80px"
-                className="max-h-[3.1rem] w-full object-contain sm:max-h-14"
-              />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-verse text-lg font-bold leading-tight text-ink">
-                {card.title}
-              </span>
-              <span className="mt-0.5 block text-xs leading-snug text-ink-soft">{card.note}</span>
-            </span>
-            <svg
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-              className="size-4 shrink-0 text-ink-soft transition-transform group-hover:-translate-x-0.5"
+    <>
+      <ul className="mt-3 grid grid-cols-2 gap-2.5">
+        {CARDS.map((card) => (
+          <li key={card.title} className="min-w-0">
+            <Link
+              href={card.href}
+              className="group flex h-[4.75rem] items-center overflow-hidden rounded-2xl border border-line/80 bg-surface ps-1.5 pe-3 shadow-[0_6px_16px_-12px_rgb(80_55_10/0.35)] transition-colors hover:border-accent sm:h-24"
             >
-              <path
-                d="M10 3.5 5.5 8l4.5 4.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </Link>
-        </li>
-      ))}
-    </ul>
+              <span className="min-w-0 basis-[62%]">
+                <span className="block truncate font-verse text-lg font-bold leading-tight text-ink sm:text-xl">
+                  {card.title}
+                </span>
+                <span className="mt-0.5 line-clamp-2 block text-[0.75rem] leading-snug text-ink-soft sm:text-sm">
+                  {card.note}
+                </span>
+              </span>
+              <span className="flex h-full basis-[38%] items-center justify-center py-2.5">
+                <Image
+                  src={card.art}
+                  alt=""
+                  width={card.width}
+                  height={card.height}
+                  sizes="80px"
+                  className="max-h-full max-w-full object-contain"
+                />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <Link
+        href="/saved"
+        className="mt-2.5 flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line/80 bg-surface font-verse text-lg font-bold text-ink shadow-[0_6px_16px_-12px_rgb(80_55_10/0.35)] transition-colors hover:border-accent"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          className="size-5 fill-none stroke-current text-accent"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        >
+          <path d="M7 4h10v16l-5-3.5L7 20z" />
+        </svg>
+        مكتبتي
+      </Link>
+    </>
   );
 }

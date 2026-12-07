@@ -19,6 +19,7 @@ export function LetterToggleIndexSection({
   kind,
   allItems,
   popularItems,
+  showPopularToggle = true,
 }: {
   headingId: string;
   title: string;
@@ -28,6 +29,8 @@ export function LetterToggleIndexSection({
   kind: 'rhyme' | 'start';
   allItems: LetterItem[];
   popularItems: LetterItem[];
+  /** Off for the rhymes list until the curated corpus is large enough to rank them. */
+  showPopularToggle?: boolean;
 }) {
   const [mode, setMode] = useState<'all' | 'popular'>('all');
   const items = mode === 'popular' ? popularItems : allItems;
@@ -39,38 +42,40 @@ export function LetterToggleIndexSection({
           {title}
         </h2>
 
-        <div
-          role="group"
-          aria-label={toggleAriaLabel}
-          className="relative grid shrink-0 grid-cols-2 rounded-full border border-line bg-paper/80 p-1 backdrop-blur-sm"
-        >
-          <span
-            aria-hidden="true"
-            className={`pointer-events-none absolute inset-y-1 start-1 w-[calc(50%-0.25rem)] rounded-full bg-action shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              mode === 'popular' ? 'motion-safe:-translate-x-full' : 'translate-x-0'
-            }`}
-          />
-          <button
-            type="button"
-            onClick={() => setMode('all')}
-            aria-pressed={mode === 'all'}
-            className={`relative z-10 min-h-8 cursor-pointer whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors duration-200 ${
-              mode === 'all' ? 'text-on-action' : 'text-ink-soft hover:text-ink'
-            }`}
+        {showPopularToggle ? (
+          <div
+            role="group"
+            aria-label={toggleAriaLabel}
+            className="relative grid shrink-0 grid-cols-2 rounded-full border border-line bg-paper/80 p-1 backdrop-blur-sm"
           >
-            الكل
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('popular')}
-            aria-pressed={mode === 'popular'}
-            className={`relative z-10 min-h-8 cursor-pointer whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors duration-200 ${
-              mode === 'popular' ? 'text-on-action' : 'text-ink-soft hover:text-ink'
-            }`}
-          >
-            الأكثر شهرة
-          </button>
-        </div>
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-y-1 start-1 w-[calc(50%-0.25rem)] rounded-full bg-action shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                mode === 'popular' ? 'motion-safe:-translate-x-full' : 'translate-x-0'
+              }`}
+            />
+            <button
+              type="button"
+              onClick={() => setMode('all')}
+              aria-pressed={mode === 'all'}
+              className={`relative z-10 min-h-8 cursor-pointer whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors duration-200 ${
+                mode === 'all' ? 'text-on-action' : 'text-ink-soft hover:text-ink'
+              }`}
+            >
+              الكل
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('popular')}
+              aria-pressed={mode === 'popular'}
+              className={`relative z-10 min-h-8 cursor-pointer whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors duration-200 ${
+                mode === 'popular' ? 'text-on-action' : 'text-ink-soft hover:text-ink'
+              }`}
+            >
+              الأكثر شهرة
+            </button>
+          </div>
+        ) : null}
       </div>
 
       <p className="mt-1 text-sm text-ink-soft">
@@ -128,6 +133,7 @@ export function RhymesIndexSection({
       kind="rhyme"
       allItems={allRhymes}
       popularItems={popularRhymes}
+      showPopularToggle={false}
     />
   );
 }
