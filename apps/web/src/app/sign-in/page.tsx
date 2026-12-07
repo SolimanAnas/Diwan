@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { SIGN_IN_CODE_LENGTH, SIGN_IN_CODE_MINUTES } from '@/lib/auth';
 import { isGoogleSignInEnabled } from '@/lib/env';
@@ -32,6 +33,17 @@ export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>
           codeMinutes={SIGN_IN_CODE_MINUTES}
         />
       </div>
+      <p className="mt-6 text-xs text-ink-soft">
+        بالمتابعة توافق على{' '}
+        <Link href="/terms" className="underline underline-offset-4">
+          الشروط
+        </Link>{' '}
+        و
+        <Link href="/privacy" className="underline underline-offset-4">
+          سياسة الخصوصية
+        </Link>
+        .
+      </p>
     </div>
   );
 }
