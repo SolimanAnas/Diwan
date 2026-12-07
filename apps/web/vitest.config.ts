@@ -17,5 +17,7 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     fileParallelism: false,
     testTimeout: 20_000,
+    // Seeding the curated corpus (about 14,000 verses) in beforeAll takes well over the 10 s default.
+    hookTimeout: 180_000,
   },
 });
