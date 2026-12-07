@@ -33,7 +33,9 @@ function items(account: { href: string; label: string }): NavItem[] {
       isActive: (path) => path === '/',
       icon: (
         <svg {...iconProps}>
-          <path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z" />
+          <path d="M3.5 10.5L12 4l8.5 6.5" />
+          <path d="M5.5 9.5V19a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V9.5" />
+          <path d="M9.5 20.5v-5.2a2.5 2.5 0 0 1 5 0v5.2" />
         </svg>
       ),
     },
@@ -44,8 +46,8 @@ function items(account: { href: string; label: string }): NavItem[] {
         ['/feed', '/posts', '/compose', '/saved'].some((prefix) => path.startsWith(prefix)),
       icon: (
         <svg {...iconProps}>
-          <path d="M4 6.5h11M4 11h16M4 15.5h9" />
-          <path d="M17 15.5l2 2 3-3.5" />
+          <path d="M16 14.5H9.5L5.5 18v-3.5H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v6.5a2 2 0 0 1-2 2z" />
+          <path d="M18 9h1a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-.5V21l-3-2H11a2 2 0 0 1-2-2v-.5" />
         </svg>
       ),
     },
@@ -55,9 +57,16 @@ function items(account: { href: string; label: string }): NavItem[] {
       isActive: (path) => path.startsWith('/duels'),
       icon: (
         <svg {...iconProps}>
-          <path d="M8 18a4 4 0 0 1-4-4V7l4-2 4 2v7a4 4 0 0 1-4 4z" />
-          <path d="M16 19a4 4 0 0 0 4-4V8l-4-2-1.5.75" />
-          <path d="M8 9.5v4" />
+          <path d="M14.5 17.5L3 6V3h3l11.5 11.5" />
+          <path d="M13 19l6-6" />
+          <path d="M16 16l4 4" />
+          <path d="M19 21l2-2" />
+          <path d="M12 9L18 3h3v3l-6 6" />
+          <path d="M9 12l-2.5 2.5" />
+          <path d="M12 15l-2.5 2.5" />
+          <path d="M5 13l6 6" />
+          <path d="M8 16l-4 4" />
+          <path d="M3 19l2 2" />
         </svg>
       ),
     },
@@ -81,8 +90,9 @@ function items(account: { href: string; label: string }): NavItem[] {
         ),
       icon: (
         <svg {...iconProps}>
-          <circle cx="12" cy="8.5" r="3.5" />
-          <path d="M5 20c1.2-3.6 3.8-5.5 7-5.5s5.8 1.9 7 5.5" />
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="9.5" r="2.75" />
+          <path d="M7 18.6a5.5 5.5 0 0 1 10 0" />
         </svg>
       ),
     },
