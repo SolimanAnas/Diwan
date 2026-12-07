@@ -3,16 +3,6 @@ import { schema } from '@workspace/db';
 import { and, asc, count, desc, eq, inArray, isNotNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { getDb } from './db';
 import { CURATED_HERO_VERSE_REFS } from './hero-verses';
-import {
-  getAllHeroFeaturedVerses,
-  getHeroFeaturedVerse,
-  getHeroPoemPage,
-  getHeroPoetPage,
-  getHeroVersePage,
-  isHeroPoemSlug,
-  isHeroPoetSlug,
-  isHeroVerseId,
-} from './hero-verses-data';
 import { LIBRARY_PAGE_SIZE, type LibraryQuery } from './library-params';
 
 const { verses, poems, poets, sources, meters, eras, posts, savedItems } = schema;
@@ -649,9 +639,7 @@ export async function getPoetPage(slug: string): Promise<PoetPage | null> {
     .leftJoin(eras, eq(eras.slug, poets.eraSlug))
     .where(eq(poets.slug, slug))
     .limit(1);
-  if (!poet) {
-    return getHeroPoetPage(slug);
-  }
+  if (!poet) return null;
 
   const poemRows = await db
     .select({
@@ -823,9 +811,7 @@ export async function getPoemPage(slug: string): Promise<PoemPage | null> {
     .leftJoin(meters, eq(meters.slug, poems.meterSlug))
     .where(and(eq(poems.slug, slug), visiblePoem))
     .limit(1);
-  if (!poem) {
-    return getHeroPoemPage(slug);
-  }
+  if (!poem) return null;
 
   const neighbours = poem.poetId ? await getPoemNeighbours(poem.poetId, poem.slug) : null;
 
@@ -905,9 +891,6 @@ export interface VersePage {
 }
 
 export async function getVersePage(id: string): Promise<VersePage | null> {
-  if (isHeroVerseId(id)) {
-    return getHeroVersePage(id);
-  }
   const db = getDb();
   const [row] = await db
     .select({
@@ -972,12 +955,7 @@ export interface FeaturedVerse {
 }
 
 export async function getCuratedHeroVerse(excludeId?: string): Promise<FeaturedVerse | null> {
-  const heroExtras = getAllHeroFeaturedVerses().filter((v) => v.id !== excludeId);
-
-  if (CURATED_HERO_VERSE_REFS.length === 0) {
-    if (heroExtras.length === 0) return null;
-    return heroExtras[Math.floor(Math.random() * heroExtras.length)] ?? null;
-  }
+  if (CURATED_HERO_VERSE_REFS.length === 0) return null;
 
   const db = getDb();
   const conditions: SQL[] = [curatedHeroVerseWhere!];
@@ -1023,9 +1001,7 @@ export async function getCuratedHeroVerse(excludeId?: string): Promise<FeaturedV
       }
     : null;
 
-  const pool: FeaturedVerse[] = [...heroExtras, ...(dbVerse ? [dbVerse] : [])];
-  if (pool.length === 0) return null;
-  return pool[Math.floor(Math.random() * pool.length)] ?? null;
+  return dbVerse;
 }
 
 /**

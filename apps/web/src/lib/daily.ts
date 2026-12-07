@@ -3,7 +3,6 @@ import { schema } from '@workspace/db';
 import { and, asc, count, eq, ne, sql } from 'drizzle-orm';
 import { buildDayKey, deterministicIndex, shuffleDeterministic } from './daily-rules';
 import { getDb } from './db';
-import { getAllHeroFeaturedVerses, isHeroVerseId } from './hero-verses-data';
 import { curatedHeroVerseWhere, type FeaturedVerse } from './library';
 
 const { verses, poems, poets, sources, meters, eras } = schema;
@@ -111,20 +110,15 @@ export async function getDailyVerse(
 ): Promise<{ dayKey: string; verse: FeaturedVerse } | null> {
   const db = getDb();
   const dayKey = buildDayKey(date);
-  const heroExtras = getAllHeroFeaturedVerses();
   const [totalRow] = await db
     .select({ total: count(verses.id) })
     .from(verses)
     .innerJoin(poems, eq(poems.id, verses.poemId))
     .where(curatedHeroVerseWhere);
   const dbTotal = totalRow?.total ?? 0;
-  const total = dbTotal + heroExtras.length;
-  if (total === 0) return null;
+  if (dbTotal === 0) return null;
 
-  const offset = deterministicIndex(`daily-verse:${dayKey}`, total);
-  if (offset >= dbTotal) {
-    return { dayKey, verse: heroExtras[offset - dbTotal]! };
-  }
+  const offset = deterministicIndex(`daily-verse:${dayKey}`, dbTotal);
 
   const [row] = await db
     .select(selectFeaturedColumns())
@@ -139,7 +133,7 @@ export async function getDailyVerse(
     .limit(1)
     .offset(offset);
 
-  if (!row) return heroExtras.length > 0 ? { dayKey, verse: heroExtras[0]! } : null;
+  if (!row) return null;
   return { dayKey, verse: mapVerseRow(row) };
 }
 
@@ -153,8 +147,6 @@ export async function getCompleteVersePuzzle(options?: {
 }): Promise<CompleteVersePuzzle | null> {
   const db = getDb();
   const dayKey = options?.dayKey ?? null;
-  const heroExtras = getAllHeroFeaturedVerses().filter((v) => Boolean(v.ajuz));
-
   let featured: FeaturedVerse | null = null;
   if (dayKey) {
     const [totalRow] = await db
@@ -163,12 +155,9 @@ export async function getCompleteVersePuzzle(options?: {
       .innerJoin(poems, eq(poems.id, verses.poemId))
       .where(curatedHeroVerseWhere);
     const dbTotal = totalRow?.total ?? 0;
-    const total = dbTotal + heroExtras.length;
-    if (total === 0) return null;
-    const offset = deterministicIndex(`complete-verse:${dayKey}`, total);
-    if (offset >= dbTotal) {
-      featured = heroExtras[offset - dbTotal] ?? null;
-    } else {
+    if (dbTotal === 0) return null;
+    const offset = deterministicIndex(`complete-verse:${dayKey}`, dbTotal);
+    {
       const [targetRow] = await db
         .select(selectFeaturedColumns())
         .from(verses)
@@ -183,16 +172,12 @@ export async function getCompleteVersePuzzle(options?: {
         .offset(offset);
       if (targetRow && targetRow.ajuz) {
         featured = mapVerseRow(targetRow);
-      } else if (heroExtras.length > 0) {
-        featured = heroExtras[0]!;
       }
     }
   } else {
-    const heroPool = heroExtras.filter((v) => v.id !== options?.excludeId);
-    const cond =
-      options?.excludeId && !isHeroVerseId(options.excludeId)
-        ? and(curatedHeroVerseWhere, ne(verses.id, options.excludeId))
-        : curatedHeroVerseWhere;
+    const cond = options?.excludeId
+      ? and(curatedHeroVerseWhere, ne(verses.id, options.excludeId))
+      : curatedHeroVerseWhere;
     const [targetRow] = await db
       .select(selectFeaturedColumns())
       .from(verses)
@@ -205,19 +190,17 @@ export async function getCompleteVersePuzzle(options?: {
       .orderBy(sql`random()`)
       .limit(1);
     const dbVerse = targetRow && targetRow.ajuz ? mapVerseRow(targetRow) : null;
-    const pool = [...heroPool, ...(dbVerse ? [dbVerse] : [])];
-    if (pool.length > 0) {
-      featured = pool[Math.floor(Math.random() * pool.length)] ?? null;
-    }
+    featured = dbVerse;
   }
 
   if (!featured || !featured.ajuz) return null;
 
   // Prefer distractors with the same rhyme letter, then fill from any verified verses.
-  const distractorConditions = [curatedHeroVerseWhere, ne(verses.ajuz, featured.ajuz)];
-  if (!isHeroVerseId(featured.id)) {
-    distractorConditions.push(ne(verses.id, featured.id));
-  }
+  const distractorConditions = [
+    curatedHeroVerseWhere,
+    ne(verses.ajuz, featured.ajuz),
+    ne(verses.id, featured.id),
+  ];
   const dbDistractorPool = await db
     .select({
       id: verses.id,
@@ -235,10 +218,7 @@ export async function getCompleteVersePuzzle(options?: {
     )
     .limit(12);
 
-  const heroDistractors = heroExtras
-    .filter((v) => v.id !== featured.id && v.ajuz && v.ajuz !== featured.ajuz)
-    .map((v) => ({ id: v.id, ajuz: v.ajuz }));
-  const distractorPool = [...dbDistractorPool, ...heroDistractors];
+  const distractorPool = dbDistractorPool;
 
   const distractors: CompleteVerseOption[] = [];
   const seenAjuz = new Set<string>([featured.ajuz!]);
@@ -272,4 +252,3 @@ export async function getCompleteVersePuzzle(options?: {
     correctId: featured.id,
   };
 }
-
