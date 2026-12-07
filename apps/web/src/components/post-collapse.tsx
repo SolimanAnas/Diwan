@@ -30,13 +30,23 @@ export function PostCollapse({
     return () => observer.disconnect();
   }, [enabled, maxHeight]);
 
+  // A tap on the text folds or unfolds; taps on links, controls, or a text selection do not.
+  function onBodyClick(event: React.MouseEvent<HTMLDivElement>) {
+    if ((event.target as HTMLElement).closest('a, button, input, audio, label, [role="group"]'))
+      return;
+    if (window.getSelection()?.toString()) return;
+    setOpen((value) => !value);
+  }
+
   const folded = enabled && overflows && !open;
   return (
     <div>
+      {/* The button below is the keyboard route; a tap on the text does the same. */}
       <div
-        className={
-          folded ? 'overflow-hidden [mask-image:linear-gradient(#000_75%,transparent)]' : ''
-        }
+        onClick={enabled && overflows ? onBodyClick : undefined}
+        className={`${enabled && overflows ? 'cursor-pointer' : ''} ${
+          folded ? 'overflow-hidden [mask-image:linear-gradient(#000_85%,rgb(0_0_0/0.55))]' : ''
+        }`}
         style={folded ? { maxHeight } : undefined}
       >
         <div ref={inner}>{children}</div>

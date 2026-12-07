@@ -38,56 +38,58 @@ export function PostCard({ post, signedIn, linkToPost = true, framed = false }: 
 
   return (
     <article
-      className={`flex gap-3 px-3 py-3 sm:px-4 ${
+      className={`px-3 py-3 sm:px-4 ${
         framed
           ? 'rounded-3xl border border-line/80 bg-surface shadow-[0_8px_24px_-16px_rgb(80_55_10/0.35)]'
           : ''
       }`}
       aria-labelledby={`post-${post.id}-author`}
     >
-      <Link
-        href={`/u/${post.author.handle}`}
-        aria-hidden="true"
-        tabIndex={-1}
-        className="grid size-10 shrink-0 place-items-center rounded-full bg-action font-verse text-xl leading-none text-on-action"
-      >
-        {initial}
-      </Link>
+      <header className="flex items-center gap-2.5">
+        <Link
+          href={`/u/${post.author.handle}`}
+          aria-hidden="true"
+          tabIndex={-1}
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-action font-verse text-xl leading-none text-on-action"
+        >
+          {initial}
+        </Link>
+        <div className="min-w-0 flex-1 text-sm leading-snug">
+          <p className="flex flex-wrap items-baseline gap-x-1.5">
+            <Link
+              id={`post-${post.id}-author`}
+              href={`/u/${post.author.handle}`}
+              className="text-base font-semibold text-ink hover:underline"
+            >
+              {post.author.displayName}
+            </Link>
+            <bdi dir="ltr" className="text-ink-soft">
+              @{post.author.handle}
+            </bdi>
+          </p>
+          <p className="flex flex-wrap items-center gap-x-1.5 text-ink-soft">
+            <span>
+              {linkToPost ? (
+                <Link href={`/posts/${post.id}`} className="hover:underline">
+                  {time}
+                </Link>
+              ) : (
+                time
+              )}
+              {post.editedAt ? <span> · معدَّل</span> : null}
+            </span>
+            <span className="rounded-full border border-line/70 bg-paper/75 px-2 py-px text-xs">
+              {post.kind === 'recitation' && post.attribution === 'original'
+                ? 'إلقاء من نظمه'
+                : KIND_LABELS[post.kind]}
+            </span>
+          </p>
+        </div>
+      </header>
 
-      <div className="min-w-0 flex-1">
-        <header className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0 text-sm">
-          <Link
-            id={`post-${post.id}-author`}
-            href={`/u/${post.author.handle}`}
-            className="text-base font-semibold text-ink hover:underline"
-          >
-            {post.author.displayName}
-          </Link>
-          <bdi dir="ltr" className="text-ink-soft">
-            @{post.author.handle}
-          </bdi>
-          <span aria-hidden="true" className="text-ink-soft">
-            ·
-          </span>
-          <span className="text-ink-soft">
-            {linkToPost ? (
-              <Link href={`/posts/${post.id}`} className="hover:underline">
-                {time}
-              </Link>
-            ) : (
-              time
-            )}
-            {post.editedAt ? <span> · معدَّل</span> : null}
-          </span>
-          <span className="rounded-full border border-line/70 bg-paper/75 px-2 py-px text-xs text-ink-soft">
-            {post.kind === 'recitation' && post.attribution === 'original'
-              ? 'إلقاء من نظمه'
-              : KIND_LABELS[post.kind]}
-          </span>
-        </header>
-
+      <div>
         {post.replyTo ? (
-          <p className="text-sm text-ink-soft">
+          <p className="mt-1 text-sm text-ink-soft">
             ردًّا على{' '}
             <Link href={`/posts/${post.replyTo.postId}`} className="hover:underline">
               {post.replyTo.handle ? <bdi dir="ltr">@{post.replyTo.handle}</bdi> : 'منشور'}
@@ -95,7 +97,7 @@ export function PostCard({ post, signedIn, linkToPost = true, framed = false }: 
           </p>
         ) : null}
 
-        <div className="mt-1.5">
+        <div className="mt-2">
           <PostCollapse enabled={linkToPost}>
             <div className="space-y-2.5">
               {post.kind === 'thought' && post.body ? (

@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { formatInteger } from '@/lib/format';
 
 /** The clip playing now: starting another one stops it, so recitations never overlap. */
 let activeClip: HTMLAudioElement | null = null;
@@ -10,12 +9,12 @@ function clock(seconds: number): string {
   const whole = Math.max(0, Math.floor(seconds));
   const minutes = Math.floor(whole / 60);
   const rest = whole % 60;
-  return `${formatInteger(minutes)}:${rest < 10 ? formatInteger(0) : ''}${formatInteger(rest)}`;
+  return `${minutes}:${rest < 10 ? '0' : ''}${rest}`;
 }
 
 /** Fixed bar heights (percent), so server and browser draw the same waveform. */
-const BARS = Array.from({ length: 56 }, (_, i) =>
-  Math.round(18 + 82 * Math.abs(Math.sin(i * 0.83) * Math.cos(i * 0.31 + 0.6)) ** 0.8),
+const BARS = Array.from({ length: 40 }, (_, i) =>
+  Math.round(18 + 82 * Math.abs(Math.sin(i * 1.1) * Math.cos(i * 0.31 + 0.6)) ** 0.8),
 );
 
 /**
@@ -73,7 +72,7 @@ export function AudioPlayer({
     <div
       role="group"
       aria-label={label}
-      className="flex min-h-14 w-full items-center gap-2.5 rounded-full border border-line bg-surface/90 ps-1.5 pe-3.5 shadow-[0_1px_0_rgb(255_255_255/0.6)_inset,0_6px_16px_-12px_rgb(60_40_10/0.35)]"
+      className="flex min-h-11 w-full items-center gap-2 rounded-full border border-line bg-surface/90 ps-1.5 pe-3.5 shadow-[0_1px_0_rgb(255_255_255/0.6)_inset,0_6px_16px_-12px_rgb(60_40_10/0.35)]"
     >
       <audio
         src={src}
@@ -115,34 +114,34 @@ export function AudioPlayer({
         type="button"
         onClick={toggle}
         aria-label={playing ? 'إيقاف مؤقت' : 'تشغيل'}
-        className="grid size-11 shrink-0 place-items-center rounded-full bg-action text-on-action shadow-[0_3px_8px_-3px_rgb(0_0_0/0.5)] transition-transform hover:bg-action/90 active:scale-95"
+        className="grid size-9 shrink-0 place-items-center rounded-full bg-action text-on-action shadow-[0_3px_8px_-3px_rgb(0_0_0/0.5)] transition-transform hover:bg-action/90 active:scale-95"
       >
         {playing ? (
-          <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 fill-current">
+          <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5 fill-current">
             <rect x="3" y="2" width="3.5" height="12" rx="1" />
             <rect x="9.5" y="2" width="3.5" height="12" rx="1" />
           </svg>
         ) : (
           // Play points the way the text runs: right to left.
-          <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 fill-current">
+          <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5 fill-current">
             <path d="M4 2.5v11a.8.8 0 0 0 1.2.7l9-5.5a.8.8 0 0 0 0-1.4l-9-5.5A.8.8 0 0 0 4 2.5z" />
           </svg>
         )}
       </button>
       <span
         dir="ltr"
-        className="w-9 shrink-0 text-xs text-ink-soft tabular-nums"
+        className="w-8 shrink-0 text-xs text-ink-soft tabular-nums"
         aria-hidden="true"
       >
         {clock(current)}
       </span>
-      <div className="relative h-8 min-w-0 flex-1">
-        <div aria-hidden="true" className="flex h-full items-center gap-[2px]">
+      <div className="relative h-6 min-w-0 flex-1 overflow-hidden">
+        <div aria-hidden="true" className="flex h-full items-center gap-px">
           {BARS.map((height, index) => (
             <span
               key={index}
               style={{ height: `${height}%` }}
-              className={`min-w-px flex-1 rounded-full ${
+              className={`min-w-0 flex-1 basis-0 rounded-full ${
                 duration && index / BARS.length < current / duration ? 'bg-gilt' : 'bg-ink-soft/35'
               }`}
             />
@@ -168,7 +167,7 @@ export function AudioPlayer({
       </div>
       <span
         dir="ltr"
-        className="w-9 shrink-0 text-end text-xs text-ink-soft tabular-nums"
+        className="w-8 shrink-0 text-end text-xs text-ink-soft tabular-nums"
         aria-hidden="true"
       >
         {clock(duration)}
