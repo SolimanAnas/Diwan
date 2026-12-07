@@ -180,14 +180,29 @@ export function ArchivePanel() {
               {busy ? 'جارٍ التحضير…' : 'تحميل الأرشيف'}
             </Button>
           ) : (
-            <>
+            <div className="grid w-full grid-cols-2 gap-2.5">
               <Button variant="secondary" onClick={() => void checkUpdate()} disabled={busy}>
                 التحقق من التحديثات
               </Button>
-              <Button variant="quiet" onClick={() => void remove()} disabled={busy}>
+              <button
+                type="button"
+                onClick={() => void remove()}
+                disabled={busy}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-(--radius-control) border border-danger/35 bg-danger/8 px-3 text-sm font-medium text-danger transition-colors hover:bg-danger/14 disabled:opacity-50"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  className="size-4 fill-none stroke-current"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3" />
+                </svg>
                 حذف الأرشيف المحلي
-              </Button>
-            </>
+              </button>
+            </div>
           )}
         </div>
       )}

@@ -128,7 +128,7 @@ export function RhymesIndexSection({
       headingId="rhymes-heading"
       title="القوافي"
       toggleAriaLabel="نطاق القوافي"
-      allSubtitle="حسب حرف نهاية البيت"
+      allSubtitle="حسب حرف الروي (نهاية البيت)"
       popularSubtitle="الأبيات الموثّقة والمشهورة فقط"
       kind="rhyme"
       allItems={allRhymes}

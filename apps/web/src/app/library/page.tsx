@@ -11,11 +11,13 @@ import { LibraryDiscovery } from '@/components/library-discovery';
 import { PoetSortNav } from '@/components/library-poet-sort';
 import { FilterChips } from '@/components/library-filter-chips';
 import { FilterGrid } from '@/components/library-filter-grid';
+import { MetersSection } from '@/components/library-meters';
 import { LetterToggleIndexSection, RhymesIndexSection } from '@/components/rhymes-index-section';
 import { VerifiedSeal } from '@/components/trust-marks';
 import { buttonClass } from '@/components/ui/button';
 import { Verse } from '@/components/verse';
 import {
+  eraDisplayName,
   formatCount,
   formatHijriGregorian,
   formatInteger,
@@ -63,7 +65,7 @@ function SearchForm({
 
   return (
     <form action="/library" method="get" role="search" className="relative">
-      <div className="flex items-center gap-2 pe-[3.5rem]">
+      <div className="flex items-center gap-2.5 pe-[3.5rem]">
         <label htmlFor="library-q" className="sr-only">
           ابحث في المكتبة
         </label>
@@ -73,15 +75,15 @@ function SearchForm({
             name="q"
             type="search"
             defaultValue={query.q}
-            placeholder="ابحث عن بيت أو شاعر أو قصيدة"
+            placeholder="ابحث عن بيت، شاعر، أو قصيدة"
             enterKeyHint="search"
             autoComplete="off"
-            className="min-h-12 w-full rounded-full border border-line bg-surface ps-12 pe-3 text-[0.9375rem] text-ink shadow-[inset_0_1px_2px_rgb(80_55_10/0.08)] placeholder:text-ink-soft/80 hover:border-ink-soft focus:border-accent sm:text-lg"
+            className="min-h-12 w-full rounded-full border border-line bg-surface ps-11 pe-2 text-[0.9rem] text-ink shadow-[0_2px_8px_-4px_color-mix(in_srgb,var(--color-ink)_35%,transparent)] placeholder:text-ink-soft/80 hover:border-ink-soft focus:border-accent sm:text-lg"
           />
           <button
             type="submit"
             aria-label="ابحث"
-            className="absolute start-1.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-ink hover:bg-selected"
+            className="absolute start-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-ink hover:bg-selected"
           >
             <svg
               viewBox="0 0 24 24"
@@ -100,7 +102,7 @@ function SearchForm({
       <details className="group" open={activeFilterCount > 0 || undefined}>
         <summary
           aria-label="خيارات التصفية"
-          className="absolute end-0 top-0 grid size-12 cursor-pointer list-none place-items-center rounded-2xl border border-line bg-surface text-ink hover:border-accent group-open:bg-selected [&::-webkit-details-marker]:hidden"
+          className="absolute end-0 top-0 grid size-12 cursor-pointer list-none place-items-center rounded-2xl border border-line bg-surface text-ink shadow-[0_2px_8px_-4px_color-mix(in_srgb,var(--color-ink)_35%,transparent)] hover:border-accent group-open:bg-selected [&::-webkit-details-marker]:hidden"
         >
           <svg
             viewBox="0 0 24 24"
@@ -391,7 +393,7 @@ async function Browse({
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
                   <span className="inline-flex items-center gap-2.5">
                     <span aria-hidden="true" className="size-1.5 rotate-45 bg-accent" />
-                    <span>{group.name}</span>
+                    <span>{eraDisplayName(group.name)}</span>
                   </span>
                   <span className="inline-flex items-center gap-2.5 text-xs font-normal text-ink-soft tabular-nums">
                     <span>{formatCount(group.poets.length, POET_FORMS)}</span>
@@ -417,7 +419,7 @@ async function Browse({
                         href={libraryHref({ era: slug })}
                         className="text-xs text-ink-soft underline-offset-4 hover:text-ink hover:underline"
                       >
-                        تصفّح قصائد {group.name} ←
+                        تصفّح قصائد {eraDisplayName(group.name)} ←
                       </Link>
                     </div>
                   ) : null}
@@ -460,24 +462,7 @@ async function Browse({
       </section>
 
       <div className="space-y-10">
-        <section id="meters" aria-labelledby="meters-heading" className="scroll-mt-20">
-          <h2 id="meters-heading" className="font-verse text-2xl font-bold">
-            البحور
-          </h2>
-          <ul className="mt-4 flex flex-wrap gap-2">
-            {facets.meters.map((meter) => (
-              <li key={meter.slug}>
-                <Link
-                  href={libraryHref({ meter: meter.slug })}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm transition-colors duration-150 hover:border-ink-soft"
-                >
-                  {meter.nameAr}
-                  <span className="text-ink-soft">{formatInteger(meter.verseCount)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <MetersSection meters={facets.meters} />
 
         <div id="rhymes" className="scroll-mt-20">
           <RhymesIndexSection allRhymes={facets.rhymes} popularRhymes={facets.popularRhymes} />
@@ -555,7 +540,7 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
       </section>
 
       <div className="mx-auto w-full max-w-5xl px-3 pb-8 sm:px-6">
-        <div className="manuscript-surface p-3 sm:p-4">
+        <div className="pt-2 pb-1">
           <SearchForm query={query} facets={facets} />
         </div>
         {!searching ? <LibraryDiscovery /> : null}
@@ -578,6 +563,29 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
           className="manuscript-frame group mt-8 [&_summary::-webkit-details-marker]:hidden"
         >
           <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 py-2 sm:px-6">
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-verse text-xl font-bold">المكتبة دون اتصال</span>
+                {archiveHint ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 text-xs font-semibold text-success">
+                    <svg
+                      viewBox="0 0 16 16"
+                      aria-hidden="true"
+                      className="size-3 fill-none stroke-current"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="m3.5 8.5 3 3 6-7" />
+                    </svg>
+                    مُثبّتة
+                  </span>
+                ) : null}
+              </span>
+              <span className="mt-0.5 block text-sm text-ink-soft">
+                {archiveHint ? 'الأرشيف جاهز للبحث دون إنترنت' : 'حمّل الأرشيف لتبحث بلا إنترنت'}
+              </span>
+            </span>
             <Image
               src="/brand/lib2-dl.webp"
               alt=""
@@ -586,10 +594,6 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
               sizes="56px"
               className="h-12 w-auto shrink-0"
             />
-            <span>
-              <span className="block font-verse text-xl font-bold">المكتبة دون اتصال</span>
-              <span className="block text-sm text-ink-soft">حمّل الأرشيف لتبحث بلا إنترنت</span>
-            </span>
           </summary>
           <div className="border-t border-line/70 px-4 pt-4 pb-5 sm:px-6">
             <LazyArchivePanel />

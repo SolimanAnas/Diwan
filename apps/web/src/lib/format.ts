@@ -20,6 +20,11 @@ const dayMonthYearFormat = new Intl.DateTimeFormat('ar', {
   timeZone: 'UTC',
 });
 
+/** The era name as shown in lists (every era reads «العصر …»). */
+export function eraDisplayName(name: string): string {
+  return name === 'الأندلس' ? 'العصر الأندلسي' : name;
+}
+
 /** A year or count in the brand's numbering system (Arabic-Indic by default). */
 export function formatInteger(value: number): string {
   // Years and line numbers stay ungrouped (١٩٣٢); corpus-sized counts are grouped (١,٠٤١,٣٦٥).

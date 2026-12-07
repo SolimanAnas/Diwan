@@ -908,8 +908,18 @@ body:has(.home-hero) .site-header,
 
 /* The library banner is a parchment picture; in the dark theme it is dimmed so it sits in the page. */
 .library-hero-art {
-  mask-image: linear-gradient(to bottom, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 76%, transparent 100%);
 }
 :root[data-theme='dark'] .library-hero-art {
   filter: brightness(0.86) saturate(0.92);
+}
+
+/* Phones: the top bar tucks away while reading down a long list and returns on the way up. */
+.site-header {
+  transition: transform 0.25s ease;
+}
+@media (max-width: 639px) {
+  .site-header[data-hidden='true'] {
+    transform: translateY(-100%);
+  }
 }

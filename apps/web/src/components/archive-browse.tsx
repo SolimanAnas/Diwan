@@ -6,8 +6,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useArchiveFacets, useArchiveGate, type ArchiveFacetData } from '@/components/archive-gate';
+import { MetersSection } from '@/components/library-meters';
 import { LetterToggleIndexSection, RhymesIndexSection } from '@/components/rhymes-index-section';
 import {
+  eraDisplayName,
   formatCount,
   formatHijriGregorian,
   formatInteger,
@@ -105,10 +107,23 @@ export function ArchiveBrowse({ poetSort }: { poetSort: PoetSort }) {
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
                   <span className="inline-flex items-center gap-2.5">
                     <span aria-hidden="true" className="size-1.5 rotate-45 bg-accent" />
-                    <span>{group.name}</span>
+                    <span>{eraDisplayName(group.name)}</span>
                   </span>
-                  <span className="text-xs font-normal text-ink-soft tabular-nums">
-                    {formatCount(group.poets.length, POET_FORMS)}
+                  <span className="inline-flex items-center gap-2.5 text-xs font-normal text-ink-soft tabular-nums">
+                    <span>{formatCount(group.poets.length, POET_FORMS)}</span>
+                    <svg
+                      viewBox="0 0 16 16"
+                      aria-hidden="true"
+                      className="size-4 transition-transform duration-200 group-open:rotate-180"
+                    >
+                      <path
+                        d="M3.5 6l4.5 4.5L12.5 6"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                      />
+                    </svg>
                   </span>
                 </summary>
                 <div className="border-t border-line/70 px-4 pb-3">
@@ -118,7 +133,7 @@ export function ArchiveBrowse({ poetSort }: { poetSort: PoetSort }) {
                         href={libraryHref({ era: slug })}
                         className="text-xs text-ink-soft underline-offset-4 hover:text-ink hover:underline"
                       >
-                        تصفّح أبيات {group.name} ←
+                        تصفّح أبيات {eraDisplayName(group.name)} ←
                       </Link>
                     </div>
                   ) : null}
@@ -149,24 +164,7 @@ export function ArchiveBrowse({ poetSort }: { poetSort: PoetSort }) {
       </section>
 
       <div className="space-y-10">
-        <section id="meters" aria-labelledby="meters-heading" className="scroll-mt-20">
-          <h2 id="meters-heading" className="font-verse text-2xl font-bold">
-            البحور
-          </h2>
-          <ul className="mt-4 flex flex-wrap gap-2">
-            {facets.meters.map((meter) => (
-              <li key={meter.slug}>
-                <Link
-                  href={libraryHref({ meter: meter.slug })}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm transition-colors duration-150 hover:border-ink-soft"
-                >
-                  {meter.nameAr}
-                  <span className="text-ink-soft">{formatInteger(meter.verseCount)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <MetersSection meters={facets.meters} />
 
         <div id="rhymes" className="scroll-mt-20">
           <RhymesIndexSection allRhymes={facets.rhymes} popularRhymes={facets.popularRhymes} />

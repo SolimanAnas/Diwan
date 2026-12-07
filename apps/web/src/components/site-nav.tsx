@@ -128,48 +128,55 @@ export function MobileTabBar({
 }) {
   const path = usePathname();
   return (
-    <nav
-      aria-label="التنقل الرئيسي"
-      className="fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-30 overflow-hidden rounded-[1.75rem] border border-line/80 bg-paper/85 shadow-[0_12px_32px_-12px_color-mix(in_srgb,var(--color-ink)_40%,transparent)] backdrop-blur-xl backdrop-saturate-150 sm:hidden"
-    >
-      <ul className="grid grid-cols-5">
-        {items(account).map((item) => {
-          if (item.isAccount && accountPending) {
+    <>
+      {/* A soft fade under the floating dock so cards never meet its rounded edge. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-24 bg-gradient-to-t from-paper via-paper/70 to-transparent sm:hidden"
+      />
+      <nav
+        aria-label="التنقل الرئيسي"
+        className="fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-30 overflow-hidden rounded-[1.75rem] border border-line/80 bg-paper/90 shadow-[0_12px_32px_-12px_color-mix(in_srgb,var(--color-ink)_40%,transparent)] backdrop-blur-2xl backdrop-saturate-150 sm:hidden"
+      >
+        <ul className="grid grid-cols-5">
+          {items(account).map((item) => {
+            if (item.isAccount && accountPending) {
+              return (
+                <li key="account-pending">
+                  <span
+                    aria-hidden="true"
+                    className="flex min-h-16 flex-col items-center justify-center gap-1"
+                  >
+                    <span className="h-7 w-10 animate-pulse rounded-full bg-line/50" />
+                    <span className="h-1.5 w-8 animate-pulse rounded-full bg-line/40" />
+                  </span>
+                </li>
+              );
+            }
+            const active = item.isActive(path);
             return (
-              <li key="account-pending">
-                <span
-                  aria-hidden="true"
-                  className="flex min-h-16 flex-col items-center justify-center gap-1"
-                >
-                  <span className="h-7 w-10 animate-pulse rounded-full bg-line/50" />
-                  <span className="h-1.5 w-8 animate-pulse rounded-full bg-line/40" />
-                </span>
-              </li>
-            );
-          }
-          const active = item.isActive(path);
-          return (
-            <li key={item.label}>
-              <Link
-                href={item.href}
-                aria-current={active ? 'page' : undefined}
-                className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-[0.8125rem] transition-all duration-150 motion-safe:active:scale-95 ${
-                  active ? 'font-semibold text-ink' : 'text-ink-soft hover:text-ink'
-                }`}
-              >
-                <span
-                  className={`grid place-items-center rounded-full px-3 py-0.5 transition-colors duration-150 ${
-                    active ? 'bg-selected text-ink' : ''
+              <li key={item.label}>
+                <Link
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-[0.8125rem] transition-all duration-150 motion-safe:active:scale-95 ${
+                    active ? 'font-semibold text-ink' : 'text-ink-soft hover:text-ink'
                   }`}
                 >
-                  {item.icon}
-                </span>
-                {item.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+                  <span
+                    className={`grid place-items-center rounded-full px-3 py-0.5 transition-colors duration-150 ${
+                      active ? 'bg-selected text-ink' : ''
+                    }`}
+                  >
+                    {item.icon}
+                  </span>
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </>
   );
 }

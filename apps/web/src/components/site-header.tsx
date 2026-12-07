@@ -3,6 +3,7 @@
 import { getBrand } from '@workspace/brand';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useEffect, useRef } from 'react';
 import { useViewer } from '@/lib/use-viewer';
 import { AccountMenu } from './account-menu';
 import { HeaderNav, MobileTabBar } from './site-nav';
@@ -21,6 +22,26 @@ export function SiteHeader() {
   const brand = getBrand();
   const { status, signedIn, viewer } = useViewer();
   const loading = status === 'loading';
+  const headerRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const header = headerRef.current;
+      if (!header) return;
+      const y = window.scrollY;
+      const goingDown = y > last + 6;
+      const goingUp = y < last - 6;
+      if (goingDown && y > 120 && !header.contains(document.activeElement)) {
+        header.dataset.hidden = 'true';
+      } else if (goingUp || y <= 120) {
+        header.dataset.hidden = 'false';
+      }
+      if (goingDown || goingUp) last = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const account = viewer?.profile
     ? { href: `/u/${viewer.profile.handle}`, label: 'ملفّي' }
     : viewer
@@ -31,7 +52,10 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="site-header sticky top-0 z-20 border-b border-line/80 bg-paper/80 backdrop-blur-xl backdrop-saturate-150">
+      <header
+        ref={headerRef}
+        className="site-header sticky top-0 z-20 border-b border-line/80 bg-paper/80 backdrop-blur-xl backdrop-saturate-150"
+      >
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-5 sm:gap-6">
             <Link
