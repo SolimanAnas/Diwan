@@ -924,6 +924,12 @@ body:has(.home-hero) .site-header,
   .site-header[data-hidden='true'] {
     transform: translateY(-100%);
   }
+  .majlis-tabs {
+    transition: top 0.25s ease;
+  }
+  body:has(.site-header[data-hidden='true']) .majlis-tabs {
+    top: 0;
+  }
 }
 
 /* Level progress bar: grows in, with a slow sheen passing over the fill. */

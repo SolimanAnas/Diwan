@@ -50,7 +50,7 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
         {signedIn ? (
           <nav
             aria-label="أقسام المجلس"
-            className="sticky top-14 z-10 mt-2 grid grid-cols-3 border-b border-line bg-paper/90 backdrop-blur-xl"
+            className="majlis-tabs sticky top-14 z-10 mt-2 grid grid-cols-3 border-b border-line bg-paper/90 backdrop-blur-xl"
           >
             <Link
               href="/feed"
