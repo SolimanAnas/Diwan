@@ -1,7 +1,7 @@
 import 'server-only';
 import { schema } from '@workspace/db';
 import { INITIAL_RATING, type DuelMode } from '@workspace/duel-engine';
-import { and, count, desc, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { getDb } from '../db';
 import { ACHIEVEMENT_MAP, type AchievementDef } from './achievements';
 import { BOT_PROFILES, type BotLevel } from './shared';
@@ -247,6 +247,10 @@ export async function getLeaderboard(
     })
     .from(playerDuelStats)
     .innerJoin(profiles, eq(profiles.userId, playerDuelStats.userId))
+    // Recording points can create a stats row for someone who never dueled: not a competitor.
+    .where(
+      sql`${playerDuelStats.rankedPlayed} > 0 OR ${playerDuelStats.wins} + ${playerDuelStats.losses} + ${playerDuelStats.draws} > 0`,
+    )
     .orderBy(desc(playerDuelStats.rating), desc(playerDuelStats.wins))
     .limit(limit);
 

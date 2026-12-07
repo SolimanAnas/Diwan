@@ -343,6 +343,8 @@ export async function querySqlitePoet(slug: string, page = 1) {
 export async function querySqlitePoem(slug: string) {
   return callWorker<{
     poem: {
+      /** The poem's id in the main library (needed to save it). */
+      uuid: string;
       slug: string;
       titleAr: string | null;
       meterName: string | null;

@@ -117,6 +117,25 @@ export function PostCard({ post, signedIn, linkToPost = true, framed = false }: 
                 </PostVerse>
               ) : null}
 
+              {post.kind === 'recitation' && post.poem && !post.verse ? (
+                <Link
+                  href={`/poems/${post.poem.slug}`}
+                  className="flex min-h-14 items-center gap-3 rounded-(--radius-sheet) border border-line bg-paper px-4 py-2.5 transition-colors hover:border-ink-soft"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-xs text-ink-soft">تسجيل قصيدة</span>
+                    <span className="block truncate font-verse text-xl font-bold">
+                      {post.poem.title ?? 'قصيدة'}
+                    </span>
+                    {post.poem.poetName ? (
+                      <span className="block truncate text-sm text-ink-soft">
+                        {post.poem.poetName}
+                      </span>
+                    ) : null}
+                  </span>
+                </Link>
+              ) : null}
+
               {post.audio ? (
                 <PostAudio audio={post.audio} authorName={post.author.displayName} />
               ) : null}

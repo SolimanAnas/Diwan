@@ -53,7 +53,7 @@ test.describe('archive hint without an archive', () => {
     await page.locator('ol a[href^="/verses/"]').first().waitFor({ timeout: 30_000 });
     const poemLink = page.locator('ol a[href^="/poems/"]').first();
     await poemLink.click();
-    await expect(page.getByRole('button', { name: /مكتبتي|أضف/u }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /محفوظاتي|أضف|حفظ/u }).first()).toBeVisible();
     await expect(page.getByText('هذه القصيدة من الأرشيف')).toHaveCount(0);
   });
 });

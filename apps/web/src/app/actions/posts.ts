@@ -2,7 +2,7 @@
 
 import { schema } from '@workspace/db';
 import { MATCHER_VERSION, VERIFIED_THRESHOLD } from '@workspace/matching';
-import { and, count, eq, gt, isNull } from 'drizzle-orm';
+import { and, count, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { deleteAudio } from '@workspace/recognition/retention';
@@ -11,10 +11,11 @@ import { unattachedRecording } from '@/lib/audio-access';
 import { getDb } from '@/lib/db';
 import { poetryLinesSchema, POSTS_PER_HOUR, postInputSchema } from '@/lib/post-rules';
 import { isBlockedEitherWay } from '@/lib/posts';
+import { RECORDING_XP, RECORDING_XP_DAILY_LIMIT } from '@/lib/recording-points';
 import { getViewer } from '@/lib/viewer';
 import { activePublicSharingConsent, getAudioStorage } from '@/lib/voice';
 
-const { audioAssets, posts, postImages, verses, poems } = schema;
+const { audioAssets, posts, postImages, verses, poems, playerDuelStats } = schema;
 
 /** Live suggestion while composing a verse post. Signed-in readers only. */
 export async function checkAttribution(
@@ -31,6 +32,8 @@ export async function checkAttribution(
 export interface PublishState {
   status: 'idle' | 'published' | 'error';
   postId?: string;
+  /** Points earned by this post (a poem recording). */
+  xpEarned?: number;
   message?: string;
   fieldErrors?: Record<string, string>;
 }
@@ -79,6 +82,7 @@ export async function publishPost(
   const parsed = postInputSchema.safeParse({
     kind: formData.get('kind'),
     libraryVerseId: String(formData.get('libraryVerseId') ?? ''),
+    libraryPoemId: String(formData.get('libraryPoemId') ?? ''),
     lines,
     confirmedVerseId: String(formData.get('confirmedVerseId') ?? ''),
     claimedPoet: String(formData.get('claimedPoet') ?? ''),
@@ -158,6 +162,23 @@ export async function publishPost(
       body: input.caption,
       attribution: 'original',
     };
+  } else if (input.kind === 'poem') {
+    // A recording of a library poem: the link to the poem is known, like a library verse.
+    const [poem] = await db
+      .select({ id: poems.id, verificationStatus: poems.verificationStatus })
+      .from(poems)
+      .where(and(eq(poems.id, input.libraryPoemId), eq(poems.isPublished, true)))
+      .limit(1);
+    if (!poem) return fail('لم نجد القصيدة في المكتبة.');
+    values = {
+      ...base,
+      kind: 'recitation',
+      poemId: poem.id,
+      body: input.caption,
+      attribution: poem.verificationStatus === 'verified' ? 'verified' : 'likely',
+      matchScore: 1,
+      matcherVersion: 'library-link',
+    };
   } else if (input.libraryVerseId) {
     // Shared straight from the library: the link is known.
     const verse = await corpusVerse(input.libraryVerseId);
@@ -228,6 +249,23 @@ export async function publishPost(
     values = { ...values, kind: 'recitation', audioAssetId };
   }
 
+  // Points for a poem recording: a few a day, so recording is rewarded but not farmed.
+  let xpEarned = 0;
+  if (input.kind === 'poem') {
+    const [today] = await db
+      .select({ value: count() })
+      .from(posts)
+      .where(
+        and(
+          eq(posts.authorId, viewer.user.id),
+          isNotNull(posts.poemId),
+          eq(posts.kind, 'recitation'),
+          gt(posts.createdAt, new Date(Date.now() - 86_400_000)),
+        ),
+      );
+    if ((today?.value ?? 0) < RECORDING_XP_DAILY_LIMIT) xpEarned = RECORDING_XP;
+  }
+
   const imageId = input.imageId;
   if (imageId && !(await pendingImage(imageId, viewer.user.id))) {
     return fail('الصورة لم تعد متاحة. ارفعها من جديد.');
@@ -246,11 +284,21 @@ export async function publishPost(
         .set({ deleteAfter: null, visibility: 'public', purpose: replyToId ? 'reply' : 'post' })
         .where(eq(audioAssets.id, audioAssetId));
     }
+    if (xpEarned > 0) {
+      await tx
+        .insert(playerDuelStats)
+        .values({ userId: viewer.user.id, xp: xpEarned })
+        .onConflictDoUpdate({
+          target: playerDuelStats.userId,
+          set: { xp: sql`${playerDuelStats.xp} + ${xpEarned}` },
+        });
+    }
     return row;
   });
   revalidatePath('/feed');
+  revalidatePath('/duels');
   if (threadRootId) revalidatePath(`/posts/${threadRootId}`);
-  return { status: 'published', postId: created!.id };
+  return { status: 'published', postId: created!.id, xpEarned };
 }
 
 /** Delete one's own post (soft delete: replies keep their place in the thread). */

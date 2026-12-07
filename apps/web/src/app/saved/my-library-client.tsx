@@ -1,5 +1,6 @@
 'use client';
 
+import { poemDisplayTitle } from '@/lib/poem-title';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { FavoriteButton } from '@/components/favorite-button';
@@ -192,7 +193,7 @@ export function MyLibraryClient({ hasPosts }: { hasPosts: boolean }) {
                   <li key={poem.id} className="flex items-center justify-between gap-3 py-3">
                     <Link href={`/poems/${poem.slug}`} className="min-w-0 flex-1 hover:text-rubric">
                       <span className="font-verse text-xl font-bold">
-                        {poem.titleAr ?? 'قصيدة بلا عنوان'}
+                        {poemDisplayTitle(poem.titleAr)}
                       </span>
                       {poem.poetName ? (
                         <span className="mt-0.5 block text-xs text-ink-soft">{poem.poetName}</span>

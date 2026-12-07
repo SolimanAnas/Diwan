@@ -7,15 +7,16 @@ import {
   type SqliteStatus,
 } from '@workspace/archive-client';
 import { useArchiveGate } from '@/components/archive-gate';
+import { PoemReader } from '@/components/poem-reader';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { VerifiedSeal } from '@/components/trust-marks';
 import { Verse } from '@/components/verse';
-import { copyToClipboard } from '@/lib/clipboard';
 import { pairKey } from '@/lib/curated-pairs';
 import { buttonClass } from '@/components/ui/button';
-import { formatInteger } from '@/lib/format';
+import { formatCount, formatInteger, POEM_FORMS, VERSE_FORMS } from '@/lib/format';
+import { poemDisplayTitle } from '@/lib/poem-title';
 import { libraryHref, LIBRARY_PAGE_SIZE, type LibraryQuery } from '@/lib/library-params';
 
 /*
@@ -290,109 +291,27 @@ export function ArchivePoem({ slug }: { slug: string }) {
 
   const { poem, verses } = data;
   return (
-    <Shell>
-      <nav aria-label="مسار التصفح" className="text-sm text-ink-soft">
-        <Link href="/library" className="hover:text-ink hover:underline">
-          المكتبة
-        </Link>
-        {poem.poetSlug ? (
-          <>
-            <span aria-hidden="true" className="mx-2">
-              ‹
-            </span>
-            <Link href={`/poets/${poem.poetSlug}`} className="hover:text-ink hover:underline">
-              {poem.poetName}
-            </Link>
-          </>
-        ) : null}
-      </nav>
-      <header className="manuscript-frame mt-4 space-y-3 p-6 sm:p-8">
-        <h1 className="font-verse text-3xl font-bold leading-[1.5] sm:text-4xl">
-          {poem.titleAr ?? 'قصيدة بلا عنوان'}
-        </h1>
-        {poem.poetName ? <p className="text-lg">{poem.poetName}</p> : null}
-        <p className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
-          {poem.meterName ? (
-            <span className="rounded-full border border-line bg-paper px-3 py-0.5">
-              بحر {poem.meterName}
-            </span>
-          ) : null}
-          <span className="rounded-full border border-line bg-paper px-3 py-0.5 tabular-nums">
-            {formatInteger(verses.length)} بيت
-          </span>
-        </p>
-      </header>
-      <ol className="mt-6 divide-y divide-line">
-        {verses.map((verse) => (
-          <li key={verse.position} id={`v${verse.position}`} className="scroll-mt-24 py-5">
-            <Verse sadr={verse.sadr} ajuz={verse.ajuz} sharePath={null} />
-          </li>
-        ))}
-      </ol>
-      <PoemActions
-        title={poem.titleAr ?? 'قصيدة'}
-        poet={poem.poetName}
-        lines={verses.map((v) => (v.ajuz ? `${v.sadr} … ${v.ajuz}` : v.sadr))}
-      />
-      <p className="mt-8 border-t border-line/70 pt-4 text-xs leading-6 text-ink-soft">
+    <PoemReader
+      curated={false}
+      poem={{
+        id: poem.uuid ?? null,
+        slug: poem.slug,
+        titleAr: poem.titleAr,
+        poetName: poem.poetName,
+        poetSlug: poem.poetSlug,
+        eraName: poem.eraName,
+        meterName: poem.meterName,
+        rhymeLetter: poem.rhymeLetter,
+        completeness: poem.completeness,
+        verses,
+      }}
+    >
+      <p className="border-t border-line/70 pt-4 text-xs leading-6 text-ink-soft">
         المصدر: {poem.sourceTitle}
         {poem.sourceLicense ? ` (${poem.sourceLicense})` : ''}. من الأرشيف الكامل، ولم تُراجع نسبته
         بعد؛ والنشر في المجلس والسجال للأبيات الموثّقة.
       </p>
-    </Shell>
-  );
-}
-
-/** Copy and share the whole poem as text: reading and sharing never depend on review status. */
-function PoemActions({
-  title,
-  poet,
-  lines,
-}: {
-  title: string;
-  poet: string | null;
-  lines: string[];
-}) {
-  const [note, setNote] = useState<string | null>(null);
-  const text = `${title}${poet ? ` — ${poet}` : ''}\n\n${lines.join('\n')}`;
-
-  function flash(message: string) {
-    setNote(message);
-    setTimeout(() => setNote(null), 3000);
-  }
-
-  async function share() {
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ title, text });
-        return;
-      } catch (err) {
-        if ((err as DOMException)?.name === 'AbortError') return;
-      }
-    }
-    flash((await copyToClipboard(text)) ? 'تم نسخ القصيدة.' : 'تعذّر النسخ.');
-  }
-
-  return (
-    <div className="mt-6 flex flex-wrap items-center gap-3">
-      <button type="button" onClick={() => void share()} className={buttonClass('secondary')}>
-        مشاركة
-      </button>
-      <button
-        type="button"
-        onClick={async () =>
-          flash((await copyToClipboard(text)) ? 'تم نسخ القصيدة.' : 'تعذّر النسخ.')
-        }
-        className={buttonClass('secondary')}
-      >
-        نسخ القصيدة
-      </button>
-      {note ? (
-        <span role="status" className="text-sm text-ink-soft">
-          {note}
-        </span>
-      ) : null}
-    </div>
+    </PoemReader>
   );
 }
 
@@ -457,7 +376,7 @@ function PoemRows({
               className="block min-h-11 rounded-lg px-2 py-3 hover:bg-surface"
             >
               <span className="font-verse text-lg font-bold">
-                {poem.titleAr ?? 'قصيدة بلا عنوان'}
+                {poemDisplayTitle(poem.titleAr, poem.firstSadr)}
               </span>
               <span className="mt-1 block text-sm text-ink-soft">
                 {poem.firstSadr}
@@ -465,7 +384,7 @@ function PoemRows({
               </span>
               <span className="mt-1 block text-xs text-ink-soft">
                 {poem.verificationStatus === 'verified' ? 'موثّق · ' : ''}
-                {formatInteger(poem.verseCount)} بيت
+                {formatCount(poem.verseCount, VERSE_FORMS)}
               </span>
             </Link>
           </li>
@@ -547,7 +466,7 @@ export function ArchivePoet({ slug }: { slug: string }) {
       <h1 className="mt-4 font-verse text-3xl font-bold sm:text-4xl">{poet.nameAr}</h1>
       <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
         {poet.eraName ? <span>{poet.eraName}</span> : null}
-        <span>— {formatInteger(data.total)} قصيدة</span>
+        <span>— {formatCount(data.total, POEM_FORMS)}</span>
       </p>
       <PoemRows data={data} busy={busy} loadMore={loadMore} />
     </Shell>

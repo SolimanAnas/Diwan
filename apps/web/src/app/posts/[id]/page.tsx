@@ -1,3 +1,4 @@
+import { BreadcrumbSeparator } from '@/components/breadcrumb-separator';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -42,9 +43,7 @@ export default async function PostPage({ params }: PageProps<'/posts/[id]'>) {
         </Link>
         {post.threadRootId ? (
           <>
-            <span aria-hidden="true" className="mx-2">
-              ‹
-            </span>
+            <BreadcrumbSeparator />
             <Link href={`/posts/${post.threadRootId}`} className="hover:text-ink hover:underline">
               أول النقاش
             </Link>

@@ -29,6 +29,13 @@ export interface PostView {
   image: { url: string; width: number; height: number } | null;
   threadRootId: string | null;
   author: { userId: string; handle: string; displayName: string };
+  /** The library poem a recording is of (a poem recitation has no single verse). */
+  poem: {
+    slug: string;
+    title: string | null;
+    poetSlug: string | null;
+    poetName: string | null;
+  } | null;
   verse: {
     id: string;
     sadr: string;
@@ -90,6 +97,7 @@ function postSelect(viewerId: string | null) {
       authorId: posts.authorId,
       authorHandle: profiles.handle,
       authorName: profiles.displayName,
+      poemRefId: posts.poemId,
       verseId: verses.id,
       verseSadr: verses.sadr,
       verseAjuz: verses.ajuz,
@@ -116,7 +124,7 @@ function postSelect(viewerId: string | null) {
     .from(posts)
     .innerJoin(profiles, eq(profiles.userId, posts.authorId))
     .leftJoin(verses, eq(verses.id, posts.verseId))
-    .leftJoin(poems, eq(poems.id, verses.poemId))
+    .leftJoin(poems, sql`${poems.id} = COALESCE(${posts.poemId}, ${verses.poemId})`)
     .leftJoin(poets, eq(poets.id, poems.poetId))
     .leftJoin(parent, eq(parent.id, posts.replyToId))
     .leftJoin(parentAuthor, eq(parentAuthor.userId, parent.authorId))
@@ -159,6 +167,15 @@ function toView(row: PostRow, viewerId: string | null): PostView {
         : null,
     threadRootId: row.threadRootId,
     author: { userId: row.authorId, handle: row.authorHandle, displayName: row.authorName },
+    poem:
+      row.poemRefId && row.poemSlug
+        ? {
+            slug: row.poemSlug,
+            title: row.poemTitle,
+            poetSlug: row.poetSlug,
+            poetName: row.poetName,
+          }
+        : null,
     verse:
       row.verseId && row.verseSadr && row.poemSlug
         ? {
@@ -231,6 +248,11 @@ export function getFollowingFeed(viewerId: string, cursor: FeedCursor | null) {
     ],
     cursor,
   );
+}
+
+/** Everyone's recent recordings (إلقاءات), most recent first. */
+export function getRecordingsFeed(viewerId: string | null, cursor: FeedCursor | null) {
+  return page(viewerId, [isNull(posts.replyToId), eq(posts.kind, 'recitation')], cursor);
 }
 
 export type ProfileTab = 'all' | 'original' | 'recitations';

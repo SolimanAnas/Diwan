@@ -6,7 +6,7 @@ import { MajlisBanner } from '@/components/majlis-banner';
 import { PostCard } from '@/components/post-card';
 import { ButtonLink, buttonClass } from '@/components/ui/button';
 import { decodeCursor } from '@/lib/feed-cursor';
-import { getDiscoverFeed, getFollowingFeed, getProfilePosts } from '@/lib/posts';
+import { getDiscoverFeed, getFollowingFeed, getProfilePosts, getRecordingsFeed } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
 
 export const metadata: Metadata = {
@@ -18,19 +18,24 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
   const params = await searchParams;
   const viewer = await getViewer();
   const signedIn = Boolean(viewer?.profile);
-  const tab: 'following' | 'discover' | 'mine' = !signedIn
-    ? 'discover'
-    : params.tab === 'discover' || params.tab === 'mine'
-      ? params.tab
-      : 'following';
+  const tab: 'following' | 'discover' | 'recordings' | 'mine' =
+    params.tab === 'recordings'
+      ? 'recordings'
+      : !signedIn
+        ? 'discover'
+        : params.tab === 'discover' || params.tab === 'mine'
+          ? params.tab
+          : 'following';
   const cursor = decodeCursor(typeof params.cursor === 'string' ? params.cursor : null);
 
   const feed =
-    tab === 'mine' && viewer
-      ? await getProfilePosts(viewer.user.id, viewer.user.id, cursor)
-      : tab === 'following' && viewer
-        ? await getFollowingFeed(viewer.user.id, cursor)
-        : await getDiscoverFeed(viewer?.user.id ?? null, cursor);
+    tab === 'recordings'
+      ? await getRecordingsFeed(viewer?.user.id ?? null, cursor)
+      : tab === 'mine' && viewer
+        ? await getProfilePosts(viewer.user.id, viewer.user.id, cursor)
+        : tab === 'following' && viewer
+          ? await getFollowingFeed(viewer.user.id, cursor)
+          : await getDiscoverFeed(viewer?.user.id ?? null, cursor);
 
   const tabClass = (active: boolean) =>
     `inline-flex min-h-11 items-center justify-center border-b-2 px-1 text-base transition-colors duration-150 ${
@@ -50,7 +55,7 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
         {signedIn ? (
           <nav
             aria-label="أقسام المجلس"
-            className="majlis-tabs sticky top-14 z-10 mt-2 grid grid-cols-3 border-b border-line bg-paper/90 backdrop-blur-xl"
+            className="majlis-tabs sticky top-14 z-10 mt-2 grid grid-cols-4 border-b border-line bg-paper/90 backdrop-blur-xl"
           >
             <Link
               href="/feed"
@@ -65,6 +70,13 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
               className={tabClass(tab === 'discover')}
             >
               اكتشف
+            </Link>
+            <Link
+              href="/feed?tab=recordings"
+              aria-current={tab === 'recordings' ? 'page' : undefined}
+              className={tabClass(tab === 'recordings')}
+            >
+              تسجيلات
             </Link>
             <Link
               href="/feed?tab=mine"
@@ -98,6 +110,16 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
                   <Link href="/feed?tab=discover" className={buttonClass('secondary')}>
                     اكتشف
                   </Link>
+                </div>
+              </>
+            ) : tab === 'recordings' ? (
+              <>
+                <p className="text-lg">لا تسجيلات بعد.</p>
+                <p className="mt-2 text-ink-soft">
+                  افتح قصيدة من المكتبة واضغط «إضافة تسجيل» لتكون أول من يسجّل، وتكسب نقاطًا.
+                </p>
+                <div className="mt-6 flex flex-wrap justify-center gap-3">
+                  <ButtonLink href="/library">تصفّح المكتبة</ButtonLink>
                 </div>
               </>
             ) : tab === 'following' ? (

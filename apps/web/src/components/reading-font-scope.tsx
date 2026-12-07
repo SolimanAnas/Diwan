@@ -2,7 +2,6 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 import { useSyncExternalStore } from 'react';
-import { UiIcon } from '@/components/ui-icon';
 import { formatInteger } from '@/lib/format';
 import {
   clampFontScale,
@@ -34,9 +33,12 @@ function getServerSnapshot(): number {
 
 export function ReadingFontScope({
   baseRem = 1.65,
+  actions,
   children,
 }: {
   baseRem?: number;
+  /** Buttons shown on the toolbar row beside the font-size stepper. */
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   const scale = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
@@ -58,11 +60,15 @@ export function ReadingFontScope({
 
   return (
     <div style={style} data-font-scale={scale} className="reading-font-scope">
-      <div className="mt-6 flex items-center justify-end gap-2">
+      <div
+        className="mt-4 flex flex-wrap items-center justify-between gap-2"
+        data-testid="reader-toolbar"
+      >
+        {actions}
         <div
           role="group"
           aria-label="حجم خط القراءة"
-          className="inline-flex items-center gap-1 rounded-full border border-line bg-surface/90 p-1 shadow-xs"
+          className="ms-auto inline-flex items-center rounded-full border border-line bg-surface"
         >
           <button
             type="button"
@@ -70,12 +76,14 @@ export function ReadingFontScope({
             disabled={scale <= MIN_FONT_SCALE}
             aria-label="تصغير الخط"
             data-testid="font-decrease"
-            className="grid size-8 cursor-pointer place-items-center rounded-full text-base font-bold text-ink transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40"
+            className="grid size-10 cursor-pointer place-items-center rounded-full font-verse text-ink transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <UiIcon name="font-minus" size="sm" />
+            <span aria-hidden="true" className="text-base leading-none">
+              أ<span className="text-sm">−</span>
+            </span>
           </button>
           <span
-            className="min-w-12 text-center text-xs font-medium text-ink-soft tabular-nums"
+            className="min-w-10 text-center text-xs font-medium text-ink-soft tabular-nums"
             data-testid="font-scale-value"
           >
             {formatInteger(Math.round(scale * 100))}٪
@@ -86,9 +94,11 @@ export function ReadingFontScope({
             disabled={scale >= MAX_FONT_SCALE}
             aria-label="تكبير الخط"
             data-testid="font-increase"
-            className="grid size-8 cursor-pointer place-items-center rounded-full text-base font-bold text-ink transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40"
+            className="grid size-10 cursor-pointer place-items-center rounded-full font-verse text-ink transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <UiIcon name="font-plus" size="sm" />
+            <span aria-hidden="true" className="text-xl leading-none">
+              أ<span className="text-sm">+</span>
+            </span>
           </button>
         </div>
       </div>

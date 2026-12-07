@@ -1,3 +1,4 @@
+import { BreadcrumbSeparator } from '@/components/breadcrumb-separator';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -45,17 +46,13 @@ export default async function VersePage({ params }: PageProps<'/verses/[id]'>) {
         </Link>
         {verse.poet ? (
           <>
-            <span aria-hidden="true" className="mx-2">
-              ‹
-            </span>
+            <BreadcrumbSeparator />
             <Link href={`/poets/${verse.poet.slug}`} className="hover:text-ink hover:underline">
               {verse.poet.nameAr}
             </Link>
           </>
         ) : null}
-        <span aria-hidden="true" className="mx-2">
-          ‹
-        </span>
+        <BreadcrumbSeparator />
         <Link href={`/poems/${verse.poem.slug}`} className="hover:text-ink hover:underline">
           {verse.poem.titleAr ?? 'القصيدة'}
         </Link>

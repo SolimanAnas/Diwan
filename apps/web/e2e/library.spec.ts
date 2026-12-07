@@ -33,7 +33,7 @@ test.describe('library', () => {
     await expect(page.getByRole('list', { name: 'الأبيات' }).locator('.verse')).toHaveCount(13);
     await expectNoHorizontalOverflow(page);
 
-    await page.getByRole('link', { name: 'افتح البيت ١' }).click();
+    await page.getByRole('link', { name: 'افتح البيت ١', exact: true }).click();
     await expect(page).toHaveURL(/\/verses\/[0-9a-f-]{36}$/u);
     await expect(page.locator('figure .verse-sadr')).toContainText('العَزائِمُ');
     await page.getByRole('link', { name: 'البيت التالي' }).click();

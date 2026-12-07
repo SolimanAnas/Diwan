@@ -1,3 +1,4 @@
+import { BreadcrumbSeparator } from '@/components/breadcrumb-separator';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
@@ -30,9 +31,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps<'/duel
         <Link href="/duels" className="hover:text-ink hover:underline">
           السجال
         </Link>
-        <span aria-hidden="true" className="mx-2">
-          ‹
-        </span>
+        <BreadcrumbSeparator />
         <span className="text-ink">لوحة المتصدرين</span>
       </nav>
 

@@ -408,7 +408,7 @@ export function VerseShareSheet({
                 onClick={async () => {
                   if (!verse.verseId) return;
                   const nowSaved = await toggleVerse(verse.verseId);
-                  flashStatus(nowSaved ? 'حُفظ البيت في مكتبتي.' : 'أُزيل البيت من مكتبتي.');
+                  flashStatus(nowSaved ? 'حُفظ البيت في محفوظاتي.' : 'أُزيل البيت من محفوظاتي.');
                 }}
                 data-testid="verse-menu-save"
                 className="flex min-h-12 w-full cursor-pointer items-center justify-between rounded-(--radius-control) border border-gilt/50 bg-gilt/10 px-4 text-sm font-medium text-ink transition-all duration-150 hover:border-gilt active:scale-[0.98]"
@@ -416,10 +416,10 @@ export function VerseShareSheet({
                 <span>
                   <span className="inline-flex items-center gap-2">
                     <UiIcon name={saved ? 'bookmark-star' : 'bookmark'} size="sm" />
-                    <span>{saved ? 'إزالة من مكتبتي' : 'حفظ في مكتبتي'}</span>
+                    <span>{saved ? 'إزالة من محفوظاتي' : 'حفظ في محفوظاتي'}</span>
                   </span>
                 </span>
-                <span className="text-xs text-ink-soft">{saved ? 'في مكتبتي' : 'مكتبتي'}</span>
+                <span className="text-xs text-ink-soft">{saved ? 'في محفوظاتي' : 'محفوظاتي'}</span>
               </button>
             ) : null}
 

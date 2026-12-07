@@ -15,36 +15,40 @@ export function ShareButton({
   text,
   path,
   verse,
+  appearance = 'default',
 }: {
   title: string;
   text: string;
-  path: string;
+  /** Page to share; `null` shares the text alone (poems that have no page of their own). */
+  path: string | null;
   verse?: Omit<ShareableVerse, 'sharePath'>;
+  /** `pill` matches the reader toolbar's rounded buttons. */
+  appearance?: 'default' | 'pill';
 }) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   async function share() {
-    if (verse) {
+    if (verse && path) {
       setSheetOpen(true);
       return;
     }
-    const url = new URL(path, window.location.origin).toString();
+    const url = path ? new URL(path, window.location.origin).toString() : null;
     if (typeof navigator.share === 'function') {
       try {
-        await navigator.share({ title, text, url });
+        await navigator.share(url ? { title, text, url } : { title, text });
         return;
       } catch (error) {
         if ((error as DOMException)?.name === 'AbortError') return;
       }
     }
-    const copied = await copyToClipboard(url);
+    const copied = await copyToClipboard(url ?? text);
     if (copied) {
       setFailedUrl(null);
       setStatus('copied');
     } else {
-      setFailedUrl(url);
+      setFailedUrl(url ?? text);
       setStatus('failed');
     }
     setTimeout(() => setStatus('idle'), 4000);
@@ -56,13 +60,23 @@ export function ShareButton({
         <button
           type="button"
           onClick={share}
-          className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-(--radius-control) border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:border-ink-soft"
+          className={`inline-flex min-h-11 cursor-pointer items-center gap-2 border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:border-ink-soft ${
+            appearance === 'pill' ? 'rounded-full' : 'rounded-(--radius-control)'
+          }`}
         >
           <UiIcon name="share" size="xs" />
           شارك
         </button>
         <span role="status" className="text-sm text-ink-soft">
-          {status === 'copied' ? 'نُسخ الرابط.' : status === 'failed' ? 'انسخ الرابط:' : ''}
+          {status === 'copied'
+            ? path
+              ? 'نُسخ الرابط.'
+              : 'نُسخ النص.'
+            : status === 'failed'
+              ? path
+                ? 'انسخ الرابط:'
+                : 'انسخ النص:'
+              : ''}
         </span>
         {failedUrl ? (
           <code
@@ -74,7 +88,7 @@ export function ShareButton({
         ) : null}
       </span>
 
-      {verse && sheetOpen ? (
+      {verse && path && sheetOpen ? (
         <VerseShareSheet
           open={sheetOpen}
           onOpenChange={setSheetOpen}

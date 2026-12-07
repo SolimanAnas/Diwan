@@ -87,6 +87,15 @@ export const postInputSchema = z.discriminatedUnion('kind', [
     imageId: optionalImage,
   }),
   z.object({
+    /** A recording of a library poem (إضافة تسجيل): the post is a recitation of that poem. */
+    kind: z.literal('poem'),
+    libraryPoemId: z.uuid(),
+    caption: optionalProse,
+    replyToId: optionalUuid,
+    audioAssetId: optionalRecording.refine((value) => value !== null, 'سجّل القصيدة أولًا.'),
+    imageId: optionalImage,
+  }),
+  z.object({
     kind: z.literal('original'),
     lines: poetryLinesSchema,
     caption: optionalProse,

@@ -60,7 +60,7 @@ async function render(status) {
     const data = await call('poem', { slug: m[1] });
     if (!data) { app.append(h('h1', {}, 'قصيدة غير موجودة في الأرشيف')); return; }
     const { poem, verses } = data;
-    app.append(h('h1', {}, poem.titleAr || 'قصيدة بلا عنوان'));
+    app.append(h('h1', {}, poem.titleAr || (verses[0] && verses[0].sadr) || 'قصيدة'));
     if (poem.poetName) app.append(h('p', { class: 'meta' }, link('/poets/' + poem.poetSlug, poem.poetName), poem.meterName ? ' — بحر ' + poem.meterName : ''));
     const ol = h('ol', { class: 'verses' }); verses.forEach((v) => ol.append(verse(v))); app.append(ol);
     app.append(h('p', { class: 'meta' }, 'المصدر: ' + poem.sourceTitle + (poem.sourceLicense ? ' (' + poem.sourceLicense + ')' : '')));
@@ -72,7 +72,7 @@ async function render(status) {
     if (!data) { app.append(h('h1', {}, 'شاعر غير موجود في الأرشيف')); return; }
     app.append(h('h1', {}, data.poet.nameAr), h('p', { class: 'meta' }, data.total.toLocaleString('ar') + ' قصيدة'));
     const ul = h('ul', { class: 'list' });
-    data.poems.forEach((p) => { const li = h('li', {}); li.append(link('/poems/' + p.slug, p.titleAr || 'قصيدة بلا عنوان', 'title'), h('span', { class: 'meta' }, p.firstSadr + (p.firstAjuz ? ' … ' + p.firstAjuz : ''))); ul.append(li); });
+    data.poems.forEach((p) => { const li = h('li', {}); li.append(link('/poems/' + p.slug, p.titleAr || p.firstSadr || 'قصيدة', 'title'), h('span', { class: 'meta' }, p.firstSadr + (p.firstAjuz ? ' … ' + p.firstAjuz : ''))); ul.append(li); });
     app.append(ul);
     const pnav = h('nav', { class: 'pager', 'aria-label': 'صفحات القصائد' });
     if (pp > 1) pnav.append(link(path + (pp > 2 ? '?page=' + (pp - 1) : ''), 'السابق'));

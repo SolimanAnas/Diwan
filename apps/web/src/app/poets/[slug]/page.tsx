@@ -4,11 +4,13 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { ArchivePoet, ArchivePoetMore } from '@/components/archive-views';
+import { BreadcrumbSeparator } from '@/components/breadcrumb-separator';
 import { FavoriteButton } from '@/components/favorite-button';
 import { Verse } from '@/components/verse';
 import { formatCount, formatHijriGregorian, VERSE_FORMS } from '@/lib/format';
 import { getPoetPage, type PoemListItem, type PoetPoemSort } from '@/lib/library';
 import { libraryHref } from '@/lib/library-params';
+import { poemDisplayTitle } from '@/lib/poem-title';
 
 const POEM_SORT_OPTIONS: { value: PoetPoemSort; label: string }[] = [
   { value: 'popular', label: 'الأكثر شهرة' },
@@ -66,16 +68,14 @@ export default async function PoetPage({ params, searchParams }: PageProps<'/poe
   const died = formatHijriGregorian(poet.deathYearAh, poet.deathYearCe);
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto w-full max-w-3xl px-4 pt-8 pb-36 sm:px-6 sm:pt-12 sm:pb-24">
       <nav aria-label="مسار التصفح" className="text-sm text-ink-soft">
         <Link href="/library" className="hover:text-ink hover:underline">
           المكتبة
         </Link>
         {poet.eraSlug ? (
           <>
-            <span aria-hidden="true" className="mx-2">
-              ‹
-            </span>
+            <BreadcrumbSeparator />
             <Link
               href={libraryHref({ era: poet.eraSlug })}
               className="hover:text-ink hover:underline"
@@ -91,69 +91,88 @@ export default async function PoetPage({ params, searchParams }: PageProps<'/poe
           <span className="size-1.5 rotate-45 bg-rubric" />
           <span className="h-px flex-1 bg-line/70" />
         </div>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="font-verse text-4xl font-bold leading-[1.4]">{poet.nameAr}</h1>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="font-verse text-4xl leading-[1.4] font-bold">{poet.nameAr}</h1>
             {poet.fullNameAr ? (
               <p className="mt-1 text-lg text-ink-soft">{poet.fullNameAr}</p>
             ) : null}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <FavoriteButton kind="poet" targetId={poet.id} label={poet.nameAr} />
+          <FavoriteButton
+            kind="poet"
+            targetId={poet.id}
+            label={poet.nameAr}
+            variant="icon"
+            className="size-11"
+          />
+        </div>
+        {poet.eraName || born || died ? (
+          <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
             {poet.eraSlug && poet.eraName ? (
               <Link
                 href={libraryHref({ era: poet.eraSlug })}
-                className="inline-flex min-h-9 items-center rounded-full border border-line bg-paper px-3.5 text-sm text-ink-soft transition-colors duration-150 hover:border-ink-soft hover:text-ink"
+                className="font-medium text-ink underline-offset-4 hover:underline"
               >
                 {poet.eraName}
               </Link>
             ) : null}
-          </div>
-        </div>
-        {born || died ? (
-          <p className="mt-3 text-sm text-ink-soft">
-            {[born ? `وُلد ${born}` : null, died ? `تُوفي ${died}` : null].filter(Boolean).join('، ')}
+            {poet.eraName && (born || died) ? <span aria-hidden="true">·</span> : null}
+            {born || died ? (
+              <span>
+                {[born ? `وُلد ${born}` : null, died ? `تُوفي ${died}` : null]
+                  .filter(Boolean)
+                  .join('، ')}
+              </span>
+            ) : null}
           </p>
         ) : null}
       </header>
 
       <section id="poems" aria-labelledby="poems-heading" className="mt-10 scroll-mt-20">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-baseline gap-3">
-            <h2 id="poems-heading" className="font-verse text-2xl font-bold">
-              القصائد في المكتبة
-            </h2>
-            <Link
-              href={libraryHref({ poet: poet.slug })}
-              className="text-sm text-ink-soft underline-offset-4 transition-colors hover:text-ink hover:underline"
-            >
-              كل أبياته
-            </Link>
-          </div>
-          <nav aria-label="ترتيب القصائد" className="flex flex-wrap items-center gap-1.5">
-            {POEM_SORT_OPTIONS.map((option) => {
-              const active = sort === option.value;
-              const href =
-                option.value === 'popular'
-                  ? `/poets/${poet.slug}#poems`
-                  : `/poets/${poet.slug}?sort=${option.value}#poems`;
-              return (
-                <Link
-                  key={option.value}
-                  href={href}
-                  aria-current={active ? 'page' : undefined}
-                  className={`inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-medium transition-colors duration-150 sm:text-sm ${
-                    active
-                      ? 'border-action bg-action text-on-action'
-                      : 'border-line bg-surface/80 text-ink-soft hover:border-ink-soft hover:text-ink'
-                  }`}
-                >
-                  {option.label}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
+        <h2 id="poems-heading" className="sr-only">
+          القصائد في المكتبة
+        </h2>
+        <nav
+          aria-label="أقسام الشاعر"
+          className="grid grid-cols-2 rounded-full border border-line bg-surface p-1"
+        >
+          <Link
+            href={`/poets/${poet.slug}#poems`}
+            aria-current="page"
+            className="flex min-h-11 items-center justify-center rounded-full bg-action px-2 text-sm font-semibold text-on-action"
+          >
+            القصائد في المكتبة
+          </Link>
+          <Link
+            href={libraryHref({ poet: poet.slug })}
+            className="flex min-h-11 items-center justify-center rounded-full px-2 text-sm text-ink-soft transition-colors duration-150 hover:text-ink"
+          >
+            كل أبياته
+          </Link>
+        </nav>
+        <nav aria-label="ترتيب القصائد" className="mt-3 grid grid-cols-3 gap-2">
+          {POEM_SORT_OPTIONS.map((option) => {
+            const active = sort === option.value;
+            const href =
+              option.value === 'popular'
+                ? `/poets/${poet.slug}#poems`
+                : `/poets/${poet.slug}?sort=${option.value}#poems`;
+            return (
+              <Link
+                key={option.value}
+                href={href}
+                aria-current={active ? 'true' : undefined}
+                className={`flex min-h-10 items-center justify-center rounded-full border px-2 text-center text-sm font-medium transition-colors duration-150 ${
+                  active
+                    ? 'border-ink bg-selected text-ink'
+                    : 'border-line bg-surface/80 text-ink-soft hover:border-ink-soft hover:text-ink'
+                }`}
+              >
+                {option.label}
+              </Link>
+            );
+          })}
+        </nav>
         <ul className="mt-4 divide-y divide-line border-y border-line">
           {poems.map((poem) => (
             <li key={poem.slug} className="py-6">
@@ -163,7 +182,7 @@ export default async function PoetPage({ params, searchParams }: PageProps<'/poe
                   className="min-w-0 flex-1 rounded-(--radius-sheet) px-2 -mx-2 py-1 transition-colors duration-150 hover:bg-surface hover:text-ink"
                 >
                   <span className="font-verse text-xl font-bold">
-                    {poem.titleAr ?? 'قصيدة بلا عنوان'}
+                    {poemDisplayTitle(poem.titleAr, poem.firstSadr)}
                   </span>
                   <span className="mt-1 block text-sm text-ink-soft">
                     {[

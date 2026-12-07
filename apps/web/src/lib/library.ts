@@ -734,6 +734,8 @@ function toPoetRef(row: {
 export interface PoemLink {
   slug: string;
   titleAr: string | null;
+  /** Opening hemistich, the display title of an untitled poem. */
+  firstSadr: string | null;
 }
 
 export interface PoemPage {
@@ -788,6 +790,25 @@ function toProvenance(row: {
     textOrigin: row.textOrigin,
     source: { title: row.sourceTitle, url: row.sourceUrl, license: row.sourceLicense },
   };
+}
+
+/** The few facts needed to attach something (a recording) to a poem by its id. */
+export async function getPoemPageById(id: string) {
+  const [row] = await getDb()
+    .select({
+      id: poems.id,
+      slug: poems.slug,
+      titleAr: poems.titleAr,
+      poetName: poets.nameAr,
+      firstSadr: sql<
+        string | null
+      >`(SELECT v.sadr FROM ${verses} v WHERE v.poem_id = ${poems.id} ORDER BY v.position LIMIT 1)`,
+    })
+    .from(poems)
+    .leftJoin(poets, eq(poets.id, poems.poetId))
+    .where(and(eq(poems.id, id), visiblePoem))
+    .limit(1);
+  return row ?? null;
 }
 
 export async function getPoemPage(slug: string): Promise<PoemPage | null> {
@@ -855,15 +876,22 @@ async function getPoemNeighbours(
     prev_title: string | null;
     next_slug: string | null;
     next_title: string | null;
+    prev_sadr: string | null;
+    next_sadr: string | null;
   }>(sql`
-    SELECT prev_slug, prev_title, next_slug, next_title FROM (
+    SELECT prev_slug, prev_title, next_slug, next_title, prev_sadr, next_sadr FROM (
       SELECT
         ${poems.slug} AS slug,
         lag(${poems.slug}) OVER w AS prev_slug,
         lag(${poems.titleAr}) OVER w AS prev_title,
         lead(${poems.slug}) OVER w AS next_slug,
-        lead(${poems.titleAr}) OVER w AS next_title
-      FROM ${poems}
+        lead(${poems.titleAr}) OVER w AS next_title,
+        lag(first_sadr) OVER w AS prev_sadr,
+        lead(first_sadr) OVER w AS next_sadr
+      FROM (
+        SELECT ${poems}.*, (SELECT v.sadr FROM ${verses} v WHERE v.poem_id = ${poems.id} ORDER BY v.position LIMIT 1) AS first_sadr
+        FROM ${poems}
+      ) AS ${poems}
       WHERE ${poems.poetId} = ${poetId} AND ${visiblePoem}
       WINDOW w AS (ORDER BY ${poems.titleNorm} ASC NULLS LAST, ${poems.slug} ASC)
     ) AS ordered
@@ -871,8 +899,12 @@ async function getPoemNeighbours(
   `);
   const row = rows[0];
   return {
-    previous: row?.prev_slug ? { slug: row.prev_slug, titleAr: row.prev_title } : null,
-    next: row?.next_slug ? { slug: row.next_slug, titleAr: row.next_title } : null,
+    previous: row?.prev_slug
+      ? { slug: row.prev_slug, titleAr: row.prev_title, firstSadr: row.prev_sadr }
+      : null,
+    next: row?.next_slug
+      ? { slug: row.next_slug, titleAr: row.next_title, firstSadr: row.next_sadr }
+      : null,
   };
 }
 

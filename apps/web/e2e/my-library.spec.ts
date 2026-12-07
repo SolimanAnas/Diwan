@@ -13,7 +13,7 @@ test('reading font size persists locally, long-press saves verse, poet/poem favo
     .click();
   await page.waitForURL(/\/poets\//u);
 
-  const favPoetBtn = page.getByTestId('favorite-poet');
+  const favPoetBtn = page.locator('[data-testid^="favorite-poet"]').first();
   await expect(favPoetBtn).toHaveAttribute('aria-pressed', 'false');
   await favPoetBtn.click();
   await expect(favPoetBtn).toHaveAttribute('aria-pressed', 'true');
@@ -57,9 +57,9 @@ test('reading font size persists locally, long-press saves verse, poet/poem favo
 
   const menuSaveBtn = page.getByTestId('verse-menu-save');
   await expect(menuSaveBtn).toBeVisible();
-  await expect(menuSaveBtn).toContainText('حفظ في مكتبتي');
+  await expect(menuSaveBtn).toContainText('حفظ في محفوظاتي');
   await menuSaveBtn.click();
-  await expect(menuSaveBtn).toContainText('إزالة من مكتبتي');
+  await expect(menuSaveBtn).toContainText('إزالة من محفوظاتي');
   await page.getByRole('button', { name: 'إغلاق' }).click();
 
   // 4. Visit /saved (مكتبتي) while signed out — items are stored privately in localStorage.

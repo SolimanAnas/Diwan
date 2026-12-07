@@ -9,12 +9,15 @@ export function FavoriteButton({
   targetId,
   label,
   variant = 'pill',
+  compact = false,
   className = '',
 }: {
   kind: 'poet' | 'poem';
   targetId: string;
   label?: string;
   variant?: 'pill' | 'icon';
+  /** Short labels («حفظ» / «محفوظة») for tight toolbars. */
+  compact?: boolean;
   className?: string;
 }) {
   const { isPoetSaved, isPoemSaved, togglePoet, togglePoem } = useMyLibrary();
@@ -23,11 +26,11 @@ export function FavoriteButton({
   const saved = kind === 'poet' ? isPoetSaved(targetId) : isPoemSaved(targetId);
   const actionLabel = saved
     ? label
-      ? `إزالة ${label} من مكتبتي`
-      : 'إزالة من مكتبتي'
+      ? `إزالة ${label} من محفوظاتي`
+      : 'إزالة من محفوظاتي'
     : label
-      ? `حفظ ${label} في مكتبتي`
-      : 'حفظ في مكتبتي';
+      ? `حفظ ${label} في محفوظاتي`
+      : 'حفظ في محفوظاتي';
 
   async function handleClick(event: React.MouseEvent<HTMLButtonElement>) {
     event.preventDefault();
@@ -76,14 +79,16 @@ export function FavoriteButton({
       aria-pressed={saved}
       aria-label={actionLabel}
       data-testid={`favorite-${kind}`}
-      className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors ${
+      className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors ${
         saved
           ? 'border-rubric/60 bg-rubric/10 text-rubric'
           : 'border-line bg-surface text-ink hover:border-ink-soft'
       } ${className}`}
     >
       {icon}
-      <span>{saved ? 'في مكتبتي' : 'أضف إلى مكتبتي'}</span>
+      <span>
+        {compact ? (saved ? 'محفوظة' : 'حفظ') : saved ? 'في محفوظاتي' : 'أضف إلى محفوظاتي'}
+      </span>
     </button>
   );
 }

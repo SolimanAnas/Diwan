@@ -142,3 +142,30 @@ test('a practice duel recap is shared publicly, then withdrawn', async ({ page, 
   expect((await visitor.goto(recapUrl))!.status()).toBe(404);
   await anonymous.close();
 });
+
+test('recording a poem: إضافة تسجيل from the poem, listed under تسجيلات, earns points', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await signInWithProfile(page, uniqueEmail('poem-rec'), handleFor('pr'), 'المسجّل');
+
+  await page.goto('/poems/mutanabbi-ala-qadr');
+  await page.getByRole('link', { name: 'إضافة تسجيل' }).click();
+  await expect(page).toHaveURL(/\/compose\?poem=/u);
+  await expect(page.getByText('تسجيل قصيدة')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+
+  await recordAndAttach(page);
+  await page.getByRole('button', { name: 'انشر التسجيل' }).click();
+  await expect(page.getByTestId('recording-published')).toContainText('+١٠ XP');
+
+  await page.goto('/feed?tab=recordings');
+  await expect(page.getByRole('link', { name: 'تسجيلات', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.getByText('تسجيل قصيدة').first()).toBeVisible();
+
+  await page.goto('/duels');
+  await expect(page.getByTestId('rank-level-card')).toContainText('١٠ XP');
+});
