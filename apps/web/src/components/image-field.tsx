@@ -40,7 +40,14 @@ async function shrink(file: File): Promise<{ blob: Blob; width: number; height: 
  * it is chosen, and its id goes with the form (`imageId`). `existingUrl` shows
  * a picture the post already has (editing); removing it sets `removeImage`.
  */
-export function ImageField({ existingUrl }: { existingUrl?: string | null }) {
+export function ImageField({
+  existingUrl,
+  onPicked,
+}: {
+  existingUrl?: string | null;
+  /** Called once a picture is attached. */
+  onPicked?: () => void;
+}) {
   const inputId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const [imageId, setImageId] = useState('');
@@ -72,6 +79,7 @@ export function ImageField({ existingUrl }: { existingUrl?: string | null }) {
       setImageId(result.imageId);
       setRemoved(false);
       setPreview(URL.createObjectURL(blob));
+      onPicked?.();
     } catch {
       setError('تعذّرت قراءة هذه الصورة. جرّب صورة أخرى.');
     } finally {

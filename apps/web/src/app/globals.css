@@ -761,3 +761,147 @@ body:has(.home-hero) .site-header,
   text-align: center;
   padding-inline: 0;
 }
+
+/* The writing page: a parchment frame as the poetry editor, two lines joined by one divider. */
+.verse-editor {
+  position: relative;
+  container: ved / inline-size;
+  aspect-ratio: 1570 / 733;
+  max-width: 34rem;
+  margin-inline: auto;
+  isolation: isolate;
+  font-family: var(--font-verse);
+  background: url(/brand/verse-editor-frame.webp) 50% 50% / 100% 100% no-repeat;
+}
+.verse-editor-divider {
+  position: absolute;
+  top: 50%;
+  inset-inline: 12cqw;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #b8924a 20%, #b8924a 80%, transparent);
+}
+.verse-editor-divider::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1.8cqw;
+  height: 1.8cqw;
+  translate: -50% -50%;
+  rotate: 45deg;
+  background: #b8924a;
+}
+.verse-editor-tag {
+  position: absolute;
+  inset-inline-start: 9cqw;
+  font-family: var(--font-sans);
+  font-size: 2.7cqw;
+  color: #8a6a2a;
+  pointer-events: none;
+}
+.verse-editor-line {
+  position: absolute;
+  inset-inline: 10cqw;
+  height: 33%;
+  padding-inline: 3cqw;
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--brand-ink);
+  font: inherit;
+  font-size: 6.4cqw;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  outline: none;
+  transition:
+    background-color 150ms ease,
+    box-shadow 150ms ease;
+}
+.verse-editor-line.is-sadr {
+  top: 11%;
+}
+.verse-editor-line.is-ajuz {
+  top: 56%;
+}
+.verse-editor-line::placeholder {
+  font-family: var(--font-sans);
+  font-size: 3.5cqw;
+  font-weight: 400;
+  color: color-mix(in srgb, #5b4629 62%, transparent);
+}
+.verse-editor-line:hover {
+  background: color-mix(in srgb, #fff8e8 28%, transparent);
+}
+.verse-editor-line:focus {
+  background: color-mix(in srgb, #fff8e8 55%, transparent);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, #b8924a 80%, transparent);
+}
+
+/* A parchment writing surface (thoughts, your own lines): ivory with a fine antique-gold rule. */
+.manuscript-surface {
+  border: 1px solid color-mix(in srgb, var(--color-accent) 55%, var(--color-line));
+  border-radius: 1.25rem;
+  background: linear-gradient(
+    180deg,
+    var(--color-surface),
+    color-mix(in srgb, var(--color-paper) 55%, var(--color-surface))
+  );
+  box-shadow:
+    inset 0 0 0 3px var(--color-surface),
+    inset 0 0 0 4px color-mix(in srgb, var(--color-accent) 28%, transparent);
+}
+
+/* The small pill actions under the editor («إضافات اختيارية», «أضف إلقاءك»). */
+.composer-pill {
+  display: inline-flex;
+  flex: 1 1 10rem;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  padding-inline: 1rem;
+  color: var(--color-ink-soft);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+.composer-pill:hover {
+  border-color: var(--color-accent);
+  color: var(--color-ink);
+}
+
+/* «انشر»: muted teal with an antique-gold rim. */
+.publish-btn {
+  display: flex;
+  width: 100%;
+  max-width: 18rem;
+  min-height: 3.25rem;
+  margin-inline: auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 2px solid #b8924a;
+  border-radius: 9999px;
+  background: linear-gradient(#25595a, #1b4547);
+  color: #f1e3b8;
+  font-size: 1.125rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow:
+    0 6px 14px -8px rgb(10 40 40 / 0.55),
+    inset 0 0 0 1px rgb(241 227 184 / 0.16);
+  transition: transform 150ms ease;
+}
+.publish-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.publish-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.publish-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

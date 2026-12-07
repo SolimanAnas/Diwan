@@ -19,8 +19,8 @@ export function SiteFooter() {
 
   return (
     <footer className="border-t border-line">
-      <div className="mx-auto max-w-5xl space-y-1.5 px-4 py-3 text-xs text-ink-soft sm:px-6 sm:py-4 sm:text-sm">
-        <nav aria-label="روابط الموقع" className="flex flex-wrap gap-x-4 gap-y-1">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-xs text-ink-soft sm:px-6 sm:text-sm">
+        <nav aria-label="روابط الموقع" className="flex flex-wrap gap-x-3.5 gap-y-1">
           <Link href="/about" className={linkClass}>
             عن ديوان
           </Link>
@@ -34,14 +34,14 @@ export function SiteFooter() {
             الشروط
           </Link>
           <Link href="/about/takedown" className={linkClass}>
-            حقوق النشر
+            الحقوق
           </Link>
           <a href={`mailto:${SUPPORT_EMAIL}`} className={linkClass}>
-            تواصل معنا
+            تواصل
           </a>
           <InstallApp variant="inline" />
         </nav>
-        <p>© {new Date().getFullYear()} ديوان</p>
+        <p>© {new Date().getFullYear()}</p>
       </div>
     </footer>
   );

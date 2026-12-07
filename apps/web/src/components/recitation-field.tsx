@@ -47,7 +47,7 @@ export function RecitationField({
 
   if (!open) {
     return (
-      <Button variant="secondary" onClick={() => setOpen(true)}>
+      <button type="button" onClick={() => setOpen(true)} className="composer-pill">
         <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5">
           <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
           <path
@@ -59,14 +59,14 @@ export function RecitationField({
           />
         </svg>
         أضف إلقاءك بصوتك
-      </Button>
+      </button>
     );
   }
 
   return (
     <section
       aria-label="إلقاؤك"
-      className="space-y-3 rounded-(--radius-sheet) border border-line bg-paper p-4"
+      className="basis-full space-y-3 rounded-(--radius-sheet) border border-line bg-paper p-3"
       data-testid="recitation-field"
     >
       {recording ? <input type="hidden" name="audioAssetId" value={recording.assetId} /> : null}

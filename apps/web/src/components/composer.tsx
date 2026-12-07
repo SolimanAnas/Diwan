@@ -10,7 +10,6 @@ import { useHydrated } from '@/lib/use-hydrated';
 import { ImageField } from './image-field';
 import { RecitationField, type VoiceStatus } from './recitation-field';
 import { VerifiedSeal } from './trust-marks';
-import { Button } from './ui/button';
 import { FormMessage, TextAreaField, TextField } from './ui/field';
 import { Verse } from './verse';
 
@@ -33,14 +32,16 @@ interface ComposerProps {
   recite?: boolean;
 }
 
+// A thought first: most readers are not poets.
 const KINDS: { value: Kind; label: string }[] = [
+  { value: 'thought', label: 'خاطرة' },
   { value: 'verse', label: 'بيت' },
   { value: 'original', label: 'من نظمي' },
-  { value: 'thought', label: 'خاطرة' },
 ];
 
-const inputClass =
-  'block w-full rounded-(--radius-control) border border-line bg-surface px-4 py-2.5 font-verse text-xl leading-loose text-ink placeholder:font-sans placeholder:text-base placeholder:text-ink-soft/90 hover:border-ink-soft';
+/** A line of poetry written on the manuscript: Amiri, centred, no box of its own. */
+const lineInputClass =
+  'block w-full bg-transparent px-3 py-1.5 text-center font-verse text-2xl leading-[1.9] text-ink outline-none placeholder:font-sans placeholder:text-sm placeholder:text-ink-soft/70 focus:bg-surface/50';
 
 export function Composer({
   libraryVerse,
@@ -54,6 +55,7 @@ export function Composer({
   const [kind, setKind] = useState<Kind>(libraryVerse ? 'verse' : initialKind);
   const [useLibraryVerse, setUseLibraryVerse] = useState(Boolean(libraryVerse));
   const [formKey, setFormKey] = useState(0);
+  const [extrasOpen, setExtrasOpen] = useState(false);
   // Text heard in a recording, offered to empty verse fields (never over typed text).
   const [prefill, setPrefill] = useState<{ sadr: string; ajuz: string; n: number } | null>(null);
   const typed = useRef(false);
@@ -79,7 +81,7 @@ export function Composer({
       key={formKey}
       method="post"
       onSubmit={submitKeepingInput(action)}
-      className="space-y-5"
+      className="space-y-3"
       noValidate
     >
       <input type="hidden" name="kind" value={kind} />
@@ -87,11 +89,11 @@ export function Composer({
 
       <fieldset>
         <legend className="sr-only">نوع المنشور</legend>
-        <div className="inline-flex rounded-(--radius-control) border border-line bg-surface p-1">
+        <div className="grid grid-cols-3 rounded-full border border-line bg-surface p-1">
           {KINDS.map((option) => (
             <label
               key={option.value}
-              className="relative flex min-h-10 cursor-pointer items-center rounded-[0.55rem] px-4 text-sm text-ink-soft has-[:checked]:bg-action has-[:checked]:text-on-action has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus"
+              className="relative flex min-h-10 cursor-pointer items-center justify-center rounded-full text-sm text-ink-soft transition-colors has-[:checked]:bg-action has-[:checked]:font-semibold has-[:checked]:text-on-action has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus"
             >
               <input
                 type="radio"
@@ -121,46 +123,89 @@ export function Composer({
       ) : null}
       {kind === 'original' ? <OriginalFields /> : null}
       {kind === 'thought' ? (
-        <TextAreaField
-          label="خاطرتك"
-          name="body"
-          rows={5}
-          maxLength={4000}
-          placeholder="فكرة أدبية، أو قراءة في بيت، أو سؤال لأهل المجلس"
-          error={state.fieldErrors?.body}
-        />
-      ) : (
-        <TextAreaField
-          label="تعليق (اختياري)"
-          name="caption"
-          rows={2}
-          maxLength={4000}
-          error={state.fieldErrors?.caption}
-        />
-      )}
-
-      <ImageField />
-
-      {voice && kind !== 'thought' ? (
-        <RecitationField
-          voice={voice}
-          purpose={replyTo ? 'reply' : 'post'}
-          initiallyOpen={recite}
-          onTranscript={(text) => {
-            if (kind !== 'verse' || typed.current) return;
-            const { sadr, ajuz } = splitVerse(text);
-            setPrefill((current) => ({ sadr, ajuz: ajuz ?? '', n: (current?.n ?? 0) + 1 }));
-          }}
-        />
+        <div>
+          <label className="manuscript-surface block">
+            <span className="sr-only">خاطرتك</span>
+            <textarea
+              name="body"
+              rows={5}
+              maxLength={4000}
+              placeholder="فكرة أدبية، أو قراءة في بيت، أو سؤال لأهل المجلس"
+              className="block min-h-36 w-full resize-none bg-transparent px-4 py-3 text-lg leading-8 text-ink outline-none placeholder:text-ink-soft/70"
+            />
+          </label>
+          {state.fieldErrors?.body ? (
+            <p role="alert" className="mt-1 text-sm text-danger">
+              {state.fieldErrors.body}
+            </p>
+          ) : null}
+        </div>
       ) : null}
+
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setExtrasOpen((open) => !open)}
+          aria-expanded={extrasOpen}
+          className="composer-pill"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className="size-5 fill-none stroke-current"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d={extrasOpen ? 'M8 12h8' : 'M12 8v8M8 12h8'} />
+          </svg>
+          إضافات اختيارية
+        </button>
+        {voice && kind !== 'thought' ? (
+          <RecitationField
+            voice={voice}
+            purpose={replyTo ? 'reply' : 'post'}
+            initiallyOpen={recite}
+            onTranscript={(text) => {
+              if (kind !== 'verse' || typed.current) return;
+              const { sadr, ajuz } = splitVerse(text);
+              setPrefill((current) => ({ sadr, ajuz: ajuz ?? '', n: (current?.n ?? 0) + 1 }));
+            }}
+          />
+        ) : null}
+      </div>
+
+      {/* Kept in the page when folded, so a picture chosen early is not lost. */}
+      <div className={`space-y-3 ${extrasOpen ? '' : 'hidden'}`}>
+        {kind !== 'thought' ? (
+          <TextAreaField
+            label="تعليق (اختياري)"
+            name="caption"
+            rows={2}
+            maxLength={4000}
+            error={state.fieldErrors?.caption}
+          />
+        ) : null}
+        <ImageField onPicked={() => setExtrasOpen(true)} />
+      </div>
 
       {state.status === 'error' && state.message ? (
         <FormMessage tone="error">{state.message}</FormMessage>
       ) : null}
 
-      <Button type="submit" disabled={!hydrated || pending}>
+      <button type="submit" disabled={!hydrated || pending} className="publish-btn">
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          className="size-5 fill-none stroke-current"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M20 4c-7 0-12 4-13 11l-1.5 4.5M20 4c0 6-4 10-11 11M20 4l-5 5" />
+        </svg>
         {pending ? 'جارٍ النشر…' : replyTo ? 'انشر الرد' : 'انشر'}
-      </Button>
+      </button>
     </form>
   );
 }
@@ -211,6 +256,8 @@ function VerseFields({
   const [checking, startChecking] = useTransition();
   const [confirmed, setConfirmed] = useState<string>('');
   const request = useRef(0);
+  const sadrRef = useRef<HTMLInputElement>(null);
+  const ajuzRef = useRef<HTMLInputElement>(null);
 
   // Too little text to look up: show the hint, whatever an earlier lookup said.
   const tooShort = `${sadr} ${ajuz}`.trim().length < 6;
@@ -233,37 +280,66 @@ function VerseFields({
   }, [sadr, ajuz]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <input type="hidden" name="lines" value={JSON.stringify([{ sadr, ajuz: ajuz || null }])} />
       <input type="hidden" name="confirmedVerseId" value={confirmed} />
-      <label className="block space-y-1.5">
-        <span className="text-sm font-medium">صدر البيت</span>
+      <div className="verse-editor">
+        <span className="verse-editor-tag" style={{ top: '13%' }}>
+          الصدر
+        </span>
         <input
+          ref={sadrRef}
+          aria-label="صدر البيت"
+          placeholder="اكتب صدر البيت…"
           value={sadr}
           onChange={(e) => {
             onTyped?.();
             setSadr(e.target.value);
           }}
-          className={inputClass}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              ajuzRef.current?.focus();
+            }
+          }}
+          enterKeyHint="next"
+          autoComplete="off"
+          spellCheck={false}
+          lang="ar"
+          className="verse-editor-line is-sadr"
           dir="rtl"
         />
-      </label>
-      <label className="block space-y-1.5">
-        <span className="text-sm font-medium">عجز البيت</span>
+        <span className="verse-editor-divider" aria-hidden="true" />
+        <span className="verse-editor-tag" style={{ top: '58%' }}>
+          العجز
+        </span>
         <input
+          ref={ajuzRef}
+          aria-label="عجز البيت"
+          placeholder="اكتب عجز البيت…"
           value={ajuz}
           onChange={(e) => {
             onTyped?.();
             setAjuz(e.target.value);
           }}
-          className={inputClass}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              e.currentTarget.blur();
+            }
+          }}
+          enterKeyHint="done"
+          autoComplete="off"
+          spellCheck={false}
+          lang="ar"
+          className="verse-editor-line is-ajuz"
           dir="rtl"
         />
-      </label>
+      </div>
 
       <div
         aria-live="polite"
-        className="rounded-(--radius-sheet) border border-line bg-paper p-4 text-sm"
+        className="rounded-(--radius-sheet) border border-line bg-paper px-3 py-2.5 text-sm"
       >
         {checking ? (
           <p className="text-ink-soft">نبحث عنه في المكتبة…</p>
@@ -353,56 +429,68 @@ function OriginalFields() {
     );
 
   return (
-    <fieldset className="space-y-4">
-      <legend className="text-sm font-medium">أبياتك</legend>
+    <fieldset className="space-y-2">
+      <legend className="sr-only">أبياتك</legend>
       <input
         type="hidden"
         name="lines"
         value={JSON.stringify(lines.map((line) => ({ sadr: line.sadr, ajuz: line.ajuz || null })))}
       />
-      <p className="text-sm text-ink-soft">
-        بيت في كل سطر. اترك العجز فارغًا لشعر التفعيلة. ننشر هنا ما نظمته أنت؛ الأبيات المعروفة تُنشر
-        «بيتًا».
-      </p>
-      <ol className="space-y-3">
+      <ol className="manuscript-surface divide-y divide-accent/25 px-2 py-1">
         {lines.map((line, index) => (
-          <li key={index} className="grid gap-2 sm:grid-cols-2">
+          <li key={index} className="relative py-1">
             <input
               aria-label={`صدر البيت ${index + 1}`}
+              placeholder={index === 0 ? 'صدر البيت…' : undefined}
               value={line.sadr}
               onChange={(e) => update(index, 'sadr', e.target.value)}
-              className={inputClass}
+              className={lineInputClass}
               dir="rtl"
             />
-            <div className="flex gap-2">
-              <input
-                aria-label={`عجز البيت ${index + 1}`}
-                value={line.ajuz}
-                onChange={(e) => update(index, 'ajuz', e.target.value)}
-                className={inputClass}
-                dir="rtl"
-              />
-              {lines.length > 1 ? (
-                <button
-                  type="button"
-                  onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
-                  className="min-h-11 shrink-0 rounded-(--radius-control) px-3 text-sm text-ink-soft hover:text-danger"
-                  aria-label={`احذف البيت ${index + 1}`}
+            <input
+              aria-label={`عجز البيت ${index + 1}`}
+              placeholder={index === 0 ? 'عجز البيت… (يُترك فارغًا لشعر التفعيلة)' : undefined}
+              value={line.ajuz}
+              onChange={(e) => update(index, 'ajuz', e.target.value)}
+              className={lineInputClass}
+              dir="rtl"
+            />
+            {lines.length > 1 ? (
+              <button
+                type="button"
+                onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
+                className="absolute start-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-ink-soft hover:text-danger"
+                aria-label={`احذف البيت ${index + 1}`}
+              >
+                <svg
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                  className="size-3.5 fill-none stroke-current"
                 >
-                  حذف
-                </button>
-              ) : null}
-            </div>
+                  <path d="M3 3l10 10M13 3L3 13" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+              </button>
+            ) : null}
           </li>
         ))}
       </ol>
       {lines.length < 60 ? (
-        <Button
-          variant="secondary"
+        <button
+          type="button"
           onClick={() => setLines((current) => [...current, { sadr: '', ajuz: '' }])}
+          className="composer-pill"
         >
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className="size-5 fill-none stroke-current"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          >
+            <path d="M12 6v12M6 12h12" />
+          </svg>
           أضف بيتًا
-        </Button>
+        </button>
       ) : null}
     </fieldset>
   );

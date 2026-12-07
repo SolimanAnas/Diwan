@@ -16,7 +16,7 @@ async function secondReader(browser: Browser, options: BrowserContextOptions): P
 }
 
 async function publishVerse(page: Page, sadr: string, ajuz: string) {
-  await page.goto('/compose');
+  await page.goto('/compose?kind=verse');
   await page.getByLabel('صدر البيت').fill(sadr);
   await page.getByLabel('عجز البيت').fill(ajuz);
 }
@@ -38,6 +38,7 @@ test.describe('social: publishing, following, replies and moderation', () => {
     await signInWithProfile(page, poet.email, poet.handle, 'شاعر الاختبار');
     await publishVerse(page, 'اذا الشعب يوما اراد الحياه', 'فلا بد ان يستجيب القدر');
     await expect(page.getByText('موثّق: وجدناه في المكتبة')).toBeVisible();
+    await page.getByRole('button', { name: 'إضافات اختيارية' }).click();
     await page.getByLabel('تعليق (اختياري)').fill('بيت يتجدد كل يوم.');
     await page.getByRole('button', { name: 'انشر', exact: true }).click();
 
