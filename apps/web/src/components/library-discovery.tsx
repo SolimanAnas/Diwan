@@ -7,8 +7,8 @@ const CARDS = [
     title: 'العصور',
     note: 'من الجاهلي إلى الحديث',
     art: '/brand/lib-eras.webp',
-    width: 190,
-    height: 80,
+    width: 203,
+    height: 200,
   },
   {
     href: '/library#poets',
@@ -23,8 +23,8 @@ const CARDS = [
     title: 'البحور',
     note: 'اكتشف حسب الوزن',
     art: '/brand/lib-meters.webp',
-    width: 333,
-    height: 130,
+    width: 360,
+    height: 237,
   },
   {
     href: '/library#rhymes',

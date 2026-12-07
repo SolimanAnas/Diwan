@@ -527,65 +527,69 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
   const facets = archiveHint ? null : await getLibraryFacets();
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-3 pt-2 pb-8 sm:px-6 sm:pt-6">
-      <section className="library-hero relative isolate overflow-hidden rounded-3xl border border-line/70">
+    <>
+      <section className="library-hero relative mx-auto w-full max-w-[1400px]">
+        {/* The whole picture is shown (never cropped); its lower edge fades into the page. */}
         <Image
           src="/brand/library-banner.webp"
           alt=""
-          fill
+          width={1000}
+          height={333}
           priority
-          sizes="(min-width: 64rem) 64rem, 100vw"
-          className="-z-10 object-cover object-left"
+          sizes="(min-width: 1400px) 1400px, 100vw"
+          className="library-hero-art block h-auto w-full"
         />
-        <div className="w-[56%] flex min-h-[7.5rem] flex-col justify-center py-3 pe-4 ps-1 sm:min-h-40 sm:pe-8">
-          <h1 className="font-verse text-3xl font-bold leading-tight text-ink sm:text-4xl">
+        <div className="absolute inset-y-0 start-0 flex w-[54%] flex-col justify-center pb-2 pe-4 ps-1 sm:pe-10">
+          <h1 className="font-verse text-3xl font-bold leading-tight text-[#202B3D] sm:text-5xl">
             المكتبة
           </h1>
-          <span aria-hidden="true" className="my-1 flex items-center gap-1.5">
-            <span className="h-px flex-1 bg-accent/60" />
-            <span className="size-1.5 rotate-45 bg-accent" />
-            <span className="h-px flex-1 bg-accent/60" />
+          <span aria-hidden="true" className="my-1 flex items-center gap-1.5 sm:my-2">
+            <span className="h-px flex-1 bg-[#A7803F]/70" />
+            <span className="size-1.5 rotate-45 bg-[#A7803F]" />
+            <span className="h-px flex-1 bg-[#A7803F]/70" />
           </span>
-          <p className="text-[0.8125rem] leading-snug text-ink/85 sm:text-base">
+          <p className="text-[0.75rem] leading-snug text-[#202B3D]/90 sm:text-lg">
             شعر موثّق بنسبته ومرجعه: ابحث بالكلمة، أو تصفّح بالشاعر والبحر والقافية.
           </p>
         </div>
       </section>
 
-      <div className="manuscript-surface mt-3 p-3 sm:p-4">
-        <SearchForm query={query} facets={facets} />
-      </div>
-      {!searching ? <LibraryDiscovery /> : null}
-      {searching ? (
-        <>
-          {facets ? (
-            <ActiveFilters query={query} facets={facets} />
-          ) : (
-            <ArchiveActiveFilters query={query} />
-          )}
-          {archiveHint ? <ArchiveResults query={query} /> : <Results query={query} />}
-        </>
-      ) : facets ? (
-        <Browse facets={facets} poetSort={query.poetSort} />
-      ) : (
-        <ArchiveBrowse poetSort={query.poetSort} />
-      )}
-      <details
-        id="library-archive"
-        className="manuscript-frame group mt-8 [&_summary::-webkit-details-marker]:hidden"
-      >
-        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <span>
-            <span className="block font-verse text-xl font-bold">المكتبة الكاملة دون اتصال</span>
-            <span className="block text-sm text-ink-soft">
-              حمّل أكثر من مليون بيت لتبحث فيها على جهازك
-            </span>
-          </span>
-        </summary>
-        <div className="border-t border-line/70 px-4 pt-4 pb-5 sm:px-6">
-          <LazyArchivePanel />
+      <div className="mx-auto w-full max-w-5xl px-3 pb-8 sm:px-6">
+        <div className="manuscript-surface p-3 sm:p-4">
+          <SearchForm query={query} facets={facets} />
         </div>
-      </details>
-    </div>
+        {!searching ? <LibraryDiscovery /> : null}
+        {searching ? (
+          <>
+            {facets ? (
+              <ActiveFilters query={query} facets={facets} />
+            ) : (
+              <ArchiveActiveFilters query={query} />
+            )}
+            {archiveHint ? <ArchiveResults query={query} /> : <Results query={query} />}
+          </>
+        ) : facets ? (
+          <Browse facets={facets} poetSort={query.poetSort} />
+        ) : (
+          <ArchiveBrowse poetSort={query.poetSort} />
+        )}
+        <details
+          id="library-archive"
+          className="manuscript-frame group mt-8 [&_summary::-webkit-details-marker]:hidden"
+        >
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <span>
+              <span className="block font-verse text-xl font-bold">المكتبة الكاملة دون اتصال</span>
+              <span className="block text-sm text-ink-soft">
+                حمّل أكثر من مليون بيت لتبحث فيها على جهازك
+              </span>
+            </span>
+          </summary>
+          <div className="border-t border-line/70 px-4 pt-4 pb-5 sm:px-6">
+            <LazyArchivePanel />
+          </div>
+        </details>
+      </div>
+    </>
   );
 }

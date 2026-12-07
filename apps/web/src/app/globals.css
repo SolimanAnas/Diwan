@@ -907,6 +907,9 @@ body:has(.home-hero) .site-header,
 }
 
 /* The library banner is a parchment picture; in the dark theme it is dimmed so it sits in the page. */
-:root[data-theme='dark'] .library-hero > img {
+.library-hero-art {
+  mask-image: linear-gradient(to bottom, #000 90%, transparent 100%);
+}
+:root[data-theme='dark'] .library-hero-art {
   filter: brightness(0.86) saturate(0.92);
 }
