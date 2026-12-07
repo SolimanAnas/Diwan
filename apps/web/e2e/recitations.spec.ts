@@ -100,6 +100,7 @@ test('a practice duel recap is shared publicly, then withdrawn', async ({ page, 
   const handle = handleFor('rk');
   await signInWithProfile(page, uniqueEmail('recap'), handle, 'المتدرب');
   await page.goto('/duels');
+  await page.getByRole('tab', { name: 'سجال مخصّص' }).click();
   await page.getByRole('radio', { name: /خصم افتراضي/u }).check();
   await page.getByRole('button', { name: 'ابدأ السجال' }).click();
   await page.waitForURL(/\/duels\/[0-9a-f-]{36}$/u);

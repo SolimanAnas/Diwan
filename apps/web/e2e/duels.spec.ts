@@ -16,6 +16,7 @@ async function startDuel(
 ) {
   await page.goto('/duels');
   await expect(page.getByRole('heading', { name: 'السجال', level: 1 })).toBeVisible();
+  await page.getByRole('tab', { name: 'سجال مخصّص' }).click();
   await page.getByRole('radio', { name: new RegExp(opponent, 'u') }).check();
   if (level) {
     // The level cards hide their radio buttons: choose by clicking the card.

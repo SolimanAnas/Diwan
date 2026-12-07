@@ -43,6 +43,7 @@ test('ranked invite duel: progression summary, career profile, leaderboard, and 
     expect(spriteRes.status()).toBe(200);
 
     // Start a ranked friend duel.
+    await host.getByRole('tab', { name: 'سجال مخصّص' }).click();
     await host.getByRole('radio', { name: /صديق/u }).check();
     await host.getByRole('radio', { name: /سجال مُصنّف/u }).check();
     await host.getByRole('button', { name: 'ابدأ السجال' }).click();

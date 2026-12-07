@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { RankBadge } from '@/components/rank-badge';
+import { SegmentedControl } from '@/components/segmented-control';
 import { Button } from '@/components/ui/button';
 import { MODE_LABELS, type DuelMode } from '@/lib/duels/shared';
 import { formatInteger } from '@/lib/format';
@@ -120,17 +121,15 @@ export function RankedQueueCard({ initialRating }: { initialRating: number }) {
       className="manuscript-frame p-5 sm:p-6"
       data-testid="ranked-queue-card"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 id="ranked-queue-heading" className="font-verse text-2xl font-bold">
-            المنافسة المُصنّفة
-          </h2>
-          <p className="mt-1 text-sm text-ink-soft">
-            تواجه خصمًا مقاربًا لك في التصنيف (±١٥٠ نقطة، ويتّسع النطاق إلى ±٤٠٠ خلال ٣٠ ثانية).
-          </p>
-        </div>
-        <RankBadge rating={initialRating} showRating size="md" />
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="ranked-queue-heading" className="font-verse text-2xl font-bold">
+          المنافسة المُصنّفة
+        </h2>
+        <RankBadge rating={initialRating} showRating dot size="md" />
       </div>
+      <p className="mt-1 text-sm text-ink-soft">
+        تواجه خصمًا مقاربًا لك في التصنيف (±١٥٠ نقطة، ويتّسع النطاق إلى ±٤٠٠ خلال ٣٠ ثانية).
+      </p>
 
       {queue.status === 'waiting' ? (
         <div className="mt-5 space-y-4 rounded-(--radius-control) border border-gilt/40 bg-paper/75 p-4">
@@ -153,23 +152,15 @@ export function RankedQueueCard({ initialRating }: { initialRating: number }) {
         </div>
       ) : (
         <div className="mt-5 space-y-4">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="نمط السجال المصنف">
-            {(['last_letter', 'same_letter'] as const).map((option) => (
-              <button
-                key={option}
-                type="button"
-                onClick={() => setMode(option)}
-                aria-pressed={mode === option}
-                className={`min-h-10 cursor-pointer rounded-full border px-4 text-sm font-medium transition-colors ${
-                  mode === option
-                    ? 'border-action bg-action text-on-action'
-                    : 'border-line bg-surface text-ink-soft hover:border-ink-soft hover:text-ink'
-                }`}
-              >
-                {MODE_LABELS[option]}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label="نمط السجال المصنف"
+            value={mode}
+            onChange={setMode}
+            options={(['last_letter', 'same_letter'] as const).map((value) => ({
+              value,
+              label: MODE_LABELS[value],
+            }))}
+          />
 
           {queue.status === 'expired' ? (
             <p className="text-sm text-ink-soft">
@@ -177,11 +168,9 @@ export function RankedQueueCard({ initialRating }: { initialRating: number }) {
             </p>
           ) : null}
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={startSearch} disabled={busy}>
-              {busy ? 'جارٍ البحث…' : 'ابحث عن خصم مُصنّف'}
-            </Button>
-          </div>
+          <Button onClick={startSearch} disabled={busy} className="min-h-12 w-full">
+            {busy ? 'جارٍ البحث…' : 'ابحث عن خصم مُصنّف'}
+          </Button>
         </div>
       )}
 

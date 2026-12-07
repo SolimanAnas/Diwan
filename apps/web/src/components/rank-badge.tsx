@@ -1,4 +1,5 @@
 import { rankForRating, type RankTierId } from '@workspace/duel-engine';
+import { formatInteger } from '@/lib/format';
 import { RANK_SPRITE_MAP } from './rank-sprite';
 
 const TIER_STYLES: Record<RankTierId, string> = {
@@ -21,15 +22,18 @@ export function RankBadge({
   showRating = false,
   size = 'sm',
   iconOnly = false,
+  dot = false,
 }: {
   rating: number;
   showRating?: boolean;
   size?: keyof typeof SPRITE_SIZES;
   iconOnly?: boolean;
+  /** Show the rating as «• ١٠٠٠» instead of «(١٠٠٠)». */
+  dot?: boolean;
 }) {
   const tier = rankForRating(rating);
   const sprite = RANK_SPRITE_MAP[tier.id];
-  const label = `${tier.nameAr} (${rating})`;
+  const label = `${tier.nameAr} (${formatInteger(rating)})`;
 
   const icon = (
     <span
@@ -56,7 +60,11 @@ export function RankBadge({
     >
       {icon}
       <span>{tier.nameAr}</span>
-      {showRating ? <span className="tabular-nums opacity-80">({rating})</span> : null}
+      {showRating ? (
+        <span className="tabular-nums opacity-80">
+          {dot ? `• ${formatInteger(rating)}` : `(${formatInteger(rating)})`}
+        </span>
+      ) : null}
     </span>
   );
 }
