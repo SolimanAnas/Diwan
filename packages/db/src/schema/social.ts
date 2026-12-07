@@ -1,6 +1,8 @@
 import { sql } from 'drizzle-orm';
 import {
   check,
+  customType,
+  integer,
   index,
   jsonb,
   pgTable,
@@ -23,6 +25,36 @@ import {
   postKind,
   reactionKind,
 } from './enums';
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => 'bytea',
+});
+
+/**
+ * A picture attached to a post. Stored in the database (resized small by the
+ * browser before upload) so it needs no separate file storage. `postId` stays
+ * empty until a post is published with it; unattached pictures are only
+ * visible to their owner.
+ */
+export const postImages = pgTable(
+  'post_images',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    ownerId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    postId: uuid().references((): AnyPgColumn => posts.id, { onDelete: 'cascade' }),
+    mimeType: text().notNull(),
+    width: integer().notNull(),
+    height: integer().notNull(),
+    data: bytea().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('post_images_post_idx').on(t.postId),
+    index('post_images_owner_created_idx').on(t.ownerId, t.createdAt),
+  ],
+);
 
 /**
  * A post in the literary feed. Replies are posts with `replyToId` set, so a

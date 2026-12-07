@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { formatRelativeTime } from '@/lib/format';
 import type { PostView } from '@/lib/posts';
-import { Poetry } from './poetry';
+import { ReadMorePoetry, ReadMoreText } from './read-more';
 import { PostActions } from './post-actions';
 import { PostAttribution } from './post-attribution';
 import { PostAudio } from './post-audio';
@@ -23,7 +23,7 @@ interface PostCardProps {
   compact?: boolean;
 }
 
-export function PostCard({ post, signedIn, linkToPost = true, compact = false }: PostCardProps) {
+export function PostCard({ post, signedIn, linkToPost = true }: PostCardProps) {
   const createdAt = new Date(post.createdAt);
   const time = (
     <time dateTime={post.createdAt} title={createdAt.toISOString()}>
@@ -31,72 +31,107 @@ export function PostCard({ post, signedIn, linkToPost = true, compact = false }:
     </time>
   );
 
+  const initial = [...post.author.displayName.trim()][0] ?? '؟';
+
   return (
-    <article className="py-6" aria-labelledby={`post-${post.id}-author`}>
-      <header className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
-        <Link
-          id={`post-${post.id}-author`}
-          href={`/u/${post.author.handle}`}
-          className="text-base font-semibold text-ink hover:underline"
-        >
-          {post.author.displayName}
-        </Link>
-        <bdi dir="ltr" className="text-ink-soft">
-          @{post.author.handle}
-        </bdi>
-        <span className="rounded-full border border-line/70 bg-paper/75 px-2.5 py-0.5 text-xs text-ink-soft">
-          {post.kind === 'recitation' && post.attribution === 'original'
-            ? 'إلقاء من نظمه'
-            : KIND_LABELS[post.kind]}
-        </span>
-        <span className="text-ink-soft">
-          {linkToPost ? (
-            <Link href={`/posts/${post.id}`} className="hover:underline">
-              {time}
-            </Link>
-          ) : (
-            time
-          )}
-        </span>
-      </header>
+    <article className="flex gap-3 px-3 py-3 sm:px-4" aria-labelledby={`post-${post.id}-author`}>
+      <Link
+        href={`/u/${post.author.handle}`}
+        aria-hidden="true"
+        tabIndex={-1}
+        className="grid size-10 shrink-0 place-items-center rounded-full bg-action font-verse text-xl leading-none text-on-action"
+      >
+        {initial}
+      </Link>
 
-      {post.replyTo ? (
-        <p className="mt-1 text-sm text-ink-soft">
-          ردًّا على{' '}
-          <Link href={`/posts/${post.replyTo.postId}`} className="hover:underline">
-            {post.replyTo.handle ? <bdi dir="ltr">@{post.replyTo.handle}</bdi> : 'منشور'}
+      <div className="min-w-0 flex-1">
+        <header className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0 text-sm">
+          <Link
+            id={`post-${post.id}-author`}
+            href={`/u/${post.author.handle}`}
+            className="text-base font-semibold text-ink hover:underline"
+          >
+            {post.author.displayName}
           </Link>
-        </p>
-      ) : null}
+          <bdi dir="ltr" className="text-ink-soft">
+            @{post.author.handle}
+          </bdi>
+          <span aria-hidden="true" className="text-ink-soft">
+            ·
+          </span>
+          <span className="text-ink-soft">
+            {linkToPost ? (
+              <Link href={`/posts/${post.id}`} className="hover:underline">
+                {time}
+              </Link>
+            ) : (
+              time
+            )}
+            {post.editedAt ? <span> · معدَّل</span> : null}
+          </span>
+          <span className="rounded-full border border-line/70 bg-paper/75 px-2 py-px text-xs text-ink-soft">
+            {post.kind === 'recitation' && post.attribution === 'original'
+              ? 'إلقاء من نظمه'
+              : KIND_LABELS[post.kind]}
+          </span>
+        </header>
 
-      <div className="mt-4 space-y-4">
-        {post.kind === 'thought' && post.body ? (
-          <p className="max-w-[62ch] whitespace-pre-line text-lg leading-loose">{post.body}</p>
+        {post.replyTo ? (
+          <p className="text-sm text-ink-soft">
+            ردًّا على{' '}
+            <Link href={`/posts/${post.replyTo.postId}`} className="hover:underline">
+              {post.replyTo.handle ? <bdi dir="ltr">@{post.replyTo.handle}</bdi> : 'منشور'}
+            </Link>
+          </p>
         ) : null}
 
-        {(post.kind === 'verse' || post.kind === 'recitation') &&
-        post.verse &&
-        post.attribution !== 'unverified' ? (
-          // Linked to the corpus: show the corpus wording, not the typed one.
-          <Verse
-            sadr={post.verse.sadr}
-            ajuz={post.verse.ajuz}
-            className={compact ? 'verse-compact' : undefined}
-          />
-        ) : post.poetryLines ? (
-          <Poetry lines={post.poetryLines} compact={compact} />
-        ) : null}
+        <div className="mt-1.5 space-y-2.5">
+          {post.kind === 'thought' && post.body ? (
+            <ReadMoreText
+              text={post.body}
+              collapsible={linkToPost}
+              className="max-w-[62ch] text-base leading-8"
+            />
+          ) : null}
 
-        {post.audio ? <PostAudio audio={post.audio} authorName={post.author.displayName} /> : null}
+          {(post.kind === 'verse' || post.kind === 'recitation') &&
+          post.verse &&
+          post.attribution !== 'unverified' ? (
+            // Linked to the corpus: show the corpus wording, not the typed one.
+            <Verse sadr={post.verse.sadr} ajuz={post.verse.ajuz} className="verse-compact" />
+          ) : post.poetryLines ? (
+            <ReadMorePoetry lines={post.poetryLines} collapsible={linkToPost} />
+          ) : null}
 
-        {post.kind !== 'thought' && post.body ? (
-          <p className="max-w-[62ch] whitespace-pre-line text-ink-soft">{post.body}</p>
-        ) : null}
+          {post.audio ? (
+            <PostAudio audio={post.audio} authorName={post.author.displayName} />
+          ) : null}
 
-        {post.kind !== 'thought' ? <PostAttribution post={post} /> : null}
+          {post.image ? (
+            // eslint-disable-next-line @next/next/no-img-element -- our own picture route, already shrunk
+            <img
+              src={post.image.url}
+              alt="صورة مرفقة بالمنشور"
+              width={post.image.width}
+              height={post.image.height}
+              loading="lazy"
+              className="max-h-[28rem] w-auto max-w-full rounded-(--radius-sheet) border border-line bg-paper object-contain"
+            />
+          ) : null}
+
+          {post.kind !== 'thought' && post.body ? (
+            <ReadMoreText
+              text={post.body}
+              collapsible={linkToPost}
+              className="max-w-[62ch] text-ink-soft"
+            />
+          ) : null}
+
+          {post.kind !== 'thought' ? <PostAttribution post={post} /> : null}
+        </div>
+
+        <PostActions post={post} signedIn={signedIn} />
       </div>
-
-      <PostActions post={post} signedIn={signedIn} />
     </article>
   );
 }

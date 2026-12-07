@@ -7,6 +7,7 @@ import { checkAttribution, publishPost, type PublishState } from '@/app/actions/
 import type { AttributionSuggestion, SuggestedVerse } from '@/lib/attribution';
 import { submitKeepingInput } from '@/lib/forms';
 import { useHydrated } from '@/lib/use-hydrated';
+import { ImageField } from './image-field';
 import { RecitationField, type VoiceStatus } from './recitation-field';
 import { VerifiedSeal } from './trust-marks';
 import { Button } from './ui/button';
@@ -137,6 +138,8 @@ export function Composer({
           error={state.fieldErrors?.caption}
         />
       )}
+
+      <ImageField />
 
       {voice && kind !== 'thought' ? (
         <RecitationField

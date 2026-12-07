@@ -59,6 +59,13 @@ const optionalRecording = z
   .transform((value) => (value ? value : null))
   .pipe(z.uuid().nullable());
 
+/** A picture id (absent or empty means none). */
+const optionalImage = z
+  .string()
+  .optional()
+  .transform((value) => (value ? value : null))
+  .pipe(z.uuid().nullable());
+
 const optionalUuid = z
   .string()
   .transform((value) => (value === '' ? null : value))
@@ -77,6 +84,7 @@ export const postInputSchema = z.discriminatedUnion('kind', [
     replyToId: optionalUuid,
     /** A recording of the verse: the post becomes a recitation (إلقاء). */
     audioAssetId: optionalRecording,
+    imageId: optionalImage,
   }),
   z.object({
     kind: z.literal('original'),
@@ -84,11 +92,13 @@ export const postInputSchema = z.discriminatedUnion('kind', [
     caption: optionalProse,
     replyToId: optionalUuid,
     audioAssetId: optionalRecording,
+    imageId: optionalImage,
   }),
   z.object({
     kind: z.literal('thought'),
     body: optionalProse.refine((value) => value !== null, 'اكتب شيئًا قبل النشر.'),
     replyToId: optionalUuid,
+    imageId: optionalImage,
   }),
 ]);
 

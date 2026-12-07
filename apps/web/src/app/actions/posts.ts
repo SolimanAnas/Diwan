@@ -4,6 +4,7 @@ import { schema } from '@workspace/db';
 import { MATCHER_VERSION, VERIFIED_THRESHOLD } from '@workspace/matching';
 import { and, count, eq, gt, isNull } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { deleteAudio } from '@workspace/recognition/retention';
 import { suggestAttribution, type AttributionSuggestion } from '@/lib/attribution';
 import { unattachedRecording } from '@/lib/audio-access';
@@ -13,7 +14,7 @@ import { isBlockedEitherWay } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
 import { activePublicSharingConsent, getAudioStorage } from '@/lib/voice';
 
-const { audioAssets, posts, verses, poems } = schema;
+const { audioAssets, posts, postImages, verses, poems } = schema;
 
 /** Live suggestion while composing a verse post. Signed-in readers only. */
 export async function checkAttribution(
@@ -36,6 +37,16 @@ export interface PublishState {
 
 function fail(message: string, fieldErrors?: Record<string, string>): PublishState {
   return { status: 'error', message, fieldErrors };
+}
+
+/** An uploaded picture of this reader that no post uses yet. */
+async function pendingImage(id: string, ownerId: string) {
+  const [row] = await getDb()
+    .select({ id: postImages.id })
+    .from(postImages)
+    .where(and(eq(postImages.id, id), eq(postImages.ownerId, ownerId), isNull(postImages.postId)))
+    .limit(1);
+  return row ?? null;
 }
 
 async function corpusVerse(id: string) {
@@ -75,6 +86,7 @@ export async function publishPost(
     body: String(formData.get('body') ?? ''),
     replyToId: String(formData.get('replyToId') ?? ''),
     audioAssetId: String(formData.get('audioAssetId') ?? ''),
+    imageId: String(formData.get('imageId') ?? ''),
   });
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
@@ -216,8 +228,16 @@ export async function publishPost(
     values = { ...values, kind: 'recitation', audioAssetId };
   }
 
+  const imageId = input.imageId;
+  if (imageId && !(await pendingImage(imageId, viewer.user.id))) {
+    return fail('الصورة لم تعد متاحة. ارفعها من جديد.');
+  }
+
   const created = await db.transaction(async (tx) => {
     const [row] = await tx.insert(posts).values(values).returning({ id: posts.id });
+    if (imageId) {
+      await tx.update(postImages).set({ postId: row!.id }).where(eq(postImages.id, imageId));
+    }
     if (audioAssetId) {
       // Attached: kept as long as the post (no expiry), heard by others only
       // while the post is visible and the author allows public sharing.
@@ -254,4 +274,117 @@ export async function deletePost(postId: string): Promise<{ ok: boolean }> {
   }
   revalidatePath('/feed');
   return { ok: updated.length > 0 };
+}
+
+export interface EditState {
+  status: 'idle' | 'saved' | 'error';
+  message?: string;
+}
+
+/**
+ * Edit one's own post. What can change depends on the kind: a thought's text;
+ * the caption of a verse or recitation; the lines and caption of the reader's
+ * own poetry. A verse linked to the library keeps its library wording and its
+ * attribution (changing the typed verse would need a new match, so that means
+ * publishing a new post). The picture can be removed or replaced. Recordings
+ * cannot be changed.
+ */
+export async function editPost(postId: string, formData: FormData): Promise<EditState> {
+  const viewer = await getViewer();
+  if (!viewer?.profile) return { status: 'error', message: 'سجّل الدخول أولًا.' };
+  const db = getDb();
+  const [post] = await db
+    .select({
+      id: posts.id,
+      kind: posts.kind,
+      threadRootId: posts.threadRootId,
+      attribution: posts.attribution,
+    })
+    .from(posts)
+    .where(
+      and(
+        eq(posts.id, postId),
+        eq(posts.authorId, viewer.user.id),
+        isNull(posts.deletedAt),
+        eq(posts.moderationState, 'visible'),
+      ),
+    )
+    .limit(1);
+  if (!post) return { status: 'error', message: 'لا يمكن تعديل هذا المنشور.' };
+
+  const prose = postInputSchema.safeParse({
+    kind: 'thought',
+    body: String(formData.get('body') ?? ''),
+    replyToId: '',
+  });
+  const caption = postInputSchema.safeParse({
+    kind: 'original',
+    lines: [{ sadr: 'ا', ajuz: null }],
+    caption: String(formData.get('body') ?? ''),
+    replyToId: '',
+  });
+
+  const changes: Partial<typeof posts.$inferInsert> = { editedAt: new Date() };
+  if (post.kind === 'thought') {
+    if (!prose.success) {
+      return { status: 'error', message: prose.error.issues[0]?.message ?? 'تحقّق من النص.' };
+    }
+    changes.body = prose.data.kind === 'thought' ? prose.data.body : null;
+  } else {
+    if (!caption.success) {
+      return { status: 'error', message: caption.error.issues[0]?.message ?? 'تحقّق من النص.' };
+    }
+    changes.body = caption.data.kind === 'original' ? caption.data.caption : null;
+    if (
+      post.kind === 'original' ||
+      (post.kind === 'recitation' && post.attribution === 'original')
+    ) {
+      let lines: unknown;
+      try {
+        lines = JSON.parse(String(formData.get('lines') ?? ''));
+      } catch {
+        return { status: 'error', message: 'تعذّر قراءة الأبيات.' };
+      }
+      const parsedLines = poetryLinesSchema.safeParse(lines);
+      if (!parsedLines.success) {
+        return {
+          status: 'error',
+          message: parsedLines.error.issues[0]?.message ?? 'تحقّق من الأبيات.',
+        };
+      }
+      // Own poetry must not be turned into a known verse by editing.
+      for (const line of parsedLines.data) {
+        const suggestion = await suggestAttribution(line);
+        if (suggestion.best && suggestion.best.score >= VERIFIED_THRESHOLD) {
+          return {
+            status: 'error',
+            message: `«${line.sadr}» بيت معروف في المكتبة. انشره بيتًا مقتبسًا، لا نصًّا من نظمك.`,
+          };
+        }
+      }
+      changes.poetryLines = parsedLines.data;
+    }
+  }
+
+  const imageId = String(formData.get('imageId') ?? '');
+  const removeImage = formData.get('removeImage') === '1';
+  if (imageId) {
+    if (!z.uuid().safeParse(imageId).success || !(await pendingImage(imageId, viewer.user.id))) {
+      return { status: 'error', message: 'الصورة لم تعد متاحة. ارفعها من جديد.' };
+    }
+  }
+
+  await db.transaction(async (tx) => {
+    await tx.update(posts).set(changes).where(eq(posts.id, post.id));
+    if (imageId || removeImage) {
+      await tx.delete(postImages).where(eq(postImages.postId, post.id));
+    }
+    if (imageId) {
+      await tx.update(postImages).set({ postId: post.id }).where(eq(postImages.id, imageId));
+    }
+  });
+  revalidatePath('/feed');
+  revalidatePath(`/posts/${post.threadRootId ?? post.id}`);
+  revalidatePath(`/posts/${post.id}`);
+  return { status: 'saved' };
 }

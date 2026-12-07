@@ -22,7 +22,7 @@ test('ranked invite duel: progression summary, career profile, leaderboard, and 
     await signInWithProfile(guest, uniqueEmail('ranked-guest'), guestHandle, 'خصم مصنف');
 
     await host.goto('/duels');
-    const queueCard = host.getByTestId('ranked-queue-card').first();
+    const queueCard = host.getByTestId('ranked-queue-card');
     await expect(queueCard).toBeVisible();
 
     // RankBadge renders a single sprite slice from /brand/rank-badges.png (not the full sheet).

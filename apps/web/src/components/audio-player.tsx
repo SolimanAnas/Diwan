@@ -3,6 +3,9 @@
 import { useRef, useState } from 'react';
 import { formatInteger } from '@/lib/format';
 
+/** The clip playing now: starting another one stops it, so recitations never overlap. */
+let activeClip: HTMLAudioElement | null = null;
+
 function clock(seconds: number): string {
   const whole = Math.max(0, Math.floor(seconds));
   const minutes = Math.floor(whole / 60);
@@ -87,8 +90,16 @@ export function AudioPlayer({
           const element = event.currentTarget;
           if (Number.isFinite(element.duration)) setCurrent(element.currentTime);
         }}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
+        onPlay={(event) => {
+          const element = event.currentTarget;
+          if (activeClip && activeClip !== element) activeClip.pause();
+          activeClip = element;
+          setPlaying(true);
+        }}
+        onPause={(event) => {
+          if (activeClip === event.currentTarget) activeClip = null;
+          setPlaying(false);
+        }}
         onEnded={() => {
           setPlaying(false);
           setCurrent(0);

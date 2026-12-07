@@ -8,11 +8,12 @@ import { deletePost } from '@/app/actions/posts';
 import { toggleLike, toggleSavePost } from '@/app/actions/social';
 import { formatInteger } from '@/lib/format';
 import type { PostView } from '@/lib/posts';
+import { PostEditor } from './post-editor';
 import { SocialReportDialog } from './social-report-dialog';
 import { Button } from './ui/button';
 
 const actionClass =
-  'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2 text-sm text-ink-soft hover:bg-ink/5 hover:text-ink disabled:opacity-50';
+  'inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-2 text-sm text-ink-soft hover:bg-ink/5 hover:text-ink disabled:opacity-50';
 const iconProps = {
   viewBox: '0 0 24 24',
   'aria-hidden': true,
@@ -38,6 +39,7 @@ export function PostActions({ post, signedIn }: { post: PostView; signedIn: bool
   const [optimisticSaved, applyOptimisticSaved] = useOptimistic(saved, (_c, next: boolean) => next);
   const [reportOpen, setReportOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const signInHref = `/sign-in?next=${encodeURIComponent(`/posts/${post.id}`)}`;
 
@@ -85,8 +87,8 @@ export function PostActions({ post, signedIn }: { post: PostView; signedIn: bool
   }
 
   return (
-    <div className="mt-4">
-      <div className="-ms-2 flex flex-wrap items-center gap-1">
+    <div className="mt-1">
+      <div className="-ms-2 flex flex-wrap items-center justify-between gap-0.5 sm:justify-start sm:gap-2">
         {signedIn ? (
           <button
             type="button"
@@ -152,9 +154,14 @@ export function PostActions({ post, signedIn }: { post: PostView; signedIn: bool
                 className="z-40 min-w-48 rounded-(--radius-sheet) border border-line bg-surface p-1.5 shadow-lg shadow-ink/10"
               >
                 {post.viewer.isAuthor ? (
-                  <DropdownMenu.Item className={menuItem} onSelect={() => setConfirmDelete(true)}>
-                    احذف المنشور
-                  </DropdownMenu.Item>
+                  <>
+                    <DropdownMenu.Item className={menuItem} onSelect={() => setEditing(true)}>
+                      عدّل المنشور
+                    </DropdownMenu.Item>
+                    <DropdownMenu.Item className={menuItem} onSelect={() => setConfirmDelete(true)}>
+                      احذف المنشور
+                    </DropdownMenu.Item>
+                  </>
                 ) : (
                   <DropdownMenu.Item className={menuItem} onSelect={() => setReportOpen(true)}>
                     بلّغ عن المنشور
@@ -166,7 +173,7 @@ export function PostActions({ post, signedIn }: { post: PostView; signedIn: bool
         ) : null}
       </div>
 
-      <p role="status" className="min-h-0 text-sm text-ink-soft">
+      <p role="status" className="text-sm text-ink-soft">
         {notice}
       </p>
 
@@ -176,6 +183,10 @@ export function PostActions({ post, signedIn }: { post: PostView; signedIn: bool
           open={reportOpen}
           onOpenChange={setReportOpen}
         />
+      ) : null}
+
+      {post.viewer.isAuthor ? (
+        <PostEditor post={post} open={editing} onOpenChange={setEditing} />
       ) : null}
 
       <Dialog.Root open={confirmDelete} onOpenChange={setConfirmDelete}>

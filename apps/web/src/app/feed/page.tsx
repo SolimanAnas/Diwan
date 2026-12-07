@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+import { ComposeFab } from '@/components/compose-fab';
 import { MajlisBanner } from '@/components/majlis-banner';
 import { PostCard } from '@/components/post-card';
 import { ButtonLink, buttonClass } from '@/components/ui/button';
@@ -32,22 +33,24 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
         : await getDiscoverFeed(viewer?.user.id ?? null, cursor);
 
   const tabClass = (active: boolean) =>
-    `inline-flex min-h-11 items-center border-b-2 px-1 text-base transition-colors duration-150 ${
+    `inline-flex min-h-11 items-center justify-center border-b-2 px-1 text-base transition-colors duration-150 ${
       active
         ? 'border-rubric font-semibold text-ink'
         : 'border-transparent text-ink-soft hover:text-ink'
     }`;
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-5 sm:px-6 sm:py-10">
-      <MajlisBanner
-        subtitle="أبيات وقصائد وخواطر ينشرها أهل المجلس، بنسبتها الموثّقة."
-        composeHref={signedIn ? '/compose' : undefined}
-      />
+    <div className="mx-auto w-full max-w-2xl px-0 py-2 sm:px-4 sm:py-6">
+      <div className="px-3 sm:px-0">
+        <MajlisBanner subtitle="أبيات وقصائد وخواطر ينشرها أهل المجلس، بنسبتها الموثّقة." />
+      </div>
 
       {/* Signed out there is only one view, and a tab bar with one tab is noise. */}
       {signedIn ? (
-        <nav aria-label="أقسام المجلس" className="mt-6 flex gap-6 border-b border-line">
+        <nav
+          aria-label="أقسام المجلس"
+          className="sticky top-14 z-10 mt-2 grid grid-cols-3 border-b border-line bg-paper/90 backdrop-blur-xl"
+        >
           <Link
             href="/feed"
             aria-current={tab === 'following' ? 'page' : undefined}
@@ -73,7 +76,7 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
       ) : null}
 
       {!signedIn && feed.posts.length > 0 ? (
-        <p className="manuscript-frame mt-6 p-4 text-sm">
+        <p className="manuscript-frame mx-3 mt-3 p-3 text-sm sm:mx-0">
           <Link href="/sign-in?next=%2Ffeed" className="font-medium underline underline-offset-4">
             ادخل المجلس
           </Link>{' '}
@@ -82,7 +85,7 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
       ) : null}
 
       {feed.posts.length === 0 ? (
-        <div className="manuscript-frame mt-6 p-8 text-center">
+        <div className="manuscript-frame mx-3 mt-3 p-6 text-center sm:mx-0">
           {tab === 'mine' ? (
             <>
               <p className="text-lg">لم تنشر شيئًا بعد.</p>
@@ -140,7 +143,7 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
       )}
 
       {feed.nextCursor ? (
-        <div className="mt-6 flex justify-center">
+        <div className="mt-3 flex justify-center pb-24 sm:pb-6">
           <Link
             href={`/feed?${new URLSearchParams({ ...(tab !== 'following' ? { tab } : {}), cursor: feed.nextCursor }).toString()}`}
             className={buttonClass('secondary')}
@@ -149,6 +152,7 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
           </Link>
         </div>
       ) : null}
+      {signedIn ? <ComposeFab /> : null}
     </div>
   );
 }

@@ -31,21 +31,12 @@ export function MajlisBanner({
             'linear-gradient(to left, rgb(14 19 34 / 0.95) 0%, rgb(14 19 34 / 0.84) 40%, rgb(14 19 34 / 0) 82%)',
         }}
       />
-      <div className="flex min-h-44 flex-col justify-center px-6 py-6 sm:min-h-52 sm:px-9">
+      <div className="flex min-h-28 flex-col justify-center px-5 py-4 sm:min-h-32 sm:px-8">
         <div className="max-w-[62%] sm:max-w-[55%]">
-          <h1 className="font-brand text-3xl font-extrabold leading-tight text-[#F3EEE0] sm:text-4xl">
+          <h1 className="font-brand text-2xl font-extrabold leading-tight text-[#F3EEE0] sm:text-3xl">
             المجلس
           </h1>
-          <p className="mt-1.5 text-pretty text-sm leading-6 text-[#E4DDCB] sm:text-base">
-            {subtitle}
-          </p>
-          <Image
-            src="/brand/separator.webp"
-            alt=""
-            width={640}
-            height={48}
-            className="mt-3 h-auto w-32 brightness-150 sm:w-40"
-          />
+          <p className="mt-1 text-pretty text-sm leading-6 text-[#E4DDCB]">{subtitle}</p>
           {composeHref ? (
             <Link
               href={composeHref}

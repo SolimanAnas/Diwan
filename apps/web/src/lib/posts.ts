@@ -23,6 +23,10 @@ export interface PostView {
   attribution: 'verified' | 'likely' | 'unverified' | 'original';
   claimedPoet: string | null;
   createdAt: string;
+  /** Set when the author changed the post after publishing. */
+  editedAt: string | null;
+  /** A picture the author attached. */
+  image: { url: string; width: number; height: number } | null;
   threadRootId: string | null;
   author: { userId: string; handle: string; displayName: string };
   verse: {
@@ -72,6 +76,16 @@ function postSelect(viewerId: string | null) {
       attribution: posts.attribution,
       claimedPoet: posts.claimedPoet,
       createdAt: posts.createdAt,
+      editedAt: posts.editedAt,
+      imageId: sql<
+        string | null
+      >`(SELECT pi.id FROM post_images AS pi WHERE pi.post_id = "posts"."id" LIMIT 1)`,
+      imageWidth: sql<
+        number | null
+      >`(SELECT pi.width FROM post_images AS pi WHERE pi.post_id = "posts"."id" LIMIT 1)`,
+      imageHeight: sql<
+        number | null
+      >`(SELECT pi.height FROM post_images AS pi WHERE pi.post_id = "posts"."id" LIMIT 1)`,
       threadRootId: posts.threadRootId,
       authorId: posts.authorId,
       authorHandle: profiles.handle,
@@ -134,6 +148,15 @@ function toView(row: PostRow, viewerId: string | null): PostView {
     attribution: row.attribution,
     claimedPoet: row.claimedPoet,
     createdAt: row.createdAt.toISOString(),
+    editedAt: row.editedAt ? row.editedAt.toISOString() : null,
+    image:
+      row.imageId && row.imageWidth && row.imageHeight
+        ? {
+            url: `/api/post-images/${row.imageId}`,
+            width: Number(row.imageWidth),
+            height: Number(row.imageHeight),
+          }
+        : null,
     threadRootId: row.threadRootId,
     author: { userId: row.authorId, handle: row.authorHandle, displayName: row.authorName },
     verse:

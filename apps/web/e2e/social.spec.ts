@@ -86,14 +86,14 @@ test.describe('social: publishing, following, replies and moderation', () => {
     await signInWithProfile(page, reader.email, reader.handle, 'قارئ ثان');
 
     await page.goto('/feed');
-    await expect(page.getByText('لا منشورات ممن تتابعهم بعد.').first()).toBeVisible();
+    await expect(page.getByText('لا منشورات ممن تتابعهم بعد.')).toBeVisible();
 
     await page.goto(`/u/${poet.handle}`);
     await page.getByRole('button', { name: 'تابِع' }).click();
     await expect(page.getByRole('button', { name: 'تتابعه' })).toBeVisible();
 
     await page.goto('/feed');
-    await expect(page.getByText('أي بيت تبدأ به يومك؟').first()).toBeVisible();
+    await expect(page.getByText('أي بيت تبدأ به يومك؟')).toBeVisible();
 
     await page.goto(thoughtUrl);
     await page.getByRole('button', { name: 'أعجبني' }).click();
@@ -110,7 +110,7 @@ test.describe('social: publishing, following, replies and moderation', () => {
     await expect(page.getByText(`@${poet.handle}`, { exact: false }).last()).toBeVisible();
 
     await page.goto('/saved');
-    await expect(page.getByText('أي بيت تبدأ به يومك؟').first()).toBeVisible();
+    await expect(page.getByText('أي بيت تبدأ به يومك؟')).toBeVisible();
     await page.context().close();
   });
 

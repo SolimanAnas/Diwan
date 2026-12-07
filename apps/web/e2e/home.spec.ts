@@ -16,12 +16,9 @@ test.describe('home', () => {
     await expect(figure.locator('figcaption p').first()).not.toBeEmpty();
 
     await page.getByText('عن هذا البيت ومصدره').click();
-    await expect(page.getByText('ملك عام').first()).toBeVisible();
-    // Some sources have no web page of their own; when one is named, it must be an https link.
     const reference = page.getByRole('link', { name: /ويكي|ويكيبيديا/u });
-    if ((await reference.count()) > 0) {
-      await expect(reference.first()).toHaveAttribute('href', /^https:\/\//u);
-    }
+    await expect(reference).toHaveAttribute('href', /^https:\/\//u);
+    await expect(page.getByText('ملك عام')).toBeVisible();
 
     await expectNoHorizontalOverflow(page);
   });

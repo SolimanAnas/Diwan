@@ -478,7 +478,7 @@
 .verse-card {
   position: relative;
   container: vcard / inline-size;
-  aspect-ratio: 1.6;
+  aspect-ratio: 1672 / 941;
   max-width: 42rem;
   margin-inline: auto;
   isolation: isolate;
@@ -490,7 +490,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: url(/brand/verse-card.webp) 100% 100% / 100% 100% no-repeat;
+  background: url(/brand/verse-card-plain.webp) 100% 100% / 100% 100% no-repeat;
   filter: saturate(0.88) brightness(1.04) contrast(0.94);
 }
 .verse-card > * {
@@ -515,9 +515,9 @@
   height: 4.4cqw;
 }
 .verse-card-verse {
-  top: 17%;
-  height: 33%;
-  padding-inline: 15.5cqw;
+  top: 16%;
+  height: 39%;
+  padding-inline: 8cqw;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -526,20 +526,20 @@
   width: 100%;
 }
 .verse-card .verse-hero {
-  font-size: 6.4cqw;
+  font-size: 7.6cqw;
   line-height: 1.4;
 }
 .verse-card .verse-hero .verse-line {
   row-gap: 0.12em;
 }
 .verse-card-verse.is-medium .verse-hero {
-  font-size: 5.4cqw;
+  font-size: 6.3cqw;
 }
 .verse-card-verse.is-long .verse-hero {
-  font-size: 4.6cqw;
+  font-size: 5.3cqw;
 }
 .verse-card-caption {
-  top: 60%;
+  top: 58%;
   text-align: center;
 }
 .verse-card-poet {
@@ -574,7 +574,7 @@
   color: var(--brand-ink-soft);
 }
 .verse-card-actions {
-  top: 80%;
+  top: 81%;
   display: flex;
   justify-content: center;
   gap: 2cqw;
@@ -585,7 +585,7 @@
   align-items: center;
   justify-content: center;
   gap: 1.2cqw;
-  min-height: 8cqw;
+  min-height: 7cqw;
   padding-inline: 3cqw;
   border-radius: 9999px;
   border: 1px solid var(--brand-line);
