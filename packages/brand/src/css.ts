@@ -32,7 +32,9 @@ function declarations<T extends ThemeTokens>(
     .map((key) => {
       const value = String(tokens[key]);
       if (!HEX_RE.test(value)) {
-        throw new Error(`Brand colour "${String(key)}" must be a 6-digit hex colour, got "${value}"`);
+        throw new Error(
+          `Brand colour "${String(key)}" must be a 6-digit hex colour, got "${value}"`,
+        );
       }
       return `${names[key]}:${String(value)};`;
     })

@@ -16,66 +16,66 @@ Record the device, OS and browser version with every result.
 
 ## A. Download (both platforms)
 
-| # | Step | Expected | Result |
-|---|------|----------|--------|
-| A1 | Open **Library**, expand «المكتبة الكاملة دون اتصال», tap «تحميل المكتبة الكاملة» | A confirmation shows **207 MB** download / **613 MB** installed and recommends Wi-Fi. Nothing downloads yet | |
-| A2 | (iOS only) read the confirmation | An extra note about Safari clearing site data and adding Diwan to the Home Screen | |
-| A3 | Tap «ابدأ التحميل» | Progress bar with MB and %, phases: download → SHA-256 check → unpack → activate | |
-| A4 | Wait for completion | «مُثبّتة على هذا الجهاز: ١٬٠٤١٬٣٦٥ بيت · ٨٤٬٢٤٤ قصيدة · ٥١٨ شاعر» | |
-| A5 | Watch the page while it runs | No crash, no blank page, no out-of-memory reload; the phone does not get unusably hot | |
+| #   | Step                                                                              | Expected                                                                                                    | Result |
+| --- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------ |
+| A1  | Open **Library**, expand «المكتبة الكاملة دون اتصال», tap «تحميل المكتبة الكاملة» | A confirmation shows **207 MB** download / **613 MB** installed and recommends Wi-Fi. Nothing downloads yet |        |
+| A2  | (iOS only) read the confirmation                                                  | An extra note about Safari clearing site data and adding Diwan to the Home Screen                           |        |
+| A3  | Tap «ابدأ التحميل»                                                                | Progress bar with MB and %, phases: download → SHA-256 check → unpack → activate                            |        |
+| A4  | Wait for completion                                                               | «مُثبّتة على هذا الجهاز: ١٬٠٤١٬٣٦٥ بيت · ٨٤٬٢٤٤ قصيدة · ٥١٨ شاعر»                                             |        |
+| A5  | Watch the page while it runs                                                      | No crash, no blank page, no out-of-memory reload; the phone does not get unusably hot                       |        |
 
 ## B. Interruptions
 
-| # | Step | Expected | Result |
-|---|------|----------|--------|
-| B1 | Start a fresh download (Settings → Library, or remove first). At ~30%, tap «إيقاف مؤقت» | Download stops; message is not alarming | |
-| B2 | Tap «تحميل المكتبة الكاملة» → «ابدأ التحميل» again | It **resumes** (progress starts near 30%, not 0%) | |
-| B3 | Start again; at ~30% turn on **airplane mode** for 20 s, then off | Error or stall is reported; retrying resumes, not restarts | |
-| B4 | Start again; at ~30% **switch to another app for 1 minute**, return | Either continues or can be resumed from the same point | |
-| B5 | Start again; at ~30% **close the tab / swipe the browser away**, reopen the site | Previous library still works; the download can be resumed | |
-| B6 | During the «فك الضغط» (unpack) phase, force-close the browser | On reopen the app is not broken: curated library works, and you can download again | |
+| #   | Step                                                                                    | Expected                                                                           | Result |
+| --- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------ |
+| B1  | Start a fresh download (Settings → Library, or remove first). At ~30%, tap «إيقاف مؤقت» | Download stops; message is not alarming                                            |        |
+| B2  | Tap «تحميل المكتبة الكاملة» → «ابدأ التحميل» again                                      | It **resumes** (progress starts near 30%, not 0%)                                  |        |
+| B3  | Start again; at ~30% turn on **airplane mode** for 20 s, then off                       | Error or stall is reported; retrying resumes, not restarts                         |        |
+| B4  | Start again; at ~30% **switch to another app for 1 minute**, return                     | Either continues or can be resumed from the same point                             |        |
+| B5  | Start again; at ~30% **close the tab / swipe the browser away**, reopen the site        | Previous library still works; the download can be resumed                          |        |
+| B6  | During the «فك الضغط» (unpack) phase, force-close the browser                           | On reopen the app is not broken: curated library works, and you can download again |        |
 
 ## C. Using the archive
 
-| # | Step | Expected | Result |
-|---|------|----------|--------|
-| C1 | Library → search «الصبر» | About 2,769 results, labelled as from the local archive; seal only on verified verses | |
-| C2 | Open **تصفية**: poet (≈518 names), era, meter, rhyme, start letter | All lists are filled from the archive; applying one filters results; chips show names | |
-| C3 | Clear search → browse index | All poets grouped by era; sort by era/name/fame; meters/rhymes/start letters | |
-| C4 | Open a poet with many poems («ابن الرومي») | Page appears within a few seconds; «عرض المزيد» loads the next 50 | |
-| C5 | Open an archive-only poem | Reads cleanly (no warning banner); copy and share work; a one-line source note at the bottom | |
-| C6 | Open a **curated** result (verified seal) | Opens the normal curated poem page with favourites, share, report | |
-| C7 | Rotate the phone; use the largest text size | No horizontal scrolling, nothing clipped | |
+| #   | Step                                                               | Expected                                                                                     | Result |
+| --- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- | ------ |
+| C1  | Library → search «الصبر»                                           | About 2,769 results, labelled as from the local archive; seal only on verified verses        |        |
+| C2  | Open **تصفية**: poet (≈518 names), era, meter, rhyme, start letter | All lists are filled from the archive; applying one filters results; chips show names        |        |
+| C3  | Clear search → browse index                                        | All poets grouped by era; sort by era/name/fame; meters/rhymes/start letters                 |        |
+| C4  | Open a poet with many poems («ابن الرومي»)                         | Page appears within a few seconds; «عرض المزيد» loads the next 50                            |        |
+| C5  | Open an archive-only poem                                          | Reads cleanly (no warning banner); copy and share work; a one-line source note at the bottom |        |
+| C6  | Open a **curated** result (verified seal)                          | Opens the normal curated poem page with favourites, share, report                            |        |
+| C7  | Rotate the phone; use the largest text size                        | No horizontal scrolling, nothing clipped                                                     |        |
 
 ## D. Offline
 
-| # | Step | Expected | Result |
-|---|------|----------|--------|
-| D1 | With the archive installed, load Library once online, then enable **airplane mode** | — | |
-| D2 | Open `/library?q=الصبر` (type it in the address bar or use a bookmark) | The offline reader shows «أنت دون اتصال…» and the same results | |
-| D3 | Tap a result | The poem opens offline | |
-| D4 | Fully close the browser, reopen it **while still offline**, open the site | Offline reader still works (archive survived the restart) | |
-| D5 | Remove the archive (below), stay offline, open the site | The ordinary «لا اتصال بالإنترنت» page | |
+| #   | Step                                                                                | Expected                                                       | Result |
+| --- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------ |
+| D1  | With the archive installed, load Library once online, then enable **airplane mode** | —                                                              |        |
+| D2  | Open `/library?q=الصبر` (type it in the address bar or use a bookmark)              | The offline reader shows «أنت دون اتصال…» and the same results |        |
+| D3  | Tap a result                                                                        | The poem opens offline                                         |        |
+| D4  | Fully close the browser, reopen it **while still offline**, open the site           | Offline reader still works (archive survived the restart)      |        |
+| D5  | Remove the archive (below), stay offline, open the site                             | The ordinary «لا اتصال بالإنترنت» page                         |        |
 
 ## E. Storage loss and removal
 
-| # | Step | Expected | Result |
-|---|------|----------|--------|
-| E1 | Settings → Library → «حذف الأرشيف المحلي» | Archive removed; library falls back to curated; usage drops (Android: Settings → Apps → Chrome → Storage) | |
-| E2 | Reinstall, then clear **site data** for the site from the browser's own settings | Next visit: no crash; library shows curated results; the download panel offers to download again | |
-| E3 | **iOS only:** install the archive, then leave the site unused (no Home Screen app) for 7+ days | Safari may delete it. Expected result is the same as E2, not an error page | |
-| E4 | **iOS only:** add Diwan to the Home Screen first, then install the archive from that app | Archive persists across restarts of the Home Screen app | |
+| #   | Step                                                                                           | Expected                                                                                                  | Result |
+| --- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------ |
+| E1  | Settings → Library → «حذف الأرشيف المحلي»                                                      | Archive removed; library falls back to curated; usage drops (Android: Settings → Apps → Chrome → Storage) |        |
+| E2  | Reinstall, then clear **site data** for the site from the browser's own settings               | Next visit: no crash; library shows curated results; the download panel offers to download again          |        |
+| E3  | **iOS only:** install the archive, then leave the site unused (no Home Screen app) for 7+ days | Safari may delete it. Expected result is the same as E2, not an error page                                |        |
+| E4  | **iOS only:** add Diwan to the Home Screen first, then install the archive from that app       | Archive persists across restarts of the Home Screen app                                                   |        |
 
 ## F. Updates
 
 Needs a newer archive version published to R2 (a new file name; see
 `docs/sqlite-pwa-audit-and-handoff.md`). Then:
 
-| # | Step | Expected | Result |
-|---|------|----------|--------|
-| F1 | «التحقق من التحديثات» | Shows the new version and size | |
-| F2 | Start «تحديث الآن», interrupt it (airplane mode / close tab) | The **old** archive still works; update can be resumed | |
-| F3 | Finish the update | New counts/version; old data is gone (storage back to ~one copy) | |
+| #   | Step                                                         | Expected                                                         | Result |
+| --- | ------------------------------------------------------------ | ---------------------------------------------------------------- | ------ |
+| F1  | «التحقق من التحديثات»                                        | Shows the new version and size                                   |        |
+| F2  | Start «تحديث الآن», interrupt it (airplane mode / close tab) | The **old** archive still works; update can be resumed           |        |
+| F3  | Finish the update                                            | New counts/version; old data is gone (storage back to ~one copy) |        |
 
 ## What to report
 

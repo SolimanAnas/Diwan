@@ -187,7 +187,16 @@ async function installPoolWithRetry() {
 // The newest archive schema this worker can read. A manifest or an installed
 // archive with a higher number is refused instead of being queried blindly.
 const SUPPORTED_SCHEMA_VERSION = 1;
-const REQUIRED_TABLES = ['meta', 'poets', 'poems', 'verses', 'verses_fts', 'sources', 'eras', 'meters'];
+const REQUIRED_TABLES = [
+  'meta',
+  'poets',
+  'poems',
+  'verses',
+  'verses_fts',
+  'sources',
+  'eras',
+  'meters',
+];
 
 /**
  * Check that an opened archive database is really usable: the expected tables
@@ -197,7 +206,9 @@ const REQUIRED_TABLES = ['meta', 'poets', 'poems', 'verses', 'verses_fts', 'sour
 function validateOpenDb(database, expected) {
   try {
     const names = new Set(
-      database.selectObjects("SELECT name FROM sqlite_master WHERE type IN ('table','view')").map((r) => r.name),
+      database
+        .selectObjects("SELECT name FROM sqlite_master WHERE type IN ('table','view')")
+        .map((r) => r.name),
     );
     const missing = REQUIRED_TABLES.filter((t) => !names.has(t));
     if (missing.length) return `جداول ناقصة في الأرشيف المحلي (${missing.join('، ')}).`;
