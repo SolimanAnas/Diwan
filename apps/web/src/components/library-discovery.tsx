@@ -6,33 +6,33 @@ const CARDS = [
     href: '/library?poetSort=era#poets',
     title: 'العصور',
     note: 'من الجاهلي إلى الحديث',
-    art: '/brand/lib-eras.webp',
-    width: 203,
-    height: 200,
+    art: '/brand/lib2-eras.webp',
+    width: 389,
+    height: 400,
   },
   {
     href: '/library#poets',
     title: 'الشعراء',
     note: 'تصفّح حسب الشاعر',
-    art: '/brand/lib-poets.webp',
-    width: 248,
-    height: 200,
+    art: '/brand/lib2-poets.webp',
+    width: 392,
+    height: 400,
   },
   {
     href: '/library#meters',
     title: 'البحور',
     note: 'اكتشف حسب الوزن',
-    art: '/brand/lib-meters.webp',
-    width: 360,
-    height: 237,
+    art: '/brand/lib2-meters.webp',
+    width: 454,
+    height: 400,
   },
   {
     href: '/library#rhymes',
     title: 'القوافي',
     note: 'تصفّح حسب حرف الروي',
-    art: '/brand/lib-rhymes.webp',
-    width: 96,
-    height: 100,
+    art: '/brand/lib2-rhymes.webp',
+    width: 389,
+    height: 400,
   },
 ] as const;
 
@@ -45,7 +45,7 @@ export function LibraryDiscovery() {
           <li key={card.title} className="min-w-0">
             <Link
               href={card.href}
-              className="group flex h-[4.75rem] items-center overflow-hidden rounded-2xl border border-line/80 bg-surface ps-1.5 pe-3 shadow-[0_6px_16px_-12px_rgb(80_55_10/0.35)] transition-colors hover:border-accent sm:h-24"
+              className="group flex h-[4.75rem] items-center overflow-hidden rounded-2xl border border-line/80 bg-surface ps-4 pe-3 shadow-[0_6px_16px_-12px_rgb(80_55_10/0.35)] transition-colors hover:border-accent sm:h-24"
             >
               <span className="min-w-0 basis-[62%]">
                 <span className="block truncate font-verse text-lg font-bold leading-tight text-ink sm:text-xl">
@@ -73,15 +73,14 @@ export function LibraryDiscovery() {
         href="/saved"
         className="mt-2.5 flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line/80 bg-surface font-verse text-lg font-bold text-ink shadow-[0_6px_16px_-12px_rgb(80_55_10/0.35)] transition-colors hover:border-accent"
       >
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          className="size-5 fill-none stroke-current text-accent"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        >
-          <path d="M7 4h10v16l-5-3.5L7 20z" />
-        </svg>
+        <Image
+          src="/brand/lib2-saved.webp"
+          alt=""
+          width={415}
+          height={400}
+          sizes="40px"
+          className="h-8 w-auto"
+        />
         محفوظاتي
       </Link>
     </>

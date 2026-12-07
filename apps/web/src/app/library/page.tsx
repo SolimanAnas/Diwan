@@ -539,7 +539,7 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
           sizes="(min-width: 1400px) 1400px, 100vw"
           className="library-hero-art block h-auto w-full"
         />
-        <div className="absolute inset-y-0 start-0 flex w-[54%] flex-col justify-center pb-2 pe-4 ps-1 sm:pe-10">
+        <div className="absolute inset-y-0 start-0 flex w-[54%] flex-col justify-center pb-2 pe-4 ps-6 sm:pe-10">
           <h1 className="font-verse text-3xl font-bold leading-tight text-[#202B3D] sm:text-5xl">
             المكتبة
           </h1>
@@ -579,12 +579,12 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
         >
           <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 py-2 sm:px-6">
             <Image
-              src="/brand/lib-dl.webp"
+              src="/brand/lib2-dl.webp"
               alt=""
-              width={159}
-              height={160}
+              width={417}
+              height={400}
               sizes="56px"
-              className="size-12 shrink-0"
+              className="h-12 w-auto shrink-0"
             />
             <span>
               <span className="block font-verse text-xl font-bold">المكتبة دون اتصال</span>

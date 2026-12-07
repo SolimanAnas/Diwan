@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import {
   cancelSqliteInstall,
@@ -121,14 +120,6 @@ export function ArchivePanel() {
   return (
     <div className="space-y-4" data-testid="archive-panel">
       <div className="flex items-center gap-3">
-        <Image
-          src="/brand/lib-offline.webp"
-          alt=""
-          width={238}
-          height={220}
-          sizes="64px"
-          className="h-14 w-auto shrink-0"
-        />
         <div className="min-w-0 space-y-0.5">
           <p className="text-sm text-ink">
             {status.installed && !status.damaged && counts
