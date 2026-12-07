@@ -10,7 +10,7 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 export function PostCollapse({
   children,
   enabled = true,
-  maxHeight = 340,
+  maxHeight = 300,
 }: {
   children: ReactNode;
   enabled?: boolean;
@@ -45,7 +45,9 @@ export function PostCollapse({
       <div
         onClick={enabled && overflows ? onBodyClick : undefined}
         className={`${enabled && overflows ? 'cursor-pointer' : ''} ${
-          folded ? 'overflow-hidden [mask-image:linear-gradient(#000_85%,rgb(0_0_0/0.55))]' : ''
+          folded
+            ? 'overflow-hidden [mask-image:linear-gradient(#000_72%,rgb(0_0_0/0.35)_92%,transparent)]'
+            : ''
         }`}
         style={folded ? { maxHeight } : undefined}
       >
@@ -56,7 +58,7 @@ export function PostCollapse({
           type="button"
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
-          className="mt-1 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full text-sm font-medium text-rubric hover:bg-ink/5"
+          className={`${folded ? '-mt-1.5' : 'mt-1'} flex min-h-8 w-full items-center justify-center gap-1.5 rounded-full text-sm font-medium text-rubric hover:bg-ink/5`}
         >
           {open ? 'عرض أقل' : 'عرض المزيد'}
           <svg
