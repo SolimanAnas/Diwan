@@ -79,20 +79,20 @@ test('reading font size persists locally, long-press saves verse, poet/poem favo
   await expect(page.getByRole('heading', { name: 'الأبيات المحفوظة' })).toBeVisible();
 });
 
-test('library rhymes list hides the «الأكثر شهرة» toggle for now, verse beginnings keep it', async ({
+test('library rhyme and verse-beginning toggles keep letters alphabetically ordered in popular mode', async ({
   page,
 }) => {
   await page.goto('/library');
 
-  await expect(page.getByRole('group', { name: 'نطاق القوافي' })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'القوافي' })).toBeVisible();
+  for (const label of ['نطاق القوافي', 'نطاق أوائل الأبيات']) {
+    const group = page.getByRole('group', { name: label });
+    await expect(group).toBeVisible();
+    await group.getByRole('button', { name: 'الأكثر شهرة' }).click();
 
-  const group = page.getByRole('group', { name: 'نطاق أوائل الأبيات' });
-  await expect(group).toBeVisible();
-  await group.getByRole('button', { name: 'الأكثر شهرة' }).click();
-  const section = group.locator('xpath=ancestor::section[1]');
-  const letters = await section.locator('ul li a span:first-child').allTextContents();
-  expect(letters.length).toBeGreaterThan(1);
-  const sorted = [...letters].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-  expect(letters).toEqual(sorted);
+    const section = group.locator('xpath=ancestor::section[1]');
+    const letters = await section.locator('ul li a span:first-child').allTextContents();
+    expect(letters.length).toBeGreaterThan(1);
+    const sorted = [...letters].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    expect(letters).toEqual(sorted);
+  }
 });

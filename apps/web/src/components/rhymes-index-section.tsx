@@ -133,7 +133,6 @@ export function RhymesIndexSection({
       kind="rhyme"
       allItems={allRhymes}
       popularItems={popularRhymes}
-      showPopularToggle={false}
     />
   );
 }

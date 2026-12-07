@@ -40,6 +40,7 @@ describe('postInputSchema', () => {
       kind: 'thought',
       body: 'خاطرة',
       replyToId: null,
+      imageId: null,
     });
     expect(postInputSchema.safeParse({ kind: 'thought', body: '  ', replyToId: '' }).success).toBe(
       false,
