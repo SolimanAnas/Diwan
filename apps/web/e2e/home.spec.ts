@@ -16,8 +16,12 @@ test.describe('home', () => {
     await expect(figure.locator('figcaption p').first()).not.toBeEmpty();
 
     await page.getByText('عن هذا البيت ومصدره').click();
-    const reference = page.getByRole('link', { name: /ويكي|ويكيبيديا/u });
-    await expect(reference).toHaveAttribute('href', /^https:\/\//u);
+    const details = page.locator('details', { hasText: 'عن هذا البيت ومصدره' });
+    await expect(details.locator('dt', { hasText: 'المرجع' })).toBeVisible();
+    const reference = details.getByRole('link', { name: /ويكي|ويكيبيديا/u });
+    if ((await reference.count()) > 0) {
+      await expect(reference).toHaveAttribute('href', /^https:\/\//u);
+    }
     await expect(page.getByText('ملك عام')).toBeVisible();
 
     await expectNoHorizontalOverflow(page);

@@ -94,7 +94,9 @@ test.describe('social: publishing, following, replies and moderation', () => {
     await expect(page.getByRole('button', { name: 'تتابعه' })).toBeVisible();
 
     await page.goto('/feed');
-    await expect(page.getByText('أي بيت تبدأ به يومك؟')).toBeVisible();
+    await expect(
+      page.locator('#content article').filter({ hasText: 'أي بيت تبدأ به يومك؟' }).first(),
+    ).toBeVisible();
 
     await page.goto(thoughtUrl);
     await page.getByRole('button', { name: 'أعجبني' }).click();
