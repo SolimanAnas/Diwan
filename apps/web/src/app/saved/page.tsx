@@ -4,7 +4,7 @@ import { getSaved } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
 import { MyLibraryClient } from './my-library-client';
 
-export const metadata: Metadata = { title: 'مكتبتي', robots: { index: false } };
+export const metadata: Metadata = { title: 'محفوظاتي', robots: { index: false } };
 
 export default async function SavedPage() {
   const viewer = await getViewer();
@@ -15,7 +15,7 @@ export default async function SavedPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
-      <h1 className="font-verse text-3xl font-bold">مكتبتي</h1>
+      <h1 className="font-verse text-3xl font-bold">محفوظاتي</h1>
       <p className="mt-2 text-ink-soft">
         أبياتك وقصائدك وشعراؤك المفضّلون، خاصة بك وحدك لا يراها غيرك.{' '}
         {viewer?.profile

@@ -82,7 +82,7 @@ export function LibraryDiscovery() {
         >
           <path d="M7 4h10v16l-5-3.5L7 20z" />
         </svg>
-        مكتبتي
+        محفوظاتي
       </Link>
     </>
   );

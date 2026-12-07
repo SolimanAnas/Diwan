@@ -577,12 +577,18 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
           id="library-archive"
           className="manuscript-frame group mt-8 [&_summary::-webkit-details-marker]:hidden"
         >
-          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 py-2 sm:px-6">
+            <Image
+              src="/brand/lib-dl.webp"
+              alt=""
+              width={159}
+              height={160}
+              sizes="56px"
+              className="size-12 shrink-0"
+            />
             <span>
-              <span className="block font-verse text-xl font-bold">المكتبة الكاملة دون اتصال</span>
-              <span className="block text-sm text-ink-soft">
-                حمّل أكثر من مليون بيت لتبحث فيها على جهازك
-              </span>
+              <span className="block font-verse text-xl font-bold">المكتبة دون اتصال</span>
+              <span className="block text-sm text-ink-soft">حمّل الأرشيف لتبحث بلا إنترنت</span>
             </span>
           </summary>
           <div className="border-t border-line/70 px-4 pt-4 pb-5 sm:px-6">

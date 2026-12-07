@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import {
   cancelSqliteInstall,
@@ -119,14 +120,26 @@ export function ArchivePanel() {
 
   return (
     <div className="space-y-4" data-testid="archive-panel">
-      <p className="text-sm text-ink-soft">
-        {status.installed && !status.damaged && counts
-          ? `مُثبّتة على هذا الجهاز: ${formatInteger(counts.verses)} بيت · ${formatInteger(counts.poems)} قصيدة · ${formatInteger(counts.poets)} شاعر.`
-          : 'المكتبة على الخادم تضم الأبيات الموثّقة فقط. يمكنك تحميل الأرشيف الكامل (أكثر من مليون بيت) إلى هذا الجهاز لتتصفحه وتبحث فيه بسرعة.'}
-      </p>
-      <p className="text-xs text-ink-soft">
-        تُقرأ أبيات الأرشيف وتُنسخ وتُشارك كسائر المكتبة؛ والنشر في المجلس والسجال للأبيات الموثّقة.
-      </p>
+      <div className="flex items-center gap-3">
+        <Image
+          src="/brand/lib-offline.webp"
+          alt=""
+          width={238}
+          height={220}
+          sizes="64px"
+          className="h-14 w-auto shrink-0"
+        />
+        <div className="min-w-0 space-y-0.5">
+          <p className="text-sm text-ink">
+            {status.installed && !status.damaged && counts
+              ? `مُثبّتة: ${formatInteger(counts.verses)} بيت · ${formatInteger(counts.poems)} قصيدة · ${formatInteger(counts.poets)} شاعر`
+              : 'أكثر من مليون بيت على جهازك، تبحث فيها بلا إنترنت.'}
+          </p>
+          <p className="text-xs text-ink-soft">
+            أبيات الأرشيف للقراءة والمشاركة، والنشر للموثّق فقط.
+          </p>
+        </div>
+      </div>
 
       {status.damaged ? (
         <p
@@ -173,7 +186,7 @@ export function ArchivePanel() {
         <div className="flex flex-wrap items-center gap-3">
           {!status.installed || status.damaged ? (
             <Button onClick={() => void askToDownload()} disabled={busy}>
-              {busy ? 'جارٍ التحضير…' : 'تحميل المكتبة الكاملة'}
+              {busy ? 'جارٍ التحضير…' : 'تحميل الأرشيف'}
             </Button>
           ) : (
             <>
@@ -193,15 +206,13 @@ export function ArchivePanel() {
           <p>
             حجم التحميل{' '}
             <strong className="tabular-nums">{formatMb(confirming.compressedBytes)}</strong>، ويشغل
-            بعد التثبيت نحو{' '}
-            <strong className="tabular-nums">{formatMb(confirming.uncompressedBytes)}</strong> على
-            جهازك. يُفضَّل أن تكون على شبكة Wi‑Fi. إن انقطع التحميل فسيُستأنف من حيث توقف.
+            نحو <strong className="tabular-nums">{formatMb(confirming.uncompressedBytes)}</strong>{' '}
+            بعد التثبيت. الأفضل على Wi‑Fi، ويُستأنف إن انقطع.
           </p>
           {isLikelyIos() ? (
             <p className="text-ink-soft">
-              على iPhone وiPad قد يحذف Safari بيانات المواقع غير المستخدمة بعد نحو أسبوع. للحفاظ على
-              الأرشيف أضف ديوان إلى الشاشة الرئيسية من زر المشاركة. وإن حُذف فسيعود التطبيق إلى
-              المكتبة الموثّقة وتستطيع إعادة التحميل.
+              على iPhone قد يحذف Safari البيانات غير المستخدمة؛ أضف ديوان إلى الشاشة الرئيسية للحفاظ
+              عليه.
             </p>
           ) : null}
           <div className="flex flex-wrap gap-3">

@@ -64,7 +64,7 @@ test('reading font size persists locally, long-press saves verse, poet/poem favo
 
   // 4. Visit /saved (مكتبتي) while signed out — items are stored privately in localStorage.
   await page.goto('/saved');
-  await expect(page.getByRole('heading', { name: 'مكتبتي', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'محفوظاتي', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'الشعراء المفضّلون' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'القصائد المحفوظة' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'الأبيات المحفوظة' })).toBeVisible();
