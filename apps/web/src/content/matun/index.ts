@@ -5,7 +5,7 @@ import sullam from './sullam-munauraq.json';
 import ajurrumiyya from './nazm-ajurrumiyya.json';
 import type { Matn, MatnField } from './types';
 
-export type { Matn, MatnField, MatnSection, MatnVerse } from './types';
+export type { Matn, MatnAudio, MatnField, MatnReciter, MatnSection, MatnVerse } from './types';
 
 /** Display order: the beginner's route through the sciences. */
 export const MATUN: Matn[] = [tuhfa, jazariyya, bayquniyya, ajurrumiyya, sullam] as Matn[];

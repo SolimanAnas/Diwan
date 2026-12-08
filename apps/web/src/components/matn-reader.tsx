@@ -1,40 +1,157 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { normalizeArabic, type Matn } from '@/content/matun';
 import { formatInteger } from '@/lib/format';
+import { useMatnAudio } from './use-matn-audio';
 
-/** The reader for one matn: contents, search, and each verse with its explanation. */
+const SIZE_KEY = 'diwan_matn_size';
+const SHARH_KEY = 'diwan_matn_sharh';
+const LAST_KEY = 'diwan_matn_last_';
+const SIZES = [0.85, 1, 1.15, 1.3] as const;
+
+function stored(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function store(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Storage blocked: the choice lasts for this visit only.
+  }
+}
+
+const clockDigits = new Intl.NumberFormat('ar-EG', { minimumIntegerDigits: 2, useGrouping: false });
+
+function formatClock(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds));
+  return `${clockDigits.format(Math.floor(whole / 60))}:${clockDigits.format(whole % 60)}`;
+}
+
+const icon = {
+  viewBox: '0 0 24 24',
+  'aria-hidden': true,
+  className: 'size-5',
+  fill: 'currentColor',
+} as const;
+
+function PlayIcon() {
+  return (
+    <svg {...icon}>
+      <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
+    </svg>
+  );
+}
+
+function PauseIcon() {
+  return (
+    <svg {...icon}>
+      <rect x="6.5" y="5" width="4" height="14" rx="1" />
+      <rect x="13.5" y="5" width="4" height="14" rx="1" />
+    </svg>
+  );
+}
+
+function StepIcon({ direction }: { direction: 1 | -1 }) {
+  // Drawn as "previous" (bar on the right, pointing right); mirrored for "next", which goes left in RTL.
+  return (
+    <svg
+      {...icon}
+      className="size-5"
+      style={{ transform: direction === 1 ? 'scaleX(-1)' : 'none' }}
+    >
+      <path d="M17 6v12a1 1 0 0 1-2 0V6a1 1 0 0 1 2 0Z" />
+      <path d="M13.5 7.2v9.6a.9.9 0 0 1-1.4.75l-6.9-4.8a.9.9 0 0 1 0-1.5l6.9-4.8a.9.9 0 0 1 1.4.75Z" />
+    </svg>
+  );
+}
+
+/** The reader for one matn: contents, search, listening, and each verse with its explanation. */
 export function MatnReader({ matn }: { matn: Matn }) {
   const [query, setQuery] = useState('');
-  const [openNotes, setOpenNotes] = useState(false);
+  const [sharhOn, setSharhOn] = useState(true);
+  const [sizeIndex, setSizeIndex] = useState(1);
+  const [follow, setFollow] = useState(true);
+  const [last, setLast] = useState(0);
   const needle = normalizeArabic(query);
+  const player = useMatnAudio(matn);
+  const verseRefs = useRef(new Map<number, HTMLElement>());
+
+  // Restore the reader's preferences and place once on the client.
+  useEffect(() => {
+    const size = Number(stored(SIZE_KEY));
+    if (Number.isInteger(size) && size >= 0 && size < SIZES.length && stored(SIZE_KEY)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore of saved choices
+      setSizeIndex(size);
+    }
+    if (stored(SHARH_KEY) === '0') setSharhOn(false);
+    setLast(Number(stored(LAST_KEY + matn.slug)) || 0);
+  }, [matn.slug]);
+
+  // Follow the verse being recited.
+  const playingVerse = player.current >= 0 ? player.current + 1 : 0;
+  useEffect(() => {
+    if (!player.playing || !follow || !playingVerse) return;
+    verseRefs.current.get(playingVerse)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [playingVerse, player.playing, follow]);
+
+  useEffect(() => {
+    if (!playingVerse) return;
+    store(LAST_KEY + matn.slug, String(playingVerse));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mirrors the saved place for the resume button
+    setLast(playingVerse);
+  }, [playingVerse, matn.slug]);
 
   const sections = useMemo(() => {
     if (!needle) return matn.sections;
     return matn.sections
       .map((section) => {
-        const titleHit = normalizeArabic(section.title).includes(needle);
-        const sharhHit = normalizeArabic(section.sharh).includes(needle);
-        const verses = section.verses.filter((verse) =>
-          normalizeArabic(`${verse.sadr} ${verse.ajuz} ${verse.note ?? ''}`).includes(needle),
-        );
-        if (titleHit || sharhHit) return { ...section, verses: section.verses };
+        const wholeSection =
+          normalizeArabic(section.title).includes(needle) ||
+          normalizeArabic(section.sharh).includes(needle);
+        const verses = wholeSection
+          ? section.verses
+          : section.verses.filter((verse) =>
+              normalizeArabic(`${verse.sadr} ${verse.ajuz} ${verse.note ?? ''}`).includes(needle),
+            );
         return { ...section, verses };
       })
-      .filter(
-        (section) =>
-          section.verses.length > 0 ||
-          normalizeArabic(section.title).includes(needle) ||
-          normalizeArabic(section.sharh).includes(needle),
-      );
+      .filter((section) => section.verses.length > 0);
   }, [matn.sections, needle]);
 
   const hasNotes = matn.sections.some((section) => section.verses.some((verse) => verse.note));
+  const scale = SIZES[sizeIndex];
+  const audioBar = player.available;
+
+  function changeSize(delta: 1 | -1) {
+    const next = Math.min(SIZES.length - 1, Math.max(0, sizeIndex + delta));
+    setSizeIndex(next);
+    store(SIZE_KEY, String(next));
+  }
+
+  function toggleSharh() {
+    setSharhOn((value) => {
+      store(SHARH_KEY, value ? '0' : '1');
+      return !value;
+    });
+  }
+
+  function resume() {
+    verseRefs.current.get(last)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (player.timed) player.playVerse(last - 1);
+  }
+
+  const buttonClass =
+    'inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-(--radius-control) border px-3 text-sm font-medium transition-colors';
 
   return (
-    <div>
-      <div className="sticky top-14 z-10 -mx-3 border-b border-line/60 bg-paper/95 px-3 py-2 backdrop-blur sm:top-16 sm:mx-0 sm:rounded-(--radius-control) sm:border">
+    <div className={audioBar ? 'pb-36 sm:pb-28' : ''}>
+      <div className="sticky top-14 z-20 -mx-3 border-b border-line/60 bg-paper/95 px-3 pb-2 pt-2 backdrop-blur sm:top-16 sm:mx-0 sm:rounded-(--radius-control) sm:border sm:px-3">
         <div className="flex items-center gap-2">
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">ابحث في المتن</span>
@@ -42,59 +159,90 @@ export function MatnReader({ matn }: { matn: Matn }) {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="ابحث في أبيات المتن وشرحه…"
+              placeholder="ابحث في الأبيات والشرح…"
               className="h-10 w-full rounded-(--radius-control) border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus:border-ink-soft focus:outline-none"
             />
           </label>
+          <div
+            role="group"
+            aria-label="حجم الخط"
+            className="flex h-10 shrink-0 overflow-hidden rounded-(--radius-control) border border-line bg-surface"
+          >
+            <button
+              type="button"
+              onClick={() => changeSize(-1)}
+              disabled={sizeIndex === 0}
+              aria-label="تصغير الخط"
+              className="w-9 cursor-pointer text-xs text-ink hover:bg-paper disabled:cursor-default disabled:text-ink-soft/50"
+            >
+              أ
+            </button>
+            <button
+              type="button"
+              onClick={() => changeSize(1)}
+              disabled={sizeIndex === SIZES.length - 1}
+              aria-label="تكبير الخط"
+              className="w-9 cursor-pointer border-s border-line text-lg leading-none text-ink hover:bg-paper disabled:cursor-default disabled:text-ink-soft/50"
+            >
+              أ
+            </button>
+          </div>
           {hasNotes ? (
             <button
               type="button"
-              aria-pressed={openNotes}
-              onClick={() => setOpenNotes((value) => !value)}
-              className={`h-10 shrink-0 cursor-pointer rounded-(--radius-control) border px-3 text-sm font-medium transition-colors ${
-                openNotes
+              aria-pressed={sharhOn}
+              onClick={toggleSharh}
+              className={`${buttonClass} ${
+                sharhOn
                   ? 'border-ink bg-ink text-paper'
                   : 'border-line bg-surface text-ink hover:border-ink-soft'
               }`}
             >
-              {openNotes ? 'إخفاء شرح الأبيات' : 'شرح الأبيات'}
+              الشرح
             </button>
           ) : null}
         </div>
-        {needle ? (
+
+        {!needle ? (
+          <nav
+            aria-label="أبواب المتن"
+            className="-mx-3 mt-2 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none]"
+          >
+            <ol className="flex w-max gap-1.5">
+              {matn.sections.map((section, index) => (
+                <li key={section.id}>
+                  <a
+                    href={`#${section.id}`}
+                    className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-3 text-xs text-ink-soft transition-colors hover:border-gilt hover:text-ink"
+                  >
+                    <span className="text-gilt tabular-nums">{formatInteger(index + 1)}</span>
+                    {section.title}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        ) : (
           <p role="status" className="mt-1.5 text-xs text-ink-soft">
             {sections.length === 0
               ? 'لا نتائج.'
               : `${formatInteger(sections.reduce((total, section) => total + section.verses.length, 0))} بيت في ${formatInteger(sections.length)} باب.`}
           </p>
-        ) : null}
+        )}
       </div>
 
-      {!needle ? (
-        <nav
-          aria-label="فهرس المتن"
-          className="mt-4 rounded-(--radius-sheet) border border-line bg-surface/70 p-3"
+      {audioBar && last > 1 && !player.playing && !needle ? (
+        <button
+          type="button"
+          onClick={resume}
+          className="mt-3 inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-(--radius-control) border border-gilt/50 bg-gilt/10 px-4 text-sm font-medium text-ink transition-colors hover:bg-gilt/20"
         >
-          <h2 className="mb-2 text-sm font-semibold">فهرس الأبواب</h2>
-          <ol className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
-            {matn.sections.map((section, index) => (
-              <li key={section.id}>
-                <a
-                  href={`#${section.id}`}
-                  className="flex min-h-8 items-baseline gap-2 text-ink-soft underline-offset-4 hover:text-ink hover:underline"
-                >
-                  <span className="w-5 shrink-0 text-xs tabular-nums text-gilt">
-                    {formatInteger(index + 1)}
-                  </span>
-                  <span className="min-w-0">{section.title}</span>
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
+          <PlayIcon />
+          تابع من البيت {formatInteger(last)}
+        </button>
       ) : null}
 
-      <div className="mt-6 space-y-8">
+      <div className="mt-6 space-y-9">
         {sections.map((section) => {
           const index = matn.sections.findIndex((item) => item.id === section.id);
           return (
@@ -102,12 +250,12 @@ export function MatnReader({ matn }: { matn: Matn }) {
               key={section.id}
               id={section.id}
               aria-labelledby={`${section.id}-title`}
-              className="scroll-mt-36"
+              className="scroll-mt-40"
             >
               <div className="flex items-center gap-3">
                 <span
                   aria-hidden="true"
-                  className="grid size-7 shrink-0 place-items-center rounded-full border border-gilt/50 text-xs font-semibold text-gilt tabular-nums"
+                  className="grid size-8 shrink-0 place-items-center rounded-full border border-gilt/60 bg-gilt/10 text-sm font-semibold text-gilt tabular-nums"
                 >
                   {formatInteger(index + 1)}
                 </span>
@@ -116,76 +264,257 @@ export function MatnReader({ matn }: { matn: Matn }) {
                 </h2>
               </div>
 
-              <div className="manuscript-frame mt-3 divide-y divide-line/50 px-3 py-1 sm:px-6">
-                {section.verses.map((verse) => (
-                  <article key={verse.n} className="py-3">
-                    <div className="flex items-start gap-3">
-                      <span
-                        aria-label={`البيت ${formatInteger(verse.n)}`}
-                        className="mt-1 w-6 shrink-0 text-xs tabular-nums text-ink-soft"
-                      >
-                        {formatInteger(verse.n)}
-                      </span>
-                      <p className="font-verse min-w-0 flex-1 text-center text-lg leading-loose text-ink sm:text-2xl">
-                        <span className="block sm:inline">{verse.sadr}</span>
-                        <span aria-hidden="true" className="mx-3 hidden text-gilt sm:inline">
-                          ◆
-                        </span>
-                        <span className="block sm:inline">{verse.ajuz}</span>
-                      </p>
-                    </div>
-                    {verse.note ? (
-                      <details
-                        key={String(openNotes)}
-                        open={openNotes}
-                        className="group mt-1 ms-9 text-sm"
-                      >
-                        <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 text-xs font-medium text-rubric [&::-webkit-details-marker]:hidden">
-                          <svg
-                            viewBox="0 0 16 16"
-                            aria-hidden="true"
-                            className="size-3.5 transition-transform group-open:rotate-180"
-                          >
-                            <path
-                              d="M3.5 6l4.5 4.5L12.5 6"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.6"
-                              strokeLinecap="round"
-                            />
-                          </svg>
-                          معنى البيت
-                        </summary>
-                        <p className="mt-1 leading-relaxed text-ink-soft">{verse.note}</p>
-                      </details>
-                    ) : null}
-                  </article>
-                ))}
-              </div>
-
               {section.sharh ? (
-                <div className="mt-3 rounded-(--radius-sheet) border border-line bg-surface/70 p-4">
-                  <h3 className="text-sm font-semibold">شرح الباب</h3>
-                  <p className="mt-1.5 leading-loose text-ink-soft">{section.sharh}</p>
-                  {section.points.length > 0 ? (
-                    <ul className="mt-3 space-y-1.5 border-t border-line/60 pt-3 text-sm">
-                      {section.points.map((point) => (
-                        <li key={point} className="flex gap-2">
-                          <span
-                            aria-hidden="true"
-                            className="mt-2 size-1.5 shrink-0 rotate-45 bg-gilt"
-                          />
-                          <span className="leading-relaxed">{point}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </div>
+                <details
+                  className="group mt-3 rounded-(--radius-sheet) border border-line bg-surface/70"
+                  open={sharhOn}
+                >
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                    شرح الباب
+                    <svg
+                      viewBox="0 0 16 16"
+                      aria-hidden="true"
+                      className="size-4 text-ink-soft transition-transform group-open:rotate-180"
+                    >
+                      <path
+                        d="M3.5 6l4.5 4.5L12.5 6"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </summary>
+                  <div className="border-t border-line/60 px-4 pb-4 pt-3">
+                    <p className="leading-loose text-ink-soft">{section.sharh}</p>
+                    {section.points.length > 0 ? (
+                      <ul className="mt-3 space-y-1.5 text-sm">
+                        {section.points.map((point) => (
+                          <li key={point} className="flex gap-2">
+                            <span
+                              aria-hidden="true"
+                              className="mt-2 size-1.5 shrink-0 rotate-45 bg-gilt"
+                            />
+                            <span className="leading-relaxed">{point}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
+                </details>
               ) : null}
+
+              <div className="mt-3 space-y-3">
+                {section.verses.map((verse) => {
+                  const active = playingVerse === verse.n;
+                  return (
+                    <article
+                      key={verse.n}
+                      id={`v${verse.n}`}
+                      ref={(node) => {
+                        if (node) verseRefs.current.set(verse.n, node);
+                        else verseRefs.current.delete(verse.n);
+                      }}
+                      className={`manuscript-frame relative overflow-hidden px-3 pb-3 pt-2.5 transition-shadow duration-300 sm:px-6 ${
+                        active
+                          ? 'shadow-[0_0_0_2px_var(--color-gilt),0_8px_24px_-8px_var(--color-gilt)]'
+                          : ''
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          aria-label={`البيت ${formatInteger(verse.n)}`}
+                          className={`grid h-7 min-w-7 place-items-center rounded-full border px-1.5 text-xs font-semibold tabular-nums ${
+                            active ? 'border-gilt bg-gilt text-paper' : 'border-gilt/50 text-gilt'
+                          }`}
+                        >
+                          {formatInteger(verse.n)}
+                        </span>
+                        {player.available && player.timed ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              active && player.playing
+                                ? player.pause()
+                                : player.playVerse(verse.n - 1)
+                            }
+                            aria-label={
+                              active && player.playing
+                                ? `إيقاف البيت ${formatInteger(verse.n)}`
+                                : `استمع إلى البيت ${formatInteger(verse.n)}`
+                            }
+                            className={`grid size-9 cursor-pointer place-items-center rounded-full border transition-colors ${
+                              active && player.playing
+                                ? 'border-ink bg-ink text-paper'
+                                : 'border-line bg-surface text-ink hover:border-ink-soft'
+                            }`}
+                          >
+                            {active && player.playing ? <PauseIcon /> : <PlayIcon />}
+                          </button>
+                        ) : null}
+                      </div>
+
+                      <p
+                        className="font-verse mt-1 space-y-0.5 text-center leading-[2.1] text-ink"
+                        style={{ fontSize: `calc(clamp(1.1rem, 4.8vw, 1.6rem) * ${scale})` }}
+                      >
+                        <span className="block font-semibold">{verse.sadr}</span>
+                        <span className="block font-semibold">{verse.ajuz}</span>
+                      </p>
+
+                      {verse.note && sharhOn ? (
+                        <div className="mt-2 border-t border-line/60 pt-2 text-sm leading-loose text-ink-soft">
+                          <span className="font-semibold text-rubric">الشرح: </span>
+                          {verse.note}
+                        </div>
+                      ) : null}
+
+                      {active ? (
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-x-0 bottom-0 h-1 bg-line/60"
+                        >
+                          <div
+                            className="h-full bg-gilt"
+                            style={{
+                              width: `${Math.round(player.progress * 100)}%`,
+                              marginInlineStart: 0,
+                              marginInlineEnd: 'auto',
+                            }}
+                          />
+                        </div>
+                      ) : null}
+                    </article>
+                  );
+                })}
+              </div>
             </section>
           );
         })}
       </div>
+
+      {audioBar ? (
+        <div
+          role="region"
+          aria-label="مشغّل المتن"
+          className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 px-3 sm:bottom-4"
+        >
+          <div className="mx-auto w-full max-w-3xl rounded-(--radius-sheet) border border-line bg-surface/95 p-2.5 shadow-lg backdrop-blur">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={player.toggle}
+                aria-label={player.playing ? 'إيقاف مؤقت' : 'تشغيل'}
+                className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-full bg-action text-on-action transition-colors hover:bg-action/90"
+              >
+                {player.loading ? (
+                  <span className="size-5 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
+                ) : player.playing ? (
+                  <PauseIcon />
+                ) : (
+                  <PlayIcon />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => player.step(-1)}
+                aria-label={player.timed ? 'البيت السابق' : 'رجوع ١٠ ثوانٍ'}
+                className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-line text-ink hover:border-ink-soft"
+              >
+                <StepIcon direction={-1} />
+              </button>
+              <button
+                type="button"
+                onClick={() => player.step(1)}
+                aria-label={player.timed ? 'البيت التالي' : 'تقديم ١٠ ثوانٍ'}
+                className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-line text-ink hover:border-ink-soft"
+              >
+                <StepIcon direction={1} />
+              </button>
+
+              <div className="min-w-0 flex-1">
+                <label className="sr-only" htmlFor="matn-reciter">
+                  القارئ
+                </label>
+                <select
+                  id="matn-reciter"
+                  value={player.reciter?.id}
+                  onChange={(event) => player.selectReciter(event.target.value)}
+                  className="h-9 w-full min-w-0 cursor-pointer truncate rounded-(--radius-control) border border-line bg-paper px-2 text-sm text-ink focus:border-ink-soft focus:outline-none"
+                >
+                  {player.reciters.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-0.5 truncate text-xs text-ink-soft" aria-live="polite">
+                  {player.error ? (
+                    'تعذّر تشغيل التسجيل. جرّب قارئًا آخر.'
+                  ) : player.timed ? (
+                    playingVerse ? (
+                      `البيت ${formatInteger(playingVerse)} من ${formatInteger(matn.verseCount)}`
+                    ) : (
+                      'اضغط تشغيل أو اختر بيتًا'
+                    )
+                  ) : (
+                    <span dir="ltr" className="inline-block">
+                      {formatClock(player.progress * (player.reciter?.duration ?? 0))} /{' '}
+                      {formatClock(player.reciter?.duration ?? 0)}
+                    </span>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-2 flex items-center gap-1.5">
+              {!player.timed ? (
+                <input
+                  type="range"
+                  min={0}
+                  max={1000}
+                  value={Math.round(player.progress * 1000)}
+                  onChange={(event) => player.seekTo(Number(event.target.value) / 1000)}
+                  aria-label="موضع التسجيل"
+                  dir="ltr"
+                  className="h-6 min-w-0 flex-1 cursor-pointer accent-[var(--color-gilt)]"
+                />
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={player.cycleRepeat}
+                    aria-label="تكرار البيت"
+                    className="inline-flex h-8 cursor-pointer items-center rounded-full border border-line px-3 text-xs text-ink hover:border-ink-soft"
+                  >
+                    تكرار: {player.repeat === 0 ? 'مستمر' : `${formatInteger(player.repeat)}×`}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={follow}
+                    onClick={() => setFollow((value) => !value)}
+                    className={`inline-flex h-8 cursor-pointer items-center rounded-full border px-3 text-xs transition-colors ${
+                      follow
+                        ? 'border-gilt bg-gilt/10 text-ink'
+                        : 'border-line text-ink-soft hover:border-ink-soft'
+                    }`}
+                  >
+                    تتبّع البيت
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={player.cycleSpeed}
+                aria-label="سرعة التشغيل"
+                className="ms-auto inline-flex h-8 min-w-14 cursor-pointer items-center justify-center rounded-full border border-line px-3 text-xs tabular-nums text-ink hover:border-ink-soft"
+              >
+                {player.speed}×
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

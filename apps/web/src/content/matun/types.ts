@@ -18,6 +18,23 @@ export interface MatnSection {
   verses: MatnVerse[];
 }
 
+export interface MatnReciter {
+  id: string;
+  name: string;
+  url: string;
+  duration: number;
+  /** [start, end] in seconds for each verse; present only for verse-timed recordings. */
+  abyat?: [number, number][];
+}
+
+export interface MatnAudio {
+  source: string;
+  /** True when every verse has its own start and end in each recording. */
+  timed: boolean;
+  note?: string;
+  reciters: MatnReciter[];
+}
+
 export interface Matn {
   slug: string;
   title: string;
@@ -35,4 +52,5 @@ export interface Matn {
   verseCount: number;
   source: string;
   sections: MatnSection[];
+  audio?: MatnAudio;
 }

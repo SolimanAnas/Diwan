@@ -84,7 +84,15 @@ export default async function MatnPage({ params }: PageProps<'/matun/[slug]'>) {
         <MatnReader matn={matn} />
       </div>
 
-      <p className="mt-10 px-1 text-xs leading-relaxed text-ink-soft">{matn.source}</p>
+      <div className="mt-10 space-y-1 px-1 text-xs leading-relaxed text-ink-soft">
+        <p>{matn.source}</p>
+        {matn.audio ? (
+          <p>
+            {matn.audio.source}
+            {matn.audio.note ? ` ${matn.audio.note}` : ''}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }
