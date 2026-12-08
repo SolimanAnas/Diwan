@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { copyToClipboard } from '@/lib/clipboard';
 import { ATTRIBUTION_LABELS } from '@/lib/labels';
 import type { FeaturedVerse } from '@/lib/library';
@@ -37,9 +37,11 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
   }
 
   const { poet, poem } = verse;
-  const longest = Math.max(verse.sadr.length, verse.ajuz?.length ?? 0);
-  // Keep both lines of the verse inside the card: smaller type for a longer hemistich.
-  const sizeClass = longest > 34 ? 'is-long' : longest > 26 ? 'is-medium' : '';
+  // Each half of the verse stays on one line: the type shrinks (never below a floor) until
+  // the longer half fits the card. Marks above and below the letters take no width.
+  const letters = (text: string) => text.replace(/[\p{M}\u0640]/gu, '').length;
+  const longest = Math.max(letters(verse.sadr), letters(verse.ajuz ?? ''));
+  const fit = Math.max(4.2, Math.min(8.6, 74 / (longest * 0.4)));
   const saved = isVerseSaved(verse.id);
 
   async function copyVerse() {
@@ -63,7 +65,10 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
         className="verse-card parchment-leaf motion-safe:animate-[verse-in_420ms_ease-out]"
         aria-live="polite"
       >
-        <div className={`verse-card-verse ${sizeClass}`}>
+        <div
+          className="verse-card-verse"
+          style={{ '--verse-fit': `${fit.toFixed(2)}cqw` } as CSSProperties}
+        >
           <Link
             href={`/verses/${verse.id}`}
             className="block rounded-lg transition-opacity duration-150 hover:opacity-90"

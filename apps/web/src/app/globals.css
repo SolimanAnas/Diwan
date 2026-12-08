@@ -505,8 +505,8 @@
   height: 4.4cqw;
 }
 .verse-card-verse {
-  top: 16%;
-  height: 39%;
+  top: 7%;
+  height: 47%;
   padding-inline: 8cqw;
   display: flex;
   align-items: center;
@@ -516,17 +516,16 @@
   width: 100%;
 }
 .verse-card .verse-hero {
-  font-size: 7.6cqw;
+  font-size: var(--verse-fit, 8.6cqw);
   line-height: 1.4;
 }
 .verse-card .verse-hero .verse-line {
   row-gap: 0.12em;
 }
-.verse-card-verse.is-medium .verse-hero {
-  font-size: 6.3cqw;
-}
-.verse-card-verse.is-long .verse-hero {
-  font-size: 5.3cqw;
+/* Each half of the verse stays on one line (the size is fitted in VerseShowcase). */
+.verse-card .verse-hemistich {
+  white-space: nowrap;
+  padding-inline: 0;
 }
 .verse-card-caption {
   top: 58%;
