@@ -15,7 +15,12 @@ export interface Viewer {
     image: string | null;
     role: 'user' | 'moderator' | 'admin';
   };
-  readonly profile: { handle: string; displayName: string; bio: string | null } | null;
+  readonly profile: {
+    handle: string;
+    displayName: string;
+    bio: string | null;
+    avatarUpdatedAt?: Date | null;
+  } | null;
 }
 
 function toRole(value: unknown): Viewer['user']['role'] {
@@ -34,6 +39,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
       handle: schema.profiles.handle,
       displayName: schema.profiles.displayName,
       bio: schema.profiles.bio,
+      avatarUpdatedAt: schema.profiles.avatarUpdatedAt,
     })
     .from(schema.profiles)
     .where(eq(schema.profiles.userId, session.user.id))

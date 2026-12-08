@@ -67,7 +67,15 @@ export default async function SettingsPage() {
           title="الحساب"
           hint="اسمك ونبذتك، وبريدك ومعرّفك"
         >
-          <ProfileForm displayName={viewer.profile.displayName} bio={viewer.profile.bio ?? ''} />
+          <ProfileForm
+            displayName={viewer.profile.displayName}
+            bio={viewer.profile.bio ?? ''}
+            avatarUrl={
+              viewer.profile.avatarUpdatedAt
+                ? `/api/avatars/${viewer.user.id}?v=${viewer.profile.avatarUpdatedAt.getTime()}`
+                : null
+            }
+          />
           <dl className="mt-8 grid gap-4 border-t border-line/70 pt-6 text-base sm:grid-cols-2">
             <div>
               <dt className="text-sm text-ink-soft">البريد</dt>

@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   check,
+  customType,
   index,
   pgTable,
   primaryKey,
@@ -10,6 +11,10 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => 'bytea',
+});
 import { users } from './auth';
 import { poets, themes } from './corpus';
 import { BIO_MAX, DISPLAY_NAME_MAX, HANDLE_PATTERN } from '../rules';
@@ -30,6 +35,7 @@ export const profiles = pgTable(
     handle: text().notNull(),
     displayName: text().notNull(),
     bio: text(),
+    avatarUpdatedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
@@ -49,6 +55,19 @@ export const profiles = pgTable(
     ),
   ],
 );
+
+/** Optional square profile picture, stored small after browser-side resize. */
+export const profileAvatars = pgTable('profile_avatars', {
+  userId: text()
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  mimeType: text().notNull(),
+  data: bytea().notNull(),
+  updatedAt: timestamp({ withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
 
 export const profileFavoritePoets = pgTable(
   'profile_favorite_poets',
