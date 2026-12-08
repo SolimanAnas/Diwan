@@ -7,9 +7,11 @@
  * (library, poems, poets, verses, daily): network first, the stored copy when
  * offline. Personal pages (feed, profile, duels, settings...), API responses
  * and recordings always come from the network and are never stored. The page
- * cache is emptied on sign-out (see lib/offline-pages.ts).
+ * cache is emptied on sign-out (see lib/offline-pages.ts). Offline, the personal
+ * pages /feed and /duels are answered by the offline page, which reads the
+ * on-device snapshots the pages saved (lib/offline-snapshots.ts).
  */
-const VERSION = 'v4';
+const VERSION = 'v5';
 const STATIC_CACHE = `static-${VERSION}`;
 const PAGE_CACHE = 'pages-v1';
 const MAX_PAGES = 80;

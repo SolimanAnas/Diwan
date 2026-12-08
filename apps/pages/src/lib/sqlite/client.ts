@@ -194,6 +194,8 @@ export async function installFullSqliteLibrary(manifest?: SqliteManifest): Promi
     counts: { poets: number; poems: number; verses: number };
   }>('install', { manifest: target, archiveUrl });
 
+  void keepArchiveAvailable();
+
   const status: SqliteStatus = {
     supported: true,
     installed: true,
@@ -204,6 +206,24 @@ export async function installFullSqliteLibrary(manifest?: SqliteManifest): Promi
   initPromise = Promise.resolve(status);
   emitStatus(status);
   return status;
+}
+
+/**
+ * After an install: ask the browser not to evict the archive under storage pressure, and
+ * make sure the worker and runtime it needs are stored by the service worker, so the
+ * archive opens offline.
+ */
+async function keepArchiveAvailable(): Promise<void> {
+  try {
+    await navigator.storage?.persist?.();
+    await Promise.all(
+      ['/diwan-sqlite-worker.js', '/sqlite/index.mjs', '/sqlite/sqlite3.wasm'].map((path) =>
+        fetch(withBase(path)),
+      ),
+    );
+  } catch {
+    // Offline use still works with whatever was stored; nothing to report.
+  }
 }
 
 export async function cancelSqliteInstall(): Promise<void> {

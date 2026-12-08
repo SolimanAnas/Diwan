@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ComposeFab } from '@/components/compose-fab';
 import { MajlisBanner } from '@/components/majlis-banner';
+import { OfflineSnapshot } from '@/components/offline-snapshot';
 import { PostCard } from '@/components/post-card';
 import { ButtonLink, buttonClass } from '@/components/ui/button';
 import { decodeCursor } from '@/lib/feed-cursor';
@@ -36,6 +37,19 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
         : tab === 'following' && viewer
           ? await getFollowingFeed(viewer.user.id, cursor)
           : await getDiscoverFeed(viewer?.user.id ?? null, cursor);
+
+  // The newest page of each tab is kept on this device (without recordings), so the
+  // مجلس can still be read offline.
+  const snapshot =
+    viewer && signedIn && !cursor && feed.posts.length > 0
+      ? {
+          tab,
+          posts: feed.posts.map((post) => ({
+            ...post,
+            audio: post.audio ? { ...post.audio, url: null } : null,
+          })),
+        }
+      : null;
 
   const tabClass = (active: boolean) =>
     `inline-flex min-h-11 items-center justify-center border-b-2 px-1 text-base transition-colors duration-150 ${
@@ -176,6 +190,9 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
               منشورات أقدم
             </Link>
           </div>
+        ) : null}
+        {viewer && snapshot ? (
+          <OfflineSnapshot userId={viewer.user.id} snapshotKey={`feed:${tab}`} data={snapshot} />
         ) : null}
         {signedIn ? <ComposeFab /> : null}
       </div>

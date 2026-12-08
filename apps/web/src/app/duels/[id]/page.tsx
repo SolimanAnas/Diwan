@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { OfflineSnapshot } from '@/components/offline-snapshot';
 import { tickDuel } from '@/lib/duels/service';
 import { getDuelView } from '@/lib/duels/view';
 import { serverEnv } from '@/lib/env';
@@ -25,5 +26,29 @@ export default async function DuelPage({ params }: PageProps<'/duels/[id]'>) {
   const inviteUrl = view.inviteCode
     ? new URL(`/duels/join/${view.inviteCode}`, serverEnv().APP_URL).toString()
     : null;
-  return <DuelRoom initial={view} inviteUrl={inviteUrl} />;
+  // A finished duel is kept on this device (without recordings) to review offline.
+  const finished = view.status === 'finished' || view.status === 'abandoned';
+  const snapshot = finished
+    ? {
+        id: view.id,
+        mode: view.mode,
+        status: view.status,
+        viewerSeat: view.viewerSeat,
+        players: view.players,
+        result: view.result,
+        progression: view.progression,
+        history: view.history.map((turn) => ({
+          ...turn,
+          verse: turn.verse ? { ...turn.verse, audioUrl: null } : null,
+        })),
+      }
+    : null;
+  return (
+    <>
+      {snapshot ? (
+        <OfflineSnapshot userId={viewer.user.id} snapshotKey={`duel:${id}`} data={snapshot} />
+      ) : null}
+      <DuelRoom initial={view} inviteUrl={inviteUrl} />
+    </>
+  );
 }
