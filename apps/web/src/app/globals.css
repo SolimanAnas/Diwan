@@ -237,173 +237,192 @@
   }
 
   /*
-   * The tagline as navigation: «اقرأ الشعر، وألقِه، وساجِل به.» Each clause opens
-   * the place where it is done. On wide screens the three clauses read across as
-   * one line, parted by the same rubric mark that parts the hemistichs of a verse.
+   * The three doors on the home page: browse, post and recite, duel. Two cards
+   * side by side, the duel card full width beneath them. Title and subtitle sit
+   * at the start (right); the round arrow sits at the end (left); the picture
+   * is a transparent cut-out with no box around it.
    */
-  /* On a phone: two compact cards side by side, the third full width beneath them. */
-  .tagline-doors {
+  .door-cards {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
-    margin: 0;
+    gap: 0.625rem;
+    max-width: 42rem;
+    margin: 0 auto;
     padding: 0;
     list-style: none;
   }
 
-  .tagline-doors > li:last-child {
+  .door-cards > li:last-child {
     grid-column: 1 / -1;
   }
 
-  .tagline-door {
+  .door-card {
     position: relative;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
     height: 100%;
+    min-height: 11.5rem;
+    padding: 0.875rem 0.875rem 0.75rem;
     border-radius: var(--radius-sheet);
-    border: 1px solid color-mix(in srgb, var(--color-line) 75%, transparent);
-    background-color: color-mix(in srgb, var(--color-surface) 72%, transparent);
-    padding: 0.5rem 0.75rem 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--color-accent) 42%, var(--color-line));
+    background: linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--color-surface) 92%, #f3e3bf),
+      var(--color-surface)
+    );
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent),
+      0 8px 22px -16px color-mix(in srgb, var(--color-ink) 35%, transparent);
     text-align: start;
-    backdrop-filter: blur(14px) saturate(160%);
     transition:
       transform 200ms cubic-bezier(0.4, 0, 0.2, 1),
-      border-color 200ms ease,
-      box-shadow 200ms ease;
+      border-color 200ms ease;
   }
 
-  /* The full-width card reads sideways: text at the start, the picture at the end. */
-  .tagline-doors > li:last-child .tagline-door {
-    flex-direction: row-reverse;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding-inline-end: 2rem;
+  .door-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-accent);
   }
 
-  /* A chevron at the end edge says "this opens". */
-  .tagline-door::after {
-    content: '‹';
-    position: absolute;
-    inset-inline-end: 0.75rem;
-    bottom: 0.5rem;
-    font-size: 1.25rem;
-    line-height: 1;
-    color: var(--color-ink-soft);
-    transition:
-      color 150ms ease,
-      translate 200ms ease;
+  .door-card:active {
+    transform: scale(0.985);
   }
 
-  .tagline-doors > li:last-child .tagline-door::after {
-    bottom: auto;
-    top: 50%;
-    translate: 0 -50%;
-  }
-
-  .tagline-door:hover::after {
-    color: var(--color-rubric);
-  }
-
-  .tagline-body {
+  .door-body {
     display: block;
     min-width: 0;
-    flex: 1;
+    margin-top: auto;
   }
 
-  .tagline-door:hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--color-rubric) 45%, var(--color-line));
-    box-shadow: 0 10px 28px -18px color-mix(in srgb, var(--color-ink) 22%, transparent);
-  }
-
-  .tagline-door:active {
-    transform: scale(0.98);
-  }
-
-  /* A small illustration above each clause: it leads the eye, it is not a heading. */
-  .tagline-icon {
+  .door-title {
     display: block;
-    height: 2.25rem;
+    font-family: var(--font-verse);
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--color-ink);
+  }
+
+  .door-sub {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+    text-wrap: balance;
+  }
+
+  .door-sub > span {
+    display: block;
+  }
+
+  .door-icon {
+    display: block;
+    order: -1;
+    height: 4.5rem;
     width: auto;
-    margin: 0 0 0.125rem;
+    margin-bottom: 0.75rem;
+    margin-inline-end: auto;
     transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .tagline-door:hover .tagline-icon {
+  .door-card:hover .door-icon {
     transform: translateY(-3px);
   }
 
-  .tagline-clause {
-    display: block;
-    font-family: var(--font-verse);
-    font-size: 1.125rem;
-    font-weight: 700;
-    line-height: 1.4;
-    color: var(--color-ink);
-    transition: color 150ms ease;
+  .door-go svg {
+    width: 1rem;
+    height: 1rem;
   }
 
-  .tagline-door:hover .tagline-clause,
-  .tagline-door:focus-visible .tagline-clause {
+  .door-go {
+    position: absolute;
+    top: 0.75rem;
+    inset-inline-end: 0.75rem;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in srgb, var(--color-accent) 70%, transparent);
+    background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+    color: var(--color-gilt);
+    transition:
+      color 150ms ease,
+      border-color 150ms ease;
+  }
+
+  .door-card:hover .door-go {
     color: var(--color-rubric);
+    border-color: var(--color-rubric);
+  }
+
+  /* The duel card: picture at the start, text in the middle, arrow at the end. */
+  .door-cards > li:last-child .door-card {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.875rem;
+    min-height: 0;
+    padding: 0.875rem 1rem;
+    border-color: color-mix(in srgb, var(--color-accent) 80%, transparent);
+    background: linear-gradient(
+      160deg,
+      color-mix(in srgb, #f6ecd2 70%, var(--color-surface)),
+      color-mix(in srgb, #efdfb4 45%, var(--color-surface))
+    );
+    box-shadow:
+      inset 0 0 0 4px color-mix(in srgb, #f6ecd2 40%, var(--color-surface)),
+      inset 0 0 0 5px color-mix(in srgb, var(--color-accent) 55%, transparent),
+      0 8px 22px -16px color-mix(in srgb, var(--color-ink) 35%, transparent);
+  }
+
+  .door-cards > li:last-child .door-icon {
+    order: -1;
+    height: 4.75rem;
+    margin: 0;
+    padding: 0;
+  }
+
+  .door-cards > li:last-child .door-body {
+    flex: 1;
+  }
+
+  .door-cards > li:last-child .door-go {
+    position: static;
+    flex-shrink: 0;
+  }
+
+  [data-theme='dark'] .door-cards > li:last-child .door-card {
+    background: linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)),
+      var(--color-surface)
+    );
+    box-shadow:
+      inset 0 0 0 4px var(--color-surface),
+      inset 0 0 0 5px color-mix(in srgb, var(--color-accent) 55%, transparent),
+      0 8px 22px -16px rgb(0 0 0 / 0.5);
   }
 
   @media (min-width: 48rem) {
-    .tagline-doors {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0;
+    .door-cards {
+      gap: 0.875rem;
     }
 
-    .tagline-doors > li:last-child {
-      grid-column: auto;
+    .door-title {
+      font-size: 1.6rem;
     }
 
-    .tagline-door,
-    .tagline-doors > li:last-child .tagline-door {
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      text-align: center;
-      border-color: transparent;
-      background-color: transparent;
-      padding: 0.75rem 0.5rem;
-      backdrop-filter: none;
-      border-radius: var(--radius-control);
+    .door-sub {
+      font-size: 0.875rem;
     }
 
-    .tagline-door:hover {
-      box-shadow: none;
+    .door-icon {
+      height: 6rem;
     }
 
-    .tagline-door::after {
-      display: none;
-    }
-
-    .tagline-icon {
-      height: 4.25rem;
-      margin: 0 auto 0.5rem;
-    }
-
-    .tagline-clause {
-      font-size: clamp(2rem, 1.4rem + 1.4vw, 2.75rem);
-    }
-
-    .tagline-doors > li {
-      position: relative;
-      padding-inline: 1.5rem;
-    }
-
-    .tagline-doors > li + li::before {
-      content: '';
-      position: absolute;
-      inset-inline-start: -0.25rem;
-      top: 2.5rem;
-      width: 0.5rem;
-      height: 0.5rem;
-      rotate: 45deg;
-      background-color: var(--color-rubric);
+    .door-cards > li:last-child .door-icon {
+      height: 5.5rem;
     }
   }
 }
@@ -626,19 +645,32 @@
 /* The plate's open field, between the round arrow at the left and the target at the right. */
 .challenge-banner-text {
   position: absolute;
-  top: 22%;
-  bottom: 14%;
-  left: 15%;
-  right: 25%;
-  display: grid;
-  place-items: center;
+  top: 6%;
+  bottom: 6%;
+  /* Centred on the top ornament (x = 49.3% of the plate), clear of the arrow and the wreath. */
+  left: 24.6%;
+  right: 26%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4cqw;
   text-align: center;
-  color: #f8ecc8;
-  font-family: var(--font-thuluth);
-  font-size: 5.6cqw;
-  font-weight: 500;
-  line-height: 1.3;
   white-space: nowrap;
+  font-family: var(--font-brand);
+}
+.challenge-banner-kicker,
+.challenge-banner-sub {
+  font-weight: 500;
+  font-size: 3.2cqw;
+  line-height: 1.15;
+  color: #e6cfa0;
+}
+.challenge-banner-title {
+  font-weight: 800;
+  font-size: 4.5cqw;
+  line-height: 1.1;
+  color: #fff8e7;
 }
 
 /*

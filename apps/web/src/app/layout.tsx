@@ -3,6 +3,7 @@ import '@fontsource/amiri/700.css';
 import '@fontsource/ibm-plex-sans-arabic/400.css';
 import '@fontsource/ibm-plex-sans-arabic/500.css';
 import '@fontsource/ibm-plex-sans-arabic/600.css';
+import '@fontsource/tajawal/500.css';
 import '@fontsource/tajawal/800.css';
 import './globals.css';
 import { brandThemeCss, getBrand } from '@workspace/brand';
