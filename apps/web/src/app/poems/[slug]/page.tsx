@@ -7,9 +7,13 @@ import { ProvenancePanel } from '@/components/provenance-panel';
 import { TrustMarks } from '@/components/trust-marks';
 import { poemDisplayTitle } from '@/lib/poem-title';
 import { getPoemPage } from '@/lib/library';
+import { getPoemRecordings } from '@/lib/posts';
+import { getViewer } from '@/lib/viewer';
+import { PostCard } from '@/components/post-card';
 import { ReportButton } from '@/components/report-button';
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
 const loadPoem = cache(async (slug: string) => (SLUG_RE.test(slug) ? getPoemPage(slug) : null));
 
@@ -31,9 +35,22 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
   // Not in the curated library: it may be in the reader's local archive.
   if (!poem) return SLUG_RE.test(slug) ? <ArchivePoem slug={slug} /> : notFound();
 
+  const viewer = await getViewer();
+  const viewerId = viewer?.user.id ?? null;
+  // Hero-collection poems live outside the database (non-UUID ids) and cannot hold recordings.
+  const recordable = UUID_RE.test(poem.id);
+  const recordings = recordable
+    ? await getPoemRecordings(poem.id, viewerId)
+    : { posts: [], nextCursor: null };
+
   return (
     <PoemReader
       curated
+      recordable={recordable}
+      recordingCount={recordings.posts.length}
+      recordings={recordings.posts.map((post) => (
+        <PostCard key={post.id} post={post} signedIn={Boolean(viewer?.profile)} />
+      ))}
       poem={{
         id: poem.id,
         slug: poem.slug,

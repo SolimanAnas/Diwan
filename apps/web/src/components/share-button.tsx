@@ -16,6 +16,7 @@ export function ShareButton({
   path,
   verse,
   appearance = 'default',
+  compact = false,
 }: {
   title: string;
   text: string;
@@ -24,6 +25,8 @@ export function ShareButton({
   verse?: Omit<ShareableVerse, 'sharePath'>;
   /** `pill` matches the reader toolbar's rounded buttons. */
   appearance?: 'default' | 'pill';
+  /** Fills its cell in a toolbar grid; the copy status floats below instead of beside. */
+  compact?: boolean;
 }) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
@@ -56,18 +59,25 @@ export function ShareButton({
 
   return (
     <>
-      <span className="inline-flex items-center gap-2">
+      <span className={compact ? 'relative flex w-full' : 'inline-flex items-center gap-2'}>
         <button
           type="button"
           onClick={share}
-          className={`inline-flex min-h-11 cursor-pointer items-center gap-2 border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:border-ink-soft ${
-            appearance === 'pill' ? 'rounded-full' : 'rounded-(--radius-control)'
-          }`}
+          className={`inline-flex cursor-pointer items-center gap-2 border border-line bg-surface text-sm font-medium text-ink transition-colors hover:border-ink-soft ${
+            compact ? 'min-h-10 w-full justify-center px-3' : 'min-h-11 px-4'
+          } ${appearance === 'pill' ? 'rounded-full' : 'rounded-(--radius-control)'}`}
         >
           <UiIcon name="share" size="xs" />
           شارك
         </button>
-        <span role="status" className="text-sm text-ink-soft">
+        <span
+          role="status"
+          className={
+            compact
+              ? 'pointer-events-none absolute top-full start-0 z-10 mt-1 whitespace-nowrap text-xs text-ink-soft'
+              : 'text-sm text-ink-soft'
+          }
+        >
           {status === 'copied'
             ? path
               ? 'نُسخ الرابط.'
@@ -81,7 +91,9 @@ export function ShareButton({
         {failedUrl ? (
           <code
             dir="ltr"
-            className="select-all rounded border border-line bg-paper px-2 py-1 text-xs text-ink"
+            className={`select-all rounded border border-line bg-paper px-2 py-1 text-xs text-ink ${
+              compact ? 'absolute top-full start-0 z-10 mt-6 max-w-[80vw] truncate' : ''
+            }`}
           >
             {failedUrl}
           </code>

@@ -79,7 +79,9 @@ export function FavoriteButton({
       aria-pressed={saved}
       aria-label={actionLabel}
       data-testid={`favorite-${kind}`}
-      className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors ${
+      className={`inline-flex cursor-pointer items-center gap-2 rounded-full border text-sm font-medium transition-colors ${
+        compact ? 'min-h-10 w-full justify-center px-3' : 'min-h-11 px-4'
+      } ${
         saved
           ? 'border-rubric/60 bg-rubric/10 text-rubric'
           : 'border-line bg-surface text-ink hover:border-ink-soft'

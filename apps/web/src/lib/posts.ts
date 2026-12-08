@@ -255,6 +255,15 @@ export function getRecordingsFeed(viewerId: string | null, cursor: FeedCursor | 
   return page(viewerId, [isNull(posts.replyToId), eq(posts.kind, 'recitation')], cursor);
 }
 
+/** Readers' published recordings of one library poem, most recent first. */
+export function getPoemRecordings(poemId: string, viewerId: string | null) {
+  return page(
+    viewerId,
+    [isNull(posts.replyToId), eq(posts.kind, 'recitation'), eq(posts.poemId, poemId)],
+    null,
+  );
+}
+
 export type ProfileTab = 'all' | 'original' | 'recitations';
 
 /**

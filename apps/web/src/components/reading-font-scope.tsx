@@ -61,45 +61,48 @@ export function ReadingFontScope({
   return (
     <div style={style} data-font-scale={scale} className="reading-font-scope">
       <div
-        className="majlis-tabs sticky top-14 z-10 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line/80 bg-paper/90 px-3 py-2 backdrop-blur-xl"
+        className="mt-3 flex flex-col gap-2 rounded-2xl border border-line/80 bg-paper/90 p-2 sm:sticky sm:top-14 sm:z-10 sm:flex-row sm:items-center sm:justify-between sm:backdrop-blur-xl"
         data-testid="reader-toolbar"
       >
         {actions}
-        <div
-          role="group"
-          aria-label="حجم خط القراءة"
-          className="ms-auto inline-flex items-center rounded-full border border-line bg-surface"
-        >
-          <button
-            type="button"
-            onClick={() => updateScale(scale - FONT_SCALE_STEP)}
-            disabled={scale <= MIN_FONT_SCALE}
-            aria-label="تصغير الخط"
-            data-testid="font-decrease"
-            className="grid size-9 cursor-pointer place-items-center rounded-full font-verse text-ink transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40"
+        <div className="flex items-center justify-between gap-2 border-t border-line/60 pt-2 sm:border-0 sm:pt-0">
+          <span className="ps-1 text-xs text-ink-soft sm:hidden">حجم الخط</span>
+          <div
+            role="group"
+            aria-label="حجم خط القراءة"
+            className="inline-flex items-center rounded-full border border-line bg-surface"
           >
-            <span aria-hidden="true" className="text-base leading-none">
-              أ<span className="text-sm">−</span>
+            <button
+              type="button"
+              onClick={() => updateScale(scale - FONT_SCALE_STEP)}
+              disabled={scale <= MIN_FONT_SCALE}
+              aria-label="تصغير الخط"
+              data-testid="font-decrease"
+              className="grid size-9 cursor-pointer place-items-center rounded-full font-verse text-ink transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <span aria-hidden="true" className="text-base leading-none">
+                أ<span className="text-sm">−</span>
+              </span>
+            </button>
+            <span
+              className="min-w-10 text-center text-xs font-medium text-ink-soft tabular-nums"
+              data-testid="font-scale-value"
+            >
+              {formatInteger(Math.round(scale * 100))}٪
             </span>
-          </button>
-          <span
-            className="min-w-10 text-center text-xs font-medium text-ink-soft tabular-nums"
-            data-testid="font-scale-value"
-          >
-            {formatInteger(Math.round(scale * 100))}٪
-          </span>
-          <button
-            type="button"
-            onClick={() => updateScale(scale + FONT_SCALE_STEP)}
-            disabled={scale >= MAX_FONT_SCALE}
-            aria-label="تكبير الخط"
-            data-testid="font-increase"
-            className="grid size-9 cursor-pointer place-items-center rounded-full font-verse text-ink transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <span aria-hidden="true" className="text-xl leading-none">
-              أ<span className="text-sm">+</span>
-            </span>
-          </button>
+            <button
+              type="button"
+              onClick={() => updateScale(scale + FONT_SCALE_STEP)}
+              disabled={scale >= MAX_FONT_SCALE}
+              aria-label="تكبير الخط"
+              data-testid="font-increase"
+              className="grid size-9 cursor-pointer place-items-center rounded-full font-verse text-ink transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <span aria-hidden="true" className="text-xl leading-none">
+                أ<span className="text-sm">+</span>
+              </span>
+            </button>
+          </div>
         </div>
       </div>
       {children}
