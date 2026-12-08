@@ -50,7 +50,7 @@ const FRAME = {
   dividerY: 524,
   sadrZone: [232, 500],
   ajuzZone: [552, 800],
-  textWidth: 780,
+  textWidth: 820,
   /** Navy name plate, and the small plate beneath it for the poem title. */
   plate: { y: 1024, width: 300 },
   titlePlate: { y: 1111, width: 340 },
@@ -90,14 +90,14 @@ function drawHemistich(
   zone: readonly [number, number],
 ) {
   const [top, bottom] = zone;
-  let px = 60;
+  let px = 84;
   let lines: string[] = [];
-  for (; px >= 40; px -= 4) {
+  for (; px >= 48; px -= 4) {
     ctx.font = `700 ${px}px Amiri, "Noto Naskh Arabic", serif`;
     lines = wrapArabicLines(ctx, text, FRAME.textWidth);
-    if (lines.length * px * 1.75 <= bottom - top) break;
+    if (lines.length * px * 1.6 <= bottom - top) break;
   }
-  const lineHeight = px * 1.75;
+  const lineHeight = px * 1.6;
   let y = (top + bottom) / 2 - ((lines.length - 1) * lineHeight) / 2;
   for (const line of lines) {
     ctx.fillText(line, FRAME.centerX, y);
@@ -214,12 +214,12 @@ function drawPlainCard(ctx: CanvasRenderingContext2D, verse: ShareableVerse, siz
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = palette.ink;
-  ctx.font = '700 54px Amiri, "Noto Naskh Arabic", serif';
+  ctx.font = '700 68px Amiri, "Noto Naskh Arabic", serif';
 
   const maxTextWidth = cardW - 140;
   const sadrLines = wrapArabicLines(ctx, verse.sadr, maxTextWidth);
   const ajuzLines = verse.ajuz ? wrapArabicLines(ctx, verse.ajuz, maxTextWidth) : [];
-  const lineHeight = 96;
+  const lineHeight = 108;
   const totalLines = sadrLines.length + ajuzLines.length;
   const gapBetweenHemistichs = ajuzLines.length > 0 ? 34 : 0;
   const blockHeight = totalLines * lineHeight + gapBetweenHemistichs;

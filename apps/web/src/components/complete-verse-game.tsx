@@ -6,7 +6,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { Verse } from '@/components/verse';
 import type { CompleteVersePuzzle } from '@/lib/daily';
-import { formatInteger } from '@/lib/format';
+import { formatStreakDays } from '@/lib/format';
 
 interface StreakState {
   lastSolvedDay: string | null;
@@ -122,7 +122,7 @@ export function CompleteVerseGame({ initialPuzzle }: { initialPuzzle: CompleteVe
         {streak > 0 ? (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-gilt/40 bg-gilt/10 py-1 pe-3.5 ps-1.5 text-xs font-semibold text-gilt tabular-nums">
             <Glyph name="streak" className="size-6" />
-            سلسلة {formatInteger(streak)} {streak === 1 ? 'يوم' : 'أيام'}
+            {formatStreakDays(streak)}
           </span>
         ) : null}
       </div>
@@ -173,7 +173,22 @@ export function CompleteVerseGame({ initialPuzzle }: { initialPuzzle: CompleteVe
               disabled={answered}
               className={`min-h-13 w-full cursor-pointer rounded-(--radius-control) border px-4 py-3 text-start font-verse text-lg leading-relaxed transition-all duration-150 motion-safe:active:scale-[0.99] disabled:cursor-default sm:text-xl ${stateClass}`}
             >
-              {option.ajuz}
+              <span className="flex items-center justify-between gap-3">
+                <span>{option.ajuz}</span>
+                {answered && isThisCorrect ? (
+                  <span aria-hidden="true" className="shrink-0 text-xl font-bold text-success">
+                    ✓
+                  </span>
+                ) : answered && isThisSelected ? (
+                  <span aria-hidden="true" className="shrink-0 text-xl font-bold text-danger">
+                    ✕
+                  </span>
+                ) : null}
+              </span>
+              {answered && isThisCorrect ? <span className="sr-only">الإجابة الصحيحة</span> : null}
+              {answered && !isThisCorrect && isThisSelected ? (
+                <span className="sr-only">إجابتك، وليست صحيحة</span>
+              ) : null}
             </button>
           );
         })}
@@ -217,7 +232,7 @@ export function CompleteVerseGame({ initialPuzzle }: { initialPuzzle: CompleteVe
               disabled={loadingNext}
               className="min-h-11"
             >
-              {loadingNext ? 'جارٍ التحميل…' : 'تحدٍّ آخر (تدريب)'}
+              {loadingNext ? 'جارٍ التحميل…' : 'تدرّب على بيت آخر'}
             </Button>
             <Link
               href={`/verses/${puzzle.id}`}

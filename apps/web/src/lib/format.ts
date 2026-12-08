@@ -63,6 +63,14 @@ interface CountForms {
   other: string;
 }
 
+/** A streak in days: «يوم واحد»، «يومين»، «٣ أيام»، «١١ يومًا». */
+export function formatStreakDays(days: number): string {
+  if (days === 1) return 'سلسلة يوم واحد';
+  if (days === 2) return 'سلسلة يومين';
+  if (days <= 10) return `سلسلة ${formatInteger(days)} أيام`;
+  return `سلسلة ${formatInteger(days)} يومًا`;
+}
+
 const pluralRules = new Intl.PluralRules('ar');
 
 /** A count with the noun in the right Arabic form: «بيتان»، «٣ أبيات»، «١١ بيتًا». */

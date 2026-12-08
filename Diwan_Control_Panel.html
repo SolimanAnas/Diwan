@@ -195,7 +195,7 @@
         font-family: var(--font-mono);
         font-size: 0.72rem;
         font-weight: 600;
-        padding: 2px 8px;
+        padding: 4px 12px;
         border-radius: 999px;
         border: 1px solid var(--border);
         background: var(--mono-bg);
@@ -426,6 +426,40 @@
         color: var(--text);
       }
 
+      .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+
+      @media (min-width: 700px) {
+        .stat-grid {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+      }
+
+      .stat {
+        padding: 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--mono-bg);
+      }
+
+      .stat-value {
+        font-size: 1.7rem;
+        font-weight: 700;
+        line-height: 1.1;
+        color: var(--gilt);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stat-label {
+        margin-top: 4px;
+        font-size: 0.78rem;
+        color: var(--text-muted);
+      }
+
       footer {
         margin-top: 24px;
         padding-top: 16px;
@@ -608,6 +642,62 @@
 
         <article class="card card-wide">
           <div class="card-header">
+            <h2 class="card-title">Users &amp; Accounts</h2>
+            <div class="badges">
+              <span class="status-pill" id="status-stats"
+                ><span class="status-dot"></span><span>Checking</span></span
+              >
+              <span class="badge" id="stats-db">—</span>
+            </div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat">
+              <div class="stat-value" id="st-signed">—</div>
+              <div class="stat-label">Connected users (signed in, valid session)</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value" id="st-active24">—</div>
+              <div class="stat-label">Active in the last 24 h</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value" id="st-total">—</div>
+              <div class="stat-label">Accounts created (total)</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value" id="st-today">—</div>
+              <div class="stat-label">Accounts created today</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value" id="st-7d">—</div>
+              <div class="stat-label">Accounts, last 7 days</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value" id="st-30d">—</div>
+              <div class="stat-label">Accounts, last 30 days</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value" id="st-sessions">—</div>
+              <div class="stat-label">Open sessions (devices)</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value" id="st-verses">—</div>
+              <div class="stat-label" id="st-library">Verses in the library</div>
+            </div>
+          </div>
+          <div class="actions">
+            <code>node scripts/dashboard-stats.mjs</code>
+            <span class="copy-status visible" id="stats-updated"></span>
+          </div>
+          <p class="note">
+            Live data comes from the stats feed on <code>127.0.0.1:3099</code> (read-only,
+            production database by default; <code>DASH_DB=local</code> for the local one). There is
+            no presence tracking, so “connected” counts users holding an unexpired sign-in session
+            (30-day sessions, refreshed at most daily), not people on the site this minute.
+          </p>
+        </article>
+
+        <article class="card card-wide">
+          <div class="card-header">
             <h2 class="card-title">Developer Commands</h2>
             <span class="badge">pnpm</span>
           </div>
@@ -751,13 +841,53 @@
             });
         }
 
+        function setText(id, v) {
+          var el = document.getElementById(id);
+          if (el) el.textContent = v;
+        }
+
+        function fmt(n) {
+          return typeof n === 'number' ? n.toLocaleString('en-US') : '—';
+        }
+
+        function loadStats() {
+          var pill = document.getElementById('status-stats');
+          fetch('http://127.0.0.1:3099/stats', { cache: 'no-store' })
+            .then(function (r) {
+              return r.json();
+            })
+            .then(function (d) {
+              if (d.error) throw new Error(d.error);
+              pill.className = 'status-pill online';
+              pill.lastElementChild.textContent = 'Live';
+              setText('stats-db', d.database);
+              setText('st-signed', fmt(d.sessions.signed_in));
+              setText('st-active24', fmt(d.sessions.active_24h));
+              setText('st-total', fmt(d.users.total));
+              setText('st-today', fmt(d.users.today));
+              setText('st-7d', fmt(d.users.last_7d));
+              setText('st-30d', fmt(d.users.last_30d));
+              setText('st-sessions', fmt(d.sessions.sessions));
+              setText('st-verses', fmt(d.library.verses));
+              setText('st-library', 'Verses · ' + fmt(d.library.poems) + ' poems');
+              setText('stats-updated', 'Updated ' + new Date(d.at).toLocaleTimeString());
+            })
+            .catch(function () {
+              pill.className = 'status-pill offline';
+              pill.lastElementChild.textContent = 'Feed offline';
+              setText('stats-updated', 'Start the feed: node scripts/dashboard-stats.mjs');
+            });
+        }
+
         function refreshAll() {
+          loadStats();
           probe('status-web', 'http://localhost:3000/api/health');
           probe('status-mailpit', 'http://localhost:8025');
         }
 
         document.getElementById('refresh-status').addEventListener('click', refreshAll);
         refreshAll();
+        setInterval(loadStats, 30000);
       })();
     </script>
   </body>

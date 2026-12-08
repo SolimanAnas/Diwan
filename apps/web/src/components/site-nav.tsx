@@ -30,7 +30,7 @@ function items(account: { href: string; label: string }): NavItem[] {
     {
       href: '/',
       label: 'الرئيسية',
-      isActive: (path) => path === '/',
+      isActive: (path) => path === '/' || path.startsWith('/daily'),
       icon: (
         <svg {...iconProps}>
           <path d="M3.5 10.5L12 4l8.5 6.5" />

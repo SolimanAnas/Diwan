@@ -27,20 +27,19 @@ export default async function DailyPage() {
   ]);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-12 px-4 py-10 sm:px-6 sm:py-14">
-      <header className="space-y-2">
-        <p className="text-sm text-ink-soft">{formatDate(now)}</p>
-        <h1 className="font-verse text-3xl font-bold sm:text-4xl">الورد اليومي</h1>
-        <p className="text-ink-soft">بيتٌ موثّق يتجدّد كل يوم، وتحدّي «أكمل البيت» من محفوظ الديوان.</p>
+    <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pt-4 pb-36 sm:space-y-8 sm:px-6 sm:pt-10">
+      <header className="space-y-1">
+        <div className="flex items-baseline justify-between gap-3">
+          <h1 className="font-verse text-2xl font-bold sm:text-4xl">الورد اليومي</h1>
+          <p className="text-xs whitespace-nowrap text-ink-soft sm:text-sm">{formatDate(now)}</p>
+        </div>
+        <p className="text-sm text-ink-soft">بيتٌ موثّق كل يوم، وتحدٍّ لإكماله.</p>
       </header>
 
       <section aria-labelledby="daily-verse-heading" className="space-y-6">
-        <div className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-1.5 rotate-45 bg-rubric" />
-          <h2 id="daily-verse-heading" className="font-verse text-2xl font-bold">
-            بيت اليوم
-          </h2>
-        </div>
+        <h2 id="daily-verse-heading" className="sr-only">
+          بيت اليوم
+        </h2>
 
         {daily ? (
           <DailyStage>
@@ -59,9 +58,9 @@ export default async function DailyPage() {
                 alt=""
                 width={640}
                 height={62}
-                className="mx-auto mb-5 h-auto w-48"
+                className="mx-auto mb-3 h-auto w-40 opacity-80"
               />
-              <p className="font-verse text-2xl font-bold">
+              <p className="font-verse text-xl font-bold sm:text-2xl">
                 {daily.verse.poet ? (
                   <Link
                     href={`/poets/${daily.verse.poet.slug}`}
@@ -86,7 +85,15 @@ export default async function DailyPage() {
               ) : null}
               <TrustMarks provenance={daily.verse.provenance} className="justify-center pt-2" />
 
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+                {daily.verse.poem.titleAr ? (
+                  <Link
+                    href={`/poems/${daily.verse.poem.slug}`}
+                    className="inline-flex min-h-10 items-center rounded-full bg-action px-5 text-sm font-medium text-on-action transition-colors hover:bg-action/90"
+                  >
+                    اقرأ القصيدة كاملة
+                  </Link>
+                ) : null}
                 <ShareButton
                   title={daily.verse.poet?.nameAr ?? 'بيت اليوم'}
                   text={`${daily.verse.sadr} … ${daily.verse.ajuz ?? ''}`}
@@ -100,7 +107,7 @@ export default async function DailyPage() {
                 />
                 <Link
                   href={`/verses/${daily.verse.id}`}
-                  className="text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline"
+                  className="inline-flex min-h-10 items-center text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline"
                 >
                   صفحة البيت ←
                 </Link>
