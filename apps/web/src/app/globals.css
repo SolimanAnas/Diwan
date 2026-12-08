@@ -8,9 +8,16 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @font-face {
-  font-family: 'Doran';
-  src: url(/fonts/doran-bold.woff2) format('woff2');
-  font-weight: 700;
+  font-family: 'Barada';
+  src: url(/fonts/barada-reqa.woff2) format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Scheherazade New';
+  src: url(/fonts/scheherazade-new-medium.woff2) format('woff2');
+  font-weight: 500;
   font-display: swap;
 }
 
@@ -33,8 +40,9 @@
   --font-sans: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
   /* The brand name «ديوان» (header and home hero). */
   --font-brand: 'Tajawal', 'IBM Plex Sans Arabic', system-ui, sans-serif;
-  /* Doran Bold display face: the home banner titles. */
-  --font-thuluth: 'Doran', 'Tajawal', sans-serif;
+  /* Scheherazade New: the home banner titles. */
+  --font-slogan: 'Barada', 'Scheherazade New', 'Amiri', serif;
+  --font-thuluth: 'Scheherazade New', 'Amiri', serif;
   --font-verse: 'Amiri', 'Noto Naskh Arabic', 'Times New Roman', serif;
 
   /* Arabic needs a slightly larger base size and generous leading for diacritics. */
@@ -511,7 +519,7 @@
   width: 100%;
 }
 .verse-card .verse-hero {
-  font-size: min(7.4cqw, calc(78cqw / (var(--chars, 30) * 0.47)));
+  font-size: min(10cqw, calc(84cqw / (var(--chars, 30) * 0.3)));
   font-weight: 700;
   line-height: 1.55;
 }
@@ -597,7 +605,7 @@
   height: 4cqw;
 }
 
-/* The daily challenge banner: the teal plate (challenge-banner.webp), its title laid over the open field. */
+/* The daily challenge banner: the teal plate (challenge-banner-v2.webp), its title laid over the open field. */
 .challenge-banner {
   position: relative;
   display: block;
@@ -605,7 +613,7 @@
   max-width: 42rem;
   margin-inline: auto;
   aspect-ratio: 2012 / 481;
-  background: url(/brand/challenge-banner.webp) center / 100% 100% no-repeat;
+  background: url(/brand/challenge-banner-v2.webp) center / 100% 100% no-repeat;
   filter: drop-shadow(0 6px 12px rgb(0 0 0 / 0.14));
   transition: transform 200ms ease;
 }
@@ -627,8 +635,8 @@
   text-align: center;
   color: #f8ecc8;
   font-family: var(--font-thuluth);
-  font-size: 5.02cqw;
-  font-weight: 700;
+  font-size: 5.6cqw;
+  font-weight: 500;
   line-height: 1.3;
   white-space: nowrap;
 }
@@ -669,9 +677,9 @@
   text-shadow: 0 1px 14px rgb(255 255 255 / 0.55);
 }
 .home-hero-tagline {
-  font-family: var(--font-thuluth);
-  font-weight: 700;
-  color: #17203a;
+  font-family: var(--font-slogan);
+  font-weight: 400;
+  color: #263653;
   text-shadow: 0 1px 10px rgb(255 255 255 / 0.6);
 }
 [data-theme='dark'] .home-hero-name {
@@ -679,7 +687,7 @@
   text-shadow: 0 2px 12px rgb(0 0 0 / 0.45);
 }
 [data-theme='dark'] .home-hero-tagline {
-  color: #f3eee0;
+  color: #fcf1cf;
   text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
 }
 

@@ -46,7 +46,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <HomeHero name={brand.name} tagline={brand.tagline} />
+      <HomeHero name={brand.name} />
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <div className="relative -mt-3 pb-4 sm:mt-0 sm:pt-6 sm:pb-10">
           {verse ? (
@@ -61,8 +61,8 @@ export default async function HomePage() {
 
         <div className="space-y-3 pb-6 sm:space-y-4 sm:pb-16">
           <CorpusStats verses={stats.verses} poems={stats.poems} poets={stats.poets} />
-          <Link href="/daily" className="challenge-banner" aria-label="بيت اليوم وتحدّي أكمل البيت">
-            <span className="challenge-banner-text">بيت اليوم وتحدّي أكمل البيت</span>
+          <Link href="/daily" className="challenge-banner" aria-label="تحدي اليوم: أكمل البيت">
+            <span className="challenge-banner-text">تحدي اليوم ... أكمل البيت</span>
           </Link>
         </div>
 
