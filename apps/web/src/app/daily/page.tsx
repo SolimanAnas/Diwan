@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { CompleteVerseGame } from '@/components/complete-verse-game';
 import { DailyStage } from '@/components/daily-stage';
+import { FavoriteVerseButton } from '@/components/favorite-verse-button';
 import { ProvenancePanel } from '@/components/provenance-panel';
 import { ShareButton } from '@/components/share-button';
-import { TrustMarks } from '@/components/trust-marks';
+import { TrustMarks, VerifiedSeal } from '@/components/trust-marks';
 import { Verse } from '@/components/verse';
 import { getCompleteVersePuzzle, getDailyVerse } from '@/lib/daily';
 import { buildDayKey } from '@/lib/daily-rules';
@@ -27,26 +28,37 @@ export default async function DailyPage() {
   ]);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pt-4 pb-36 sm:space-y-8 sm:px-6 sm:pt-10">
-      <header className="space-y-1">
+    <div className="mx-auto w-full max-w-3xl space-y-3 px-3 pt-2 pb-32 sm:space-y-6 sm:px-6 sm:pt-8">
+      <header className="space-y-0.5 px-1">
         <div className="flex items-baseline justify-between gap-3">
-          <h1 className="font-verse text-2xl font-bold sm:text-4xl">الورد اليومي</h1>
+          <h1 className="font-verse text-xl font-bold leading-tight sm:text-4xl">الورد اليومي</h1>
           <p className="text-xs whitespace-nowrap text-ink-soft sm:text-sm">{formatDate(now)}</p>
         </div>
-        <p className="text-sm text-ink-soft">بيتٌ موثّق كل يوم، وتحدٍّ لإكماله.</p>
+        <p className="text-xs leading-snug text-ink-soft sm:text-sm">
+          بيتٌ موثّق كل يوم، وتحدٍّ لإكماله.
+        </p>
       </header>
 
-      <section aria-labelledby="daily-verse-heading" className="space-y-6">
+      <section aria-labelledby="daily-verse-heading" className="space-y-3">
         <h2 id="daily-verse-heading" className="sr-only">
           بيت اليوم
         </h2>
 
         {daily ? (
-          <DailyStage>
+          <DailyStage
+            badge={
+              daily.verse.provenance.verificationStatus === 'verified' ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-gilt/40 bg-gilt/10 py-0.5 pe-2 ps-1.5 text-xs font-semibold text-gilt">
+                  <VerifiedSeal className="size-3.5" />
+                  موثّق
+                </span>
+              ) : null
+            }
+          >
             <Verse
               sadr={daily.verse.sadr}
               ajuz={daily.verse.ajuz}
-              className="verse-hero"
+              className="verse-hero verse-tight"
               poetName={daily.verse.poet?.nameAr}
               poemTitle={daily.verse.poem.titleAr}
               sharePath={`/verses/${daily.verse.id}`}
@@ -58,9 +70,9 @@ export default async function DailyPage() {
                 alt=""
                 width={640}
                 height={62}
-                className="mx-auto mb-3 h-auto w-40 opacity-80"
+                className="mx-auto mb-1.5 h-auto w-28 opacity-80"
               />
-              <p className="font-verse text-xl font-bold sm:text-2xl">
+              <p className="font-verse text-lg font-bold leading-tight sm:text-2xl">
                 {daily.verse.poet ? (
                   <Link
                     href={`/poets/${daily.verse.poet.slug}`}
@@ -73,7 +85,7 @@ export default async function DailyPage() {
                 )}
               </p>
               {daily.verse.poem.titleAr ? (
-                <p className="mt-1 text-ink-soft">
+                <p className="text-sm leading-snug text-ink-soft">
                   من{' '}
                   <Link
                     href={`/poems/${daily.verse.poem.slug}`}
@@ -83,35 +95,49 @@ export default async function DailyPage() {
                   </Link>
                 </p>
               ) : null}
-              <TrustMarks provenance={daily.verse.provenance} className="justify-center pt-2" />
+              {daily.verse.provenance.attributionConfidence !== 'established' ? (
+                <TrustMarks
+                  provenance={{
+                    ...daily.verse.provenance,
+                    verificationStatus: 'unreviewed',
+                  }}
+                  className="justify-center pt-1"
+                />
+              ) : null}
 
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+              <div className="mt-3 flex items-stretch gap-2">
                 {daily.verse.poem.titleAr ? (
                   <Link
                     href={`/poems/${daily.verse.poem.slug}`}
-                    className="inline-flex min-h-10 items-center rounded-full bg-action px-5 text-sm font-medium text-on-action transition-colors hover:bg-action/90"
+                    className="inline-flex min-h-10 flex-1 items-center justify-center rounded-(--radius-control) bg-action px-3 text-sm font-medium text-on-action transition-colors hover:bg-action/90"
                   >
                     اقرأ القصيدة كاملة
                   </Link>
                 ) : null}
-                <ShareButton
-                  title={daily.verse.poet?.nameAr ?? 'بيت اليوم'}
-                  text={`${daily.verse.sadr} … ${daily.verse.ajuz ?? ''}`}
-                  path={`/verses/${daily.verse.id}`}
-                  verse={{
-                    sadr: daily.verse.sadr,
-                    ajuz: daily.verse.ajuz,
-                    poetName: daily.verse.poet?.nameAr,
-                    poemTitle: daily.verse.poem.titleAr,
-                  }}
-                />
-                <Link
-                  href={`/verses/${daily.verse.id}`}
-                  className="inline-flex min-h-10 items-center text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline"
-                >
-                  صفحة البيت ←
-                </Link>
+                <div className="w-[5.5rem] shrink-0">
+                  <FavoriteVerseButton verseId={daily.verse.id} />
+                </div>
+                <div className="w-[5.5rem] shrink-0">
+                  <ShareButton
+                    compact
+                    title={daily.verse.poet?.nameAr ?? 'بيت اليوم'}
+                    text={`${daily.verse.sadr} … ${daily.verse.ajuz ?? ''}`}
+                    path={`/verses/${daily.verse.id}`}
+                    verse={{
+                      sadr: daily.verse.sadr,
+                      ajuz: daily.verse.ajuz,
+                      poetName: daily.verse.poet?.nameAr,
+                      poemTitle: daily.verse.poem.titleAr,
+                    }}
+                  />
+                </div>
               </div>
+              <Link
+                href={`/verses/${daily.verse.id}`}
+                className="mt-1.5 inline-flex min-h-8 items-center text-xs text-ink-soft underline-offset-4 hover:text-ink hover:underline"
+              >
+                صفحة البيت ←
+              </Link>
             </div>
 
             <ProvenancePanel
@@ -124,7 +150,7 @@ export default async function DailyPage() {
             />
           </DailyStage>
         ) : (
-          <p className="manuscript-frame p-6 text-center text-ink-soft">
+          <p className="manuscript-frame p-4 text-center text-ink-soft">
             لا توجد أبيات موثّقة بعد لعرض بيت اليوم.
           </p>
         )}

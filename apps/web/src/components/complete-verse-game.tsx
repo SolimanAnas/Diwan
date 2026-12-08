@@ -109,27 +109,40 @@ export function CompleteVerseGame({ initialPuzzle }: { initialPuzzle: CompleteVe
   ].filter(Boolean);
 
   return (
-    <div className="manuscript-frame p-6 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="manuscript-frame p-3.5 sm:p-8">
+      <div className="flex items-center justify-between gap-2">
         <div>
-          <span className="inline-flex items-center gap-2 text-xs font-medium text-ink-soft">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium leading-none text-ink-soft">
             <span aria-hidden="true" className="size-1.5 rotate-45 bg-rubric" />
             <span>{puzzle.dayKey ? 'تحدّي اليوم' : 'وضع التدريب'}</span>
           </span>
-          <h2 className="mt-1 font-verse text-2xl font-bold sm:text-3xl">أكمل البيت</h2>
+          <h2 className="mt-0.5 font-verse text-xl font-bold leading-tight sm:text-3xl">
+            أكمل البيت
+          </h2>
         </div>
 
         {streak > 0 ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-gilt/40 bg-gilt/10 py-1 pe-3.5 ps-1.5 text-xs font-semibold text-gilt tabular-nums">
-            <Glyph name="streak" className="size-6" />
+          <span className="inline-flex items-center gap-1 rounded-full border border-gilt/40 bg-gilt/10 py-0.5 pe-2.5 ps-1 text-xs font-semibold text-gilt tabular-nums">
+            <Glyph name="streak" className="size-5" />
             {formatStreakDays(streak)}
           </span>
         ) : null}
       </div>
 
-      {hints.length > 0 ? <p className="mt-2 text-sm text-ink-soft">{hints.join(' · ')}</p> : null}
+      {hints.length > 0 ? (
+        <ul className="mt-2 flex flex-wrap gap-1.5">
+          {hints.map((hint) => (
+            <li
+              key={hint}
+              className="rounded-full border border-line bg-paper/70 px-2.5 py-0.5 text-xs leading-5 text-ink-soft"
+            >
+              {hint}
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
-      <div className="mt-6 rounded-(--radius-control) bg-paper/75 p-5 text-center">
+      <div className="mt-3 rounded-(--radius-control) bg-paper/75 px-3 py-3 text-center sm:p-5">
         {answered && correctOption ? (
           <Verse
             sadr={puzzle.sadr}
@@ -139,22 +152,27 @@ export function CompleteVerseGame({ initialPuzzle }: { initialPuzzle: CompleteVe
             sharePath={`/verses/${puzzle.id}`}
           />
         ) : (
-          <div className="space-y-2">
-            <p className="font-verse text-2xl font-bold leading-relaxed text-ink sm:text-3xl">
+          <div className="space-y-0.5">
+            <p className="font-verse text-xl font-bold leading-snug text-ink sm:text-3xl">
               {puzzle.sadr}
             </p>
-            <p className="font-verse text-lg text-ink-soft">… اختر العجز الصحيح …</p>
+            <p
+              aria-label="اختر العجز الصحيح"
+              className="font-verse text-lg leading-snug text-rubric/80 sm:text-xl"
+            >
+              … … …
+            </p>
           </div>
         )}
       </div>
 
-      <div className="mt-5 grid gap-2.5" role="group" aria-label="خيارات إكمال البيت">
+      <div className="mt-3 grid gap-1.5" role="group" aria-label="خيارات إكمال البيت">
         {puzzle.options.map((option) => {
           const isThisCorrect = option.id === puzzle.correctId;
           const isThisSelected = option.id === selectedId;
 
           let stateClass =
-            'border-line bg-surface/85 text-ink hover:border-rubric/60 hover:-translate-y-0.5 hover:shadow-sm';
+            'border-line bg-surface/85 text-ink hover:border-rubric/60 hover:shadow-sm';
           if (answered) {
             if (isThisCorrect) {
               stateClass = 'border-success bg-success/12 text-ink font-semibold';
@@ -171,16 +189,16 @@ export function CompleteVerseGame({ initialPuzzle }: { initialPuzzle: CompleteVe
               type="button"
               onClick={() => handleSelect(option.id)}
               disabled={answered}
-              className={`min-h-13 w-full cursor-pointer rounded-(--radius-control) border px-4 py-3 text-start font-verse text-lg leading-relaxed transition-all duration-150 motion-safe:active:scale-[0.99] disabled:cursor-default sm:text-xl ${stateClass}`}
+              className={`min-h-11 w-full cursor-pointer rounded-(--radius-control) border px-3 py-1.5 text-start font-verse text-base leading-snug transition-all duration-150 motion-safe:active:scale-[0.99] disabled:cursor-default sm:min-h-13 sm:px-4 sm:py-3 sm:text-xl ${stateClass}`}
             >
               <span className="flex items-center justify-between gap-3">
                 <span>{option.ajuz}</span>
                 {answered && isThisCorrect ? (
-                  <span aria-hidden="true" className="shrink-0 text-xl font-bold text-success">
+                  <span aria-hidden="true" className="shrink-0 text-lg font-bold text-success">
                     ✓
                   </span>
                 ) : answered && isThisSelected ? (
-                  <span aria-hidden="true" className="shrink-0 text-xl font-bold text-danger">
+                  <span aria-hidden="true" className="shrink-0 text-lg font-bold text-danger">
                     ✕
                   </span>
                 ) : null}
@@ -195,8 +213,8 @@ export function CompleteVerseGame({ initialPuzzle }: { initialPuzzle: CompleteVe
       </div>
 
       {answered ? (
-        <div className="mt-6 space-y-4 border-t border-line/70 pt-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-3 space-y-2 rounded-(--radius-control) border border-line/70 bg-paper/60 px-3 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
             <p className={`text-sm font-semibold ${isCorrect ? 'text-success' : 'text-danger'}`}>
               {isCorrect ? 'أحسنت! إجابة صحيحة.' : 'ليست هذه؛ البيت الصحيح موضّح أعلاه.'}
             </p>
@@ -225,12 +243,12 @@ export function CompleteVerseGame({ initialPuzzle }: { initialPuzzle: CompleteVe
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center justify-between gap-3">
             <Button
               variant="secondary"
               onClick={handlePracticeNext}
               disabled={loadingNext}
-              className="min-h-11"
+              className="min-h-10"
             >
               {loadingNext ? 'جارٍ التحميل…' : 'تدرّب على بيت آخر'}
             </Button>

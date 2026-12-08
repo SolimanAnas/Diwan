@@ -217,6 +217,14 @@
     }
   }
 
+  /* The daily verse card: lines closer together so the card stays short on a phone. */
+  .verse-hero.verse-tight {
+    line-height: 1.6;
+  }
+  .verse-hero.verse-tight .verse-line {
+    row-gap: 0.05em;
+  }
+
   /* Verses in running lists (a duel's turns, search results): a step smaller than the reader's size. */
   .verse-compact {
     font-size: clamp(0.95rem, calc(4.6cqi * var(--verse-ratio)), calc(var(--verse-size) * 0.82));
@@ -559,7 +567,10 @@
 }
 .verse-card .verse-hero {
   font-size: min(9.5cqw, calc(79.8cqw / (var(--chars, 30) * 0.3)));
+  /* Amiri has only regular and bold; a hairline stroke gives the in-between medium weight. */
   font-weight: 400;
+  -webkit-text-stroke: 0.022em currentColor;
+  color: #4a2a14;
   line-height: 1.55;
 }
 .verse-card .verse-hero .verse-line {
