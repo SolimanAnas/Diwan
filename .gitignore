@@ -186,3 +186,7 @@ packages/db/dist-sqlite/
 # Generated from packages/archive-client (node scripts/next-with-env.mjs)
 apps/web/public/sqlite
 apps/web/public/diwan-sqlite-worker.js
+
+# Local-only dashboard (do not publish)
+Diwan_Control_Panel.html
+scripts/dashboard-stats.mjs
