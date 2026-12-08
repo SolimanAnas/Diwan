@@ -61,7 +61,7 @@ export function ReadingFontScope({
   return (
     <div style={style} data-font-scale={scale} className="reading-font-scope">
       <div
-        className="mt-4 flex flex-wrap items-center justify-between gap-2"
+        className="majlis-tabs sticky top-14 z-10 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line/80 bg-paper/90 px-3 py-2 backdrop-blur-xl"
         data-testid="reader-toolbar"
       >
         {actions}
@@ -76,7 +76,7 @@ export function ReadingFontScope({
             disabled={scale <= MIN_FONT_SCALE}
             aria-label="تصغير الخط"
             data-testid="font-decrease"
-            className="grid size-10 cursor-pointer place-items-center rounded-full font-verse text-ink transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40"
+            className="grid size-9 cursor-pointer place-items-center rounded-full font-verse text-ink transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40"
           >
             <span aria-hidden="true" className="text-base leading-none">
               أ<span className="text-sm">−</span>
@@ -94,7 +94,7 @@ export function ReadingFontScope({
             disabled={scale >= MAX_FONT_SCALE}
             aria-label="تكبير الخط"
             data-testid="font-increase"
-            className="grid size-10 cursor-pointer place-items-center rounded-full font-verse text-ink transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40"
+            className="grid size-9 cursor-pointer place-items-center rounded-full font-verse text-ink transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40"
           >
             <span aria-hidden="true" className="text-xl leading-none">
               أ<span className="text-sm">+</span>

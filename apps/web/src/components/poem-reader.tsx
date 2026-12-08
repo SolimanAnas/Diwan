@@ -37,7 +37,7 @@ export interface ReaderPoem {
   verses: ReaderVerse[];
 }
 
-const chip = 'rounded-full border border-line bg-paper px-3 py-0.5';
+const chip = 'rounded-full border border-line bg-paper px-2.5 py-0.5';
 
 function NeighbourLink({ link, direction }: { link: ReaderPoemLink; direction: 'prev' | 'next' }) {
   const prev = direction === 'prev';
@@ -90,7 +90,7 @@ export function PoemReader({
     : `${title}${poem.poetName ? ` — ${poem.poetName}` : ''}\n\n${lines.join('\n')}`;
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 pt-8 pb-36 sm:px-6 sm:pt-12 sm:pb-24">
+    <div className="mx-auto w-full max-w-4xl px-4 pt-4 pb-32 sm:px-6 sm:pt-8 sm:pb-24">
       <nav aria-label="مسار التصفح" className="text-sm text-ink-soft">
         <Link href="/library" className="hover:text-ink hover:underline">
           المكتبة
@@ -105,13 +105,14 @@ export function PoemReader({
         ) : null}
       </nav>
 
-      <header className="manuscript-frame mt-4 space-y-3 p-5 sm:p-8">
-        <div aria-hidden="true" className="flex items-center gap-2">
+      <header className="manuscript-frame mt-3 space-y-3 p-4 text-center sm:p-7">
+        <div aria-hidden="true" className="flex items-center justify-center gap-2.5">
+          <span className="h-px flex-1 bg-line/70" />
           <span className="size-1.5 rotate-45 bg-rubric" />
           <span className="h-px flex-1 bg-line/70" />
         </div>
-        <h1 className="font-verse text-3xl leading-[1.5] font-bold sm:text-4xl">{title}</h1>
-        <p className="text-lg">
+        <h1 className="font-verse text-2xl font-bold leading-[1.45] sm:text-4xl">{title}</h1>
+        <p className="text-base font-medium text-rubric sm:text-lg">
           {poem.poetSlug && poem.poetName ? (
             <Link href={`/poets/${poem.poetSlug}`} className="underline-offset-4 hover:underline">
               {poem.poetName}
@@ -120,7 +121,7 @@ export function PoemReader({
             (poem.poetName ?? 'مجهول القائل')
           )}
         </p>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+        <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-ink-soft sm:text-sm">
           {poem.eraName ? <span className={chip}>{poem.eraName}</span> : null}
           {poem.meterName ? <span className={chip}>بحر {poem.meterName}</span> : null}
           {poem.rhymeLetter ? <span className={chip}>قافيتها {poem.rhymeLetter}</span> : null}
@@ -128,7 +129,7 @@ export function PoemReader({
             {formatCount(poem.verses.length, VERSE_FORMS)}
           </span>
         </div>
-        {trust}
+        {trust ? <div className="flex justify-center">{trust}</div> : null}
       </header>
 
       <ReadingFontScope
@@ -153,7 +154,7 @@ export function PoemReader({
             {poem.id ? (
               <Link
                 href={`/compose?poem=${poem.id}`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-sm font-medium text-ink transition-colors hover:border-ink-soft"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-medium text-ink transition-colors hover:border-ink-soft sm:text-sm"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4">
                   <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
@@ -171,69 +172,75 @@ export function PoemReader({
           </div>
         }
       >
-        {poem.completeness === 'excerpt' ? (
-          <p className="mt-5 border-s-2 border-rubric ps-4 text-sm text-ink-soft">
-            نعرض هنا {formatCount(poem.verses.length, VERSE_FORMS)} من القصيدة، لا القصيدة كاملة.
-            الأرقام ترتيب البيت في المرجع حيث تحققنا منه، والنقاط موضع أبيات لم ننشرها.
-          </p>
-        ) : null}
+        <div className="manuscript-frame mt-3 overflow-hidden px-3 py-2 sm:px-6 sm:py-4">
+          {poem.completeness === 'excerpt' ? (
+            <p className="mb-3 border-s-2 border-rubric ps-3 text-xs leading-relaxed text-ink-soft sm:text-sm">
+              نعرض هنا {formatCount(poem.verses.length, VERSE_FORMS)} من القصيدة، لا القصيدة كاملة.
+              الأرقام ترتيب البيت في المرجع حيث تحققنا منه، والنقاط موضع أبيات لم ننشرها.
+            </p>
+          ) : null}
 
-        <ol className="mt-3 divide-y divide-line/60 border-y border-line/60" aria-label="الأبيات">
-          {poem.verses.map((verse, index) => {
-            const previous = poem.verses[index - 1];
-            const gap =
-              index > 0 &&
-              verse.sourceLine !== null &&
-              previous?.sourceLine !== null &&
-              previous !== undefined &&
-              verse.sourceLine !== (previous.sourceLine ?? 0) + 1;
-            const number = verse.sourceLine ?? index + 1;
-            return (
-              <Fragment key={verse.id}>
-                {gap ? (
-                  <li
-                    aria-hidden="true"
-                    className="py-1 text-center text-xl tracking-[0.6em] text-ink-soft"
-                  >
-                    ⋯
-                  </li>
-                ) : null}
-                <li
-                  id={`v${verse.position}`}
-                  className="grid scroll-mt-24 grid-cols-[1.75rem_1fr] items-start gap-1.5 py-4 sm:grid-cols-[2.5rem_1fr] sm:gap-2"
-                >
-                  {curated ? (
-                    <Link
-                      href={`/verses/${verse.id}`}
-                      className="mt-2 text-xs text-ink-soft/70 tabular-nums hover:text-rubric sm:text-sm"
-                      aria-label={`افتح البيت ${formatInteger(number)}`}
+          <p className="border-b border-line/50 pb-2 text-center text-xs text-ink-soft">
+            اضغط مطوّلًا على أي بيت لحفظه أو مشاركته بطاقةً
+          </p>
+
+          <ol className="divide-y divide-line/60" aria-label="الأبيات">
+            {poem.verses.map((verse, index) => {
+              const previous = poem.verses[index - 1];
+              const gap =
+                index > 0 &&
+                verse.sourceLine !== null &&
+                previous?.sourceLine !== null &&
+                previous !== undefined &&
+                verse.sourceLine !== (previous.sourceLine ?? 0) + 1;
+              const number = verse.sourceLine ?? index + 1;
+              const numBadgeClass =
+                'grid size-7 place-items-center rounded-full border border-line/75 bg-paper text-xs font-medium text-ink-soft tabular-nums transition-colors hover:border-rubric hover:text-rubric';
+              return (
+                <Fragment key={verse.id}>
+                  {gap ? (
+                    <li
+                      aria-hidden="true"
+                      className="py-1 text-center text-xl tracking-[0.6em] text-ink-soft"
                     >
-                      {formatInteger(number)}
-                    </Link>
-                  ) : (
-                    <span className="mt-2 text-xs text-ink-soft/70 tabular-nums sm:text-sm">
-                      {formatInteger(number)}
-                    </span>
-                  )}
-                  <Verse
-                    verseId={curated ? verse.id : undefined}
-                    sadr={verse.sadr}
-                    ajuz={verse.ajuz}
-                    poetName={poem.poetName}
-                    poemTitle={title}
-                    sharePath={curated ? `/verses/${verse.id}` : null}
-                  />
-                </li>
-              </Fragment>
-            );
-          })}
-        </ol>
+                      ⋯
+                    </li>
+                  ) : null}
+                  <li
+                    id={`v${verse.position}`}
+                    className="grid scroll-mt-28 grid-cols-[2rem_1fr] items-center gap-2 py-3.5 sm:grid-cols-[2.5rem_1fr] sm:gap-3 sm:py-4"
+                  >
+                    {curated ? (
+                      <Link
+                        href={`/verses/${verse.id}`}
+                        className={numBadgeClass}
+                        aria-label={`افتح البيت ${formatInteger(number)}`}
+                      >
+                        {formatInteger(number)}
+                      </Link>
+                    ) : (
+                      <span className={numBadgeClass}>{formatInteger(number)}</span>
+                    )}
+                    <Verse
+                      verseId={curated ? verse.id : undefined}
+                      sadr={verse.sadr}
+                      ajuz={verse.ajuz}
+                      poetName={poem.poetName}
+                      poemTitle={title}
+                      sharePath={curated ? `/verses/${verse.id}` : null}
+                    />
+                  </li>
+                </Fragment>
+              );
+            })}
+          </ol>
+        </div>
       </ReadingFontScope>
 
       {previousPoem || nextPoem ? (
         <nav
           aria-label={poem.poetName ? `قصائد ${poem.poetName}` : 'قصائد الشاعر'}
-          className="mt-8 grid grid-cols-2 gap-3"
+          className="mt-8 grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3"
         >
           {previousPoem ? <NeighbourLink link={previousPoem} direction="prev" /> : <span />}
           {nextPoem ? <NeighbourLink link={nextPoem} direction="next" /> : null}
