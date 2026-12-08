@@ -11,7 +11,7 @@
  * pages /feed and /duels are answered by the offline page, which reads the
  * on-device snapshots the pages saved (lib/offline-snapshots.ts).
  */
-const VERSION = 'v7';
+const VERSION = 'v8';
 const STATIC_CACHE = `static-${VERSION}`;
 const PAGE_CACHE = 'pages-v1';
 const MAX_PAGES = 80;
