@@ -7,6 +7,8 @@ export interface MatnVerse {
   ajuz: string;
   /** Short original explanation of this verse. */
   note?: string;
+  /** Commentary of al-Dabbaʿ quoted from the printed book, where available. */
+  dabba?: string;
 }
 
 export interface MatnSection {

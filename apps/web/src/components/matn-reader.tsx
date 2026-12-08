@@ -119,7 +119,9 @@ export function MatnReader({ matn }: { matn: Matn }) {
         const verses = wholeSection
           ? section.verses
           : section.verses.filter((verse) =>
-              normalizeArabic(`${verse.sadr} ${verse.ajuz} ${verse.note ?? ''}`).includes(needle),
+              normalizeArabic(
+                `${verse.sadr} ${verse.ajuz} ${verse.note ?? ''} ${verse.dabba ?? ''}`,
+              ).includes(needle),
             );
         return { ...section, verses };
       })
@@ -454,6 +456,15 @@ export function MatnReader({ matn }: { matn: Matn }) {
                           <span className="font-semibold text-rubric">الشرح: </span>
                           {verse.note}
                         </div>
+                      ) : null}
+
+                      {verse.dabba && sharhOn ? (
+                        <details className="group mt-2 text-sm">
+                          <summary className="inline-flex min-h-8 cursor-pointer items-center gap-1 font-semibold text-rubric">
+                            شرح الشيخ الضبّاع
+                          </summary>
+                          <p className="mt-1 leading-loose text-ink-soft">{verse.dabba}</p>
+                        </details>
                       ) : null}
 
                       {active ? (

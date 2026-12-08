@@ -546,19 +546,20 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
         {!searching ? (
           <Link
             href="/matun"
-            className="manuscript-frame mt-3 flex items-center justify-between gap-3 px-4 py-3 transition-shadow hover:shadow-md"
+            aria-label="المتون العلمية"
+            className="group mt-3 block [perspective:1200px]"
           >
-            <span>
-              <span className="block font-verse text-lg font-bold leading-tight">
-                المتون العلمية
-              </span>
-              <span className="block text-xs leading-snug text-ink-soft">
-                تحفة الأطفال والجزرية والبيقونية والآجرومية وألفية ابن مالك والسلّم المنورق
-                والشاطبية، بنصّها وشرحها.
-              </span>
-            </span>
-            <span aria-hidden="true" className="shrink-0 text-rubric">
-              ←
+            <Image
+              src="/brand/matun-banner.png"
+              alt="المتون العلمية"
+              width={1200}
+              height={351}
+              sizes="(min-width: 1024px) 1024px, 100vw"
+              className="h-auto w-full origin-center transition-transform duration-300 [filter:drop-shadow(0_2px_1px_rgb(60_40_10/0.25))_drop-shadow(0_10px_14px_rgb(60_40_10/0.28))_drop-shadow(0_22px_28px_rgb(60_40_10/0.18))] group-hover:[transform:translateY(-3px)_rotateX(3deg)] motion-reduce:transition-none"
+            />
+            <span className="mt-2 block px-1 text-center text-xs leading-snug text-ink-soft">
+              تحفة الأطفال والجزرية والبيقونية والآجرومية وألفية ابن مالك والسلّم المنورق والشاطبية،
+              بنصّها وشرحها.
             </span>
           </Link>
         ) : null}
