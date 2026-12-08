@@ -546,27 +546,17 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
         {!searching ? (
           <Link
             href="/matun"
-            aria-label="المتون العلمية"
-            className="group mt-3 block [perspective:1200px]"
+            aria-label="المتون العلمية — من حفظ المتون حاز الفنون"
+            className="mt-2.5 block transition-opacity hover:opacity-95 active:scale-[0.998] motion-reduce:transition-none"
           >
-            <span className="relative block transition-transform duration-300 [container-type:inline-size] group-hover:[transform:translateY(-3px)_rotateX(3deg)] motion-reduce:transition-none">
-              <Image
-                src="/brand/matun-banner.png"
-                alt="المتون العلمية"
-                width={1200}
-                height={351}
-                sizes="(min-width: 1024px) 1024px, 100vw"
-                className="h-auto w-full origin-center transition-transform duration-300 [filter:drop-shadow(0_2px_1px_rgb(60_40_10/0.25))_drop-shadow(0_10px_14px_rgb(60_40_10/0.28))_drop-shadow(0_22px_28px_rgb(60_40_10/0.18))]"
-              />
-              <span
-                className="absolute start-[7%] end-[38%] top-[52%] whitespace-nowrap text-center font-semibold leading-snug text-[#202B3D]/85"
-                style={{ fontSize: 'max(7px, 1.6cqw)' }}
-              >
-                تحفة الأطفال · الجزرية · البيقونية · الآجرومية
-                <br />
-                الألفية · السلّم المنورق · الشاطبية
-              </span>
-            </span>
+            <Image
+              src="/brand/matun-banner.png"
+              alt="المتون العلمية — من حفظ المتون حاز الفنون"
+              width={1001}
+              height={296}
+              sizes="(min-width: 1024px) 1024px, 100vw"
+              className="matun-banner-art block h-auto w-full"
+            />
           </Link>
         ) : null}
         {!searching ? <LibraryDiscovery /> : null}
