@@ -63,20 +63,6 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
         className="verse-card parchment-leaf motion-safe:animate-[verse-in_420ms_ease-out]"
         aria-live="polite"
       >
-        <p className="verse-card-tab">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            aria-hidden="true"
-          >
-            <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
-            <path d="M3.5 10h17M8 3v4M16 3v4" strokeLinecap="round" />
-          </svg>
-          <span>بيت اليوم</span>
-        </p>
-
         <div className={`verse-card-verse ${sizeClass}`}>
           <Link
             href={`/verses/${verse.id}`}
