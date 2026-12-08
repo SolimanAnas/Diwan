@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.diwanlibrary.twa",
+      "sha256_cert_fingerprints": [
+        "0F:20:1A:22:A4:C3:7F:B8:99:2E:99:97:51:4C:03:57:AF:BF:2D:4C:52:6C:3F:76:8A:A9:E5:23:99:69:39:DD"
+      ]
+    }
+  }
+]

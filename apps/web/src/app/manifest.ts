@@ -45,6 +45,27 @@ export default function manifest(): MetadataRoute.Manifest {
         form_factor: 'narrow',
         label: 'قارئ القصيدة',
       },
+      {
+        src: '/brand/store/shot-majlis.png',
+        sizes: '780x1688',
+        type: 'image/png',
+        form_factor: 'narrow',
+        label: 'المجلس: أبيات وخواطر القرّاء',
+      },
+      {
+        src: '/brand/store/shot-duels.png',
+        sizes: '780x1688',
+        type: 'image/png',
+        form_factor: 'narrow',
+        label: 'السجال: مستواك ونقاطك',
+      },
+      {
+        src: '/brand/store/shot-profile.png',
+        sizes: '780x1688',
+        type: 'image/png',
+        form_factor: 'narrow',
+        label: 'ملفي: منشوراتك وتسجيلاتك',
+      },
     ],
     shortcuts: [
       {
