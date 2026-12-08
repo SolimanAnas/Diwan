@@ -543,6 +543,24 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
         <div className="pt-2 pb-1">
           <SearchForm query={query} facets={facets} />
         </div>
+        {!searching ? (
+          <Link
+            href="/matun"
+            className="manuscript-frame mt-3 flex items-center justify-between gap-3 px-4 py-3 transition-shadow hover:shadow-md"
+          >
+            <span>
+              <span className="block font-verse text-lg font-bold leading-tight">
+                المتون العلمية
+              </span>
+              <span className="block text-xs leading-snug text-ink-soft">
+                تحفة الأطفال والجزرية والبيقونية والآجرومية والسلّم المنورق، بنصّها وشرحها.
+              </span>
+            </span>
+            <span aria-hidden="true" className="shrink-0 text-rubric">
+              ←
+            </span>
+          </Link>
+        ) : null}
         {!searching ? <LibraryDiscovery /> : null}
         {searching ? (
           <>

@@ -63,8 +63,8 @@ export function ShareButton({
         <button
           type="button"
           onClick={share}
-          className={`inline-flex cursor-pointer items-center gap-2 border border-line bg-surface text-sm font-medium text-ink transition-colors hover:border-ink-soft ${
-            compact ? 'min-h-10 w-full justify-center px-3' : 'min-h-11 px-4'
+          className={`inline-flex cursor-pointer items-center gap-2 whitespace-nowrap border border-line bg-surface text-sm font-medium text-ink transition-colors hover:border-ink-soft ${
+            compact ? 'h-10 w-full justify-center gap-1.5 px-2' : 'min-h-11 px-4'
           } ${appearance === 'pill' ? 'rounded-full' : 'rounded-(--radius-control)'}`}
         >
           <UiIcon name="share" size="xs" />

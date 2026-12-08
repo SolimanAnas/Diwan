@@ -23,7 +23,7 @@ const iconProps = {
   strokeLinejoin: 'round' as const,
 };
 
-const LIBRARY_PATHS = ['/library', '/poets', '/poems', '/verses'];
+const LIBRARY_PATHS = ['/library', '/poets', '/poems', '/verses', '/matun'];
 
 function items(account: { href: string; label: string }): NavItem[] {
   return [

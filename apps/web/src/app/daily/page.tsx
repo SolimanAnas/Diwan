@@ -115,7 +115,7 @@ export default async function DailyPage() {
                 {daily.verse.poem.titleAr ? (
                   <Link
                     href={`/poems/${daily.verse.poem.slug}`}
-                    className="inline-flex min-h-10 items-center justify-center rounded-(--radius-control) bg-action px-3 text-sm font-medium text-on-action transition-colors hover:bg-action/90"
+                    className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-(--radius-control) border border-line bg-surface px-2 text-sm font-medium text-ink transition-colors hover:border-ink-soft"
                   >
                     اقرأ القصيدة
                   </Link>

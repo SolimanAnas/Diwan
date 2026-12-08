@@ -17,7 +17,7 @@ export function FavoriteVerseButton({ verseId }: { verseId: string }) {
         if (!saved) duelSound.play('verseVerified');
         void toggleVerse(verseId);
       }}
-      className={`inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-(--radius-control) border bg-surface px-3 text-sm font-medium transition-colors ${
+      className={`inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-(--radius-control) border bg-surface px-2 text-sm font-medium transition-colors ${
         saved ? 'border-rubric text-rubric' : 'border-line text-ink hover:border-ink-soft'
       }`}
     >
