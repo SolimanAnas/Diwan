@@ -40,7 +40,7 @@ const CARDS = [
 export function LibraryDiscovery() {
   return (
     <>
-      <ul className="mt-3 grid grid-cols-2 gap-2.5">
+      <ul className="mt-2 grid grid-cols-2 gap-1.5">
         {CARDS.map((card) => (
           <li key={card.title} className="min-w-0">
             <Link
@@ -71,7 +71,7 @@ export function LibraryDiscovery() {
       </ul>
       <Link
         href="/saved"
-        className="mt-2.5 flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line/80 bg-surface font-verse text-lg font-bold text-ink shadow-[0_6px_16px_-12px_rgb(80_55_10/0.35)] transition-colors hover:border-accent"
+        className="mt-1.5 flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-line/80 bg-surface font-verse text-lg font-bold text-ink shadow-[0_6px_16px_-12px_rgb(80_55_10/0.35)] transition-colors hover:border-accent"
       >
         <Image
           src="/brand/lib2-saved.webp"
