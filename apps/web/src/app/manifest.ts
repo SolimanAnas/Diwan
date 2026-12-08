@@ -23,6 +23,29 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: brand.assets.icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
       { src: brand.assets.iconMaskable, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
+    screenshots: [
+      {
+        src: '/brand/store/shot-daily.png',
+        sizes: '780x1688',
+        type: 'image/png',
+        form_factor: 'narrow',
+        label: 'الورد اليومي: بيت موثّق كل يوم',
+      },
+      {
+        src: '/brand/store/shot-library.png',
+        sizes: '780x1688',
+        type: 'image/png',
+        form_factor: 'narrow',
+        label: 'المكتبة: قصائد وشعراء',
+      },
+      {
+        src: '/brand/store/shot-poem.png',
+        sizes: '780x1688',
+        type: 'image/png',
+        form_factor: 'narrow',
+        label: 'قارئ القصيدة',
+      },
+    ],
     shortcuts: [
       {
         name: 'المجلس',
