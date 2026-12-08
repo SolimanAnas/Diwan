@@ -461,55 +461,53 @@
 }
 
 /*
- * The home verse card: a quiet parchment frame (verse-card-simple.webp, 2.14:1,
- * transparent corners) with the verse in the middle, then poet, poem and actions.
- * The content is a centred column; every size is a share of the card's width
- * (cqw), so the layout scales as a whole.
+ * The home verse card: the parchment frame (verse-card.webp, 16:9, transparent
+ * corners) with its title tab on top, the verse in the upper half, the divider
+ * at 56%, then poet, poem and actions below it. Every size is a share of the
+ * card's width (cqw), so the layout scales as a whole.
  */
 .verse-card {
   position: relative;
   container: vcard / inline-size;
-  aspect-ratio: 1570 / 733;
+  aspect-ratio: 1672 / 941;
   max-width: 42rem;
   margin-inline: auto;
   isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
-  gap: 1.2cqw;
-  padding: 5cqw 7cqw;
   font-family: var(--font-verse);
 }
-.verse-card.parchment-leaf {
-  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.18));
-}
+/* The frame: a muted, plain parchment border. */
 .verse-card::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: url(/brand/verse-card-simple.webp) center / 100% 100% no-repeat;
+  background: url(/brand/verse-card-simple.webp) 100% 100% / 100% 100% no-repeat;
 }
 .verse-card > * {
+  position: absolute;
+  inset-inline: 0;
   margin: 0;
 }
-/* A small label above the verse, in place of the old banner tab. */
 .verse-card-tab {
+  top: 1.5%;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1.2cqw;
+  gap: 1.6cqw;
+  height: 9%;
   color: var(--brand-ink-soft);
-  font-size: 2.8cqw;
-  font-weight: 600;
+  font-size: 4.2cqw;
+  font-weight: 700;
   line-height: 1;
 }
 .verse-card-tab svg {
-  width: 3cqw;
-  height: 3cqw;
+  width: 4.4cqw;
+  height: 4.4cqw;
 }
 .verse-card-verse {
+  top: 16%;
+  height: 39%;
+  padding-inline: 8cqw;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -518,19 +516,20 @@
   width: 100%;
 }
 .verse-card .verse-hero {
-  font-size: 6.4cqw;
+  font-size: 7.6cqw;
   line-height: 1.4;
 }
 .verse-card .verse-hero .verse-line {
   row-gap: 0.12em;
 }
 .verse-card-verse.is-medium .verse-hero {
-  font-size: 5.4cqw;
+  font-size: 6.3cqw;
 }
 .verse-card-verse.is-long .verse-hero {
-  font-size: 4.6cqw;
+  font-size: 5.3cqw;
 }
 .verse-card-caption {
+  top: 58%;
   text-align: center;
 }
 .verse-card-poet {
@@ -538,18 +537,18 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  font-size: 4cqw;
+  font-size: 4.6cqw;
   line-height: 1.3;
 }
 .verse-card-refresh {
   position: absolute;
-  inset-inline-end: 4cqw;
+  inset-inline-end: 6cqw;
   top: 50%;
   translate: 0 -50%;
   display: grid;
   place-items: center;
-  width: 6cqw;
-  height: 6cqw;
+  width: 7.5cqw;
+  height: 7.5cqw;
   border-radius: 9999px;
   border: 1px solid var(--brand-line);
   background: rgb(255 248 232 / 0.7);
@@ -561,10 +560,11 @@
 }
 .verse-card-poem {
   margin: 0.6cqw 0 0;
-  font-size: 3cqw;
+  font-size: 3.4cqw;
   color: var(--brand-ink-soft);
 }
 .verse-card-actions {
+  top: 81%;
   display: flex;
   justify-content: center;
   gap: 2cqw;
@@ -575,14 +575,14 @@
   align-items: center;
   justify-content: center;
   gap: 1.2cqw;
-  min-height: 6.2cqw;
-  padding-inline: 2.6cqw;
+  min-height: 7cqw;
+  padding-inline: 3cqw;
   border-radius: 9999px;
   border: 1px solid var(--brand-line);
   background: rgb(255 248 232 / 0.75);
   color: var(--brand-ink);
   font-family: inherit;
-  font-size: 2.8cqw;
+  font-size: 3.1cqw;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
