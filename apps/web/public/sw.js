@@ -11,7 +11,7 @@
  * pages /feed and /duels are answered by the offline page, which reads the
  * on-device snapshots the pages saved (lib/offline-snapshots.ts).
  */
-const VERSION = 'v5';
+const VERSION = 'v6';
 const STATIC_CACHE = `static-${VERSION}`;
 const PAGE_CACHE = 'pages-v1';
 const MAX_PAGES = 80;
@@ -19,12 +19,26 @@ const PUBLIC_PAGE =
   /^\/(?:$|library$|daily$|about\/|privacy$|terms$|poems\/[^/]+$|poets\/[^/]+$|verses\/[^/]+$)/u;
 const OFFLINE_URL = '/offline';
 const PRECACHE = [OFFLINE_URL, '/favicon.ico', '/brand/icon-192.png'];
+// Reading pages stored on install, so the app opens offline from the very first launch
+// (the home page is the installed app's start URL). A failure here never blocks install.
+const WARM_PAGES = ['/', '/library'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(STATIC_CACHE)
       .then((cache) => cache.addAll(PRECACHE))
+      .then(() =>
+        Promise.all(
+          WARM_PAGES.map((path) =>
+            fetch(path)
+              .then((response) =>
+                response.ok && !response.redirected ? storePage(path, response) : undefined,
+              )
+              .catch(() => undefined),
+          ),
+        ),
+      )
       .then(() => self.skipWaiting()),
   );
 });
