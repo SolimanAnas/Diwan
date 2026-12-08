@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { schema } from '@workspace/db';
 import { INITIAL_RATING } from '@workspace/duel-engine';
 import { eq } from 'drizzle-orm';
+import { OfflineSnapshot } from '@/components/offline-snapshot';
 import { PageHero } from '@/components/page-hero';
 import { RankLevelCard } from '@/components/rank-level-card';
 import { getDb } from '@/lib/db';
@@ -138,6 +139,15 @@ export default async function DuelsPage() {
 
   return (
     <>
+      <OfflineSnapshot
+        userId={viewer.user.id}
+        snapshotKey="duels"
+        data={{
+          rating: myRating,
+          xp: myXp,
+          duels: duels.map((duel) => ({ ...duel, updatedAt: duel.updatedAt.toISOString() })),
+        }}
+      />
       <PageHero
         src="/brand/duels-banner.webp"
         width={1200}
@@ -226,8 +236,8 @@ export default async function DuelsPage() {
               ))}
             </ol>
             <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-              الخصم الافتراضي خصم آلي يجيبك بأبيات موثّقة من المكتبة فقط؛ ليس شاعرًا ولا ذكاءً
-              يتقمّص شاعرًا.
+              الخصم الافتراضي خصم آلي يجيبك بأبيات موثّقة من المكتبة فقط؛ ليس شاعرًا ولا ذكاءً يتقمّص
+              شاعرًا.
             </p>
           </div>
         </details>

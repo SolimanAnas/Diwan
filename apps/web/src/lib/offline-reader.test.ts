@@ -1,6 +1,7 @@
 import { normalizeForSearch } from '@workspace/arabic';
 import { describe, expect, it } from 'vitest';
-import { normalizerSource } from './offline-reader';
+import { normalizerSource, offlineReaderScript } from './offline-reader';
+import { SNAPSHOT_DB, SNAPSHOT_STORE } from './offline-snapshots';
 
 // The offline page cannot import the shared package, so it carries a generated
 // copy of the search normaliser. It must agree with normalizeForSearch exactly.
@@ -17,5 +18,14 @@ describe('offline reader normaliser', () => {
     '',
   ])('matches normalizeForSearch for %j', (sample) => {
     expect(offlineNorm(sample)).toBe(normalizeForSearch(sample));
+  });
+});
+
+describe('offline reader script', () => {
+  it('is valid JavaScript and reads the snapshot store the pages write to', () => {
+    const script = offlineReaderScript();
+    expect(() => new Function(script)).not.toThrow();
+    expect(script).toContain(JSON.stringify(SNAPSHOT_DB));
+    expect(script).toContain(JSON.stringify(SNAPSHOT_STORE));
   });
 });

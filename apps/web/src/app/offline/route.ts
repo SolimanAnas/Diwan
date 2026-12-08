@@ -47,6 +47,18 @@ export function GET() {
   .verses .v span:last-child, .verse-link span:last-child { padding-inline-start: 2rem; }
   .title { font-family: 'Amiri', 'Noto Naskh Arabic', serif; font-size: 1.3rem; text-decoration: none; display: block; }
   .pager { display: flex; justify-content: space-between; margin-top: 1rem; }
+  .topnav, .tabs { display: flex; gap: 1rem; margin: 0 0 1rem; }
+  .topnav a, .tabs a { color: var(--soft); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; border-bottom: 2px solid transparent; }
+  .topnav a[aria-current], .tabs a[aria-current] { color: var(--ink); border-color: var(--rubric); font-weight: 600; }
+  .posts { display: grid; gap: .75rem; }
+  .post { border: 1px solid var(--line); border-radius: 1rem; padding: .75rem 1rem; }
+  .post-head { display: flex; flex-direction: column; margin: 0 0 .5rem; }
+  .post .v { display: block; font-family: 'Amiri', 'Noto Naskh Arabic', serif; font-size: 1.4rem; line-height: 2; margin: 0; }
+  .post .v span, .verses .v .meta { display: block; }
+  .post .body { white-space: pre-wrap; margin: .25rem 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0; }
+  .chips a { display: inline-block; padding: .25rem .75rem; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; }
+  details { margin: 0 0 .5rem; } summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
   button:focus-visible { outline: 2px solid var(--rubric); outline-offset: 2px; }
 </style>
 <script>try{var t=localStorage.getItem('appearance.theme'),d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':t==='light'?'light':'warm'}catch(e){}</script>
@@ -57,7 +69,7 @@ export function GET() {
   <div id="fallback">
   <p class="verse"><span>وما الدهرُ إلا من رواةِ قلائدي</span><span class="mark" aria-hidden="true"></span><span>إذا قلتُ شعرًا أصبحَ الدهرُ منشدا</span></p>
   <h1>لا اتصال بالإنترنت</h1>
-  <p>${name} يحتاج إلى الاتصال ليعرض الأبيات والسجال. أعد المحاولة حين يعود الاتصال.</p>
+  <p>${name} يحتاج إلى الاتصال ليعرض هذه الصفحة. أعد المحاولة حين يعود الاتصال.</p>
   <button type="button" onclick="location.reload()">أعد المحاولة</button>
   </div>
 </main>
