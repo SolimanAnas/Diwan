@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { DropdownMenu } from 'radix-ui';
 import { useState } from 'react';
 import { authClient } from '@/lib/auth-client';
+import { clearOfflinePages } from '@/lib/offline-pages';
 
 const item =
   'flex min-h-11 cursor-pointer select-none items-center rounded-lg px-3 text-base text-ink outline-none ' +
@@ -26,6 +27,7 @@ export function AccountMenu({
   async function signOut() {
     setSigningOut(true);
     await authClient.signOut();
+    await clearOfflinePages();
     router.replace('/');
     router.refresh();
   }

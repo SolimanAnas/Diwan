@@ -56,3 +56,29 @@ test('offline, pages fall back to the offline page (production build)', async ({
   await page.getByRole('button', { name: 'أعد المحاولة' }).click();
   await expect(page.getByRole('heading', { name: 'لا اتصال بالإنترنت' })).toHaveCount(0);
 });
+
+test('offline, a public page already visited is still readable (production build)', async ({
+  page,
+  context,
+}) => {
+  test.skip(!process.env.CI, 'service worker is off in development');
+  await page.goto('/poets/al-mutanabbi');
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.reload();
+  await expect
+    .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)))
+    .toBe(true);
+  await page.reload(); // stored by the worker on this load
+  await page.waitForTimeout(500);
+
+  await context.setOffline(true);
+  await page.goto('/poets/al-mutanabbi');
+  await expect(page.getByRole('heading', { name: 'لا اتصال بالإنترنت' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // An unvisited personal page still gets the offline page.
+  await page.goto('/feed');
+  await expect(page.getByRole('heading', { name: 'لا اتصال بالإنترنت' })).toBeVisible();
+  await context.setOffline(false);
+});

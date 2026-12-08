@@ -1,14 +1,20 @@
 /*
- * Service worker: makes the app installable and gives it an offline page.
+ * Service worker: makes the app installable and readable offline.
  *
- * Deliberately conservative. It caches only files that never change once
- * built (hashed Next.js assets, fonts, brand icons), one offline page, and the
- * optional archive reader's worker and SQLite runtime.
- * Pages, API responses and recordings always come from the network and are
- * never stored, so nothing personal stays on a shared device after sign-out.
+ * It caches files that never change once built (hashed Next.js assets, fonts,
+ * brand icons), one offline page, the optional archive reader's worker and
+ * SQLite runtime, and the PUBLIC reading pages the person has visited
+ * (library, poems, poets, verses, daily): network first, the stored copy when
+ * offline. Personal pages (feed, profile, duels, settings...), API responses
+ * and recordings always come from the network and are never stored. The page
+ * cache is emptied on sign-out (see lib/offline-pages.ts).
  */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const STATIC_CACHE = `static-${VERSION}`;
+const PAGE_CACHE = 'pages-v1';
+const MAX_PAGES = 80;
+const PUBLIC_PAGE =
+  /^\/(?:$|library$|daily$|about\/|privacy$|terms$|poems\/[^/]+$|poets\/[^/]+$|verses\/[^/]+$)/u;
 const OFFLINE_URL = '/offline';
 const PRECACHE = [OFFLINE_URL, '/favicon.ico', '/brand/icon-192.png'];
 
@@ -26,15 +32,30 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => key !== STATIC_CACHE).map((key) => caches.delete(key))),
+        Promise.all(
+          keys
+            .filter((key) => key !== STATIC_CACHE && key !== PAGE_CACHE)
+            .map((key) => caches.delete(key)),
+        ),
       )
       .then(() => self.clients.claim()),
   );
 });
 
+async function storePage(path, response) {
+  const cache = await caches.open(PAGE_CACHE);
+  await cache.put(path, response);
+  const keys = await cache.keys();
+  for (const old of keys.slice(0, Math.max(0, keys.length - MAX_PAGES))) await cache.delete(old);
+}
+
 /** Files whose URL changes whenever their content does: safe to serve from cache. */
 function isImmutable(url) {
-  return url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/brand/');
+  return (
+    url.pathname.startsWith('/_next/static/') ||
+    url.pathname.startsWith('/brand/') ||
+    url.pathname.startsWith('/_next/image')
+  );
 }
 
 self.addEventListener('fetch', (event) => {
@@ -46,11 +67,25 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/') || request.headers.has('range')) return;
 
   if (request.mode === 'navigate') {
-    // Pages: always the network. Offline, the offline page.
+    // Pages: the network first. Public reading pages are kept for offline use;
+    // offline, the stored copy, else the offline page.
+    const keep = PUBLIC_PAGE.test(url.pathname) && !url.search;
     event.respondWith(
-      fetch(request).catch(() =>
-        caches.match(OFFLINE_URL).then((cached) => cached ?? Response.error()),
-      ),
+      fetch(request)
+        .then((response) => {
+          if (keep && response.ok && !response.redirected) {
+            const copy = response.clone();
+            event.waitUntil(storePage(url.pathname, copy));
+          }
+          return response;
+        })
+        .catch(async () => {
+          if (keep) {
+            const stored = await caches.open(PAGE_CACHE).then((c) => c.match(url.pathname));
+            if (stored) return stored;
+          }
+          return caches.match(OFFLINE_URL).then((cached) => cached ?? Response.error());
+        }),
     );
     return;
   }

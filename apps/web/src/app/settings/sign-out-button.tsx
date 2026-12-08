@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { authClient } from '@/lib/auth-client';
+import { clearOfflinePages } from '@/lib/offline-pages';
 
 export function SignOutButton() {
   const router = useRouter();
@@ -20,6 +21,7 @@ export function SignOutButton() {
       setFailed(true);
       return;
     }
+    await clearOfflinePages();
     dialog.current?.close();
     router.replace('/');
     router.refresh();
