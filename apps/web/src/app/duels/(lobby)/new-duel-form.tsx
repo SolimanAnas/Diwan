@@ -2,12 +2,11 @@
 
 import { useActionState, useState } from 'react';
 import { createDuelAction, type NewDuelState } from '@/app/actions/duels';
+import { BotLevelDot } from '@/components/bot-level';
+import { RadioCard } from '@/components/radio-card';
 import { Button } from '@/components/ui/button';
 import { FormMessage } from '@/components/ui/field';
 import { unlockDuelSound } from '@/lib/duels/duel-sound-unlock';
-import { submitKeepingInput } from '@/lib/forms';
-import { BotLevelDot } from '@/components/bot-level';
-import { RadioCard } from '@/components/radio-card';
 import {
   BOT_LEVELS,
   BOT_PROFILES,
@@ -18,16 +17,23 @@ import {
   type DuelMode,
 } from '@/lib/duels/shared';
 import { formatInteger } from '@/lib/format';
+import { submitKeepingInput } from '@/lib/forms';
 
 const chip =
-  'flex min-h-11 cursor-pointer items-center justify-center rounded-(--radius-control) ' +
-  'border-[1.5px] border-line bg-surface px-1 text-sm has-[:checked]:border-ink has-[:checked]:bg-selected has-[:checked]:font-semibold ' +
+  'flex min-h-10 cursor-pointer items-center justify-center rounded-(--radius-control) ' +
+  'border-[1.5px] border-line bg-surface px-1 text-sm transition-colors has-[:checked]:border-ink has-[:checked]:bg-selected has-[:checked]:font-semibold ' +
   'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus';
 
 const MODE_SHORT: Record<DuelMode, string> = {
   last_letter: 'يبدأ كل بيت بآخر حرف نطق به خصمك.',
   same_letter: 'تبدأ الأبيات كلها بحرف تختاره الآن.',
 };
+
+function strikesLabel(strikes: number): string {
+  if (strikes === 1) return 'خطأ واحد';
+  if (strikes === 2) return 'خطآن';
+  return `${formatInteger(strikes)} أخطاء`;
+}
 
 export type DuelOpponent = 'friend' | 'library';
 
@@ -40,6 +46,8 @@ export function NewDuelForm({
 }) {
   const [state, action, pending] = useActionState<NewDuelState, FormData>(createDuelAction, {});
   const [mode, setMode] = useState<DuelMode>('last_letter');
+  const [turnSeconds, setTurnSeconds] = useState<number>(60);
+  const [strikesToLose, setStrikesToLose] = useState<number>(3);
 
   return (
     <form
@@ -47,12 +55,12 @@ export function NewDuelForm({
         unlockDuelSound();
         submitKeepingInput(action)(event);
       }}
-      className="space-y-5"
+      className="space-y-4"
       noValidate
     >
       <fieldset>
         <legend className="mb-2 text-sm font-medium">الخصم</legend>
-        <div className="grid gap-2">
+        <div className="grid gap-2 sm:grid-cols-2">
           <RadioCard
             name="opponent"
             value="friend"
@@ -77,7 +85,7 @@ export function NewDuelForm({
       {opponent === 'friend' ? (
         <fieldset>
           <legend className="mb-2 text-sm font-medium">نوع السجال</legend>
-          <div className="grid gap-2">
+          <div className="grid gap-2 sm:grid-cols-2">
             <RadioCard name="isRanked" value="0" defaultChecked title="سجال ودّي">
               نقاط خبرة فقط، دون تأثير على التصنيف.
             </RadioCard>
@@ -116,7 +124,7 @@ export function NewDuelForm({
 
       <fieldset>
         <legend className="mb-2 text-sm font-medium">قاعدة الحرف</legend>
-        <div className="grid gap-2">
+        <div className="grid gap-2 sm:grid-cols-2">
           {(Object.keys(MODE_LABELS) as DuelMode[]).map((value) => (
             <RadioCard
               key={value}
@@ -131,7 +139,7 @@ export function NewDuelForm({
           ))}
         </div>
         {mode === 'last_letter' ? (
-          <p className="mt-2.5 rounded-(--radius-control) bg-paper px-3 py-2 text-xs leading-relaxed text-ink-soft">
+          <p className="mt-2 rounded-(--radius-control) border border-line/60 bg-paper/75 px-3 py-2 text-xs leading-relaxed text-ink-soft">
             مثال: «غشينا» تنتهي بالنون، و«تعرفي» بالفاء — حرف العلة في آخر البيت لا يُحسب إلا إذا كان
             من أصل الكلمة.
           </p>
@@ -141,7 +149,7 @@ export function NewDuelForm({
       {mode === 'same_letter' ? (
         <fieldset>
           <legend className="mb-2 text-sm font-medium">الحرف</legend>
-          <div className="grid grid-cols-7 gap-2">
+          <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
             {DUEL_LETTERS.map((letter, index) => (
               <label key={letter} className={`${chip} font-verse text-xl`}>
                 <input
@@ -158,42 +166,73 @@ export function NewDuelForm({
         </fieldset>
       ) : null}
 
-      <div className="space-y-6">
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium">وقت الإنشاد في كل دور</legend>
-          <div className="grid grid-cols-4 gap-2.5">
-            {TURN_SECONDS_OPTIONS.map((seconds) => (
-              <label key={seconds} className={chip}>
-                <input
-                  type="radio"
-                  name="turnSeconds"
-                  value={seconds}
-                  defaultChecked={seconds === 60}
-                  className="sr-only"
-                />
-                {formatInteger(seconds)} ث
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium">يخسر من يُخطئ</legend>
-          <div className="grid grid-cols-3 gap-2.5">
-            {STRIKE_OPTIONS.map((strikes) => (
-              <label key={strikes} className={chip}>
-                <input
-                  type="radio"
-                  name="strikesToLose"
-                  value={strikes}
-                  defaultChecked={strikes === 3}
-                  className="sr-only"
-                />
-                {strikes === 1 ? 'مرة' : strikes === 2 ? 'مرتين' : `${formatInteger(strikes)} مرات`}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      </div>
+      <details className="group rounded-(--radius-control) border border-line bg-paper/60 [&_summary::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 text-sm">
+          <span className="font-medium text-ink">إعدادات الدور والأخطاء</span>
+          <span className="inline-flex items-center gap-1.5 text-xs text-ink-soft tabular-nums">
+            <span>
+              {formatInteger(turnSeconds)} ث · {strikesLabel(strikesToLose)}
+            </span>
+            <svg
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+              className="size-4 transition-transform duration-200 group-open:rotate-180"
+            >
+              <path
+                d="M3.5 6l4.5 4.5L12.5 6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+            </svg>
+          </span>
+        </summary>
+        <div className="space-y-4 border-t border-line/70 px-3.5 pt-3 pb-3.5">
+          <fieldset>
+            <legend className="mb-2 text-xs font-medium text-ink-soft">
+              وقت الإنشاد في كل دور
+            </legend>
+            <div className="grid grid-cols-4 gap-2">
+              {TURN_SECONDS_OPTIONS.map((seconds) => (
+                <label key={seconds} className={chip}>
+                  <input
+                    type="radio"
+                    name="turnSeconds"
+                    value={seconds}
+                    checked={turnSeconds === seconds}
+                    onChange={() => setTurnSeconds(seconds)}
+                    className="sr-only"
+                  />
+                  {formatInteger(seconds)} ث
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend className="mb-2 text-xs font-medium text-ink-soft">يخسر من يُخطئ</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {STRIKE_OPTIONS.map((strikes) => (
+                <label key={strikes} className={chip}>
+                  <input
+                    type="radio"
+                    name="strikesToLose"
+                    value={strikes}
+                    checked={strikesToLose === strikes}
+                    onChange={() => setStrikesToLose(strikes)}
+                    className="sr-only"
+                  />
+                  {strikes === 1
+                    ? 'مرة'
+                    : strikes === 2
+                      ? 'مرتين'
+                      : `${formatInteger(strikes)} مرات`}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+      </details>
 
       {state.message ? <FormMessage tone="error">{state.message}</FormMessage> : null}
       <Button id="duel-start" type="submit" disabled={pending} className="min-h-12 w-full">

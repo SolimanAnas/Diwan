@@ -119,40 +119,62 @@ export function RankedQueueCard({ initialRating }: { initialRating: number }) {
   return (
     <section
       aria-labelledby="ranked-queue-heading"
-      className="manuscript-frame p-5 sm:p-6"
+      className="manuscript-frame p-4 sm:p-6"
       data-testid="ranked-queue-card"
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="ranked-queue-heading" className="font-verse text-2xl font-bold">
-          المنافسة المُصنّفة
-        </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 id="ranked-queue-heading" className="font-verse text-xl font-bold sm:text-2xl">
+            المنافسة المُصنّفة
+          </h3>
+          <p className="mt-0.5 text-sm text-ink-soft">
+            تواجه خصمًا مقاربًا لك في التصنيف (±١٥٠ نقطة، ويتّسع إلى ±٤٠٠ خلال ٣٠ ثانية).
+          </p>
+        </div>
         <RankBadge rating={initialRating} showRating dot size="md" />
       </div>
-      <p className="mt-1 text-sm text-ink-soft">
-        تواجه خصمًا مقاربًا لك في التصنيف (±١٥٠ نقطة، ويتّسع النطاق إلى ±٤٠٠ خلال ٣٠ ثانية).
-      </p>
+
+      <div className="mt-3 flex flex-wrap gap-1.5 text-xs text-ink-soft">
+        <span className="rounded-full border border-line bg-paper px-2.5 py-0.5 tabular-nums">
+          ٦٠ ث لكل دور
+        </span>
+        <span className="rounded-full border border-line bg-paper px-2.5 py-0.5 tabular-nums">
+          ٣ أخطاء
+        </span>
+        <span className="rounded-full border border-line bg-paper px-2.5 py-0.5">
+          يؤثر في تصنيف الموسم
+        </span>
+      </div>
 
       {queue.status === 'waiting' ? (
-        <div className="mt-5 space-y-4 rounded-(--radius-control) border border-gilt/40 bg-paper/75 p-4">
+        <div className="mt-4 space-y-3.5 rounded-(--radius-control) border border-gilt/40 bg-paper/80 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 font-medium text-ink">
-              <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-rubric" />
+              <span aria-hidden="true" className="relative grid size-3 place-items-center">
+                <span className="absolute size-3 animate-ping rounded-full bg-rubric/40 motion-reduce:animate-none" />
+                <span className="size-2 rounded-full bg-rubric" />
+              </span>
               <span>جارٍ البحث عن خصم ({MODE_LABELS[queue.mode]})…</span>
             </span>
-            <span className="text-xs text-ink-soft tabular-nums">
-              {formatInteger(queue.waitSeconds)} ث · نطاق ±{formatInteger(queue.currentRange)}
+            <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs text-ink-soft tabular-nums">
+              {formatInteger(queue.waitSeconds)} ث · ±{formatInteger(queue.currentRange)}
             </span>
           </div>
-          <Button variant="secondary" onClick={cancelSearch} disabled={busy}>
+          <Button
+            variant="secondary"
+            onClick={cancelSearch}
+            disabled={busy}
+            className="w-full sm:w-auto"
+          >
             إلغاء البحث
           </Button>
         </div>
       ) : queue.status === 'matched' ? (
-        <div className="mt-5 rounded-(--radius-control) border border-success/50 bg-success/10 p-4 text-sm font-medium text-ink">
+        <div className="mt-4 rounded-(--radius-control) border border-success/50 bg-success/10 p-4 text-sm font-medium text-ink">
           تم العثور على خصم! جارٍ نقلك إلى ساحة السجال…
         </div>
       ) : (
-        <div className="mt-5 space-y-4">
+        <div className="mt-4 space-y-3.5">
           <SegmentedControl
             label="نمط السجال المصنف"
             value={mode}

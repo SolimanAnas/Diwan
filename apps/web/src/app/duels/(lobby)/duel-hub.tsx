@@ -15,8 +15,8 @@ const TABS = [
 
 /**
  * The lobby's two ways in, one at a time so the page stays short: a ranked search, or a
- * custom duel. The reader's own duels (server-rendered) sit above when there are any,
- * and below with a friendly empty state when there are none.
+ * custom duel. Active turns are surfaced above `RankLevelCard` on the page, so the launcher
+ * stays within thumb reach and `duelList` (or its empty state) sits cleanly beneath it.
  */
 export function DuelHub({
   initialRating,
@@ -41,9 +41,16 @@ export function DuelHub({
 
   return (
     <>
-      {duelList}
+      <section aria-labelledby="start-duel-heading" className="mt-5">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <h2 id="start-duel-heading" className="font-verse text-xl font-bold">
+            ابدأ سجالًا
+          </h2>
+          <span className="text-xs text-ink-soft">
+            {tab === 'ranked' ? 'خصم بمستواك · نقاط تصنيف' : 'ضد صديق أو خصم المكتبة'}
+          </span>
+        </div>
 
-      <div className="mt-5">
         <SegmentedControl
           asTabs
           label="طريقة السجال"
@@ -51,48 +58,60 @@ export function DuelHub({
           onChange={setTab}
           options={TABS}
         />
-      </div>
 
-      <div role="tabpanel" hidden={tab !== 'ranked'} className="mt-4">
-        <RankedQueueCard initialRating={initialRating} />
-      </div>
+        <div role="tabpanel" hidden={tab !== 'ranked'} className="mt-3">
+          <RankedQueueCard initialRating={initialRating} />
+        </div>
 
-      <section
-        role="tabpanel"
-        aria-labelledby="new-duel"
-        hidden={tab !== 'custom'}
-        className="mt-4 rounded-(--radius-sheet) border border-line bg-surface p-4 sm:p-6"
-      >
-        <h2 id="new-duel" className="sr-only">
-          سجال جديد
-        </h2>
-        <NewDuelForm opponent={opponent} onOpponentChange={setOpponent} />
+        <div
+          role="tabpanel"
+          aria-labelledby="new-duel"
+          hidden={tab !== 'custom'}
+          className="manuscript-frame mt-3 p-4 sm:p-6"
+        >
+          <h3 id="new-duel" className="sr-only">
+            سجال جديد
+          </h3>
+          <NewDuelForm opponent={opponent} onOpponentChange={setOpponent} />
+        </div>
       </section>
 
-      {duelList === null ? (
-        <section aria-labelledby="my-duels" className="mt-8">
-          <h2 id="my-duels" className="font-verse text-2xl font-bold">
-            سجالاتك
-          </h2>
-          <div className="mt-3 flex flex-col items-center gap-3 rounded-(--radius-sheet) border border-line bg-surface px-5 py-6 text-center">
+      {duelList ?? (
+        <section aria-labelledby="my-duels" className="mt-6">
+          <div className="manuscript-frame flex flex-col items-center gap-3 px-5 py-6 text-center">
             <svg
               viewBox="0 0 24 24"
               aria-hidden="true"
-              className="size-9 fill-none stroke-ink-soft"
-              strokeWidth="1.5"
+              className="size-8 fill-none stroke-ink-soft"
+              strokeWidth="1.6"
               strokeLinecap="round"
               strokeLinejoin="round"
             >
-              <path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" />
-              <path d="M20 9.5a2 2 0 0 1 1 1.7V17a1 1 0 0 1-1 1h-1v2.5L16 18h-3" />
+              <path d="M14.5 17.5L3 6V3h3l11.5 11.5" />
+              <path d="M13 19l6-6" />
+              <path d="M16 16l4 4" />
+              <path d="M19 21l2-2" />
+              <path d="M12 9L18 3h3v3l-6 6" />
+              <path d="M9 12l-2.5 2.5" />
+              <path d="M12 15l-2.5 2.5" />
+              <path d="M5 13l6 6" />
+              <path d="M8 16l-4 4" />
+              <path d="M3 19l2 2" />
             </svg>
-            <p className="text-ink-soft">لم تساجل أحدًا بعد.</p>
-            <Button variant="secondary" onClick={tryBot} className="min-h-11">
+            <div>
+              <h2 id="my-duels" className="font-verse text-xl font-bold">
+                سجالاتك
+              </h2>
+              <p className="mt-0.5 text-sm text-ink-soft">
+                لم تساجل أحدًا بعد. ابدأ جولة تدريبية سريعة:
+              </p>
+            </div>
+            <Button variant="secondary" onClick={tryBot} className="min-h-10">
               جرّب ضد خصم افتراضي
             </Button>
           </div>
         </section>
-      ) : null}
+      )}
     </>
   );
 }
