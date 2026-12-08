@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
+import { Avatar } from '@/components/avatar';
 import { refreshViewer } from '@/lib/use-viewer';
 
 const AVATAR_SIDE = 320;
@@ -50,24 +51,14 @@ export function ProfileAvatar({
   sizeClass?: string;
   className?: string;
 }) {
-  const initial = [...displayName.trim()][0] ?? '؟';
-  if (avatarUrl) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- served from /api/avatars/[userId] with immutable cache-busting
-      <img
-        src={avatarUrl}
-        alt={`صورة ${displayName}`}
-        className={`${sizeClass} shrink-0 rounded-full border border-line/80 bg-surface object-cover ${className}`}
-      />
-    );
-  }
   return (
-    <span
-      aria-hidden="true"
-      className={`grid ${sizeClass} shrink-0 place-items-center rounded-full bg-action font-verse leading-none text-on-action ${className}`}
-    >
-      {initial}
-    </span>
+    <Avatar
+      displayName={displayName}
+      avatarUrl={avatarUrl}
+      sizeClass={sizeClass}
+      className={className}
+      label={avatarUrl ? `صورة ${displayName}` : undefined}
+    />
   );
 }
 

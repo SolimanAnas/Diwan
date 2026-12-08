@@ -95,12 +95,18 @@ function topNav(path) {
 function savedNote(rec) { return h('p', { class: 'note' }, 'نسخة محفوظة على جهازك، آخر تحديث: ' + fmtTime(rec.savedAt)); }
 function missing(what) { app.append(h('p', { class: 'meta' }, 'لم تُحفظ نسخة من ' + what + ' على هذا الجهاز بعد. افتحه مرة وأنت متصل، فيبقى متاحًا دون اتصال.')); }
 
+function avatar(name, url) {
+  if (url) return h('img', { class: 'avatar', src: url, alt: '', width: '40', height: '40', loading: 'lazy' });
+  return h('span', { class: 'avatar', 'aria-hidden': 'true' }, Array.from((name || '').trim())[0] || '؟');
+}
 const KINDS = { verse: 'بيت', poem: 'قصيدة', original: 'من نظمه', thought: 'خاطرة', recitation: 'إلقاء' };
 const ATTRIBUTION = { verified: 'موثّق', likely: 'مرجّح', unverified: 'غير موثّق', original: 'نص أصلي' };
 function postCard(post) {
   const art = h('article', { class: 'post' });
   const head = h('header', { class: 'post-head' });
-  head.append(h('strong', {}, post.author.displayName), h('span', { class: 'meta' }, '@' + post.author.handle + ' · ' + (KINDS[post.kind] || '') + ' · ' + fmtDate(post.createdAt) + (post.editedAt ? ' (معدّل)' : '')));
+  const who = h('div', { class: 'who' });
+  who.append(h('strong', {}, post.author.displayName), h('span', { class: 'meta' }, '@' + post.author.handle + ' · ' + (KINDS[post.kind] || '') + ' · ' + fmtDate(post.createdAt) + (post.editedAt ? ' (معدّل)' : '')));
+  head.append(avatar(post.author.displayName, post.author.avatarUrl), who);
   art.append(head);
   if (post.replyTo && post.replyTo.handle) art.append(h('p', { class: 'meta' }, 'ردًّا على @' + post.replyTo.handle));
   if (post.poetryLines && post.poetryLines.length) {
@@ -151,6 +157,7 @@ async function renderDuels(path) {
   rec.data.duels.forEach((d) => {
     const li = h('li', {});
     const label = (d.opponentName ? 'مع ' + d.opponentName : 'دعوة لم تُقبل بعد') + (d.status !== 'lobby' ? ' — ' + num(d.myScore) + ' – ' + num(d.theirScore) : '');
+    li.append(avatar(d.opponentName, d.opponentAvatarUrl));
     li.append(saved.has(d.id) ? link('/duels/' + d.id, label, 'title') : h('span', { class: 'title' }, label));
     li.append(h('span', { class: 'meta' }, duelStatus(d) + ' · ' + (MODES[d.mode] || '') + ' · ' + fmtDate(d.updatedAt) + (saved.has(d.id) ? '' : d.status === 'finished' ? ' · أبياته غير محفوظة' : '')));
     ul.append(li);

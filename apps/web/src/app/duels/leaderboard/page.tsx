@@ -2,6 +2,7 @@ import { BreadcrumbSeparator } from '@/components/breadcrumb-separator';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
+import { Avatar } from '@/components/avatar';
 import { RankBadge } from '@/components/rank-badge';
 import { UiIcon } from '@/components/ui-icon';
 import { getLeaderboard } from '@/lib/duels/career';
@@ -89,8 +90,13 @@ export default async function LeaderboardPage({ searchParams }: PageProps<'/duel
                   <td className="px-4 py-3">
                     <Link
                       href={`/u/${entry.handle}?tab=duels`}
-                      className="font-medium text-ink hover:text-rubric hover:underline"
+                      className="flex items-center gap-2.5 font-medium text-ink hover:text-rubric hover:underline"
                     >
+                      <Avatar
+                        displayName={entry.displayName}
+                        avatarUrl={entry.avatarUrl}
+                        sizeClass="size-8 text-sm"
+                      />
                       {entry.displayName}
                     </Link>
                   </td>

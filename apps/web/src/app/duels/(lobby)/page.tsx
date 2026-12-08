@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { schema } from '@workspace/db';
 import { INITIAL_RATING } from '@workspace/duel-engine';
 import { eq } from 'drizzle-orm';
+import { Avatar } from '@/components/avatar';
 import { OfflineSnapshot } from '@/components/offline-snapshot';
 import { PageHero } from '@/components/page-hero';
 import { RankLevelCard } from '@/components/rank-level-card';
@@ -37,23 +38,18 @@ function statusTone(duel: DuelListItem): string {
 }
 
 function DuelRow({ duel }: { duel: DuelListItem }) {
-  const initial = duel.opponentName ? ([...duel.opponentName.trim()][0] ?? '؟') : '؟';
   return (
     <li>
       <Link
         href={`/duels/${duel.id}`}
         className="flex min-h-16 items-center gap-3 px-1 py-3 transition-colors duration-150 hover:bg-paper/70"
       >
-        <span
-          aria-hidden="true"
-          className={`grid size-10 shrink-0 place-items-center rounded-full font-verse text-lg leading-none ${
-            duel.opponentIsBot
-              ? 'border border-accent/50 bg-accent/10 text-ink'
-              : 'bg-action text-on-action'
-          }`}
-        >
-          {initial}
-        </span>
+        <Avatar
+          displayName={duel.opponentName ?? '؟'}
+          avatarUrl={duel.opponentAvatarUrl}
+          sizeClass="size-10 text-lg"
+          className={duel.opponentIsBot ? '!border-accent/50 !bg-accent/10 !text-ink' : ''}
+        />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">
             {duel.opponentName ? `مع ${duel.opponentName}` : 'دعوة لم تُقبل بعد'}

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
+import { Avatar } from '@/components/avatar';
 import { formatInteger } from '@/lib/format';
 import { MODE_DESCRIPTIONS, MODE_LABELS } from '@/lib/duels/shared';
 import { getInvite } from '@/lib/duels/view';
@@ -20,7 +21,15 @@ export default async function JoinDuelPage({ params }: PageProps<'/duels/join/[c
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-12 sm:px-6">
       <p className="text-sm text-ink-soft">دعوة إلى سجال</p>
-      <h1 className="mt-1 font-verse text-3xl font-bold">{invite.hostName} يدعوك إلى المساجلة</h1>
+      <div className="mt-3 flex items-center gap-4">
+        <Avatar
+          displayName={invite.hostName}
+          avatarUrl={invite.hostAvatarUrl}
+          sizeClass="size-16 text-2xl"
+          label={`صورة ${invite.hostName}`}
+        />
+        <h1 className="font-verse text-3xl font-bold">{invite.hostName} يدعوك إلى المساجلة</h1>
+      </div>
       <dl className="mt-6 space-y-3 rounded-(--radius-sheet) border border-line bg-surface p-5">
         <div>
           <dt className="text-sm text-ink-soft">النوع</dt>

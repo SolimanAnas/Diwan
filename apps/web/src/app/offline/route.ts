@@ -52,7 +52,10 @@ export function GET() {
   .topnav a[aria-current], .tabs a[aria-current] { color: var(--ink); border-color: var(--rubric); font-weight: 600; }
   .posts { display: grid; gap: .75rem; }
   .post { border: 1px solid var(--line); border-radius: 1rem; padding: .75rem 1rem; }
-  .post-head { display: flex; flex-direction: column; margin: 0 0 .5rem; }
+  .post-head { display: flex; align-items: center; gap: .6rem; margin: 0 0 .5rem; }
+  .who { display: flex; flex-direction: column; min-width: 0; }
+  .avatar { width: 2.5rem; height: 2.5rem; flex: none; border-radius: 999px; object-fit: cover; display: inline-grid; place-items: center; background: var(--ink); color: var(--paper); font-family: 'Amiri', serif; font-size: 1.3rem; }
+  .list > li > .avatar { float: inline-start; margin-inline-end: .6rem; }
   .post .v { display: block; font-family: 'Amiri', 'Noto Naskh Arabic', serif; font-size: 1.4rem; line-height: 2; margin: 0; }
   .post .v span, .verses .v .meta { display: block; }
   .post .body { white-space: pre-wrap; margin: .25rem 0; }

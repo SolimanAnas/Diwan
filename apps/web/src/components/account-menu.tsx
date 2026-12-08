@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { DropdownMenu } from 'radix-ui';
 import { useState } from 'react';
+import { Avatar } from '@/components/avatar';
 import { authClient } from '@/lib/auth-client';
 import { clearOfflinePages } from '@/lib/offline-pages';
 
@@ -14,15 +15,16 @@ const item =
 export function AccountMenu({
   displayName,
   handle,
+  avatarUrl = null,
   canModerate = false,
 }: {
   displayName: string;
   handle: string;
+  avatarUrl?: string | null;
   canModerate?: boolean;
 }) {
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
-  const initial = [...displayName.trim()][0] ?? '؟';
 
   async function signOut() {
     setSigningOut(true);
@@ -38,12 +40,7 @@ export function AccountMenu({
         className="flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface/85 ps-1 pe-2.5 text-sm text-ink backdrop-blur-sm transition-colors duration-150 hover:border-ink-soft"
         aria-label={`حساب ${displayName}`}
       >
-        <span
-          aria-hidden="true"
-          className="grid size-7 shrink-0 place-items-center rounded-full bg-action font-verse text-base leading-none text-on-action"
-        >
-          {initial}
-        </span>
+        <Avatar displayName={displayName} avatarUrl={avatarUrl} sizeClass="size-7 text-base" />
         <span className="max-w-24 truncate sm:max-w-36">{displayName}</span>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>

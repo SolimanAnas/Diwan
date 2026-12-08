@@ -8,6 +8,7 @@ import {
   type TextSource,
 } from '@workspace/duel-engine';
 import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm';
+import { avatarUrlFor } from '@/lib/avatar';
 import { getDb } from '../db';
 import { activePublicSharingConsent, activeRecordingConsent, getRecognizer } from '../voice';
 import {
@@ -132,6 +133,7 @@ export async function getDuelView(duelId: string, viewerId: string): Promise<Due
       result: duelParticipants.result,
       name: profiles.displayName,
       handle: profiles.handle,
+      avatarAt: profiles.avatarUpdatedAt,
       recapConsentAt: duelParticipants.recapConsentAt,
       recapIncludeAudio: duelParticipants.recapIncludeAudio,
       botLevel: duelParticipants.botLevel,
@@ -160,6 +162,8 @@ export async function getDuelView(duelId: string, viewerId: string): Promise<Due
       kind: row.kind,
       name: row.kind === 'library_bot' ? botProfile(row.botLevel).name : (row.name ?? 'قارئ'),
       handle: row.kind === 'library_bot' ? null : (row.handle ?? null),
+      avatarUrl:
+        row.kind === 'library_bot' || !row.userId ? null : avatarUrlFor(row.userId, row.avatarAt),
       botLevel: row.kind === 'library_bot' ? levelOf(row.botLevel) : null,
       strikes: live?.strikes ?? row.strikes,
       score: live?.score ?? row.score,
@@ -262,6 +266,7 @@ export interface DuelListItem {
   status: DuelStatus;
   mode: DuelView['mode'];
   opponentName: string | null;
+  opponentAvatarUrl: string | null;
   opponentIsBot: boolean;
   myScore: number;
   theirScore: number;
@@ -302,7 +307,9 @@ export async function listMyDuels(viewerId: string, limit = 20): Promise<DuelLis
       seat: duelParticipants.seat,
       kind: duelParticipants.kind,
       score: duelParticipants.score,
+      userId: duelParticipants.userId,
       name: profiles.displayName,
+      avatarAt: profiles.avatarUpdatedAt,
       botLevel: duelParticipants.botLevel,
     })
     .from(duelParticipants)
@@ -328,6 +335,10 @@ export async function listMyDuels(viewerId: string, limit = 20): Promise<DuelLis
           ? botProfile(opponent.botLevel).name
           : (opponent.name ?? 'قارئ')
         : null,
+      opponentAvatarUrl:
+        opponent && opponent.kind !== 'library_bot' && opponent.userId
+          ? avatarUrlFor(opponent.userId, opponent.avatarAt)
+          : null,
       opponentIsBot: opponent?.kind === 'library_bot',
       myScore: row.score,
       theirScore: opponent?.score ?? 0,
@@ -344,6 +355,7 @@ export interface InviteSummary {
   hostName: string;
   hostHandle: string;
   hostId: string;
+  hostAvatarUrl: string | null;
   rules: DuelView['rules'];
 }
 
@@ -357,6 +369,7 @@ export async function getInvite(code: string): Promise<InviteSummary | null> {
       hostId: duels.createdBy,
       hostName: profiles.displayName,
       hostHandle: profiles.handle,
+      hostAvatarAt: profiles.avatarUpdatedAt,
     })
     .from(duels)
     .innerJoin(profiles, eq(profiles.userId, duels.createdBy))
@@ -369,6 +382,7 @@ export async function getInvite(code: string): Promise<InviteSummary | null> {
     hostName: row.hostName,
     hostHandle: row.hostHandle,
     hostId: row.hostId,
+    hostAvatarUrl: avatarUrlFor(row.hostId, row.hostAvatarAt),
     rules: row.rules as DuelView['rules'],
   };
 }

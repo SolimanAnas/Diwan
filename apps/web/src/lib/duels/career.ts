@@ -1,4 +1,5 @@
 import 'server-only';
+import { avatarUrlFor } from '@/lib/avatar';
 import { schema } from '@workspace/db';
 import { INITIAL_RATING, type DuelMode } from '@workspace/duel-engine';
 import { and, count, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
@@ -171,6 +172,7 @@ export interface LeaderboardEntry {
   userId: string;
   handle: string;
   displayName: string;
+  avatarUrl: string | null;
   rating: number;
   peakRating: number;
   wins: number;
@@ -207,6 +209,7 @@ export async function getLeaderboard(
         userId: seasonStandings.userId,
         handle: profiles.handle,
         displayName: profiles.displayName,
+        avatarAt: profiles.avatarUpdatedAt,
         rating: seasonStandings.rating,
         peakRating: seasonStandings.peakRating,
         wins: seasonStandings.wins,
@@ -222,10 +225,11 @@ export async function getLeaderboard(
 
     return {
       season: { nameAr: activeSeason.nameAr, slug: activeSeason.slug, endsAt: activeSeason.endsAt },
-      entries: rows.map((row, idx) => {
+      entries: rows.map(({ avatarAt, ...row }, idx) => {
         const total = row.wins + row.losses + row.draws;
         return {
           ...row,
+          avatarUrl: avatarUrlFor(row.userId, avatarAt),
           rank: idx + 1,
           winRate: total > 0 ? Math.round((row.wins / total) * 100) : 0,
         };
@@ -238,6 +242,7 @@ export async function getLeaderboard(
       userId: playerDuelStats.userId,
       handle: profiles.handle,
       displayName: profiles.displayName,
+      avatarAt: profiles.avatarUpdatedAt,
       rating: playerDuelStats.rating,
       peakRating: playerDuelStats.peakRating,
       wins: playerDuelStats.wins,
@@ -258,10 +263,11 @@ export async function getLeaderboard(
     season: activeSeason
       ? { nameAr: activeSeason.nameAr, slug: activeSeason.slug, endsAt: activeSeason.endsAt }
       : null,
-    entries: rows.map((row, idx) => {
+    entries: rows.map(({ avatarAt, ...row }, idx) => {
       const total = row.wins + row.losses + row.draws;
       return {
         ...row,
+        avatarUrl: avatarUrlFor(row.userId, avatarAt),
         rank: idx + 1,
         winRate: total > 0 ? Math.round((row.wins / total) * 100) : 0,
       };

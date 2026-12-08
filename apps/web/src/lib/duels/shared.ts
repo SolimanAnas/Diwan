@@ -158,6 +158,8 @@ export interface PlayerView {
   botLevel: BotLevel | null;
   name: string;
   handle: string | null;
+  /** The person's profile picture (null for the library bot or when they have none). */
+  avatarUrl: string | null;
   strikes: number;
   score: number;
   result: 'won' | 'lost' | 'draw' | 'abandoned' | null;

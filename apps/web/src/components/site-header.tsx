@@ -85,6 +85,7 @@ export function SiteHeader() {
               <AccountMenu
                 displayName={viewer.profile.displayName}
                 handle={viewer.profile.handle}
+                avatarUrl={viewer.profile.avatarUrl}
                 canModerate={viewer.user.role !== 'user'}
               />
             ) : viewer ? (
