@@ -10,7 +10,7 @@ import { ProfileAvatar, ProfileAvatarPicker } from '@/components/profile-avatar'
 import { ProfileMenu } from '@/components/profile-menu';
 import { Glyph } from '@/components/glyph';
 import { RankBadge } from '@/components/rank-badge';
-import { ButtonLink, buttonClass } from '@/components/ui/button';
+import { buttonClass } from '@/components/ui/button';
 import { getDb } from '@/lib/db';
 import { getPlayerDuelCareer } from '@/lib/duels/career';
 import { MODE_LABELS } from '@/lib/duels/shared';
@@ -84,165 +84,168 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
   const base = `/u/${profile.handle}`;
 
   const tabClass = (active: boolean) =>
-    `inline-flex min-h-11 shrink-0 items-center border-b-2 px-1 transition-colors ${
+    `inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-1 text-sm transition-colors sm:text-base ${
       active
         ? 'border-ink font-semibold text-ink'
         : 'border-transparent text-ink-soft hover:text-ink'
     }`;
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-12">
-      <section className="manuscript-frame overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="h-20 border-b border-line/60 bg-gradient-to-l from-gilt/15 via-surface to-action/10 sm:h-24"
-        />
-        <div className="px-4 pb-6 sm:px-6">
-          <div className="-mt-11 flex items-end justify-between gap-4 sm:-mt-12">
-            {isOwner ? (
-              <ProfileAvatarPicker
-                displayName={profile.displayName}
-                initialAvatarUrl={avatarUrl}
-                compact
-              />
-            ) : (
-              <ProfileAvatar
-                displayName={profile.displayName}
-                avatarUrl={avatarUrl}
-                sizeClass="size-22 sm:size-24 text-4xl"
-                className="ring-4 ring-paper shadow-sm"
-              />
-            )}
-            <div className="flex items-center gap-2 pt-14 sm:pt-15">
-              {isOwner ? (
-                <ButtonLink href="/settings" variant="secondary">
-                  عدّل ملفك
-                </ButtonLink>
-              ) : viewer?.profile ? (
-                <>
-                  {!hidden ? (
-                    <FollowButton
-                      userId={profile.userId}
-                      initiallyFollowing={relationship.viewerFollows}
-                    />
+    <div className="mx-auto w-full max-w-3xl px-4 py-4 sm:px-6 sm:py-8">
+      <section className="manuscript-frame p-4 sm:p-6">
+        <div className="flex items-start gap-3.5 sm:gap-5">
+          {isOwner ? (
+            <ProfileAvatarPicker
+              displayName={profile.displayName}
+              initialAvatarUrl={avatarUrl}
+              compact
+            />
+          ) : (
+            <ProfileAvatar
+              displayName={profile.displayName}
+              avatarUrl={avatarUrl}
+              sizeClass="size-16 sm:size-20 text-3xl"
+              className="ring-2 ring-paper"
+            />
+          )}
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="font-verse text-xl font-bold leading-snug sm:text-2xl">
+                    {profile.displayName}
+                  </h1>
+                  {!hidden && career.totalDuels > 0 ? (
+                    <RankBadge rating={career.rating} showRating size="sm" />
                   ) : null}
-                  <ProfileMenu userId={profile.userId} blocked={relationship.viewerBlocked} />
-                </>
-              ) : null}
+                </div>
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-soft sm:text-sm">
+                  <bdi dir="ltr">@{profile.handle}</bdi>
+                  <span aria-hidden="true">·</span>
+                  <span>منذ {formatMonthYear(profile.createdAt)}</span>
+                </p>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1.5">
+                {isOwner ? (
+                  <Link
+                    href="/settings"
+                    className="inline-flex min-h-9 items-center rounded-full border border-line bg-paper px-3 text-xs font-medium whitespace-nowrap text-ink transition-colors hover:border-ink-soft sm:px-3.5 sm:text-sm"
+                  >
+                    عدّل ملفك
+                  </Link>
+                ) : viewer?.profile ? (
+                  <>
+                    {!hidden ? (
+                      <FollowButton
+                        userId={profile.userId}
+                        initiallyFollowing={relationship.viewerFollows}
+                      />
+                    ) : null}
+                    <ProfileMenu userId={profile.userId} blocked={relationship.viewerBlocked} />
+                  </>
+                ) : null}
+              </div>
             </div>
           </div>
+        </div>
 
-          <div className="mt-4 space-y-2">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="font-verse text-2xl font-bold leading-[1.4] sm:text-3xl">
-                {profile.displayName}
-              </h1>
-              {!hidden && career.totalDuels > 0 ? (
-                <RankBadge rating={career.rating} showRating size="sm" />
-              ) : null}
+        <dl
+          className={`mt-4 grid border-y border-line/70 py-2.5 text-center ${
+            !hidden && career.totalDuels > 0 ? 'grid-cols-4' : 'grid-cols-3'
+          } divide-x divide-x-reverse divide-line/70`}
+        >
+          <div className="px-2">
+            <dt className="text-[11px] text-ink-soft sm:text-xs">المتابِعون</dt>
+            <dd className="mt-0.5 text-sm font-semibold tabular-nums sm:text-base">
+              {formatInteger(relationship.followers)}
+            </dd>
+          </div>
+          <div className="px-2">
+            <dt className="text-[11px] text-ink-soft sm:text-xs">يتابع</dt>
+            <dd className="mt-0.5 text-sm font-semibold tabular-nums sm:text-base">
+              {formatInteger(relationship.following)}
+            </dd>
+          </div>
+          <div className="px-2">
+            <dt className="text-[11px] text-ink-soft sm:text-xs">المنشورات</dt>
+            <dd className="mt-0.5 text-sm font-semibold tabular-nums sm:text-base">
+              {formatInteger(relationship.posts)}
+            </dd>
+          </div>
+          {!hidden && career.totalDuels > 0 ? (
+            <div className="px-2">
+              <dt className="text-[11px] text-ink-soft sm:text-xs">التصنيف</dt>
+              <dd className="mt-0.5 text-sm font-semibold text-gilt tabular-nums sm:text-base">
+                {formatInteger(career.rating)}
+              </dd>
             </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft">
-              <span>
-                <bdi dir="ltr">@{profile.handle}</bdi>
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>في المجلس منذ {formatMonthYear(profile.createdAt)}</span>
-            </div>
+          ) : null}
+        </dl>
 
-            {profile.bio ? (
-              <p className="max-w-[60ch] whitespace-pre-line pt-1 text-base leading-relaxed text-ink">
-                {profile.bio}
-              </p>
-            ) : isOwner ? (
-              <p className="pt-1 text-sm text-ink-soft">
-                لم تكتب نبذة بعد.{' '}
-                <Link
-                  href="/settings#settings-profile"
-                  className="font-medium text-rubric underline decoration-rubric/40 underline-offset-4 hover:text-ink"
-                >
-                  أضف سطرًا عن ذائقتك الشعرية
-                </Link>
-              </p>
+        {profile.bio ? (
+          <p className="mt-3.5 max-w-[60ch] whitespace-pre-line text-sm leading-relaxed text-ink sm:text-base">
+            {profile.bio}
+          </p>
+        ) : isOwner ? (
+          <p className="mt-3.5 text-sm text-ink-soft">
+            لم تكتب نبذة بعد.{' '}
+            <Link
+              href="/settings#settings-profile"
+              className="font-medium text-rubric underline decoration-rubric/40 underline-offset-4 hover:text-ink"
+            >
+              أضف سطرًا عن ذائقتك الشعرية
+            </Link>
+          </p>
+        ) : null}
+
+        {taste.favoritePoets.length > 0 || taste.interests.length > 0 ? (
+          <dl className="mt-3.5 space-y-2 text-xs sm:text-sm">
+            {taste.favoritePoets.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <dt className="text-ink-soft">شعراؤه:</dt>
+                {taste.favoritePoets.map((poet) => (
+                  <dd key={poet.slug}>
+                    <Link
+                      href={`/poets/${poet.slug}`}
+                      className="inline-flex min-h-7 items-center rounded-full border border-line bg-paper px-2.5 transition-colors hover:border-ink-soft"
+                    >
+                      {poet.nameAr}
+                    </Link>
+                  </dd>
+                ))}
+              </div>
             ) : null}
-          </div>
-
-          <dl
-            className={`mt-5 grid border-y border-line/70 py-3 text-center ${
-              !hidden && career.totalDuels > 0 ? 'grid-cols-4' : 'grid-cols-3'
-            } divide-x divide-x-reverse divide-line/70`}
-          >
-            <div className="px-2">
-              <dt className="text-xs text-ink-soft">المتابِعون</dt>
-              <dd className="mt-0.5 text-base font-semibold tabular-nums">
-                {formatInteger(relationship.followers)}
-              </dd>
-            </div>
-            <div className="px-2">
-              <dt className="text-xs text-ink-soft">يتابع</dt>
-              <dd className="mt-0.5 text-base font-semibold tabular-nums">
-                {formatInteger(relationship.following)}
-              </dd>
-            </div>
-            <div className="px-2">
-              <dt className="text-xs text-ink-soft">المنشورات</dt>
-              <dd className="mt-0.5 text-base font-semibold tabular-nums">
-                {formatInteger(relationship.posts)}
-              </dd>
-            </div>
-            {!hidden && career.totalDuels > 0 ? (
-              <div className="px-2">
-                <dt className="text-xs text-ink-soft">التصنيف</dt>
-                <dd className="mt-0.5 text-base font-semibold text-gilt tabular-nums">
-                  {formatInteger(career.rating)}
-                </dd>
+            {taste.interests.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <dt className="text-ink-soft">يحب:</dt>
+                {taste.interests.map((theme) => (
+                  <dd
+                    key={theme.slug}
+                    className="inline-flex min-h-7 items-center rounded-full border border-line bg-paper px-2.5"
+                  >
+                    {theme.nameAr}
+                  </dd>
+                ))}
               </div>
             ) : null}
           </dl>
-
-          {taste.favoritePoets.length > 0 || taste.interests.length > 0 ? (
-            <dl className="mt-4 space-y-2 text-sm">
-              {taste.favoritePoets.length > 0 ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <dt className="text-ink-soft">شعراؤه:</dt>
-                  {taste.favoritePoets.map((poet) => (
-                    <dd key={poet.slug}>
-                      <Link
-                        href={`/poets/${poet.slug}`}
-                        className="inline-flex min-h-8 items-center rounded-full border border-line bg-paper px-3 transition-colors hover:border-ink-soft"
-                      >
-                        {poet.nameAr}
-                      </Link>
-                    </dd>
-                  ))}
-                </div>
-              ) : null}
-              {taste.interests.length > 0 ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <dt className="text-ink-soft">يحب:</dt>
-                  {taste.interests.map((theme) => (
-                    <dd
-                      key={theme.slug}
-                      className="inline-flex min-h-8 items-center rounded-full border border-line bg-paper px-3"
-                    >
-                      {theme.nameAr}
-                    </dd>
-                  ))}
-                </div>
-              ) : null}
-            </dl>
-          ) : null}
-        </div>
+        ) : null}
       </section>
 
       {hidden ? (
-        <p className="mt-8 rounded-(--radius-sheet) border border-line bg-surface p-5 text-ink-soft">
+        <p className="mt-6 rounded-(--radius-sheet) border border-line bg-surface p-5 text-ink-soft">
           {relationship.viewerBlocked
             ? 'حظرت هذا الحساب، فلا ترى منشوراته ولا يرى منشوراتك. تستطيع إلغاء الحظر من القائمة.'
             : 'لا يمكنك رؤية منشورات هذا الحساب.'}
         </p>
       ) : (
-        <section aria-label="المنشورات" className="mt-8">
-          <nav aria-label="أقسام الملف" className="flex gap-6 overflow-x-auto border-b border-line">
+        <section aria-label="المنشورات" className="mt-6">
+          <nav
+            aria-label="أقسام الملف"
+            className="flex flex-nowrap gap-5 overflow-x-auto border-b border-line"
+          >
             <Link
               href={base}
               aria-current={tab === 'all' ? 'page' : undefined}
@@ -408,29 +411,80 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
               )}
             </div>
           ) : feed.posts.length === 0 ? (
-            <p className="mt-8 text-ink-soft">
-              {isOwner ? (
-                <>
-                  {tab === 'recitations'
-                    ? 'لم تنشر إلقاءً بعد.'
-                    : `لم تنشر شيئًا ${tab === 'original' ? 'من نظمك ' : ''}بعد.`}{' '}
-                  <Link
-                    href={
-                      tab === 'original'
-                        ? '/compose?kind=original'
-                        : tab === 'recitations'
-                          ? '/compose?recite=1'
-                          : '/compose'
-                    }
-                    className="text-ink underline underline-offset-4"
-                  >
-                    انشر الآن
-                  </Link>
-                </>
-              ) : (
-                'لا منشورات هنا بعد.'
-              )}
-            </p>
+            isOwner && tab === 'all' ? (
+              <div className="manuscript-frame mt-5 p-5">
+                <p className="font-verse text-lg font-bold text-ink">ابدأ بناء ملفك الأدبي</p>
+                <p className="mt-1 text-sm text-ink-soft">
+                  أكمل حضورك في المجلس وشارك القراء ما تحب من الشعر:
+                </p>
+                <ul className="mt-4 grid gap-2.5 text-sm sm:grid-cols-2">
+                  {!avatarUrl ? (
+                    <li>
+                      <Link
+                        href="/settings#settings-profile"
+                        className="flex items-center justify-between rounded-xl border border-line bg-paper px-3.5 py-2.5 transition-colors hover:border-ink-soft"
+                      >
+                        <span>أضف صورة لملفك</span>
+                        <span className="text-xs text-rubric">من الإعدادات</span>
+                      </Link>
+                    </li>
+                  ) : null}
+                  {!profile.bio ? (
+                    <li>
+                      <Link
+                        href="/settings#settings-profile"
+                        className="flex items-center justify-between rounded-xl border border-line bg-paper px-3.5 py-2.5 transition-colors hover:border-ink-soft"
+                      >
+                        <span>اكتب نبذة عن ذائقتك</span>
+                        <span className="text-xs text-rubric">تعديل</span>
+                      </Link>
+                    </li>
+                  ) : null}
+                  <li>
+                    <Link
+                      href="/library"
+                      className="flex items-center justify-between rounded-xl border border-line bg-paper px-3.5 py-2.5 transition-colors hover:border-ink-soft"
+                    >
+                      <span>احفظ أبياتك المفضلة</span>
+                      <span className="text-xs text-rubric">المكتبة</span>
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/compose"
+                      className="flex items-center justify-between rounded-xl border border-line bg-paper px-3.5 py-2.5 font-medium transition-colors hover:border-ink-soft"
+                    >
+                      <span>انشر بيتك أو خاطرتك الأولى</span>
+                      <span className="text-xs text-rubric">انشر الآن</span>
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+            ) : (
+              <p className="mt-8 text-ink-soft">
+                {isOwner ? (
+                  <>
+                    {tab === 'recitations'
+                      ? 'لم تنشر إلقاءً بعد.'
+                      : `لم تنشر شيئًا ${tab === 'original' ? 'من نظمك ' : ''}بعد.`}{' '}
+                    <Link
+                      href={
+                        tab === 'original'
+                          ? '/compose?kind=original'
+                          : tab === 'recitations'
+                            ? '/compose?recite=1'
+                            : '/compose'
+                      }
+                      className="text-ink underline underline-offset-4"
+                    >
+                      انشر الآن
+                    </Link>
+                  </>
+                ) : (
+                  'لا منشورات هنا بعد.'
+                )}
+              </p>
+            )
           ) : (
             <div className="divide-y divide-line">
               {feed.posts.map((post) => (

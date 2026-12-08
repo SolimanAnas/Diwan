@@ -162,14 +162,14 @@ export function ProfileAvatarPicker({
 
   if (compact) {
     return (
-      <div className="inline-flex flex-col items-start gap-1.5">
+      <div className="inline-flex shrink-0 flex-col items-center gap-1">
         {inputEl}
         <div className="relative inline-block">
           <ProfileAvatar
             displayName={displayName}
             avatarUrl={avatarUrl}
-            sizeClass="size-22 sm:size-24 text-4xl"
-            className="ring-4 ring-paper shadow-sm"
+            sizeClass="size-16 sm:size-20 text-3xl"
+            className="ring-2 ring-paper"
           />
           <button
             type="button"
@@ -177,18 +177,18 @@ export function ProfileAvatarPicker({
             disabled={busy}
             aria-label={avatarUrl ? 'تغيير صورة الملف' : 'إضافة صورة للملف'}
             title={avatarUrl ? 'تغيير الصورة' : 'إضافة صورة'}
-            className="absolute -bottom-1 -left-1 grid size-9 place-items-center rounded-full border border-line bg-paper text-ink shadow-sm transition-colors hover:bg-surface disabled:opacity-60"
+            className="absolute -bottom-0.5 -left-0.5 grid size-7 place-items-center rounded-full border border-line bg-paper text-ink shadow-xs transition-colors hover:bg-surface disabled:opacity-60"
           >
             {busy ? (
               <span
                 aria-hidden="true"
-                className="size-4 animate-spin rounded-full border-2 border-ink/30 border-t-ink"
+                className="size-3.5 animate-spin rounded-full border-2 border-ink/30 border-t-ink"
               />
             ) : (
               <svg
                 viewBox="0 0 24 24"
                 aria-hidden="true"
-                className="size-4"
+                className="size-3.5"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.8"
@@ -206,22 +206,13 @@ export function ProfileAvatarPicker({
             type="button"
             onClick={() => void onRemove()}
             disabled={busy}
-            className="text-xs text-ink-soft underline decoration-line underline-offset-4 hover:text-ink disabled:opacity-60"
+            className="text-[11px] text-ink-soft underline decoration-line underline-offset-4 hover:text-ink disabled:opacity-60"
           >
-            إزالة الصورة
+            إزالة
           </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => fileInput.current?.click()}
-            disabled={busy}
-            className="text-xs font-medium text-rubric underline decoration-rubric/40 underline-offset-4 hover:text-ink disabled:opacity-60"
-          >
-            أضف صورة
-          </button>
-        )}
+        ) : null}
         {error ? (
-          <p role="alert" className="max-w-[16rem] text-xs text-rubric">
+          <p role="alert" className="max-w-[12rem] text-center text-xs text-rubric">
             {error}
           </p>
         ) : null}

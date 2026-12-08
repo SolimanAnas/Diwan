@@ -10,7 +10,7 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 export function PostCollapse({
   children,
   enabled = true,
-  maxHeight = 300,
+  maxHeight = 220,
 }: {
   children: ReactNode;
   enabled?: boolean;
