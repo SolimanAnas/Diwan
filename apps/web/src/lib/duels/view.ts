@@ -355,6 +355,7 @@ export interface InviteSummary {
   hostName: string;
   hostHandle: string;
   hostId: string;
+  hostAvatarUrl: string | null;
   rules: DuelView['rules'];
 }
 
@@ -368,6 +369,7 @@ export async function getInvite(code: string): Promise<InviteSummary | null> {
       hostId: duels.createdBy,
       hostName: profiles.displayName,
       hostHandle: profiles.handle,
+      hostAvatarAt: profiles.avatarUpdatedAt,
     })
     .from(duels)
     .innerJoin(profiles, eq(profiles.userId, duels.createdBy))
@@ -380,6 +382,7 @@ export async function getInvite(code: string): Promise<InviteSummary | null> {
     hostName: row.hostName,
     hostHandle: row.hostHandle,
     hostId: row.hostId,
+    hostAvatarUrl: avatarUrlFor(row.hostId, row.hostAvatarAt),
     rules: row.rules as DuelView['rules'],
   };
 }
