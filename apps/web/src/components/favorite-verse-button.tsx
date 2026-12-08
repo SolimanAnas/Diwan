@@ -1,6 +1,7 @@
 'use client';
 
 import { useMyLibrary } from './my-library-provider';
+import { duelSound } from '@/lib/duels/duel-sound';
 import { UiIcon } from './ui-icon';
 
 /** Adds or removes one verse from the reader's favourites; sized to sit in a toolbar row. */
@@ -11,7 +12,11 @@ export function FavoriteVerseButton({ verseId }: { verseId: string }) {
     <button
       type="button"
       aria-pressed={saved}
-      onClick={() => void toggleVerse(verseId)}
+      onClick={() => {
+        duelSound.unlock();
+        if (!saved) duelSound.play('verseVerified');
+        void toggleVerse(verseId);
+      }}
       className={`inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-(--radius-control) border bg-surface px-3 text-sm font-medium transition-colors ${
         saved ? 'border-rubric text-rubric' : 'border-line text-ink hover:border-ink-soft'
       }`}

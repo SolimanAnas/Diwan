@@ -6,6 +6,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { Verse } from '@/components/verse';
 import type { CompleteVersePuzzle } from '@/lib/daily';
+import { duelSound } from '@/lib/duels/duel-sound';
 import { formatStreakDays } from '@/lib/format';
 
 interface StreakState {
@@ -63,6 +64,8 @@ export function CompleteVerseGame({ initialPuzzle }: { initialPuzzle: CompleteVe
 
   function handleSelect(optionId: string) {
     if (answered) return;
+    duelSound.unlock();
+    duelSound.play(optionId === puzzle.correctId ? 'win' : 'mistake');
     if (puzzle.dayKey) {
       const correct = optionId === puzzle.correctId;
       const nextStreak =
@@ -86,6 +89,8 @@ export function CompleteVerseGame({ initialPuzzle }: { initialPuzzle: CompleteVe
   }
 
   async function handlePracticeNext() {
+    duelSound.unlock();
+    duelSound.play('opponentVerse');
     setLoadingNext(true);
     setError(null);
     try {

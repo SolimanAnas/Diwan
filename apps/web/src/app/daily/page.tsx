@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { CompleteVerseGame } from '@/components/complete-verse-game';
+import { DailySoundToggle } from '@/components/daily-sound-toggle';
 import { DailyStage } from '@/components/daily-stage';
 import { FavoriteVerseButton } from '@/components/favorite-verse-button';
 import { ProvenancePanel } from '@/components/provenance-panel';
@@ -32,7 +33,10 @@ export default async function DailyPage() {
       <header className="space-y-0.5 px-1">
         <div className="flex items-baseline justify-between gap-3">
           <h1 className="font-verse text-xl font-bold leading-tight sm:text-4xl">الورد اليومي</h1>
-          <p className="text-xs whitespace-nowrap text-ink-soft sm:text-sm">{formatDate(now)}</p>
+          <div className="flex items-center gap-2">
+            <p className="text-xs whitespace-nowrap text-ink-soft sm:text-sm">{formatDate(now)}</p>
+            <DailySoundToggle />
+          </div>
         </div>
         <p className="text-xs leading-snug text-ink-soft sm:text-sm">
           بيتٌ موثّق كل يوم، وتحدٍّ لإكماله.
@@ -105,19 +109,21 @@ export default async function DailyPage() {
                 />
               ) : null}
 
-              <div className="mt-3 flex items-stretch gap-2">
+              <div
+                className={`mt-3 grid items-stretch gap-2 ${daily.verse.poem.titleAr ? 'grid-cols-3' : 'grid-cols-2'}`}
+              >
                 {daily.verse.poem.titleAr ? (
                   <Link
                     href={`/poems/${daily.verse.poem.slug}`}
-                    className="inline-flex min-h-10 flex-1 items-center justify-center rounded-(--radius-control) bg-action px-3 text-sm font-medium text-on-action transition-colors hover:bg-action/90"
+                    className="inline-flex min-h-10 items-center justify-center rounded-(--radius-control) bg-action px-3 text-sm font-medium text-on-action transition-colors hover:bg-action/90"
                   >
-                    اقرأ القصيدة كاملة
+                    اقرأ القصيدة
                   </Link>
                 ) : null}
-                <div className="w-[5.5rem] shrink-0">
+                <div className="min-w-0">
                   <FavoriteVerseButton verseId={daily.verse.id} />
                 </div>
-                <div className="w-[5.5rem] shrink-0">
+                <div className="min-w-0">
                   <ShareButton
                     compact
                     title={daily.verse.poet?.nameAr ?? 'بيت اليوم'}
