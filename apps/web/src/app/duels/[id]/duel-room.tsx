@@ -12,6 +12,7 @@ import {
   submitVerseTextAction,
 } from '@/app/actions/duels';
 import { grantRecordingConsent } from '@/app/actions/voice';
+import { Avatar } from '@/components/avatar';
 import { BotLevelDot } from '@/components/bot-level';
 import { progressToNextRank } from '@workspace/duel-engine';
 import { RankBadge } from '@/components/rank-badge';
@@ -190,7 +191,15 @@ function PlayerScore({
           acting === seat ? 'font-semibold text-ink' : 'text-ink-soft'
         }`}
       >
-        {player?.kind === 'library_bot' ? <BotLevelDot level={player.botLevel} /> : null}
+        {player?.kind === 'library_bot' ? (
+          <BotLevelDot level={player.botLevel} />
+        ) : player ? (
+          <Avatar
+            displayName={player.name}
+            avatarUrl={player.avatarUrl}
+            sizeClass="size-6 text-xs"
+          />
+        ) : null}
         <span className="truncate">{mine ? 'أنت' : (player?.name ?? 'بانتظار صديقك')}</span>
       </p>
       <p className={`flex items-center gap-2 ${end}`}>

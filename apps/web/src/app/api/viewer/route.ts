@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { avatarUrlFor } from '@/lib/avatar';
 import { getViewer } from '@/lib/viewer';
 
 const headers = { 'Cache-Control': 'no-store' };
@@ -18,7 +19,11 @@ export async function GET() {
         ? {
             user: { id: viewer.user.id, role: viewer.user.role },
             profile: viewer.profile
-              ? { handle: viewer.profile.handle, displayName: viewer.profile.displayName }
+              ? {
+                  handle: viewer.profile.handle,
+                  displayName: viewer.profile.displayName,
+                  avatarUrl: avatarUrlFor(viewer.user.id, viewer.profile.avatarUpdatedAt),
+                }
               : null,
           }
         : null,

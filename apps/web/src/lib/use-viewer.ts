@@ -12,6 +12,7 @@ export interface ViewerSummary {
   readonly profile: {
     handle: string;
     displayName: string;
+    avatarUrl: string | null;
   } | null;
 }
 

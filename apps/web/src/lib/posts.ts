@@ -1,6 +1,7 @@
 import 'server-only';
 import { schema } from '@workspace/db';
 import type { PoetryLine } from '@workspace/db/rules';
+import { avatarUrlFor } from './avatar';
 import { and, asc, count, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { columns, sharesPublicly } from './audio-access';
@@ -28,7 +29,7 @@ export interface PostView {
   /** A picture the author attached. */
   image: { url: string; width: number; height: number } | null;
   threadRootId: string | null;
-  author: { userId: string; handle: string; displayName: string };
+  author: { userId: string; handle: string; displayName: string; avatarUrl: string | null };
   /** The library poem a recording is of (a poem recitation has no single verse). */
   poem: {
     slug: string;
@@ -97,6 +98,7 @@ function postSelect(viewerId: string | null) {
       authorId: posts.authorId,
       authorHandle: profiles.handle,
       authorName: profiles.displayName,
+      authorAvatarAt: profiles.avatarUpdatedAt,
       poemRefId: posts.poemId,
       verseId: verses.id,
       verseSadr: verses.sadr,
@@ -166,7 +168,12 @@ function toView(row: PostRow, viewerId: string | null): PostView {
           }
         : null,
     threadRootId: row.threadRootId,
-    author: { userId: row.authorId, handle: row.authorHandle, displayName: row.authorName },
+    author: {
+      userId: row.authorId,
+      handle: row.authorHandle,
+      displayName: row.authorName,
+      avatarUrl: avatarUrlFor(row.authorId, row.authorAvatarAt),
+    },
     poem:
       row.poemRefId && row.poemSlug
         ? {

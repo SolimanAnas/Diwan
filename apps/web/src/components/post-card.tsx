@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { formatRelativeTime } from '@/lib/format';
 import type { PostView } from '@/lib/posts';
+import { Avatar } from './avatar';
 import { Poetry } from './poetry';
 import { PostActions } from './post-actions';
 import { PostAttribution } from './post-attribution';
@@ -34,8 +35,6 @@ export function PostCard({ post, signedIn, linkToPost = true, framed = false }: 
     </time>
   );
 
-  const initial = [...post.author.displayName.trim()][0] ?? '؟';
-
   return (
     <article
       className={`px-3 py-3 sm:px-4 ${
@@ -50,9 +49,9 @@ export function PostCard({ post, signedIn, linkToPost = true, framed = false }: 
           href={`/u/${post.author.handle}`}
           aria-hidden="true"
           tabIndex={-1}
-          className="grid size-10 shrink-0 place-items-center rounded-full bg-action font-verse text-xl leading-none text-on-action"
+          className="shrink-0"
         >
-          {initial}
+          <Avatar displayName={post.author.displayName} avatarUrl={post.author.avatarUrl} />
         </Link>
         <div className="min-w-0 flex-1 text-sm leading-snug">
           <p className="flex flex-wrap items-baseline gap-x-1.5">
