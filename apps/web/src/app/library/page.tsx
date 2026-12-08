@@ -553,7 +553,8 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
                 المتون العلمية
               </span>
               <span className="block text-xs leading-snug text-ink-soft">
-                تحفة الأطفال والجزرية والبيقونية والآجرومية والسلّم المنورق، بنصّها وشرحها.
+                تحفة الأطفال والجزرية والبيقونية والآجرومية وألفية ابن مالك والسلّم المنورق
+                والشاطبية، بنصّها وشرحها.
               </span>
             </span>
             <span aria-hidden="true" className="shrink-0 text-rubric">

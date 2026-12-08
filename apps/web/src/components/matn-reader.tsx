@@ -75,6 +75,8 @@ function StepIcon({ direction }: { direction: 1 | -1 }) {
 export function MatnReader({ matn }: { matn: Matn }) {
   const [query, setQuery] = useState('');
   const [sharhOn, setSharhOn] = useState(true);
+  const [hifzOn, setHifzOn] = useState(false);
+  const [revealed, setRevealed] = useState<Set<number>>(() => new Set());
   const [sizeIndex, setSizeIndex] = useState(1);
   const [follow, setFollow] = useState(true);
   const [last, setLast] = useState(0);
@@ -143,50 +145,94 @@ export function MatnReader({ matn }: { matn: Matn }) {
 
   function resume() {
     verseRefs.current.get(last)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    if (player.timed) player.playVerse(last - 1);
+    if (audioBar && player.timed) player.playVerse(last - 1);
+  }
+
+  function markPlace(verseNum: number) {
+    store(LAST_KEY + matn.slug, String(verseNum));
+    setLast(verseNum);
+  }
+
+  function toggleHifz() {
+    setHifzOn((prev) => {
+      if (prev) setRevealed(new Set());
+      return !prev;
+    });
+  }
+
+  function toggleRevealVerse(verseNum: number) {
+    setRevealed((prev) => {
+      const next = new Set(prev);
+      if (next.has(verseNum)) next.delete(verseNum);
+      else next.add(verseNum);
+      return next;
+    });
   }
 
   const buttonClass =
-    'inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-(--radius-control) border px-3 text-sm font-medium transition-colors';
+    'inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-full border px-3 text-xs font-medium transition-colors sm:h-10 sm:text-sm';
 
   return (
     <div className={audioBar ? 'pb-36 sm:pb-28' : ''}>
-      <div className="sticky top-14 z-20 -mx-3 border-b border-line/60 bg-paper/95 px-3 pb-2 pt-2 backdrop-blur sm:top-16 sm:mx-0 sm:rounded-(--radius-control) sm:border sm:px-3">
-        <div className="flex items-center gap-2">
-          <label className="relative min-w-0 flex-1">
+      <div className="majlis-tabs sticky top-14 z-20 -mx-4 border-b border-line/70 bg-paper/95 px-4 pt-2 pb-2 backdrop-blur-xl sm:mx-0 sm:rounded-2xl sm:border">
+        <div className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap sm:gap-2">
+          <label className="relative min-w-[10rem] flex-1">
             <span className="sr-only">ابحث في المتن</span>
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="ابحث في الأبيات والشرح…"
-              className="h-10 w-full rounded-(--radius-control) border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus:border-ink-soft focus:outline-none"
+              className="h-9 w-full rounded-full border border-line bg-surface ps-3.5 pe-8 text-sm text-ink placeholder:text-ink-soft focus:border-ink-soft focus:outline-none sm:h-10"
             />
+            {query ? (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="مسح البحث"
+                className="absolute inset-y-0 end-1.5 my-auto grid size-6 cursor-pointer place-items-center rounded-full text-ink-soft hover:bg-paper hover:text-ink"
+              >
+                ×
+              </button>
+            ) : null}
           </label>
           <div
             role="group"
             aria-label="حجم الخط"
-            className="flex h-10 shrink-0 overflow-hidden rounded-(--radius-control) border border-line bg-surface"
+            className="flex h-9 shrink-0 overflow-hidden rounded-full border border-line bg-surface sm:h-10"
           >
             <button
               type="button"
               onClick={() => changeSize(-1)}
               disabled={sizeIndex === 0}
               aria-label="تصغير الخط"
-              className="w-9 cursor-pointer text-xs text-ink hover:bg-paper disabled:cursor-default disabled:text-ink-soft/50"
+              className="w-8 cursor-pointer font-verse text-sm text-ink hover:bg-paper disabled:cursor-default disabled:text-ink-soft/45 sm:w-9"
             >
-              أ
+              أ−
             </button>
             <button
               type="button"
               onClick={() => changeSize(1)}
               disabled={sizeIndex === SIZES.length - 1}
               aria-label="تكبير الخط"
-              className="w-9 cursor-pointer border-s border-line text-lg leading-none text-ink hover:bg-paper disabled:cursor-default disabled:text-ink-soft/50"
+              className="w-8 cursor-pointer border-s border-line font-verse text-base leading-none text-ink hover:bg-paper disabled:cursor-default disabled:text-ink-soft/45 sm:w-9"
             >
-              أ
+              أ+
             </button>
           </div>
+          <button
+            type="button"
+            aria-pressed={hifzOn}
+            onClick={toggleHifz}
+            title="إخفاء الشطر الثاني لاختبار الحفظ"
+            className={`${buttonClass} ${
+              hifzOn
+                ? 'border-rubric bg-rubric/10 text-rubric'
+                : 'border-line bg-surface text-ink hover:border-ink-soft'
+            }`}
+          >
+            حفظ
+          </button>
           {hasNotes ? (
             <button
               type="button"
@@ -206,7 +252,7 @@ export function MatnReader({ matn }: { matn: Matn }) {
         {!needle ? (
           <nav
             aria-label="أبواب المتن"
-            className="-mx-3 mt-2 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none]"
+            className="-mx-4 mt-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:px-0"
           >
             <ol className="flex w-max gap-1.5">
               {matn.sections.map((section, index) => (
@@ -229,15 +275,21 @@ export function MatnReader({ matn }: { matn: Matn }) {
               : `${formatInteger(sections.reduce((total, section) => total + section.verses.length, 0))} بيت في ${formatInteger(sections.length)} باب.`}
           </p>
         )}
+
+        {hifzOn ? (
+          <p className="mt-1.5 text-center text-xs text-rubric">
+            وضع التسميع والحفظ: الشطر الثاني مخفي — اضغط عليه لإظهاره أو إخفائه.
+          </p>
+        ) : null}
       </div>
 
-      {audioBar && last > 1 && !player.playing && !needle ? (
+      {last > 1 && !player.playing && !needle ? (
         <button
           type="button"
           onClick={resume}
-          className="mt-3 inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-(--radius-control) border border-gilt/50 bg-gilt/10 px-4 text-sm font-medium text-ink transition-colors hover:bg-gilt/20"
+          className="mt-3 inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-gilt/50 bg-gilt/10 px-4 text-sm font-medium text-ink transition-colors hover:bg-gilt/20"
         >
-          <PlayIcon />
+          {audioBar ? <PlayIcon /> : null}
           تابع من البيت {formatInteger(last)}
         </button>
       ) : null}
@@ -322,14 +374,21 @@ export function MatnReader({ matn }: { matn: Matn }) {
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span
-                          aria-label={`البيت ${formatInteger(verse.n)}`}
-                          className={`grid h-7 min-w-7 place-items-center rounded-full border px-1.5 text-xs font-semibold tabular-nums ${
-                            active ? 'border-gilt bg-gilt text-paper' : 'border-gilt/50 text-gilt'
+                        <button
+                          type="button"
+                          onClick={() => markPlace(verse.n)}
+                          aria-label={`البيت ${formatInteger(verse.n)} — احفظ الموضع هنا`}
+                          title="احفظ موضع القراءة عند هذا البيت"
+                          className={`grid h-7 min-w-7 cursor-pointer place-items-center rounded-full border px-1.5 text-xs font-semibold tabular-nums transition-colors ${
+                            active
+                              ? 'border-gilt bg-gilt text-paper'
+                              : last === verse.n
+                                ? 'border-rubric bg-rubric/10 text-rubric'
+                                : 'border-gilt/50 text-gilt hover:border-gilt'
                           }`}
                         >
                           {formatInteger(verse.n)}
-                        </span>
+                        </button>
                         {player.available && player.timed ? (
                           <button
                             type="button"
@@ -355,11 +414,39 @@ export function MatnReader({ matn }: { matn: Matn }) {
                       </div>
 
                       <p
-                        className="font-verse mt-1 space-y-0.5 text-center leading-[2.1] text-ink"
-                        style={{ fontSize: `calc(clamp(1.1rem, 4.8vw, 1.6rem) * ${scale})` }}
+                        className="mt-1.5 grid gap-1 font-verse leading-[2] text-ink sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-baseline sm:gap-3"
+                        style={{ fontSize: `calc(clamp(1.1rem, 4.8vw, 1.55rem) * ${scale})` }}
                       >
-                        <span className="block font-semibold">{verse.sadr}</span>
-                        <span className="block font-semibold">{verse.ajuz}</span>
+                        <span className="pe-6 text-start font-semibold sm:pe-0 sm:text-end">
+                          {verse.sadr}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="hidden size-1.5 rotate-45 self-center bg-rubric/80 sm:block"
+                        />
+                        {hifzOn ? (
+                          <button
+                            type="button"
+                            onClick={() => toggleRevealVerse(verse.n)}
+                            aria-pressed={revealed.has(verse.n)}
+                            aria-label={
+                              revealed.has(verse.n)
+                                ? 'إخفاء عجز البيت'
+                                : 'إظهار عجز البيت للتحقق من الحفظ'
+                            }
+                            className={`cursor-pointer rounded-lg ps-6 text-end font-semibold transition sm:ps-0 sm:text-start ${
+                              revealed.has(verse.n)
+                                ? 'text-ink'
+                                : 'select-none opacity-45 blur-[5px] hover:opacity-65'
+                            }`}
+                          >
+                            {verse.ajuz}
+                          </button>
+                        ) : (
+                          <span className="ps-6 text-end font-semibold sm:ps-0 sm:text-start">
+                            {verse.ajuz}
+                          </span>
+                        )}
                       </p>
 
                       {verse.note && sharhOn ? (

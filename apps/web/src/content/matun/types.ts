@@ -1,4 +1,4 @@
-export type MatnField = 'tajweed' | 'hadith' | 'nahw' | 'logic';
+export type MatnField = 'tajweed' | 'qiraat' | 'hadith' | 'nahw' | 'logic';
 
 export interface MatnVerse {
   /** Running number across the whole matn. */
