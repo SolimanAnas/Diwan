@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { copyToClipboard } from '@/lib/clipboard';
 import { ATTRIBUTION_LABELS } from '@/lib/labels';
 import type { FeaturedVerse } from '@/lib/library';
@@ -38,8 +38,7 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
 
   const { poet, poem } = verse;
   const longest = Math.max(verse.sadr.length, verse.ajuz?.length ?? 0);
-  // Keep both lines of the verse inside the card: smaller type for a longer hemistich.
-  const sizeClass = longest > 34 ? 'is-long' : longest > 26 ? 'is-medium' : '';
+  // Each hemistich stays on one line: the type shrinks to fit the longest one.
   const saved = isVerseSaved(verse.id);
 
   async function copyVerse() {
@@ -63,21 +62,12 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
         className="verse-card parchment-leaf motion-safe:animate-[verse-in_420ms_ease-out]"
         aria-live="polite"
       >
-        <p className="verse-card-tab">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            aria-hidden="true"
-          >
-            <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
-            <path d="M3.5 10h17M8 3v4M16 3v4" strokeLinecap="round" />
-          </svg>
-          <span>بيت اليوم</span>
-        </p>
+        <p className="sr-only">بيت اليوم</p>
 
-        <div className={`verse-card-verse ${sizeClass}`}>
+        <div
+          className="verse-card-verse"
+          style={{ '--chars': Math.max(longest, 12) } as CSSProperties}
+        >
           <Link
             href={`/verses/${verse.id}`}
             className="block rounded-lg transition-opacity duration-150 hover:opacity-90"
@@ -105,20 +95,6 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
                 ATTRIBUTION_LABELS.unknown
               )}
             </p>
-            <button
-              type="button"
-              onClick={showAnother}
-              disabled={loading}
-              aria-label="بيت آخر"
-              title="بيت آخر"
-              className="verse-card-refresh"
-            >
-              <UiIcon
-                name="refresh"
-                size="sm"
-                className={loading ? 'motion-safe:animate-spin' : ''}
-              />
-            </button>
           </div>
           {poem.titleAr ? (
             <p className="verse-card-poem">
@@ -130,6 +106,17 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
           ) : null}
         </figcaption>
 
+        <button
+          type="button"
+          onClick={showAnother}
+          disabled={loading}
+          aria-label="بيت آخر"
+          title="بيت آخر"
+          className="verse-card-refresh"
+        >
+          <UiIcon name="refresh" size="sm" className={loading ? 'motion-safe:animate-spin' : ''} />
+        </button>
+
         <div className="verse-card-actions">
           <button
             type="button"
@@ -138,7 +125,7 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
             className={saved ? 'is-on' : ''}
           >
             <UiIcon name={saved ? 'heart-filled' : 'heart-outline'} size="xs" />
-            <span>{saved ? 'في المفضلة' : 'إضافة للمفضلة'}</span>
+            <span>مفضلة</span>
           </button>
           <button type="button" onClick={copyVerse}>
             <UiIcon name="copy" size="xs" />

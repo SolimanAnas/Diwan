@@ -61,16 +61,8 @@ export default async function HomePage() {
 
         <div className="space-y-3 pb-6 sm:space-y-4 sm:pb-16">
           <CorpusStats verses={stats.verses} poems={stats.poems} poets={stats.poets} />
-          <Link
-            href="/daily"
-            className="challenge-banner"
-            aria-label="التحدي اليومي: العب أكمل البيت"
-          >
-            <span className="challenge-banner-tab">التحدي اليومي</span>
-            <span className="challenge-banner-text">بيت اليوم وتحدّي «أكمل البيت»</span>
-            <span aria-hidden="true" className="challenge-banner-go">
-              ‹
-            </span>
+          <Link href="/daily" className="challenge-banner" aria-label="بيت اليوم وتحدّي أكمل البيت">
+            <span className="challenge-banner-text">بيت اليوم وتحدّي أكمل البيت</span>
           </Link>
         </div>
 
