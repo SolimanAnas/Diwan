@@ -40,40 +40,27 @@ export default function MatunPage() {
         <span>المتون العلمية</span>
       </nav>
 
-      <header className="manuscript-frame mt-3 p-5 text-center sm:p-7">
-        <div aria-hidden="true" className="flex items-center justify-center gap-2.5">
-          <span className="h-px flex-1 bg-line/70" />
-          <span className="size-1.5 rotate-45 bg-rubric" />
-          <span className="h-px flex-1 bg-line/70" />
+      <header className="matun-hero mt-2 sm:mt-3">
+        <div className="matun-hero-body">
+          <h1 className="matun-hero-title">المتون العلمية</h1>
+          <p className="matun-hero-sub">أمهات المنظومات العلمية، مضبوطةً ومشروحةً ومسموعة</p>
+          <dl className="matun-hero-stats">
+            <div className="matun-hero-stat">
+              <dd className="tabular-nums">{formatInteger(MATUN.length)}</dd>
+              <dt>متون</dt>
+            </div>
+            <span aria-hidden="true" className="matun-hero-dot" />
+            <div className="matun-hero-stat">
+              <dd className="tabular-nums">{formatInteger(totalVerses)}</dd>
+              <dt>بيتًا</dt>
+            </div>
+            <span aria-hidden="true" className="matun-hero-dot" />
+            <div className="matun-hero-stat">
+              <dd className="tabular-nums">{formatInteger(activeFields.length)}</dd>
+              <dt>علوم</dt>
+            </div>
+          </dl>
         </div>
-        <h1 className="mt-3 font-verse text-3xl font-bold leading-tight sm:text-5xl">
-          المتون العلمية
-        </h1>
-        <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft sm:text-base">
-          المنظومات التي حفظ بها العلماء علومهم: التجويد والقراءات والحديث والنحو والمنطق — بنصّها
-          المضبوط وأبوابها، وشرحٍ موجز وتلاوةٍ صوتية مع تتبّع الحفظ.
-        </p>
-
-        <dl className="mx-auto mt-4 grid max-w-md grid-cols-3 divide-x divide-x-reverse divide-line/70 border-t border-line/70 pt-3 text-center">
-          <div className="px-2">
-            <dt className="text-[11px] text-ink-soft sm:text-xs">المتون</dt>
-            <dd className="mt-0.5 text-sm font-semibold tabular-nums sm:text-base">
-              {formatInteger(MATUN.length)}
-            </dd>
-          </div>
-          <div className="px-2">
-            <dt className="text-[11px] text-ink-soft sm:text-xs">الأبيات</dt>
-            <dd className="mt-0.5 text-sm font-semibold tabular-nums sm:text-base">
-              {formatInteger(totalVerses)}
-            </dd>
-          </div>
-          <div className="px-2">
-            <dt className="text-[11px] text-ink-soft sm:text-xs">العلوم</dt>
-            <dd className="mt-0.5 text-sm font-semibold tabular-nums sm:text-base">
-              {formatInteger(activeFields.length)}
-            </dd>
-          </div>
-        </dl>
       </header>
 
       <MatunCatalog items={catalogItems} fields={MATN_FIELDS} />

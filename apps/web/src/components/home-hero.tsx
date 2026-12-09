@@ -28,7 +28,7 @@ export function HomeHero({ name }: { name: string }) {
     >
       <div aria-hidden="true" className="home-hero-art" style={art} />
       <div className="mx-auto flex max-w-5xl flex-col items-center px-4 pt-8 pb-6 sm:pt-20 sm:pb-72">
-        <p className="home-hero-name [filter:drop-shadow(0_0_6px_rgb(255_255_255_/_0.9))_drop-shadow(0_0_18px_rgb(255_255_255_/_0.75))] dark:[filter:drop-shadow(0_0_6px_rgb(241_221_166_/_0.55))_drop-shadow(0_0_20px_rgb(241_190_90_/_0.45))]">
+        <p className="home-hero-name">
           {/* One-colour wordmark in every theme: navy ink by day, gilt by night (see .home-hero-name). */}
           <span
             aria-hidden="true"
@@ -37,8 +37,8 @@ export function HomeHero({ name }: { name: string }) {
           />
           <span className="sr-only">{name}</span>
         </p>
-        <p className="home-hero-tagline mt-1 text-balance text-[1.5rem] sm:mt-2 sm:text-[2.6rem]">
-          عَالمٌ مِنَ الشعْرِ وَالجَمَــال
+        <p className="home-hero-tagline mt-1 text-balance text-[1.4rem] sm:mt-2 sm:text-[2.6rem]">
+          عَالمٌ مِنَ الشعْرِ وَالإبْدَاع
         </p>
       </div>
     </section>

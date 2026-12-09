@@ -705,6 +705,94 @@
 }
 
 /*
+ * The المتون العلمية page header: an illustrated gilt-and-arabesque parchment frame
+ * (matun-hero-frame.webp, 942x726, transparent outer corners). The books, quill and
+ * lantern occupy the upper arch (0..56%), and the bottom floral ornament sits at 88..93%;
+ * the title, concise tagline and counts live in the open parchment field between them.
+ */
+.matun-hero {
+  position: relative;
+  container: mhero / inline-size;
+  aspect-ratio: 942 / 726;
+  max-width: 30rem;
+  width: 100%;
+  margin-inline: auto;
+  isolation: isolate;
+}
+.matun-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url(/brand/matun-hero-frame.webp) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 8px 18px rgb(40 28 8 / 0.14));
+}
+[data-theme='dark'] .matun-hero::before {
+  filter: brightness(0.92) saturate(0.95) drop-shadow(0 10px 24px rgb(0 0 0 / 0.42));
+}
+.matun-hero-body {
+  position: absolute;
+  top: 56.5%;
+  bottom: 13.5%;
+  inset-inline: 9%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5cqw;
+  text-align: center;
+}
+.matun-hero-title {
+  margin: 0;
+  font-family: var(--font-verse);
+  font-weight: 700;
+  font-size: 7.4cqw;
+  line-height: 1.2;
+  color: #182338;
+}
+.matun-hero-sub {
+  margin: 0;
+  max-width: 74cqw;
+  font-size: 3.1cqw;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #4c4637;
+  text-wrap: balance;
+}
+.matun-hero-stats {
+  margin: 0.7cqw 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3.4cqw;
+  border-top: 1px solid rgb(167 128 63 / 0.34);
+  padding-top: 1.7cqw;
+  width: 66cqw;
+  white-space: nowrap;
+}
+.matun-hero-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.9cqw;
+  font-size: 2.9cqw;
+  color: #5b5340;
+}
+.matun-hero-stat dd {
+  margin: 0;
+  font-size: 3.5cqw;
+  font-weight: 700;
+  color: #182338;
+}
+.matun-hero-dot {
+  width: 0.8cqw;
+  height: 0.8cqw;
+  min-width: 3px;
+  min-height: 3px;
+  transform: rotate(45deg);
+  background: #b08942;
+}
+
+/*
  * Home hero: a wide 2:1 scene shown at full width along the bottom of the hero,
  * with its own sky colour continued above it, so the book and the quill stay in
  * view on a phone. The lower edge fades into the page. Set as a background (not
@@ -737,21 +825,32 @@
 
 .home-hero-name {
   color: #17203a;
-  text-shadow: 0 1px 14px rgb(255 255 255 / 0.55);
+  filter: drop-shadow(0 0 2px rgb(255 253 246 / 1)) drop-shadow(0 0 7px rgb(255 251 240 / 0.96))
+    drop-shadow(0 0 18px rgb(255 247 224 / 0.88)) drop-shadow(0 0 34px rgb(255 242 205 / 0.62));
 }
 .home-hero-tagline {
   font-family: var(--font-slogan);
   font-weight: 400;
-  color: #263653;
-  text-shadow: 0 1px 10px rgb(255 255 255 / 0.6);
+  color: #1c2a45;
+  text-shadow:
+    0 0 3px rgb(255 253 246 / 1),
+    0 0 8px rgb(255 251 240 / 0.98),
+    0 0 16px rgb(255 248 228 / 0.92),
+    0 0 28px rgb(255 244 212 / 0.78),
+    0 0 44px rgb(255 238 195 / 0.55);
 }
 [data-theme='dark'] .home-hero-name {
-  color: #f1dda6;
-  text-shadow: 0 2px 12px rgb(0 0 0 / 0.45);
+  color: #f3e0ad;
+  filter: drop-shadow(0 0 3px rgb(255 240 190 / 0.85)) drop-shadow(0 0 12px rgb(245 204 106 / 0.68))
+    drop-shadow(0 0 28px rgb(232 175 68 / 0.48));
 }
 [data-theme='dark'] .home-hero-tagline {
   color: #fcf1cf;
-  text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
+  text-shadow:
+    0 0 4px rgb(255 240 190 / 0.82),
+    0 0 12px rgb(245 204 106 / 0.68),
+    0 0 26px rgb(232 175 68 / 0.48),
+    0 2px 10px rgb(0 0 0 / 0.55);
 }
 
 /*
