@@ -27,6 +27,8 @@ export interface MatnReciter {
   duration: number;
   /** [start, end] in seconds for each verse; present only for verse-timed recordings. */
   abyat?: [number, number][];
+  /** One recording per section (a bab), when the reciter is split by chapter; `url` is then unused. */
+  tracks?: { section: string; url: string; duration: number }[];
 }
 
 export interface MatnAudio {

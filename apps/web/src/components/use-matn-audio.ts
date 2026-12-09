@@ -39,8 +39,10 @@ export function useMatnAudio(matn: Matn) {
   const [current, setCurrent] = useState(-1); // zero-based verse index, timed only
   const [progress, setProgress] = useState(0); // 0..1 inside the verse (timed) or the recording
   const [repeat, setRepeat] = useState<(typeof REPEATS)[number]>(1);
+  const [track, setTrack] = useState(-1); // index into reciter.tracks, chaptered recordings only
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
-  const state = useRef({ current: -1, plays: 0, repeat: 1 as number, reciterId: '' });
+  const state = useRef({ current: -1, plays: 0, repeat: 1 as number, reciterId: '', track: -1 });
+  const advance = useRef<() => void>(() => {});
 
   const reciter = useMemo(
     () => audio?.reciters.find((item) => item.id === reciterId) ?? audio?.reciters[0],
@@ -132,6 +134,7 @@ export function useMatnAudio(matn: Matn) {
     const onEnded = () => {
       setPlaying(false);
       setProgress(0);
+      advance.current();
     };
     node.addEventListener('play', onPlay);
     node.addEventListener('pause', onPause);
@@ -157,8 +160,11 @@ export function useMatnAudio(matn: Matn) {
     (at: number | null) => {
       const node = ensureElement();
       if (!reciter) return node;
-      if (!node.src || !node.src.endsWith(new URL(reciter.url, window.location.href).pathname)) {
-        node.src = reciter.url;
+      const url = reciter.tracks
+        ? (reciter.tracks[Math.max(0, state.current.track)]?.url ?? '')
+        : reciter.url;
+      if (url && (!node.src || !node.src.endsWith(new URL(url, window.location.href).pathname))) {
+        node.src = url;
       }
       node.playbackRate = speed;
       if (at !== null) {
@@ -200,6 +206,25 @@ export function useMatnAudio(matn: Matn) {
     [timed, reciter, mark, start, load],
   );
 
+  /** Play the recording of chapter `index` from its start (chaptered reciters). */
+  const playTrack = useCallback(
+    (index: number) => {
+      if (!reciter?.tracks?.[index]) return;
+      state.current.track = index;
+      setTrack(index);
+      setProgress(0);
+      start(load(0));
+    },
+    [reciter, start, load],
+  );
+
+  useEffect(() => {
+    advance.current = () => {
+      const next = state.current.track + 1;
+      if (reciter?.tracks && next < reciter.tracks.length) playTrack(next);
+    };
+  }, [reciter, playTrack]);
+
   const pause = useCallback(() => element.current?.pause(), []);
 
   const toggle = useCallback(() => {
@@ -208,9 +233,14 @@ export function useMatnAudio(matn: Matn) {
       node.pause();
       return;
     }
+    if (reciter?.tracks) {
+      if (state.current.track < 0) playTrack(0);
+      else start(load(null));
+      return;
+    }
     if (timed) playVerse(state.current.current >= 0 ? state.current.current : 0);
     else start(load(null));
-  }, [playing, timed, playVerse, start, load]);
+  }, [playing, timed, playVerse, start, load, reciter, playTrack]);
 
   const step = useCallback(
     (direction: 1 | -1) => {
@@ -242,7 +272,9 @@ export function useMatnAudio(matn: Matn) {
       const next = audio?.reciters.find((item) => item.id === id);
       if (node && next) {
         node.pause();
-        node.src = next.url;
+        node.src = next.tracks
+          ? (next.tracks[Math.max(0, state.current.track)]?.url ?? '')
+          : next.url;
         node.playbackRate = speed;
         const resumeAt = timed && next.abyat && verse >= 0 ? next.abyat[verse]?.[0] : time;
         node.addEventListener(
@@ -299,6 +331,8 @@ export function useMatnAudio(matn: Matn) {
     timed,
     reciters: audio?.reciters ?? [],
     reciter,
+    track,
+    playTrack,
     playing,
     loading,
     error,

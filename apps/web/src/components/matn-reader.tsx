@@ -131,6 +131,7 @@ export function MatnReader({ matn }: { matn: Matn }) {
   const hasNotes = matn.sections.some((section) => section.verses.some((verse) => verse.note));
   const scale = SIZES[sizeIndex];
   const audioBar = player.available;
+  const chaptered = Boolean(player.reciter?.tracks);
 
   function changeSize(delta: 1 | -1) {
     const next = Math.min(SIZES.length - 1, Math.max(0, sizeIndex + delta));
@@ -316,6 +317,26 @@ export function MatnReader({ matn }: { matn: Matn }) {
                 <h2 id={`${section.id}-title`} className="font-verse text-xl font-bold sm:text-2xl">
                   {section.title}
                 </h2>
+                {chaptered && player.reciter?.tracks?.some((t) => t.section === section.id) ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const at =
+                        player.reciter?.tracks?.findIndex((t) => t.section === section.id) ?? -1;
+                      if (at === player.track && player.playing) player.pause();
+                      else if (at >= 0) player.playTrack(at);
+                    }}
+                    className="ms-auto inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-semibold text-ink hover:border-ink-soft"
+                  >
+                    {player.playing &&
+                    player.reciter?.tracks?.[player.track]?.section === section.id ? (
+                      <PauseIcon />
+                    ) : (
+                      <PlayIcon />
+                    )}
+                    استمع للباب
+                  </button>
+                ) : null}
               </div>
 
               {section.sharh ? (
@@ -549,6 +570,10 @@ export function MatnReader({ matn }: { matn: Matn }) {
                 <p className="mt-0.5 truncate text-xs text-ink-soft" aria-live="polite">
                   {player.error ? (
                     'تعذّر تشغيل التسجيل. جرّب قارئًا آخر.'
+                  ) : chaptered ? (
+                    (matn.sections.find(
+                      (x) => x.id === player.reciter?.tracks?.[player.track]?.section,
+                    )?.title ?? 'اضغط تشغيل أو اختر بابًا')
                   ) : player.timed ? (
                     playingVerse ? (
                       `البيت ${formatInteger(playingVerse)} من ${formatInteger(matn.verseCount)}`

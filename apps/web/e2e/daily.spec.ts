@@ -17,7 +17,7 @@ test.describe('daily & accessibility', () => {
     await expect(options).toHaveCount(4);
     await options.first().click();
 
-    await expect(page.getByRole('button', { name: 'تحدٍّ آخر (تدريب)' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'تدرّب على بيت آخر' })).toBeVisible();
     await expectNoHorizontalOverflow(page);
   });
 

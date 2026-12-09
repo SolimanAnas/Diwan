@@ -77,8 +77,8 @@ test('offline, a public page already visited is still readable (production build
   await page.goto('/poets/al-mutanabbi');
   await expect(page.getByRole('heading', { name: 'لا اتصال بالإنترنت' })).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  // An unvisited personal page still gets the offline page.
-  await page.goto('/feed');
+  // An unvisited personal page (not /feed or /duels, which the offline reader answers) still gets the offline page.
+  await page.goto('/settings');
   await expect(page.getByRole('heading', { name: 'لا اتصال بالإنترنت' })).toBeVisible();
   await context.setOffline(false);
 });

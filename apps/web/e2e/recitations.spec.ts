@@ -150,7 +150,7 @@ test('recording a poem: إضافة تسجيل from the poem, listed under تسج
   await signInWithProfile(page, uniqueEmail('poem-rec'), handleFor('pr'), 'المسجّل');
 
   await page.goto('/poems/mutanabbi-ala-qadr');
-  await page.getByRole('link', { name: 'إضافة تسجيل' }).click();
+  await page.getByRole('link', { name: 'أضف تسجيلك' }).click();
   await expect(page).toHaveURL(/\/compose\?poem=/u);
   await expect(page.getByText('تسجيل قصيدة')).toBeVisible();
   await expectNoHorizontalOverflow(page);

@@ -18,7 +18,7 @@
     "راجع شرح «سراج القارئ» لابن القاصح أو «إبراز المعاني» لأبي شامة."
   ],
   "verseCount": 1173,
-  "source": "نصّ المتن مأخوذ من «المكتبة الشاملة» (نسخة مفرَّغة؛ المقدمة من نسخة أخرى ضمن الملف المرفوع)، وعدد أبياته ١١٧٣ بيتًا. الشرح تأليف ديوان وهو إجمالي للأبواب ولا يغني عن شيخ مقرئ.",
+  "source": "نصّ المتن مأخوذ من «المكتبة الشاملة» (نسخة مفرَّغة؛ المقدمة من نسخة أخرى ضمن الملف المرفوع)، وعدد أبياته ١١٧٣ بيتًا. الصوت: ياسر سلامة. الشرح تأليف ديوان وهو إجمالي للأبواب ولا يغني عن شيخ مقرئ.",
   "sections": [
     {
       "id": "s1",
@@ -6544,5 +6544,405 @@
         }
       ]
     }
-  ]
+  ],
+  "audio": {
+    "source": "تسجيل القارئ ياسر سلامة لمتن الشاطبية مقسَّمًا على الأبواب، من «المعين على حفظ ومراجعة الشاطبية» على archive.org، بلا تعديل.",
+    "timed": false,
+    "note": "التسجيل مقسّم بحسب الأبواب وليس لكل بيت، فاختر «استمع للباب» عند الباب المطلوب.",
+    "reciters": [
+      {
+        "id": "yasser-salama",
+        "name": "ياسر سلامة",
+        "url": "",
+        "duration": 9513.9,
+        "tracks": [
+          {
+            "section": "s1",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/01.mp3",
+            "duration": 787.9
+          },
+          {
+            "section": "s2",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/02.mp3",
+            "duration": 44.7
+          },
+          {
+            "section": "s3",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/03.mp3",
+            "duration": 68.8
+          },
+          {
+            "section": "s4",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/04.mp3",
+            "duration": 71.0
+          },
+          {
+            "section": "s5",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/05.mp3",
+            "duration": 134.7
+          },
+          {
+            "section": "s6",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/06.mp3",
+            "duration": 211.2
+          },
+          {
+            "section": "s7",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/07.mp3",
+            "duration": 84.2
+          },
+          {
+            "section": "s8",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/08.mp3",
+            "duration": 121.4
+          },
+          {
+            "section": "s9",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/09.mp3",
+            "duration": 154.8
+          },
+          {
+            "section": "s10",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/10.mp3",
+            "duration": 101.8
+          },
+          {
+            "section": "s11",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/11.mp3",
+            "duration": 97.5
+          },
+          {
+            "section": "s12",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/12.mp3",
+            "duration": 75.5
+          },
+          {
+            "section": "s13",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/13.mp3",
+            "duration": 163.4
+          },
+          {
+            "section": "s14",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/14.mp3",
+            "duration": 36.8
+          },
+          {
+            "section": "s15",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/15.mp3",
+            "duration": 29.4
+          },
+          {
+            "section": "s16",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/16.mp3",
+            "duration": 35.2
+          },
+          {
+            "section": "s17",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/17.mp3",
+            "duration": 35.5
+          },
+          {
+            "section": "s18",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/18.mp3",
+            "duration": 36.5
+          },
+          {
+            "section": "s19",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/19.mp3",
+            "duration": 33.2
+          },
+          {
+            "section": "s20",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/20.mp3",
+            "duration": 78.2
+          },
+          {
+            "section": "s21",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/21.mp3",
+            "duration": 45.4
+          },
+          {
+            "section": "s22",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/22.mp3",
+            "duration": 401.1
+          },
+          {
+            "section": "s23",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/23.mp3",
+            "duration": 41.4
+          },
+          {
+            "section": "s24",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/24.mp3",
+            "duration": 133.9
+          },
+          {
+            "section": "s25",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/25.mp3",
+            "duration": 51.6
+          },
+          {
+            "section": "s26",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/26.mp3",
+            "duration": 92.3
+          },
+          {
+            "section": "s27",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/27.mp3",
+            "duration": 92.7
+          },
+          {
+            "section": "s28",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/28.mp3",
+            "duration": 268.8
+          },
+          {
+            "section": "s29",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/29.mp3",
+            "duration": 212.0
+          },
+          {
+            "section": "s30",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/30.mp3",
+            "duration": 761.1
+          },
+          {
+            "section": "s31",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/31.mp3",
+            "duration": 319.6
+          },
+          {
+            "section": "s32",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/32.mp3",
+            "duration": 213.7
+          },
+          {
+            "section": "s33",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/33.mp3",
+            "duration": 144.0
+          },
+          {
+            "section": "s34",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/34.mp3",
+            "duration": 379.5
+          },
+          {
+            "section": "s35",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/35.mp3",
+            "duration": 253.5
+          },
+          {
+            "section": "s36",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/36.mp3",
+            "duration": 85.8
+          },
+          {
+            "section": "s37",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/37.mp3",
+            "duration": 102.1
+          },
+          {
+            "section": "s38",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/38.mp3",
+            "duration": 135.9
+          },
+          {
+            "section": "s39",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/39.mp3",
+            "duration": 136.0
+          },
+          {
+            "section": "s40",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/40.mp3",
+            "duration": 118.7
+          },
+          {
+            "section": "s41",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/41.mp3",
+            "duration": 80.1
+          },
+          {
+            "section": "s42",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/42.mp3",
+            "duration": 43.0
+          },
+          {
+            "section": "s43",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/43.mp3",
+            "duration": 50.2
+          },
+          {
+            "section": "s44",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/44.mp3",
+            "duration": 65.6
+          },
+          {
+            "section": "s45",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/45.mp3",
+            "duration": 110.3
+          },
+          {
+            "section": "s46",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/46.mp3",
+            "duration": 229.9
+          },
+          {
+            "section": "s47",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/47.mp3",
+            "duration": 85.9
+          },
+          {
+            "section": "s48",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/48.mp3",
+            "duration": 127.0
+          },
+          {
+            "section": "s49",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/49.mp3",
+            "duration": 50.9
+          },
+          {
+            "section": "s50",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/50.mp3",
+            "duration": 81.0
+          },
+          {
+            "section": "s51",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/51.mp3",
+            "duration": 74.8
+          },
+          {
+            "section": "s52",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/52.mp3",
+            "duration": 65.0
+          },
+          {
+            "section": "s53",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/53.mp3",
+            "duration": 57.4
+          },
+          {
+            "section": "s54",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/54.mp3",
+            "duration": 44.0
+          },
+          {
+            "section": "s55",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/55.mp3",
+            "duration": 103.6
+          },
+          {
+            "section": "s56",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/56.mp3",
+            "duration": 57.2
+          },
+          {
+            "section": "s57",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/57.mp3",
+            "duration": 48.9
+          },
+          {
+            "section": "s58",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/58.mp3",
+            "duration": 130.7
+          },
+          {
+            "section": "s59",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/59.mp3",
+            "duration": 86.9
+          },
+          {
+            "section": "s60",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/60.mp3",
+            "duration": 57.1
+          },
+          {
+            "section": "s61",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/61.mp3",
+            "duration": 64.8
+          },
+          {
+            "section": "s62",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/62.mp3",
+            "duration": 33.2
+          },
+          {
+            "section": "s63",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/63.mp3",
+            "duration": 41.9
+          },
+          {
+            "section": "s64",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/64.mp3",
+            "duration": 42.1
+          },
+          {
+            "section": "s65",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/65.mp3",
+            "duration": 26.5
+          },
+          {
+            "section": "s66",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/66.mp3",
+            "duration": 103.0
+          },
+          {
+            "section": "s67",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/67.mp3",
+            "duration": 58.3
+          },
+          {
+            "section": "s68",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/68.mp3",
+            "duration": 113.1
+          },
+          {
+            "section": "s69",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/69.mp3",
+            "duration": 57.6
+          },
+          {
+            "section": "s70",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/70.mp3",
+            "duration": 50.9
+          },
+          {
+            "section": "s71",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/71.mp3",
+            "duration": 100.6
+          },
+          {
+            "section": "s72",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/72.mp3",
+            "duration": 109.9
+          },
+          {
+            "section": "s73",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/73.mp3",
+            "duration": 57.6
+          },
+          {
+            "section": "s74",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/74.mp3",
+            "duration": 122.0
+          },
+          {
+            "section": "s75",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/75.mp3",
+            "duration": 51.1
+          },
+          {
+            "section": "s76",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/76.mp3",
+            "duration": 101.8
+          },
+          {
+            "section": "s77",
+            "url": "https://solimananas.github.io/dewan/audio/shatibiyya/yasser-salama/77.mp3",
+            "duration": 339.6
+          }
+        ]
+      }
+    ]
+  }
 }
