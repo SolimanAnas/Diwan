@@ -280,8 +280,18 @@ export async function getPoetOfTheDay(
   date: Date = new Date(),
   shift = 0,
 ): Promise<PoetOfTheDay | null> {
-  const db = getDb();
   const dayKey = buildDayKey(date);
+  try {
+    return await pickPoetOfTheDay(dayKey, shift);
+  } catch (error) {
+    // The daily page must still work on a database without the biography migration.
+    console.error('poet of the day unavailable (is migration 0014 applied?)', error);
+    return null;
+  }
+}
+
+async function pickPoetOfTheDay(dayKey: string, shift: number): Promise<PoetOfTheDay | null> {
+  const db = getDb();
   const rows = await db
     .select({ slug: poets.slug })
     .from(poets)

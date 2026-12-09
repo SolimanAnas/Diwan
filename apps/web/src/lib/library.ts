@@ -626,6 +626,48 @@ export interface PoetPage {
   poems: PoemListItem[];
 }
 
+/**
+ * The biography stored on a poet's record. Read on its own so that a database that has not
+ * had the biography migration yet still serves the poet's page, just without the biography.
+ */
+export async function getPoetProfileRecord(slug: string): Promise<PoetProfile | null> {
+  try {
+    const [row] = await getDb()
+      .select({
+        bioAr: poets.bioAr,
+        bioLifeAr: poets.bioLifeAr,
+        bioPoetryAr: poets.bioPoetryAr,
+        epithet: poets.epithet,
+        birthplace: poets.birthplace,
+        knownFor: poets.knownFor,
+        fameRank: poets.fameRank,
+        sourceTitle: sources.title,
+        sourceAuthor: sources.authorOrEditor,
+      })
+      .from(poets)
+      .leftJoin(sources, eq(sources.id, poets.bioSourceId))
+      .where(eq(poets.slug, slug))
+      .limit(1);
+    if (!row) return null;
+    return profileFromRecord({
+      slug,
+      bioAr: row.bioAr,
+      bioLifeAr: row.bioLifeAr,
+      bioPoetryAr: row.bioPoetryAr,
+      epithet: row.epithet,
+      birthplace: row.birthplace,
+      knownFor: row.knownFor,
+      fameRank: row.fameRank,
+      reference: row.sourceTitle
+        ? citeSource({ title: row.sourceTitle, authorOrEditor: row.sourceAuthor })
+        : null,
+    });
+  } catch (error) {
+    console.error('poet biography unavailable (is migration 0014 applied?)', error);
+    return null;
+  }
+}
+
 export async function getPoetPage(slug: string): Promise<PoetPage | null> {
   const db = getDb();
   const [poet] = await db
@@ -640,19 +682,9 @@ export async function getPoetPage(slug: string): Promise<PoetPage | null> {
       birthYearCe: poets.birthYearCe,
       deathYearAh: poets.deathYearAh,
       deathYearCe: poets.deathYearCe,
-      bioAr: poets.bioAr,
-      bioLifeAr: poets.bioLifeAr,
-      bioPoetryAr: poets.bioPoetryAr,
-      epithet: poets.epithet,
-      birthplace: poets.birthplace,
-      knownFor: poets.knownFor,
-      fameRank: poets.fameRank,
-      bioSourceTitle: sources.title,
-      bioSourceAuthor: sources.authorOrEditor,
     })
     .from(poets)
     .leftJoin(eras, eq(eras.slug, poets.eraSlug))
-    .leftJoin(sources, eq(sources.id, poets.bioSourceId))
     .where(eq(poets.slug, slug))
     .limit(1);
   if (!poet) return null;
@@ -685,33 +717,9 @@ export async function getPoetPage(slug: string): Promise<PoetPage | null> {
     .orderBy(asc(poems.titleNorm), asc(poems.slug));
 
   if (poemRows.length === 0) return null;
-  const {
-    bioAr,
-    bioLifeAr,
-    bioPoetryAr,
-    epithet,
-    birthplace,
-    knownFor,
-    fameRank,
-    bioSourceTitle,
-    bioSourceAuthor,
-    ...poetRow
-  } = poet;
   return {
-    poet: { ...poetRow, poemCount: poemRows.length },
-    profile: profileFromRecord({
-      slug: poet.slug,
-      bioAr,
-      bioLifeAr,
-      bioPoetryAr,
-      epithet,
-      birthplace,
-      knownFor,
-      fameRank,
-      reference: bioSourceTitle
-        ? citeSource({ title: bioSourceTitle, authorOrEditor: bioSourceAuthor })
-        : null,
-    }),
+    poet: { ...poet, poemCount: poemRows.length },
+    profile: await getPoetProfileRecord(poet.slug),
     poems: poemRows.map(({ verificationStatus, engagementCount, ...rest }) => ({
       ...rest,
       verified: verificationStatus === 'verified',
