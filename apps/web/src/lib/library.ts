@@ -8,7 +8,10 @@ import { LIBRARY_PAGE_SIZE, type LibraryQuery } from './library-params';
 const { verses, poems, poets, sources, meters, eras, posts, savedItems } = schema;
 
 /** Only published poems that were not rejected on review are ever shown. */
-const visiblePoem = and(eq(poems.isPublished, true), ne(poems.verificationStatus, 'rejected'));
+export const visiblePoem = and(
+  eq(poems.isPublished, true),
+  ne(poems.verificationStatus, 'rejected'),
+);
 
 const curatedHeroVerseMatch =
   CURATED_HERO_VERSE_REFS.length > 0

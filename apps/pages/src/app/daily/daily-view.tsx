@@ -8,7 +8,14 @@ import { DailyStage } from '@/components/daily-stage';
 import { LibraryGate } from '@/components/use-library';
 import { SaveButton } from '@/components/save-button';
 import { Verse } from '@/components/verse';
-import { completeVersePuzzle, dailyVerse, verseHints, type Puzzle } from '@/lib/client/daily';
+import { PoetProfileCard } from '@/components/poet-profile-card';
+import {
+  completeVersePuzzle,
+  dailyVerse,
+  poetOfTheDay,
+  verseHints,
+  type Puzzle,
+} from '@/lib/client/daily';
 import { buildDayKey } from '@/lib/client/daily-rules';
 import { poemOf, poetOf, type ClientLibrary } from '@/lib/client/library';
 import { updateState, useLocalState } from '@/lib/client/store';
@@ -25,13 +32,14 @@ function Daily({ library }: { library: ClientLibrary }) {
   const verse = dailyVerse(library, dayKey);
   const poet = verse ? poetOf(library, verse) : null;
   const poem = verse ? poemOf(library, verse) : null;
+  const poetDay = poetOfTheDay(library, dayKey);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-8 px-4 sm:space-y-12 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-14">
+    <div className="mx-auto w-full max-w-3xl space-y-4 px-3 pb-10 pt-4 sm:space-y-8 sm:px-6 sm:pb-14 sm:pt-14">
       <header className="space-y-2">
         <p className="text-sm text-ink-soft">{formatDate(now)}</p>
         <h1 className="font-verse text-3xl font-bold sm:text-4xl">الورد اليومي</h1>
-        <p className="text-ink-soft">بيتٌ موثّق يتجدّد كل يوم، وتحدّي «أكمل البيت» من محفوظ الديوان.</p>
+        <p className="text-ink-soft">بيتٌ موثّق، وشاعرٌ نتعرّف عليه، وتحدّي «أكمل البيت».</p>
       </header>
 
       {verse && poem ? (
@@ -84,6 +92,57 @@ function Daily({ library }: { library: ClientLibrary }) {
               </div>
             </div>
           </DailyStage>
+        </section>
+      ) : null}
+
+      {poetDay ? (
+        <section aria-labelledby="daily-poet-heading">
+          <h2 id="daily-poet-heading" className="sr-only">
+            شاعر اليوم
+          </h2>
+          <div className="manuscript-frame space-y-2.5 p-4 sm:p-6">
+            <div className="min-w-0">
+              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-soft">
+                <span aria-hidden="true" className="size-1.5 rotate-45 bg-rubric" />
+                شاعر اليوم
+              </p>
+              <p className="font-verse text-2xl leading-tight font-bold sm:text-3xl">
+                <Link
+                  href={`/poets/${poetDay.poet.slug}/`}
+                  className="underline-offset-8 hover:underline"
+                >
+                  {poetDay.poet.name}
+                </Link>
+              </p>
+              <p className="text-sm text-ink-soft">
+                {[poetDay.profile.epithet, poetDay.poet.era, poetDay.profile.place]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            </div>
+            <PoetProfileCard profile={poetDay.profile} />
+            {poetDay.verse && poetDay.poem ? (
+              <div className="rounded-(--radius-control) border border-line/80 bg-paper/75 px-3 py-2 text-center">
+                <Verse
+                  sadr={poetDay.verse.sadr}
+                  ajuz={poetDay.verse.ajuz}
+                  className="verse-compact"
+                />
+                <Link
+                  href={`/poems/${poetDay.poem.slug}/`}
+                  className="mt-1 inline-flex min-h-8 items-center text-xs text-ink-soft underline-offset-4 hover:text-ink hover:underline"
+                >
+                  من «{poetDay.poem.title || 'القصيدة'}» ←
+                </Link>
+              </div>
+            ) : null}
+            <Link
+              href={`/poets/${poetDay.poet.slug}/`}
+              className="inline-flex h-10 w-full items-center justify-center rounded-(--radius-control) border border-line bg-surface px-3 text-sm font-medium text-ink transition-colors hover:border-ink-soft"
+            >
+              صفحة الشاعر وقصائده
+            </Link>
+          </div>
         </section>
       ) : null}
 

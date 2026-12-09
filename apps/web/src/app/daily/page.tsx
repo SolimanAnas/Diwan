@@ -10,23 +10,31 @@ import { ProvenancePanel } from '@/components/provenance-panel';
 import { ShareButton } from '@/components/share-button';
 import { TrustMarks, VerifiedSeal } from '@/components/trust-marks';
 import { Verse } from '@/components/verse';
-import { getCompleteVersePuzzle, getDailyVerse } from '@/lib/daily';
+import { PoetProfileCard } from '@/components/poet-profile-card';
+import { getCompleteVersePuzzle, getDailyVerse, getPoetOfTheDay } from '@/lib/daily';
 import { buildDayKey } from '@/lib/daily-rules';
-import { formatDate } from '@/lib/format';
+import { formatDate, formatHijriGregorian } from '@/lib/format';
 
 export const metadata: Metadata = {
-  title: 'بيت اليوم وأكمل البيت',
-  description: 'بيت اليوم من الشعر العربي الموثّق وتحدّي أكمل البيت اليومي.',
+  title: 'بيت اليوم وشاعر اليوم وأكمل البيت',
+  description: 'بيت اليوم من الشعر العربي الموثّق، وشاعر اليوم، وتحدّي أكمل البيت اليومي.',
 };
 
 export default async function DailyPage() {
   await connection();
   const now = new Date();
   const dayKey = buildDayKey(now);
-  const [daily, puzzle] = await Promise.all([
+  const [daily, puzzle, poetDay] = await Promise.all([
     getDailyVerse(now),
     getCompleteVersePuzzle({ dayKey }),
+    getPoetOfTheDay(now),
   ]);
+  const poetDates = poetDay
+    ? [
+        formatHijriGregorian(poetDay.page.poet.birthYearAh, poetDay.page.poet.birthYearCe),
+        formatHijriGregorian(poetDay.page.poet.deathYearAh, poetDay.page.poet.deathYearCe),
+      ]
+    : [];
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-3 px-3 pt-2 pb-32 sm:space-y-6 sm:px-6 sm:pt-8">
@@ -39,7 +47,7 @@ export default async function DailyPage() {
           </div>
         </div>
         <p className="text-xs leading-snug text-ink-soft sm:text-sm">
-          بيتٌ موثّق كل يوم، وتحدٍّ لإكماله.
+          بيتٌ موثّق، وشاعرٌ نتعرّف عليه، وتحدٍّ لإكمال البيت.
         </p>
       </header>
 
@@ -161,6 +169,69 @@ export default async function DailyPage() {
           </p>
         )}
       </section>
+
+      {poetDay ? (
+        <section aria-labelledby="daily-poet-heading">
+          <h2 id="daily-poet-heading" className="sr-only">
+            شاعر اليوم
+          </h2>
+          <div className="manuscript-frame space-y-2.5 p-4 sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-soft">
+                  <span aria-hidden="true" className="size-1.5 rotate-45 bg-rubric" />
+                  شاعر اليوم
+                </p>
+                <p className="font-verse text-2xl leading-tight font-bold sm:text-3xl">
+                  <Link
+                    href={`/poets/${poetDay.page.poet.slug}`}
+                    className="underline-offset-8 hover:underline"
+                  >
+                    {poetDay.page.poet.nameAr}
+                  </Link>
+                </p>
+                <p className="text-sm text-ink-soft">
+                  {[poetDay.profile.epithet, poetDay.page.poet.eraName, poetDay.profile.place]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+                {poetDates.some(Boolean) ? (
+                  <p className="text-xs text-ink-soft">
+                    {[
+                      poetDates[0] ? `وُلد ${poetDates[0]}` : null,
+                      poetDates[1] ? `تُوفي ${poetDates[1]}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join('، ')}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+            <PoetProfileCard profile={poetDay.profile} />
+            {poetDay.featured ? (
+              <div className="rounded-(--radius-control) border border-line/80 bg-paper/75 px-3 py-2 text-center">
+                <Verse
+                  sadr={poetDay.featured.firstSadr}
+                  ajuz={poetDay.featured.firstAjuz}
+                  className="verse-compact"
+                />
+                <Link
+                  href={`/poems/${poetDay.featured.slug}`}
+                  className="mt-1 inline-flex min-h-8 items-center text-xs text-ink-soft underline-offset-4 hover:text-ink hover:underline"
+                >
+                  من «{poetDay.featured.titleAr ?? 'القصيدة'}» ←
+                </Link>
+              </div>
+            ) : null}
+            <Link
+              href={`/poets/${poetDay.page.poet.slug}`}
+              className="inline-flex h-10 w-full items-center justify-center rounded-(--radius-control) border border-line bg-surface px-3 text-sm font-medium text-ink transition-colors hover:border-ink-soft"
+            >
+              صفحة الشاعر وقصائده
+            </Link>
+          </div>
+        </section>
+      ) : null}
 
       {puzzle ? (
         <section aria-label="أكمل البيت">
