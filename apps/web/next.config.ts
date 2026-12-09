@@ -34,6 +34,10 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || '.next',
   allowedDevOrigins: getAllowedDevOrigins(),
   reactStrictMode: true,
+  images: {
+    // Next 16 only allows quality 75 unless listed; the illustrated banners need more.
+    qualities: [75, 92],
+  },
   experimental: {
     // Off: when on, `next dev` appends every request to <distDir>/dev/logs, and in
     // this monorepo layout the file watcher picks those writes up, rebuilds, and

@@ -7,6 +7,7 @@ import { Composer } from '@/components/composer';
 import { PostCard } from '@/components/post-card';
 import { formatCount, REPLY_FORMS } from '@/lib/format';
 import { getPost, getReplies } from '@/lib/posts';
+import { stripFormatting } from '@/lib/rich-text';
 import { getViewer } from '@/lib/viewer';
 import { publishingVoiceStatus } from '@/lib/voice';
 
@@ -20,7 +21,10 @@ export async function generateMetadata({ params }: PageProps<'/posts/[id]'>): Pr
   const viewer = await getViewer();
   const post = await loadPost((await params).id, viewer?.user.id ?? null);
   if (!post) return { title: 'منشور غير موجود' };
-  const text = post.verse?.sadr ?? post.poetryLines?.[0]?.sadr ?? post.body?.slice(0, 140) ?? '';
+  const text =
+    post.verse?.sadr ??
+    post.poetryLines?.[0]?.sadr ??
+    stripFormatting(post.body ?? '').slice(0, 140);
   return { title: `${post.author.displayName}: ${text}`, description: text };
 }
 

@@ -60,7 +60,7 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
 
   return (
     <div className="majlis-theme">
-      <div className="mx-auto w-full max-w-2xl px-0 py-2 sm:px-4 sm:py-6">
+      <div className="mx-auto w-full max-w-2xl px-0 py-1.5 sm:px-4 sm:py-3">
         <div className="px-3 sm:px-0">
           <MajlisBanner subtitle="أبيات وقصائد وخواطر ينشرها أهل المجلس، بنسبتها الموثّقة." />
         </div>

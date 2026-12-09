@@ -553,10 +553,11 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
             className="mt-2 block overflow-hidden rounded-2xl border border-line/80 bg-[#FCF8EC] shadow-[0_6px_16px_-12px_rgb(80_55_10/0.35)] transition-colors hover:border-accent"
           >
             <Image
-              src="/brand/matun-banner-v2.webp"
+              src="/brand/matun-banner-v3.webp"
               alt="المتون العلمية — من حفظ المتون حاز الفنون"
-              width={1004}
-              height={298}
+              width={2400}
+              height={706}
+              quality={92}
               sizes="(min-width: 1024px) 1024px, 100vw"
               className="matun-banner-art block h-auto w-full"
             />

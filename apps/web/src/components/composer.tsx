@@ -1,16 +1,17 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
+import { useActionState, useEffect, useId, useRef, useState, useTransition } from 'react';
 import { splitVerse } from '@workspace/arabic';
 import { checkAttribution, publishPost, type PublishState } from '@/app/actions/posts';
 import type { AttributionSuggestion, SuggestedVerse } from '@/lib/attribution';
 import { submitKeepingInput } from '@/lib/forms';
 import { useHydrated } from '@/lib/use-hydrated';
+import { FormattedTextarea } from './formatted-textarea';
 import { ImageField } from './image-field';
 import { RecitationField, type VoiceStatus } from './recitation-field';
 import { VerifiedSeal } from './trust-marks';
-import { FormMessage, TextAreaField, TextField } from './ui/field';
+import { FormMessage, TextField } from './ui/field';
 import { Verse } from './verse';
 
 type Kind = 'verse' | 'original' | 'thought';
@@ -52,6 +53,7 @@ export function Composer({
 }: ComposerProps) {
   const router = useRouter();
   const hydrated = useHydrated();
+  const fieldId = useId();
   const [kind, setKind] = useState<Kind>(libraryVerse ? 'verse' : initialKind);
   const [useLibraryVerse, setUseLibraryVerse] = useState(Boolean(libraryVerse));
   const [formKey, setFormKey] = useState(0);
@@ -124,16 +126,20 @@ export function Composer({
       {kind === 'original' ? <OriginalFields /> : null}
       {kind === 'thought' ? (
         <div>
-          <label className="manuscript-surface block">
-            <span className="sr-only">خاطرتك</span>
-            <textarea
+          <div className="manuscript-surface block">
+            <label htmlFor={`${fieldId}-body`} className="sr-only">
+              خاطرتك
+            </label>
+            <FormattedTextarea
+              id={`${fieldId}-body`}
               name="body"
               rows={5}
               maxLength={4000}
               placeholder="فكرة أدبية، أو قراءة في بيت، أو سؤال لأهل المجلس"
+              toolbarClassName="px-3 pt-2"
               className="block min-h-36 w-full resize-none bg-transparent px-4 py-3 text-lg leading-8 text-ink outline-none placeholder:text-ink-soft/70"
             />
-          </label>
+          </div>
           {state.fieldErrors?.body ? (
             <p role="alert" className="mt-1 text-sm text-danger">
               {state.fieldErrors.body}
@@ -178,13 +184,24 @@ export function Composer({
       {/* Kept in the page when folded, so a picture chosen early is not lost. */}
       <div className={`space-y-3 ${extrasOpen ? '' : 'hidden'}`}>
         {kind !== 'thought' ? (
-          <TextAreaField
-            label="تعليق (اختياري)"
-            name="caption"
-            rows={2}
-            maxLength={4000}
-            error={state.fieldErrors?.caption}
-          />
+          <div className="space-y-1.5">
+            <label htmlFor={`${fieldId}-caption`} className="text-sm font-medium">
+              تعليق (اختياري)
+            </label>
+            <FormattedTextarea
+              id={`${fieldId}-caption`}
+              name="caption"
+              rows={2}
+              maxLength={4000}
+              toolbarClassName="mb-1.5"
+              className="block min-h-28 w-full rounded-(--radius-control) border border-line bg-surface px-3 py-2 text-base leading-8 text-ink hover:border-ink-soft"
+            />
+            {state.fieldErrors?.caption ? (
+              <p role="alert" className="text-sm text-danger">
+                {state.fieldErrors.caption}
+              </p>
+            ) : null}
+          </div>
         ) : null}
         <ImageField onPicked={() => setExtrasOpen(true)} />
       </div>

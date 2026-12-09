@@ -8,6 +8,7 @@ import { PostAttribution } from './post-attribution';
 import { PostAudio } from './post-audio';
 import { PostCollapse } from './post-collapse';
 import { PostVerse } from './post-verse';
+import { RichText } from './rich-text';
 import { Verse } from './verse';
 
 const KIND_LABELS: Record<PostView['kind'], string> = {
@@ -37,7 +38,7 @@ export function PostCard({ post, signedIn, linkToPost = true, framed = false }: 
 
   return (
     <article
-      className={`px-3 py-3 sm:px-4 ${
+      className={`px-3 py-2.5 sm:px-4 ${
         framed
           ? 'rounded-3xl border border-line/80 bg-surface shadow-[0_8px_24px_-16px_rgb(80_55_10/0.35)]'
           : ''
@@ -96,11 +97,24 @@ export function PostCard({ post, signedIn, linkToPost = true, framed = false }: 
           </p>
         ) : null}
 
-        <div className="mt-2">
+        <div className="mt-1.5">
           <PostCollapse enabled={linkToPost}>
-            <div className="space-y-2.5">
+            <div className="space-y-1.5">
+              {/* The picture leads, above the words. */}
+              {post.image ? (
+                // eslint-disable-next-line @next/next/no-img-element -- our own picture route, already shrunk
+                <img
+                  src={post.image.url}
+                  alt="صورة مرفقة بالمنشور"
+                  width={post.image.width}
+                  height={post.image.height}
+                  loading="lazy"
+                  className="max-h-[28rem] w-auto max-w-full rounded-(--radius-sheet) border border-line bg-paper object-contain"
+                />
+              ) : null}
+
               {post.kind === 'thought' && post.body ? (
-                <p className="max-w-[62ch] whitespace-pre-line text-base leading-8">{post.body}</p>
+                <RichText text={post.body} className="max-w-[62ch] text-base leading-7" />
               ) : null}
 
               {(post.kind === 'verse' || post.kind === 'recitation') &&
@@ -139,20 +153,8 @@ export function PostCard({ post, signedIn, linkToPost = true, framed = false }: 
                 <PostAudio audio={post.audio} authorName={post.author.displayName} />
               ) : null}
 
-              {post.image ? (
-                // eslint-disable-next-line @next/next/no-img-element -- our own picture route, already shrunk
-                <img
-                  src={post.image.url}
-                  alt="صورة مرفقة بالمنشور"
-                  width={post.image.width}
-                  height={post.image.height}
-                  loading="lazy"
-                  className="max-h-[28rem] w-auto max-w-full rounded-(--radius-sheet) border border-line bg-paper object-contain"
-                />
-              ) : null}
-
               {post.kind !== 'thought' && post.body ? (
-                <p className="max-w-[62ch] whitespace-pre-line text-ink-soft">{post.body}</p>
+                <RichText text={post.body} className="max-w-[62ch] text-ink-soft" />
               ) : null}
 
               {post.kind !== 'thought' ? <PostAttribution post={post} /> : null}

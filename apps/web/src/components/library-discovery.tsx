@@ -11,9 +11,9 @@ const CARDS = [
     height: 400,
   },
   {
-    href: '/library#poets',
-    title: 'الشعراء',
-    note: 'تصفّح حسب الشاعر',
+    href: '/poets',
+    title: 'سير الشعراء',
+    note: 'سيرة كل شاعر وأبرز ما اشتهر به',
     art: '/brand/lib2-poets.webp',
     width: 392,
     height: 400,

@@ -5,6 +5,7 @@ import { Dialog } from 'radix-ui';
 import { useState, useTransition } from 'react';
 import { editPost } from '@/app/actions/posts';
 import type { PostView } from '@/lib/posts';
+import { FormattedTextarea } from './formatted-textarea';
 import { ImageField } from './image-field';
 import { Button } from './ui/button';
 import { FormMessage } from './ui/field';
@@ -108,16 +109,20 @@ export function PostEditor({
                 ))}
               </ol>
             ) : null}
-            <label className="block space-y-1.5">
-              <span className="text-sm font-medium">{label}</span>
-              <textarea
+            <div className="space-y-1.5">
+              <label htmlFor="post-editor-body" className="text-sm font-medium">
+                {label}
+              </label>
+              <FormattedTextarea
+                id="post-editor-body"
                 name="body"
                 defaultValue={post.body ?? ''}
                 rows={post.kind === 'thought' ? 6 : 3}
                 maxLength={4000}
+                toolbarClassName="mb-1.5"
                 className="block w-full rounded-(--radius-control) border border-line bg-surface px-3 py-2 text-base leading-relaxed text-ink hover:border-ink-soft"
               />
-            </label>
+            </div>
             <ImageField existingUrl={post.image?.url} />
             {error ? <FormMessage tone="error">{error}</FormMessage> : null}
             <div className="flex flex-wrap gap-3">

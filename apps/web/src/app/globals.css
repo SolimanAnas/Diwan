@@ -893,7 +893,7 @@ body:has(.home-hero) .site-header,
 .verse-post {
   font-size: clamp(1.4rem, 6vw, calc(var(--verse-size) * 0.8));
   font-weight: 700;
-  line-height: 2.05;
+  line-height: 1.8;
   text-align: center;
 }
 .verse-post .verse-line {

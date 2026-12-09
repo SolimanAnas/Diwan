@@ -571,6 +571,62 @@ export async function listPoets(): Promise<PoetSummary[]> {
   return withBlurbs(await poetSummaryQuery().orderBy(asc(eras.sortOrder), asc(poets.nameNorm)));
 }
 
+export interface PoetBioListItem extends PoetSummary {
+  epithet: string | null;
+  birthplace: string | null;
+  /** The short form of the biography (one or two sentences). */
+  bio: string;
+  knownFor: string[];
+  fameRank: number;
+}
+
+/**
+ * Every poet with published work and a written biography, in era order and, within an era,
+ * best-known first. Empty when the biography migration has not been applied.
+ */
+export async function listPoetsWithBios(): Promise<PoetBioListItem[]> {
+  try {
+    const list = await poetSummaryQuery()
+      .having(isNotNull(poets.bioAr))
+      .orderBy(asc(eras.sortOrder), asc(poets.fameRank), asc(poets.nameNorm));
+    if (list.length === 0) return [];
+    const rows = await getDb()
+      .select({
+        id: poets.id,
+        epithet: poets.epithet,
+        birthplace: poets.birthplace,
+        bioAr: poets.bioAr,
+        knownFor: poets.knownFor,
+        fameRank: poets.fameRank,
+      })
+      .from(poets)
+      .where(
+        inArray(
+          poets.id,
+          list.map((poet) => poet.id),
+        ),
+      );
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return list.flatMap((poet) => {
+      const row = byId.get(poet.id);
+      if (!row?.bioAr) return [];
+      return [
+        {
+          ...poet,
+          epithet: row.epithet,
+          birthplace: row.birthplace,
+          bio: row.bioAr,
+          knownFor: row.knownFor ?? [],
+          fameRank: row.fameRank ?? 9999,
+        },
+      ];
+    });
+  } catch (error) {
+    console.error('poet biographies unavailable (is migration 0014 applied?)', error);
+    return [];
+  }
+}
+
 export interface LibraryStats {
   verses: number;
   poems: number;
