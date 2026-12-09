@@ -1,7 +1,7 @@
 ﻿import 'server-only';
 import { schema } from '@workspace/db';
-import { and, asc, count, eq, inArray, ne, sql } from 'drizzle-orm';
-import { getPoetProfile, POET_PROFILES, poetOfTheDaySlug } from '@workspace/db/poet-profiles';
+import { and, asc, count, eq, isNotNull, ne, sql } from 'drizzle-orm';
+import { poetOfTheDaySlug, type PoetProfile } from '@workspace/db/poet-profile';
 import { buildDayKey, deterministicIndex, shuffleDeterministic } from './daily-rules';
 import { getDb } from './db';
 import {
@@ -115,6 +115,8 @@ function selectFeaturedColumns() {
 /** Deterministic Verse of the Day from the curated Hero Verse collection. */
 export async function getDailyVerse(
   date: Date = new Date(),
+  /** Steps past today's verse (the refresh button); 0 is the verse everyone sees. */
+  shift = 0,
 ): Promise<{ dayKey: string; verse: FeaturedVerse } | null> {
   const db = getDb();
   const dayKey = buildDayKey(date);
@@ -126,7 +128,7 @@ export async function getDailyVerse(
   const dbTotal = totalRow?.total ?? 0;
   if (dbTotal === 0) return null;
 
-  const offset = deterministicIndex(`daily-verse:${dayKey}`, dbTotal);
+  const offset = (deterministicIndex(`daily-verse:${dayKey}`, dbTotal) + shift) % dbTotal;
 
   const [row] = await db
     .select(selectFeaturedColumns())
@@ -264,16 +266,20 @@ export async function getCompleteVersePuzzle(options?: {
 export interface PoetOfTheDay {
   dayKey: string;
   page: PoetPage;
-  profile: NonNullable<ReturnType<typeof getPoetProfile>>;
+  profile: PoetProfile;
   /** The poet's best-known poem in the library, for a verse to open with. */
   featured: PoemListItem | null;
 }
 
 /**
- * Poet of the Day: a deterministic pick among the best-known poets that have an
- * editorial profile and at least one readable poem in the library.
+ * Poet of the Day: a deterministic pick among the library's poets that have a
+ * biography and at least one readable poem, best-known first. `shift` steps
+ * further along that list (the refresh button).
  */
-export async function getPoetOfTheDay(date: Date = new Date()): Promise<PoetOfTheDay | null> {
+export async function getPoetOfTheDay(
+  date: Date = new Date(),
+  shift = 0,
+): Promise<PoetOfTheDay | null> {
   const db = getDb();
   const dayKey = buildDayKey(date);
   const rows = await db
@@ -281,24 +287,22 @@ export async function getPoetOfTheDay(date: Date = new Date()): Promise<PoetOfTh
     .from(poets)
     .where(
       and(
-        inArray(
-          poets.slug,
-          POET_PROFILES.map((profile) => profile.slug),
-        ),
+        isNotNull(poets.bioAr),
         sql`EXISTS (SELECT 1 FROM ${poems} WHERE ${poems.poetId} = ${poets.id} AND ${visiblePoem})`,
       ),
-    );
+    )
+    .orderBy(asc(poets.fameRank), asc(poets.slug));
   const slug = poetOfTheDaySlug(
     dayKey,
     rows.map((row) => row.slug),
+    shift,
   );
   if (!slug) return null;
-  const profile = getPoetProfile(slug);
   const page = await getPoetPage(slug);
-  if (!profile || !page) return null;
+  if (!page?.profile) return null;
   const featured =
     [...page.poems].sort(
       (a, b) => b.popularityScore - a.popularityScore || a.slug.localeCompare(b.slug),
     )[0] ?? null;
-  return { dayKey, page, profile, featured };
+  return { dayKey, page, profile: page.profile, featured };
 }

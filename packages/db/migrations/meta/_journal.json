@@ -99,6 +99,13 @@
       "when": 1796687841706,
       "tag": "0013_profile_avatars",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796828699572,
+      "tag": "0014_poet_biographies",
+      "breakpoints": true
     }
   ]
 }

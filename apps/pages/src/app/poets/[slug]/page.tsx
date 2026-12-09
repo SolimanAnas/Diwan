@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getPoetProfile } from '@workspace/db/poet-profiles';
 import { PageHero } from '@/components/page-hero';
 import { PoetProfileCard } from '@/components/poet-profile-card';
 import { SaveButton } from '@/components/save-button';
@@ -33,7 +32,7 @@ export default async function PoetPage({ params }: PageProps<'/poets/[slug]'>) {
   const born = formatHijriGregorian(poet.birthYearAh, poet.birthYearCe);
   const died = formatHijriGregorian(poet.deathYearAh, poet.deathYearCe);
 
-  const profile = getPoetProfile(poet.slug);
+  const { profile } = poet;
   const lifespan = [born ? `وُلد ${born}` : null, died ? `توفي ${died}` : null].filter(Boolean);
 
   return (

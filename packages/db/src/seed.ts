@@ -10,9 +10,11 @@ import {
   type CorpusFile,
   type ImportSummary,
 } from './corpus-import';
+import { importPoetBios, parsePoetBios, validatePoetBios, type PoetBiosFile } from './poet-bios';
 import { eras, meters, themes } from './schema';
 
 const CORPUS_DIR = fileURLToPath(new URL('../seed/corpus', import.meta.url));
+const POET_BIOS_FILE = fileURLToPath(new URL('../seed/poet-bios.json', import.meta.url));
 
 export const REFERENCE_KEYS = {
   eras: new Set<string>(ERAS.map((e) => e.slug)),
@@ -67,17 +69,30 @@ export function loadSeedCorpora(dir: string = CORPUS_DIR): { file: string; corpu
   });
 }
 
+/** Read and validate seed/poet-bios.json against the poets the corpus defines. */
+export function loadPoetBios(corpora: { corpus: CorpusFile }[] = loadSeedCorpora()): PoetBiosFile {
+  const file = parsePoetBios(JSON.parse(readFileSync(POET_BIOS_FILE, 'utf8')));
+  const slugs = new Set(corpora.flatMap(({ corpus }) => corpus.poets.map((p) => p.slug)));
+  const problems = validatePoetBios(file, slugs);
+  if (problems.length > 0) {
+    throw new Error(`Poet biographies policy check failed:\n  - ${problems.join('\n  - ')}`);
+  }
+  return file;
+}
+
 /** Seed reference data and the curated corpus. */
 export async function seedAll(db: Database): Promise<ImportSummary> {
   await seedReference(db);
   const total: ImportSummary = { sources: 0, poets: 0, poems: 0, verses: 0 };
-  for (const { corpus } of loadSeedCorpora()) {
+  const corpora = loadSeedCorpora();
+  for (const { corpus } of corpora) {
     const summary = await importCorpus(db, corpus);
     total.sources += summary.sources;
     total.poets += summary.poets;
     total.poems += summary.poems;
     total.verses += summary.verses;
   }
+  await importPoetBios(db, loadPoetBios(corpora));
   return total;
 }
 
