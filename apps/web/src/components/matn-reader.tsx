@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { normalizeArabic, type Matn } from '@/content/matun';
 import { formatInteger } from '@/lib/format';
+import { PoemTasmee } from './poem-tasmee';
 import { useMatnAudio } from './use-matn-audio';
 
 const SIZE_KEY = 'diwan_matn_size';
@@ -130,6 +131,18 @@ export function MatnReader({ matn }: { matn: Matn }) {
 
   const hasNotes = matn.sections.some((section) => section.verses.some((verse) => verse.note));
   const scale = SIZES[sizeIndex];
+  const tasmeeVerses = useMemo(
+    () =>
+      matn.sections.flatMap((section) =>
+        section.verses.map((verse) => ({
+          id: String(verse.n),
+          number: verse.n,
+          sadr: verse.sadr,
+          ajuz: verse.ajuz,
+        })),
+      ),
+    [matn.sections],
+  );
   const audioBar = player.available;
   const chaptered = Boolean(player.reciter?.tracks);
 
@@ -510,6 +523,10 @@ export function MatnReader({ matn }: { matn: Matn }) {
             </section>
           );
         })}
+      </div>
+
+      <div className="mt-9">
+        <PoemTasmee verses={tasmeeVerses} title="تسميع بالصوت" />
       </div>
 
       {audioBar ? (

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Fragment } from 'react';
 import { BreadcrumbSeparator } from '@/components/breadcrumb-separator';
 import { FavoriteButton } from '@/components/favorite-button';
+import { PoemTasmee } from '@/components/poem-tasmee';
 import { ReadingFontScope } from '@/components/reading-font-scope';
 import { ShareButton } from '@/components/share-button';
 import { Verse } from '@/components/verse';
@@ -251,6 +252,8 @@ export function PoemReader({
           </ol>
         </div>
       </ReadingFontScope>
+
+      <PoemTasmee verses={poem.verses} />
 
       {canRecord ? (
         <section
