@@ -61,11 +61,11 @@ export function NewDuelForm({
         unlockDuelSound();
         submitKeepingInput(action)(event);
       }}
-      className="space-y-4"
+      className="space-y-3"
       noValidate
     >
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">الخصم</legend>
+        <legend className="mb-1.5 text-sm font-medium">الخصم</legend>
         <div className="grid grid-cols-2 gap-2">
           <DuelChoice
             icon="friend"
@@ -92,7 +92,7 @@ export function NewDuelForm({
 
       {opponent === 'friend' ? (
         <fieldset>
-          <legend className="mb-2 text-sm font-medium">نوع السجال</legend>
+          <legend className="mb-1.5 text-sm font-medium">نوع السجال</legend>
           <div className="grid grid-cols-2 gap-2">
             <DuelChoice
               icon="friendly-duel"
@@ -112,7 +112,7 @@ export function NewDuelForm({
 
       {opponent === 'library' ? (
         <fieldset>
-          <legend className="mb-2 text-sm font-medium">اختر خصمك</legend>
+          <legend className="mb-1.5 text-sm font-medium">اختر خصمك</legend>
           <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
             {BOT_LEVELS.map((level) => (
               <DuelChoice
@@ -138,7 +138,7 @@ export function NewDuelForm({
       ) : null}
 
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">قاعدة الحرف</legend>
+        <legend className="mb-1.5 text-sm font-medium">قاعدة الحرف</legend>
         <div className="grid grid-cols-2 gap-2">
           {(Object.keys(MODE_LABELS) as DuelMode[]).map((value) => (
             <DuelChoice
@@ -164,7 +164,7 @@ export function NewDuelForm({
 
       {mode === 'same_letter' ? (
         <fieldset>
-          <legend className="mb-2 text-sm font-medium">الحرف</legend>
+          <legend className="mb-1.5 text-sm font-medium">الحرف</legend>
           <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
             {DUEL_LETTERS.map((letter, index) => (
               <label key={letter} className={`${chip} font-verse text-xl`}>

@@ -18,15 +18,15 @@ export function DuelChoice({
   children?: ReactNode;
 } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'title'>) {
   return (
-    <label className="duel-choice group relative flex cursor-pointer flex-col items-center gap-1.5 rounded-(--radius-sheet) border-[1.5px] border-line bg-surface px-2.5 pt-3 pb-3 text-center transition-[transform,border-color,box-shadow,background-color] duration-200 has-[:checked]:border-gilt has-[:checked]:bg-selected has-[:checked]:shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-gilt)_35%,transparent)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus active:scale-[0.98]">
+    <label className="duel-choice group relative flex cursor-pointer flex-col items-center gap-1 rounded-(--radius-sheet) border-[1.5px] border-line bg-surface px-2 pt-2 pb-2 text-center transition-[transform,border-color,box-shadow,background-color] duration-200 has-[:checked]:border-gilt has-[:checked]:bg-selected has-[:checked]:shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-gilt)_35%,transparent)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus active:scale-[0.98]">
       <input type="radio" {...input} className="sr-only" />
       <DuelIcon
         name={icon}
-        className="size-16 transition-transform duration-200 group-has-[:checked]:scale-110 sm:size-20"
+        className="size-12 transition-transform duration-200 group-has-[:checked]:scale-110 sm:size-16"
       />
-      <span className="font-brand text-lg leading-tight font-bold text-ink">{title}</span>
+      <span className="font-brand text-base leading-tight font-bold text-ink">{title}</span>
       {children ? (
-        <span className="block text-xs leading-snug text-ink-soft">{children}</span>
+        <span className="block text-[0.7rem] leading-snug text-ink-soft">{children}</span>
       ) : null}
       <span
         aria-hidden="true"

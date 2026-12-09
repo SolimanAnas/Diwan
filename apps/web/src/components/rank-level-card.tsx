@@ -40,11 +40,11 @@ export function RankLevelCard({
   return (
     <section
       aria-labelledby="my-level"
-      className="manuscript-frame p-4"
+      className="manuscript-frame p-3"
       data-testid="rank-level-card"
     >
       <div className="flex items-center gap-3">
-        <RankBadge rating={rating} iconOnly size="lg" />
+        <RankBadge rating={rating} iconOnly size="md" />
         <div className="min-w-0 flex-1">
           <h2 id="my-level" className="text-xs font-medium text-ink-soft">
             مستواك في السجال
@@ -56,7 +56,7 @@ export function RankLevelCard({
         </div>
       </div>
 
-      <div className="mt-3">
+      <div className="mt-2">
         <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
           <span className="font-medium text-ink">المستوى {formatInteger(level.level)}</span>
           <span className="text-ink-soft tabular-nums">
@@ -82,7 +82,7 @@ export function RankLevelCard({
         </div>
       </div>
 
-      <div className="mt-3">
+      <div className="mt-2">
         <p className="mt-1.5 text-xs text-ink-soft">
           {progress.next
             ? `${formatInteger(progress.pointsToNext)} نقطة للوصول إلى «${progress.next.nameAr}»`
@@ -90,7 +90,7 @@ export function RankLevelCard({
         </p>
       </div>
 
-      <div className="mt-3 flex flex-nowrap items-center gap-2">
+      <div className="mt-2.5 flex flex-nowrap items-center gap-2">
         <Dialog.Root>
           <Dialog.Trigger className="inline-flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-3 whitespace-nowrap text-sm font-medium text-ink transition-colors hover:border-accent">
             المستوى التالي

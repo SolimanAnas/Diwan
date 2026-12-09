@@ -41,8 +41,8 @@ export function DuelHub({
 
   return (
     <>
-      <section aria-labelledby="start-duel-heading" className="mt-5">
-        <div className="mb-2.5 flex items-center justify-between gap-2">
+      <section aria-labelledby="start-duel-heading" className="mt-4">
+        <div className="mb-2 flex items-center justify-between gap-2">
           <h2 id="start-duel-heading" className="font-brand text-xl font-bold">
             ابدأ السجال
           </h2>
@@ -67,7 +67,7 @@ export function DuelHub({
           role="tabpanel"
           aria-labelledby="new-duel"
           hidden={tab !== 'custom'}
-          className="manuscript-frame mt-3 p-4 sm:p-6"
+          className="manuscript-frame mt-2.5 p-3 sm:p-5"
         >
           <h3 id="new-duel" className="sr-only">
             سجال جديد

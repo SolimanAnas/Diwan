@@ -154,11 +154,11 @@ export default async function DuelsPage() {
         centered
         titleClassName="font-thuluth"
       />
-      <div className="mx-auto w-full max-w-2xl px-4 pb-10 pt-3 sm:px-6">
+      <div className="mx-auto w-full max-w-2xl px-4 pb-8 pt-2 sm:px-6">
         {nextTurn ? (
           <Link
             href={`/duels/${nextTurn.id}`}
-            className="mb-3 flex items-center gap-3 rounded-(--radius-sheet) border border-rubric/40 bg-rubric/10 p-3.5 transition-colors hover:border-rubric"
+            className="mb-2 flex items-center gap-3 rounded-(--radius-sheet) border border-rubric/40 bg-rubric/10 p-3 transition-colors hover:border-rubric"
           >
             <span aria-hidden="true" className="relative grid size-3 place-items-center">
               <span className="absolute size-3 animate-ping rounded-full bg-rubric/40 motion-reduce:animate-none" />
@@ -206,7 +206,7 @@ export default async function DuelsPage() {
 
         <DuelHub initialRating={myRating} duelList={duelList} />
 
-        <details className="group mt-6 rounded-(--radius-sheet) border border-line bg-surface/70 [&_summary::-webkit-details-marker]:hidden">
+        <details className="group mt-4 rounded-(--radius-sheet) border border-line bg-surface/70 [&_summary::-webkit-details-marker]:hidden">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-medium">
             كيف يجري السجال؟
             <svg
