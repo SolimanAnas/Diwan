@@ -1,5 +1,18 @@
 import type { PoetProfile } from '@workspace/db/poet-profiles';
 
+/** Body text; a blank line in the data starts a new paragraph. */
+function Paragraphs({ text }: { text: string }) {
+  return (
+    <div className="space-y-2">
+      {text.split('\n\n').map((paragraph) => (
+        <p key={paragraph} className="text-[0.95rem] leading-loose text-ink sm:text-base">
+          {paragraph}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 /**
  * A poet's biography. The short form (summary and what they are known for) fits
  * a card; `full` reads as a short article: a lead, then life and poetry in prose.
@@ -23,13 +36,13 @@ export function PoetProfileCard({
           <h2 id="bio-life" className="font-verse text-lg font-bold text-ink">
             السيرة
           </h2>
-          <p className="text-[0.95rem] leading-loose text-ink sm:text-base">{profile.life}</p>
+          <Paragraphs text={profile.life} />
         </section>
         <section aria-labelledby="bio-poetry" className="space-y-1">
           <h2 id="bio-poetry" className="font-verse text-lg font-bold text-ink">
             الشعر
           </h2>
-          <p className="text-[0.95rem] leading-loose text-ink sm:text-base">{profile.poetry}</p>
+          <Paragraphs text={profile.poetry} />
         </section>
         <p className="border-t border-line/70 pt-2 text-xs text-ink-soft">
           المرجع: {profile.reference}
