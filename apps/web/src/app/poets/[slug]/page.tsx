@@ -193,7 +193,7 @@ export default async function PoetPage({ params, searchParams }: PageProps<'/poe
                     <span className="mt-1 block text-sm text-ink-soft">
                       {[
                         poem.meterName,
-                        poem.rhymeLetter ? `قافيتها ${poem.rhymeLetter}` : null,
+                        poem.rhymeLetter ? `القافية: ${poem.rhymeLetter}` : null,
                         poem.completeness === 'excerpt'
                           ? `${formatCount(poem.verseCount, VERSE_FORMS)} مختارة`
                           : formatCount(poem.verseCount, VERSE_FORMS),

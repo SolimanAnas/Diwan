@@ -55,6 +55,20 @@ function MicIcon() {
   );
 }
 
+function TasmeeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 shrink-0">
+      <path
+        d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 function NeighbourLink({ link, direction }: { link: ReaderPoemLink; direction: 'prev' | 'next' }) {
   const prev = direction === 'prev';
   return (
@@ -149,7 +163,7 @@ export function PoemReader({
         <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-ink-soft sm:text-sm">
           {poem.eraName ? <span className={chip}>{poem.eraName}</span> : null}
           {poem.meterName ? <span className={chip}>بحر {poem.meterName}</span> : null}
-          {poem.rhymeLetter ? <span className={chip}>قافيتها {poem.rhymeLetter}</span> : null}
+          {poem.rhymeLetter ? <span className={chip}>القافية: {poem.rhymeLetter}</span> : null}
           <span className={`${chip} tabular-nums`}>
             {formatCount(poem.verses.length, VERSE_FORMS)}
           </span>
@@ -171,6 +185,13 @@ export function PoemReader({
               appearance="pill"
               compact
             />
+            <a
+              href="#tasmee"
+              className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-medium text-ink transition-colors hover:border-ink-soft"
+            >
+              <TasmeeIcon />
+              تسميع
+            </a>
             {canRecord ? (
               <a
                 href="#recordings"

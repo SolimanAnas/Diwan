@@ -1,10 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { formatInteger } from '@/lib/format';
 import { TASMEE_MODEL_MB } from '@/lib/tasmee/config';
 import type { TasmeeVerse, TasmeeWord, WordState } from '@/lib/tasmee/matcher';
-import { tasmeeSupported, useTasmee } from '@/lib/tasmee/use-tasmee';
+import { useTasmee } from '@/lib/tasmee/use-tasmee';
 
 interface TasmeeSourceVerse {
   id: string;
@@ -14,7 +14,8 @@ interface TasmeeSourceVerse {
   ajuz: string | null;
 }
 
-const COUNTS = [1, 2, 4, 8] as const;
+/** Verses per session; 0 means from the chosen verse to the end. */
+const COUNTS = [1, 2, 4, 8, 16, 32, 0] as const;
 
 const WORD_CLASS: Record<WordState, string> = {
   pending: 'text-transparent [text-shadow:0_0_9px_var(--color-ink-soft)] select-none',
@@ -49,14 +50,18 @@ export function PoemTasmee({
   const [from, setFrom] = useState(0);
   const [count, setCount] = useState<(typeof COUNTS)[number]>(2);
   const [reveal, setReveal] = useState(false);
-  const supported = useMemo(() => tasmeeSupported(), []);
 
-  const chosen: TasmeeVerse[] = verses.slice(from, from + count).map((verse) => ({
-    id: verse.id,
-    text: verse.ajuz ? `${verse.sadr} ${verse.ajuz}` : verse.sadr,
-  }));
+  const chosen: TasmeeVerse[] = verses
+    .slice(from, count === 0 ? undefined : from + count)
+    .map((verse) => ({
+      id: verse.id,
+      text: verse.ajuz ? `${verse.sadr} ${verse.ajuz}` : verse.sadr,
+    }));
 
-  const { status, progress, words, score, message } = tasmee;
+  const { status, progress, words, score, message, support, engine } = tasmee;
+  const supported = support.browser || support.offline;
+  const needsModel = engine === 'offline' && (status === 'idle' || status === 'error');
+  const canStart = status === 'ready' || (engine === 'browser' && status === 'error');
   const sessionOn = status === 'listening' || status === 'done';
   const missed = words.filter((word) => word.state === 'missed');
   const close = words.filter((word) => word.state === 'close');
@@ -73,7 +78,7 @@ export function PoemTasmee({
         {title}
       </h2>
       <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-        اقرأ الأبيات من حفظك، ويتابعك الجهاز كلمةً كلمة. يعمل على جهازك ولا يُرسَل صوتك إلى أي خادم.
+        اقرأ الأبيات من حفظك، ويتابعك الجهاز كلمةً كلمة.
       </p>
 
       {!supported ? (
@@ -127,7 +132,7 @@ export function PoemTasmee({
                 >
                   {COUNTS.map((value) => (
                     <option key={value} value={value}>
-                      {formatInteger(value)}
+                      {value === 0 ? 'حتى النهاية' : formatInteger(value)}
                     </option>
                   ))}
                 </select>
@@ -135,7 +140,51 @@ export function PoemTasmee({
             </div>
           ) : null}
 
-          {status === 'idle' || status === 'error' ? (
+          {!sessionOn && support.browser && support.offline ? (
+            <fieldset className="mt-4">
+              <legend className="mb-1 text-xs text-ink-soft">طريقة التعرّف</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(
+                  [
+                    [
+                      'browser',
+                      'تعرّف المتصفح',
+                      'فوري، لا تنزيل. يحتاج اتصالًا، وقد يرسل متصفحك الصوت إلى خدمة الكلام عنده.',
+                    ],
+                    [
+                      'offline',
+                      'دون اتصال',
+                      `نموذج على جهازك (نحو ${formatInteger(TASMEE_MODEL_MB)} ميغابايت مرة واحدة). خاص تمامًا.`,
+                    ],
+                  ] as const
+                ).map(([id, label, hint]) => (
+                  <label
+                    key={id}
+                    className={`cursor-pointer rounded-(--radius-control) border p-3 text-sm transition-colors ${
+                      engine === id
+                        ? 'border-gilt bg-gilt/10'
+                        : 'border-line bg-surface/70 hover:border-ink-soft'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="tasmee-engine"
+                      value={id}
+                      checked={engine === id}
+                      onChange={() => tasmee.chooseEngine(id)}
+                      className="sr-only"
+                    />
+                    <span className="block font-semibold">{label}</span>
+                    <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">
+                      {hint}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
+
+          {needsModel ? (
             <div className="mt-4 rounded-(--radius-control) border border-line bg-surface/70 p-3 text-sm leading-relaxed">
               <p>
                 يحتاج التسميع إلى تنزيل نموذج صوتي مرة واحدة (نحو {formatInteger(TASMEE_MODEL_MB)}{' '}
@@ -165,7 +214,7 @@ export function PoemTasmee({
             </div>
           ) : null}
 
-          {status === 'ready' ? (
+          {canStart ? (
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <button
                 type="button"
@@ -274,18 +323,25 @@ export function PoemTasmee({
             </div>
           ) : null}
 
-          <p className="mt-4 text-xs leading-relaxed text-ink-soft">
-            نموذج التعرّف: NVIDIA FastConformer العربي، رخصة{' '}
-            <a
-              href="https://creativecommons.org/licenses/by/4.0/"
-              className="underline underline-offset-4 hover:text-ink"
-              target="_blank"
-              rel="noreferrer"
-            >
-              CC-BY-4.0
-            </a>
-            ، بتصدير ONNX من مشروع offline-tarteel.
-          </p>
+          {engine === 'browser' ? (
+            <p className="mt-4 text-xs leading-relaxed text-ink-soft">
+              يستخدم هذا الوضع خدمة التعرّف على الكلام في متصفحك، وفي Chrome يُرسَل الصوت إلى Google
+              لتحويله إلى نص. ولا نحفظ صوتك في ديوان.
+            </p>
+          ) : (
+            <p className="mt-4 text-xs leading-relaxed text-ink-soft">
+              نموذج التعرّف: NVIDIA FastConformer العربي، رخصة{' '}
+              <a
+                href="https://creativecommons.org/licenses/by/4.0/"
+                className="underline underline-offset-4 hover:text-ink"
+                target="_blank"
+                rel="noreferrer"
+              >
+                CC-BY-4.0
+              </a>
+              ، بتصدير ONNX من مشروع offline-tarteel.
+            </p>
+          )}
         </>
       )}
     </section>
