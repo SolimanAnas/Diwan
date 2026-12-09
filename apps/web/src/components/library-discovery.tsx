@@ -40,7 +40,7 @@ const CARDS = [
 export function LibraryDiscovery() {
   return (
     <>
-      <ul className="mt-2 grid grid-cols-2 gap-1.5">
+      <ul className="mt-1.5 grid grid-cols-2 gap-1.5">
         {CARDS.map((card) => (
           <li key={card.title} className="min-w-0">
             <Link

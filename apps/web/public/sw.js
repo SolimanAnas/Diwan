@@ -11,12 +11,12 @@
  * pages /feed and /duels are answered by the offline page, which reads the
  * on-device snapshots the pages saved (lib/offline-snapshots.ts).
  */
-const VERSION = 'v7';
+const VERSION = 'v8';
 const STATIC_CACHE = `static-${VERSION}`;
 const PAGE_CACHE = 'pages-v1';
 const MAX_PAGES = 80;
 const PUBLIC_PAGE =
-  /^\/(?:$|library$|daily$|about\/|privacy$|terms$|poems\/[^/]+$|poets\/[^/]+$|verses\/[^/]+$)/u;
+  /^\/(?:$|library$|daily$|about\/|privacy$|terms$|poems\/[^/]+$|poets\/[^/]+$|verses\/[^/]+$|matun$|matun\/[^/]+$)/u;
 const OFFLINE_URL = '/offline';
 const PRECACHE = [OFFLINE_URL, '/favicon.ico', '/brand/icon-192.png'];
 // Reading pages stored on install, so the app opens offline from the very first launch

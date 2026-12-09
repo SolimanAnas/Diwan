@@ -547,13 +547,13 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
           <Link
             href="/matun"
             aria-label="المتون العلمية — من حفظ المتون حاز الفنون"
-            className="mt-2.5 block transition-opacity hover:opacity-95 active:scale-[0.998] motion-reduce:transition-none"
+            className="mt-2 block overflow-hidden rounded-2xl border border-line/80 bg-[#FCF8EC] shadow-[0_6px_16px_-12px_rgb(80_55_10/0.35)] transition-colors hover:border-accent"
           >
             <Image
-              src="/brand/matun-banner.png"
+              src="/brand/matun-banner-v2.webp"
               alt="المتون العلمية — من حفظ المتون حاز الفنون"
-              width={1001}
-              height={296}
+              width={1004}
+              height={298}
               sizes="(min-width: 1024px) 1024px, 100vw"
               className="matun-banner-art block h-auto w-full"
             />
