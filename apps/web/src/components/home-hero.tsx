@@ -38,7 +38,7 @@ export function HomeHero({ name }: { name: string }) {
           <span className="sr-only">{name}</span>
         </p>
         <p className="home-hero-tagline mt-1 text-balance text-[1.4rem] sm:mt-2 sm:text-[2.6rem]">
-          عَالمٌ مِنَ الشعْرِ وَالإبْدَاع
+          عَالمٌ مِنَ الشعْرِ وَالبَيَان
         </p>
       </div>
     </section>

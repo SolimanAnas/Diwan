@@ -59,7 +59,7 @@ export default async function HomePage() {
           )}
         </div>
 
-        <div className="space-y-3 pb-6 sm:space-y-4 sm:pb-16">
+        <div className="space-y-3 pb-3 sm:space-y-4 sm:pb-4">
           <CorpusStats verses={stats.verses} poems={stats.poems} poets={stats.poets} />
           <Link href="/daily" className="challenge-banner" aria-label="تحدي اليوم: أكمل البيت">
             <span className="challenge-banner-text">
@@ -70,10 +70,7 @@ export default async function HomePage() {
           </Link>
         </div>
 
-        <nav
-          aria-labelledby="home-doors"
-          className="border-t border-line pt-4 pb-6 sm:pt-10 sm:pb-16"
-        >
+        <nav aria-labelledby="home-doors" className="pb-6 sm:pb-16">
           <h1 id="home-doors" className="sr-only">
             {brand.tagline}
           </h1>
