@@ -6,7 +6,7 @@ import { ArchivePoem } from '@/components/archive-views';
 import { ProvenancePanel } from '@/components/provenance-panel';
 import { TrustMarks } from '@/components/trust-marks';
 import { poemDisplayTitle } from '@/lib/poem-title';
-import { getPoemPage } from '@/lib/library';
+import { getPoemPage, getPoetProfileRecord } from '@/lib/library';
 import { getPoemRecordings } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
 import { PostCard } from '@/components/post-card';
@@ -43,8 +43,11 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
     ? await getPoemRecordings(poem.id, viewerId)
     : { posts: [], nextCursor: null };
 
+  const poetProfile = poem.poet?.slug ? await getPoetProfileRecord(poem.poet.slug) : null;
+
   return (
     <PoemReader
+      poetProfile={poetProfile}
       curated
       recordable={recordable}
       recordingCount={recordings.posts.length}

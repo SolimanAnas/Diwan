@@ -1,9 +1,11 @@
+import type { PoetProfile } from '@workspace/db/poet-profile';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Fragment } from 'react';
 import { BreadcrumbSeparator } from '@/components/breadcrumb-separator';
 import { FavoriteButton } from '@/components/favorite-button';
 import { PoemTasmee } from '@/components/poem-tasmee';
+import { PoetProfileCard } from '@/components/poet-profile-card';
 import { ReadingFontScope } from '@/components/reading-font-scope';
 import { ShareButton } from '@/components/share-button';
 import { Verse } from '@/components/verse';
@@ -103,6 +105,7 @@ export function PoemReader({
   recordings,
   recordingCount = 0,
   recordable = false,
+  poetProfile = null,
   children,
 }: {
   poem: ReaderPoem;
@@ -116,6 +119,8 @@ export function PoemReader({
   recordingCount?: number;
   /** Show the recordings section and «أضف تسجيلك» (database-backed curated poems). */
   recordable?: boolean;
+  /** The poet's written biography, when the library has one. */
+  poetProfile?: PoetProfile | null;
   children?: ReactNode;
 }) {
   const canRecord = recordable && curated && poem.id !== null;
@@ -275,6 +280,26 @@ export function PoemReader({
       </ReadingFontScope>
 
       <PoemTasmee verses={poem.verses} />
+
+      {poetProfile && poem.poetSlug ? (
+        <section aria-labelledby="about-poet-heading" className="manuscript-frame mt-6 p-4 sm:p-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+            <h2 id="about-poet-heading" className="font-verse text-xl font-bold sm:text-2xl">
+              عن الشاعر
+            </h2>
+            {poetProfile.epithet ? (
+              <p className="text-sm text-ink-soft">{poetProfile.epithet}</p>
+            ) : null}
+          </div>
+          <PoetProfileCard profile={poetProfile} className="mt-2" />
+          <Link
+            href={`/poets/${poem.poetSlug}`}
+            className="mt-3 inline-flex min-h-10 items-center text-sm font-medium text-rubric underline-offset-4 hover:underline"
+          >
+            السيرة كاملة ←
+          </Link>
+        </section>
+      ) : null}
 
       {canRecord ? (
         <section

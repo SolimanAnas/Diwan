@@ -1,4 +1,5 @@
 import 'server-only';
+import { normalizeForSearch } from '@workspace/arabic';
 import { schema } from '@workspace/db';
 import { and, asc, count, desc, eq, inArray, isNotNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { getDb } from './db';
@@ -447,6 +448,9 @@ export interface PoetSummary {
   deathYearAh: number | null;
   deathYearCe: number | null;
   poemCount: number;
+  /** The title the poet is known by, from their biography; absent when none is written. */
+  epithet?: string | null;
+  knownFor?: string[];
 }
 
 function poetSummaryQuery() {
@@ -469,18 +473,102 @@ function poetSummaryQuery() {
     .groupBy(poets.id, eras.slug);
 }
 
-/** Poets whose name matches the query (for the top of search results). */
+/**
+ * Adds each poet's epithet and what they are known for. Read apart from the main query so that a
+ * database without the biography migration still lists poets, just without these.
+ */
+async function withBlurbs(list: PoetSummary[]): Promise<PoetSummary[]> {
+  if (list.length === 0) return list;
+  try {
+    const rows = await getDb()
+      .select({ id: poets.id, epithet: poets.epithet, knownFor: poets.knownFor })
+      .from(poets)
+      .where(
+        inArray(
+          poets.id,
+          list.map((poet) => poet.id),
+        ),
+      );
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return list.map((poet) => ({
+      ...poet,
+      epithet: byId.get(poet.id)?.epithet ?? null,
+      knownFor: byId.get(poet.id)?.knownFor ?? [],
+    }));
+  } catch (error) {
+    console.error('poet epithets unavailable (is migration 0014 applied?)', error);
+    return list;
+  }
+}
+
+/** Searchable text of every written biography, kept briefly in memory (about 90 short rows). */
+let bioIndex: { loadedAt: number; rows: { id: string; haystack: string }[] } | null = null;
+const BIO_INDEX_TTL_MS = 10 * 60_000;
+
+async function poetIdsMatchingBiography(qNorm: string): Promise<string[]> {
+  try {
+    if (!bioIndex || Date.now() - bioIndex.loadedAt > BIO_INDEX_TTL_MS) {
+      const rows = await getDb()
+        .select({
+          id: poets.id,
+          epithet: poets.epithet,
+          birthplace: poets.birthplace,
+          knownFor: poets.knownFor,
+          bioAr: poets.bioAr,
+        })
+        .from(poets)
+        .where(isNotNull(poets.bioAr));
+      bioIndex = {
+        loadedAt: Date.now(),
+        rows: rows.map((row) => ({
+          id: row.id,
+          haystack: normalizeForSearch(
+            [row.epithet, row.birthplace, ...(row.knownFor ?? []), row.bioAr]
+              .filter(Boolean)
+              .join(' '),
+          ),
+        })),
+      };
+    }
+    return bioIndex.rows.filter((row) => row.haystack.includes(qNorm)).map((row) => row.id);
+  } catch (error) {
+    console.error('poet biography search unavailable (is migration 0014 applied?)', error);
+    return [];
+  }
+}
+
+const POET_SEARCH_LIMIT = 5;
+/** Shorter queries match too much biography text to be useful. */
+const BIO_SEARCH_MIN_LENGTH = 3;
+
+/**
+ * Poets whose name matches the query, then (while there is room) poets whose epithet,
+ * birthplace, «known for» or biography mentions it. For the top of search results.
+ */
 export async function searchPoets(qNorm: string): Promise<PoetSummary[]> {
   if (!qNorm) return [];
-  return poetSummaryQuery()
+  const byName = await poetSummaryQuery()
     .having(sql`${poets.nameNorm} LIKE ${`%${qNorm}%`} OR ${qNorm} <% ${poets.nameNorm}`)
     .orderBy(desc(sql`word_similarity(${qNorm}, ${poets.nameNorm})`))
-    .limit(5);
+    .limit(POET_SEARCH_LIMIT);
+  let found = byName;
+  if (byName.length < POET_SEARCH_LIMIT && qNorm.length >= BIO_SEARCH_MIN_LENGTH) {
+    const taken = new Set(byName.map((poet) => poet.id));
+    const ids = (await poetIdsMatchingBiography(qNorm)).filter((id) => !taken.has(id));
+    if (ids.length > 0) {
+      const byBio = await poetSummaryQuery()
+        .having(inArray(poets.id, ids))
+        .orderBy(desc(count(poems.id)))
+        .limit(POET_SEARCH_LIMIT - byName.length);
+      found = [...byName, ...byBio];
+    }
+  }
+  return withBlurbs(found);
 }
 
 /** All poets with published work, in era order. */
 export async function listPoets(): Promise<PoetSummary[]> {
-  return poetSummaryQuery().orderBy(asc(eras.sortOrder), asc(poets.nameNorm));
+  return withBlurbs(await poetSummaryQuery().orderBy(asc(eras.sortOrder), asc(poets.nameNorm)));
 }
 
 export interface LibraryStats {

@@ -198,6 +198,9 @@ function PoetLine({ poet }: { poet: PoetSummary }) {
         className="block min-h-11 min-w-0 flex-1 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-surface hover:text-ink"
       >
         <span className="min-w-0 font-verse text-xl font-bold">{poet.nameAr}</span>
+        {poet.epithet ? (
+          <span className="block text-sm font-medium text-ink">{poet.epithet}</span>
+        ) : null}
         <span className="block text-sm text-ink-soft">
           {years ? `ت ${years}، ` : ''}
           {formatCount(poet.poemCount, POEM_FORMS)}
