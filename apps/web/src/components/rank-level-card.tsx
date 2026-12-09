@@ -1,11 +1,10 @@
 'use client';
 
-import { progressToNextRank, RANK_TIERS } from '@workspace/duel-engine';
+import { progressToNextRank, RANK_TIERS, xpLevelFor } from '@workspace/duel-engine';
 import { Dialog } from 'radix-ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { formatInteger } from '@/lib/format';
 import { RankBadge } from './rank-badge';
-import { RANK_COLORS } from './rank-sprite';
 
 function rangeLabel(min: number, max: number | null): string {
   return max === null
@@ -27,12 +26,15 @@ export function RankLevelCard({
   actions?: ReactNode;
 }) {
   const progress = progressToNextRank(rating);
+  const level = xpLevelFor(xp);
   // Fill from empty on arrival so the bar visibly grows to the reader's progress.
-  const [shown, setShown] = useState(0);
+  const [shownXp, setShownXp] = useState(0);
   useEffect(() => {
-    const frame = requestAnimationFrame(() => setShown(progress.progressPct));
+    const frame = requestAnimationFrame(() => {
+      setShownXp(level.progressPct);
+    });
     return () => cancelAnimationFrame(frame);
-  }, [progress.progressPct]);
+  }, [level.progressPct]);
   const currentIndex = RANK_TIERS.findIndex((tier) => tier.id === progress.current.id);
 
   return (
@@ -47,33 +49,40 @@ export function RankLevelCard({
           <h2 id="my-level" className="text-xs font-medium text-ink-soft">
             مستواك في السجال
           </h2>
-          <p className="font-verse text-2xl font-bold leading-tight">{progress.current.nameAr}</p>
+          <p className="font-slogan text-2xl font-bold leading-tight">{progress.current.nameAr}</p>
           <p className="text-xs text-ink-soft tabular-nums">
-            {formatInteger(rating)} نقطة · {formatInteger(xp)} XP
+            {formatInteger(rating)} نقطة تصنيف · {formatInteger(xp)} XP
           </p>
         </div>
       </div>
 
       <div className="mt-3">
+        <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
+          <span className="font-medium text-ink">المستوى {formatInteger(level.level)}</span>
+          <span className="text-ink-soft tabular-nums">
+            {formatInteger(level.xpIntoLevel)} / {formatInteger(level.xpForLevel)} XP
+          </span>
+        </div>
         <div
           role="progressbar"
-          aria-valuenow={progress.progressPct}
+          aria-valuenow={level.progressPct}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label="التقدّم نحو المستوى التالي"
+          aria-label="تقدّم نقاط الخبرة نحو المستوى التالي"
           className="h-3 w-full overflow-hidden rounded-full bg-line/70"
         >
           <div
-            className="level-bar h-full rounded-full motion-reduce:transition-none"
+            className="level-bar h-full rounded-full bg-gilt motion-reduce:transition-none"
             style={{
-              width: `${shown}%`,
-              backgroundImage: `linear-gradient(to left, ${RANK_COLORS[progress.current.id]}, ${
-                RANK_COLORS[progress.next?.id ?? progress.current.id]
-              })`,
-              minWidth: '0.75rem',
+              width: `${shownXp}%`,
+              minWidth: shownXp > 0 ? '0.75rem' : undefined,
+              backgroundImage: 'linear-gradient(to left, #D4A62A, #F0CE6A)',
             }}
           />
         </div>
+      </div>
+
+      <div className="mt-3">
         <p className="mt-1.5 text-xs text-ink-soft">
           {progress.next
             ? `${formatInteger(progress.pointsToNext)} نقطة للوصول إلى «${progress.next.nameAr}»`
@@ -81,9 +90,9 @@ export function RankLevelCard({
         </p>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="mt-3 flex flex-nowrap items-center gap-2">
         <Dialog.Root>
-          <Dialog.Trigger className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:border-accent">
+          <Dialog.Trigger className="inline-flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-3 whitespace-nowrap text-sm font-medium text-ink transition-colors hover:border-accent">
             المستوى التالي
             <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5">
               <path

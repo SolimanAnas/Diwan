@@ -24,6 +24,8 @@ export {
   kFactorFor,
   progressToNextRank,
   rankForRating,
+  xpLevelFor,
+  type XpLevel,
   repeatOpponentMultiplier,
   type DuelProgressionInput,
   type DuelProgressionOutcome,

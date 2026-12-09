@@ -3,6 +3,7 @@
 import { unlockDuelSound } from '@/lib/duels/duel-sound-unlock';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { DuelIcon } from '@/components/duel-icon';
 import { RankBadge } from '@/components/rank-badge';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Button } from '@/components/ui/button';
@@ -123,8 +124,9 @@ export function RankedQueueCard({ initialRating }: { initialRating: number }) {
       data-testid="ranked-queue-card"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 id="ranked-queue-heading" className="font-verse text-xl font-bold sm:text-2xl">
+        <DuelIcon name="ranked-duel" className="size-20 sm:size-24" />
+        <div className="min-w-0 flex-1">
+          <h3 id="ranked-queue-heading" className="font-brand text-xl font-bold sm:text-2xl">
             المنافسة المُصنّفة
           </h3>
           <p className="mt-0.5 text-sm text-ink-soft">

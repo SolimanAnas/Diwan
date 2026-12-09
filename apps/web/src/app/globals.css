@@ -1149,3 +1149,14 @@ body:has(.site-header[data-hidden='true']) .turn-bar {
     transform: translateY(0.75rem);
   }
 }
+
+/* The duel watch pulses in its last ten seconds. */
+@keyframes clock-urgent {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.06;
+  }
+}

@@ -14,6 +14,7 @@ import {
 import { grantRecordingConsent } from '@/app/actions/voice';
 import { Avatar } from '@/components/avatar';
 import { BotLevelDot } from '@/components/bot-level';
+import Image from 'next/image';
 import { progressToNextRank } from '@workspace/duel-engine';
 import { RankBadge } from '@/components/rank-badge';
 import { ShareButton } from '@/components/share-button';
@@ -154,10 +155,10 @@ function TurnBar({ view, offset }: { view: DuelView; offset: number }) {
   const acting = turn ? (turn.phase === 'reviewing' ? 1 - turn.seat : turn.seat) : null;
   return (
     <div
-      className={`${turn ? 'turn-bar sticky top-[4.5rem] z-30' : 'relative'} mt-3 overflow-hidden rounded-(--radius-sheet) border border-line bg-surface/95 backdrop-blur-md`}
+      className={`${turn ? 'turn-bar sticky top-[4.5rem] z-30 mb-9 mt-12' : 'relative mt-3'} rounded-(--radius-sheet) border border-line bg-surface/95 backdrop-blur-md`}
     >
       <div
-        className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-3 pt-2.5 pb-3 sm:px-4"
+        className="grid grid-cols-[minmax(0,1fr)_7.5rem_minmax(0,1fr)] items-center gap-3 px-3 pt-2.5 pb-3 sm:px-4"
         aria-label="النتيجة"
       >
         <PlayerScore view={view} seat={view.viewerSeat} acting={acting} />
@@ -313,54 +314,95 @@ function TurnClock({
   const fraction = Math.max(0, Math.min(1, remaining / total));
   const color = clockColor(fraction);
   const urgent = seconds <= 10;
-  const radius = 26;
-  const circumference = 2 * Math.PI * radius;
+  const mm = Math.floor(seconds / 60);
+  const ss = seconds % 60;
+  const digital = `${formatInteger(mm)}:${ss < 10 ? '٠' : ''}${formatInteger(ss)}`;
+  // The watch art is 720x737; its dial is centred at (361, 392) with a radius of 190. The run-down
+  // arc rides the gilt bezel just outside the dial.
+  const arcRadius = 203;
+  const circumference = 2 * Math.PI * arcRadius;
 
   return (
     <>
-      <div className="relative size-16">
-        <svg viewBox="0 0 60 60" className="size-full -rotate-90" aria-hidden="true">
-          <circle cx="30" cy="30" r={radius} fill="none" strokeWidth="4" className="stroke-line" />
-          <circle
-            cx="30"
-            cy="30"
-            r={radius}
-            fill="none"
-            strokeWidth="4.5"
-            strokeLinecap="round"
-            stroke={color}
-            strokeDasharray={circumference}
-            strokeDashoffset={circumference * (1 - fraction)}
-            className="transition-[stroke-dashoffset,stroke] duration-300 ease-linear motion-reduce:transition-none"
-            style={{ transform: 'scaleY(-1)', transformOrigin: 'center' }}
-          />
-        </svg>
-        <span
-          aria-hidden="true"
-          className={`absolute inset-0 grid place-items-center pb-1 font-verse font-bold text-rubric ${
-            turn.requiredLetter ? 'text-4xl leading-none' : 'text-lg'
-          }`}
-        >
-          {turn.requiredLetter ?? 'حرّ'}
-        </span>
-        <span
-          className={`absolute inset-x-0 -bottom-1.5 mx-auto w-fit rounded-full border px-1.5 text-xs leading-5 whitespace-nowrap tabular-nums ${
+      <div className="relative h-12">
+        {/* The antique watch floats over the bar: its crown above, its dial hanging below. */}
+        <div
+          className={`absolute left-1/2 -top-10 z-10 w-32 -translate-x-1/2 sm:w-36 ${
             urgent
-              ? 'border-rubric bg-rubric font-semibold text-paper'
-              : 'border-line bg-surface text-ink-soft'
+              ? 'animate-[clock-urgent_1s_ease-in-out_infinite] motion-reduce:animate-none'
+              : ''
           }`}
-          aria-label={`الوقت المتبقي ${formatInteger(seconds)} ثانية`}
-          data-testid="countdown"
+          style={{ aspectRatio: '720 / 737' }}
+          data-testid="turn-clock"
         >
-          {seconds > 0 ? `${formatInteger(seconds)} ث` : 'انتهى'}
-        </span>
+          <Image
+            src="/brand/duel/clock.webp"
+            alt=""
+            width={720}
+            height={737}
+            sizes="144px"
+            priority
+            className="absolute inset-0 size-full drop-shadow-[0_8px_10px_rgb(0_0_0/0.3)]"
+          />
+          <svg viewBox="0 0 720 737" className="absolute inset-0 size-full" aria-hidden="true">
+            <g transform="rotate(-90 361 392)">
+              <circle
+                cx="361"
+                cy="392"
+                r={arcRadius}
+                fill="none"
+                strokeWidth="13"
+                stroke="rgb(60 40 10 / 0.28)"
+              />
+              <circle
+                cx="361"
+                cy="392"
+                r={arcRadius}
+                fill="none"
+                strokeWidth="13"
+                strokeLinecap="round"
+                stroke={color}
+                strokeDasharray={circumference}
+                strokeDashoffset={circumference * (1 - fraction)}
+                className="transition-[stroke-dashoffset,stroke] duration-300 ease-linear motion-reduce:transition-none"
+              />
+            </g>
+          </svg>
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-0 flex flex-col items-center justify-center gap-0.5 leading-none"
+            style={{ top: '30%', height: '48%' }}
+          >
+            <span
+              className={`font-verse font-bold text-[#4a2a14] ${
+                turn.requiredLetter ? 'text-3xl sm:text-4xl' : 'text-xl'
+              }`}
+            >
+              {turn.requiredLetter ?? 'حرّ'}
+            </span>
+            <span
+              className={`rounded-md px-1.5 py-0.5 font-mono text-xs font-bold tabular-nums sm:text-sm ${
+                urgent ? 'bg-rubric text-paper' : 'bg-[#2b1d10] text-[#f3dfa8]'
+              }`}
+              dir="ltr"
+              data-testid="countdown"
+              aria-label={`الوقت المتبقي ${formatInteger(seconds)} ثانية`}
+            >
+              {seconds > 0 ? digital : '٠:٠٠'}
+            </span>
+          </span>
+        </div>
       </div>
-      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2 bg-line/60" />
       <span
         aria-hidden="true"
-        className="absolute start-0 bottom-0 h-2 transition-[width,background-color] duration-300 ease-linear motion-reduce:transition-none"
-        style={{ width: `${fraction * 100}%`, backgroundColor: color }}
-      />
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+      >
+        <span className="absolute inset-x-0 bottom-0 h-2 bg-line/60" />
+        <span
+          className="absolute start-0 bottom-0 h-2 transition-[width,background-color] duration-300 ease-linear motion-reduce:transition-none"
+          style={{ width: `${fraction * 100}%`, backgroundColor: color }}
+        />
+      </span>
     </>
   );
 }

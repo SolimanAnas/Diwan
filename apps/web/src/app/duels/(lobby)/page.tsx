@@ -104,7 +104,7 @@ export default async function DuelsPage() {
         aria-labelledby="my-duels-heading"
         className="manuscript-frame mt-6 scroll-mt-20 p-4 sm:p-5"
       >
-        <h2 id="my-duels-heading" className="font-verse text-xl font-bold">
+        <h2 id="my-duels-heading" className="font-brand text-xl font-bold">
           سجالاتك
           <span className="ms-2 font-sans text-sm font-normal text-ink-soft tabular-nums">
             ({formatInteger(duels.length)})
@@ -145,11 +145,14 @@ export default async function DuelsPage() {
         }}
       />
       <PageHero
-        src="/brand/duels-banner.webp"
-        width={1200}
-        height={298}
+        src="/brand/duels-banner-v2.webp"
+        width={2000}
+        height={496}
+        quality={92}
         title="السجال"
-        tagline="مساجلة بالتناوب"
+        tagline="اختبر حصيلتك الشعرية"
+        centered
+        titleClassName="font-thuluth"
       />
       <div className="mx-auto w-full max-w-2xl px-4 pb-10 pt-3 sm:px-6">
         {nextTurn ? (
@@ -184,7 +187,7 @@ export default async function DuelsPage() {
           actions={
             <Link
               href="/duels/leaderboard"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:border-accent"
+              className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-medium whitespace-nowrap text-ink transition-colors hover:border-accent"
             >
               <svg
                 viewBox="0 0 24 24"

@@ -72,6 +72,36 @@ export function progressToNextRank(rating: number): RankProgress {
   return { current, next, pointsToNext, progressPct };
 }
 
+export interface XpLevel {
+  level: number;
+  /** XP earned inside the current level. */
+  xpIntoLevel: number;
+  /** XP the current level spans. */
+  xpForLevel: number;
+  progressPct: number;
+}
+
+/** XP needed to reach `level`: 0, 100, 300, 600… (each level asks 100 XP more than the last). */
+function xpToReach(level: number): number {
+  return 50 * level * (level - 1);
+}
+
+/** The player's XP level; unlike the rank, it moves after every duel. */
+export function xpLevelFor(xp: number): XpLevel {
+  const total = Math.max(0, Math.floor(xp));
+  let level = 1;
+  while (xpToReach(level + 1) <= total) level += 1;
+  const start = xpToReach(level);
+  const xpForLevel = xpToReach(level + 1) - start;
+  const xpIntoLevel = total - start;
+  return {
+    level,
+    xpIntoLevel,
+    xpForLevel,
+    progressPct: Math.min(100, Math.round((xpIntoLevel / xpForLevel) * 100)),
+  };
+}
+
 export function kFactorFor(rankedPlayed: number): number {
   return rankedPlayed < PROVISIONAL_DUELS ? PROVISIONAL_K : STANDARD_K;
 }

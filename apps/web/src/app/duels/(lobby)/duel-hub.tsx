@@ -43,8 +43,8 @@ export function DuelHub({
     <>
       <section aria-labelledby="start-duel-heading" className="mt-5">
         <div className="mb-2.5 flex items-center justify-between gap-2">
-          <h2 id="start-duel-heading" className="font-verse text-xl font-bold">
-            ابدأ سجالًا
+          <h2 id="start-duel-heading" className="font-brand text-xl font-bold">
+            ابدأ السجال
           </h2>
           <span className="text-xs text-ink-soft">
             {tab === 'ranked' ? 'خصم بمستواك · نقاط تصنيف' : 'ضد صديق أو خصم المكتبة'}
@@ -99,7 +99,7 @@ export function DuelHub({
               <path d="M3 19l2 2" />
             </svg>
             <div>
-              <h2 id="my-duels" className="font-verse text-xl font-bold">
+              <h2 id="my-duels" className="font-brand text-xl font-bold">
                 سجالاتك
               </h2>
               <p className="mt-0.5 text-sm text-ink-soft">

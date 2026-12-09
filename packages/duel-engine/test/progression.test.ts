@@ -7,6 +7,7 @@ import {
   progressToNextRank,
   rankForRating,
   repeatOpponentMultiplier,
+  xpLevelFor,
 } from '../src';
 
 describe('progression engine', () => {
@@ -111,5 +112,22 @@ describe('progression engine', () => {
       seat1: { rating: 1200, rankedPlayed: 10 },
     });
     expect(res.seats[0].ratingAfter).toBe(MIN_RATING);
+  });
+});
+
+describe('xpLevelFor', () => {
+  it('starts at level 1 with an empty bar', () => {
+    expect(xpLevelFor(0)).toEqual({ level: 1, xpIntoLevel: 0, xpForLevel: 100, progressPct: 0 });
+  });
+
+  it('moves after every duel and rolls over into the next level', () => {
+    expect(xpLevelFor(50).progressPct).toBe(50);
+    expect(xpLevelFor(100)).toMatchObject({ level: 2, xpIntoLevel: 0, xpForLevel: 200 });
+    expect(xpLevelFor(299)).toMatchObject({ level: 2, xpIntoLevel: 199 });
+    expect(xpLevelFor(300).level).toBe(3);
+  });
+
+  it('ignores negative XP', () => {
+    expect(xpLevelFor(-5).level).toBe(1);
   });
 });

@@ -3,7 +3,8 @@
 import { useActionState, useState } from 'react';
 import { createDuelAction, type NewDuelState } from '@/app/actions/duels';
 import { BotLevelDot } from '@/components/bot-level';
-import { RadioCard } from '@/components/radio-card';
+import { DuelChoice } from '@/components/duel-choice';
+import type { DuelIconName } from '@/components/duel-icon';
 import { Button } from '@/components/ui/button';
 import { FormMessage } from '@/components/ui/field';
 import { unlockDuelSound } from '@/lib/duels/duel-sound-unlock';
@@ -27,6 +28,11 @@ const chip =
 const MODE_SHORT: Record<DuelMode, string> = {
   last_letter: 'يبدأ كل بيت بآخر حرف نطق به خصمك.',
   same_letter: 'تبدأ الأبيات كلها بحرف تختاره الآن.',
+};
+
+const MODE_ICON: Record<DuelMode, DuelIconName> = {
+  last_letter: 'last-letter',
+  same_letter: 'same-letter',
 };
 
 function strikesLabel(strikes: number): string {
@@ -60,8 +66,9 @@ export function NewDuelForm({
     >
       <fieldset>
         <legend className="mb-2 text-sm font-medium">الخصم</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          <RadioCard
+        <div className="grid grid-cols-2 gap-2">
+          <DuelChoice
+            icon="friend"
             name="opponent"
             value="friend"
             checked={opponent === 'friend'}
@@ -69,8 +76,9 @@ export function NewDuelForm({
             title="صديق"
           >
             ننشئ رابط دعوة خاصًّا، ويبدأ السجال حين ينضم.
-          </RadioCard>
-          <RadioCard
+          </DuelChoice>
+          <DuelChoice
+            icon="bot-opponent"
             name="opponent"
             value="library"
             checked={opponent === 'library'}
@@ -78,20 +86,26 @@ export function NewDuelForm({
             title="خصم افتراضي"
           >
             خصم آلي يجيبك بأبيات موثّقة من المكتبة فقط.
-          </RadioCard>
+          </DuelChoice>
         </div>
       </fieldset>
 
       {opponent === 'friend' ? (
         <fieldset>
           <legend className="mb-2 text-sm font-medium">نوع السجال</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <RadioCard name="isRanked" value="0" defaultChecked title="سجال ودّي">
+          <div className="grid grid-cols-2 gap-2">
+            <DuelChoice
+              icon="friendly-duel"
+              name="isRanked"
+              value="0"
+              defaultChecked
+              title="سجال ودّي"
+            >
               نقاط خبرة فقط، دون تأثير على التصنيف.
-            </RadioCard>
-            <RadioCard name="isRanked" value="1" title="سجال مُصنّف">
+            </DuelChoice>
+            <DuelChoice icon="ranked-duel" name="isRanked" value="1" title="سجال مُصنّف">
               يحتسب في التصنيف التنافسي (ELO) والموسم.
-            </RadioCard>
+            </DuelChoice>
           </div>
         </fieldset>
       ) : null}
@@ -99,9 +113,10 @@ export function NewDuelForm({
       {opponent === 'library' ? (
         <fieldset>
           <legend className="mb-2 text-sm font-medium">اختر خصمك</legend>
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
             {BOT_LEVELS.map((level) => (
-              <RadioCard
+              <DuelChoice
+                icon={level === 'easy' ? 'ai-opponent' : 'bot-opponent'}
                 key={level}
                 name="botLevel"
                 value={level}
@@ -109,14 +124,14 @@ export function NewDuelForm({
                 title={
                   <>
                     <BotLevelDot level={level} />
-                    <span className="font-verse text-xl leading-tight">
+                    <span className="font-brand font-bold text-xl leading-tight">
                       {BOT_PROFILES[level].name}
                     </span>
                   </>
                 }
               >
                 {BOT_PROFILES[level].blurb}
-              </RadioCard>
+              </DuelChoice>
             ))}
           </div>
         </fieldset>
@@ -124,9 +139,10 @@ export function NewDuelForm({
 
       <fieldset>
         <legend className="mb-2 text-sm font-medium">قاعدة الحرف</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2">
           {(Object.keys(MODE_LABELS) as DuelMode[]).map((value) => (
-            <RadioCard
+            <DuelChoice
+              icon={MODE_ICON[value]}
               key={value}
               name="mode"
               value={value}
@@ -135,7 +151,7 @@ export function NewDuelForm({
               title={MODE_LABELS[value]}
             >
               {MODE_SHORT[value]}
-            </RadioCard>
+            </DuelChoice>
           ))}
         </div>
         {mode === 'last_letter' ? (
