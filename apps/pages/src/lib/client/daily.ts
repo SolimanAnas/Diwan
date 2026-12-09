@@ -1,5 +1,13 @@
+import { getPoetProfile, poetOfTheDaySlug, type PoetProfile } from '@workspace/db/poet-profiles';
 import { deterministicIndex, shuffleDeterministic } from './daily-rules';
-import { poemOf, poetOf, type ClientLibrary, type LibraryVerse } from './library';
+import {
+  poemOf,
+  poetOf,
+  type ClientLibrary,
+  type LibraryPoem,
+  type LibraryPoet,
+  type LibraryVerse,
+} from './library';
 
 export interface Puzzle {
   verse: LibraryVerse;
@@ -63,3 +71,29 @@ export function verseHints(library: ClientLibrary, verse: LibraryVerse): string[
 }
 
 export { poemOf, poetOf };
+
+export interface PoetOfTheDay {
+  poet: LibraryPoet;
+  profile: PoetProfile;
+  /** One of the poet's poems in the library, with its opening verse. */
+  poem: LibraryPoem | null;
+  verse: LibraryVerse | null;
+}
+
+/** The poet of the day: the same poet for everyone on a given (UTC) day. */
+export function poetOfTheDay(library: ClientLibrary, dayKey: string): PoetOfTheDay | null {
+  const slug = poetOfTheDaySlug(
+    dayKey,
+    library.poets.map((poet) => poet.slug),
+  );
+  if (!slug) return null;
+  const profile = getPoetProfile(slug);
+  const poetIndex = library.poets.findIndex((poet) => poet.slug === slug);
+  if (!profile || poetIndex < 0) return null;
+  const poems = library.poems.filter((poem) => poem.poetIndex === poetIndex);
+  const poem = poems.find((candidate) => candidate.verified) ?? poems[0] ?? null;
+  const verse = poem
+    ? (library.verses.find((v) => library.poems[v.poemIndex] === poem && v.ajuz) ?? null)
+    : null;
+  return { poet: library.poets[poetIndex]!, profile, poem, verse };
+}

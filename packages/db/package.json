@@ -11,6 +11,7 @@
     "./migrate": "./src/migrate.ts",
     "./seed": "./src/seed.ts",
     "./corpus-import": "./src/corpus-import.ts",
+    "./poet-profiles": "./src/poet-profiles.ts",
     "./retrieval": "./src/retrieval.ts"
   },
   "scripts": {

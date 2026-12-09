@@ -1,9 +1,17 @@
 ﻿import 'server-only';
 import { schema } from '@workspace/db';
-import { and, asc, count, eq, ne, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, ne, sql } from 'drizzle-orm';
+import { getPoetProfile, POET_PROFILES, poetOfTheDaySlug } from '@workspace/db/poet-profiles';
 import { buildDayKey, deterministicIndex, shuffleDeterministic } from './daily-rules';
 import { getDb } from './db';
-import { curatedHeroVerseWhere, type FeaturedVerse } from './library';
+import {
+  curatedHeroVerseWhere,
+  getPoetPage,
+  visiblePoem,
+  type FeaturedVerse,
+  type PoemListItem,
+  type PoetPage,
+} from './library';
 
 const { verses, poems, poets, sources, meters, eras } = schema;
 
@@ -251,4 +259,46 @@ export async function getCompleteVersePuzzle(options?: {
     options: allOptions,
     correctId: featured.id,
   };
+}
+
+export interface PoetOfTheDay {
+  dayKey: string;
+  page: PoetPage;
+  profile: NonNullable<ReturnType<typeof getPoetProfile>>;
+  /** The poet's best-known poem in the library, for a verse to open with. */
+  featured: PoemListItem | null;
+}
+
+/**
+ * Poet of the Day: a deterministic pick among the best-known poets that have an
+ * editorial profile and at least one readable poem in the library.
+ */
+export async function getPoetOfTheDay(date: Date = new Date()): Promise<PoetOfTheDay | null> {
+  const db = getDb();
+  const dayKey = buildDayKey(date);
+  const rows = await db
+    .select({ slug: poets.slug })
+    .from(poets)
+    .where(
+      and(
+        inArray(
+          poets.slug,
+          POET_PROFILES.map((profile) => profile.slug),
+        ),
+        sql`EXISTS (SELECT 1 FROM ${poems} WHERE ${poems.poetId} = ${poets.id} AND ${visiblePoem})`,
+      ),
+    );
+  const slug = poetOfTheDaySlug(
+    dayKey,
+    rows.map((row) => row.slug),
+  );
+  if (!slug) return null;
+  const profile = getPoetProfile(slug);
+  const page = await getPoetPage(slug);
+  if (!profile || !page) return null;
+  const featured =
+    [...page.poems].sort(
+      (a, b) => b.popularityScore - a.popularityScore || a.slug.localeCompare(b.slug),
+    )[0] ?? null;
+  return { dayKey, page, profile, featured };
 }
