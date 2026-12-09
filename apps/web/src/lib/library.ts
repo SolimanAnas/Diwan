@@ -3,6 +3,7 @@ import { schema } from '@workspace/db';
 import { and, asc, count, desc, eq, inArray, isNotNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { getDb } from './db';
 import { CURATED_HERO_VERSE_REFS } from './hero-verses';
+import { citeSource, profileFromRecord, type PoetProfile } from '@workspace/db/poet-profile';
 import { LIBRARY_PAGE_SIZE, type LibraryQuery } from './library-params';
 
 const { verses, poems, poets, sources, meters, eras, posts, savedItems } = schema;
@@ -620,6 +621,8 @@ export interface PoemListItem {
 
 export interface PoetPage {
   poet: PoetSummary & { birthYearAh: number | null; birthYearCe: number | null };
+  /** The biography stored on the poet's record, with its source; null when none is written. */
+  profile: PoetProfile | null;
   poems: PoemListItem[];
 }
 
@@ -637,9 +640,19 @@ export async function getPoetPage(slug: string): Promise<PoetPage | null> {
       birthYearCe: poets.birthYearCe,
       deathYearAh: poets.deathYearAh,
       deathYearCe: poets.deathYearCe,
+      bioAr: poets.bioAr,
+      bioLifeAr: poets.bioLifeAr,
+      bioPoetryAr: poets.bioPoetryAr,
+      epithet: poets.epithet,
+      birthplace: poets.birthplace,
+      knownFor: poets.knownFor,
+      fameRank: poets.fameRank,
+      bioSourceTitle: sources.title,
+      bioSourceAuthor: sources.authorOrEditor,
     })
     .from(poets)
     .leftJoin(eras, eq(eras.slug, poets.eraSlug))
+    .leftJoin(sources, eq(sources.id, poets.bioSourceId))
     .where(eq(poets.slug, slug))
     .limit(1);
   if (!poet) return null;
@@ -672,8 +685,33 @@ export async function getPoetPage(slug: string): Promise<PoetPage | null> {
     .orderBy(asc(poems.titleNorm), asc(poems.slug));
 
   if (poemRows.length === 0) return null;
+  const {
+    bioAr,
+    bioLifeAr,
+    bioPoetryAr,
+    epithet,
+    birthplace,
+    knownFor,
+    fameRank,
+    bioSourceTitle,
+    bioSourceAuthor,
+    ...poetRow
+  } = poet;
   return {
-    poet: { ...poet, poemCount: poemRows.length },
+    poet: { ...poetRow, poemCount: poemRows.length },
+    profile: profileFromRecord({
+      slug: poet.slug,
+      bioAr,
+      bioLifeAr,
+      bioPoetryAr,
+      epithet,
+      birthplace,
+      knownFor,
+      fameRank,
+      reference: bioSourceTitle
+        ? citeSource({ title: bioSourceTitle, authorOrEditor: bioSourceAuthor })
+        : null,
+    }),
     poems: poemRows.map(({ verificationStatus, engagementCount, ...rest }) => ({
       ...rest,
       verified: verificationStatus === 'verified',

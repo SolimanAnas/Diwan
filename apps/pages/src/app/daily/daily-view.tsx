@@ -8,6 +8,7 @@ import { DailyStage } from '@/components/daily-stage';
 import { LibraryGate } from '@/components/use-library';
 import { SaveButton } from '@/components/save-button';
 import { Verse } from '@/components/verse';
+import { DailyRefreshButton } from '@/components/daily-refresh-button';
 import { PoetProfileCard } from '@/components/poet-profile-card';
 import {
   completeVersePuzzle,
@@ -29,10 +30,13 @@ export function DailyView() {
 function Daily({ library }: { library: ClientLibrary }) {
   const now = new Date();
   const dayKey = buildDayKey(now);
-  const verse = dailyVerse(library, dayKey);
+  // How far past today's picks the refresh buttons have stepped (0 = what everyone sees today).
+  const [verseShift, setVerseShift] = useState(0);
+  const [poetShift, setPoetShift] = useState(0);
+  const verse = dailyVerse(library, dayKey, verseShift);
   const poet = verse ? poetOf(library, verse) : null;
   const poem = verse ? poemOf(library, verse) : null;
-  const poetDay = poetOfTheDay(library, dayKey);
+  const poetDay = poetOfTheDay(library, dayKey, poetShift);
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 px-3 pb-10 pt-4 sm:space-y-8 sm:px-6 sm:pb-14 sm:pt-14">
@@ -50,7 +54,11 @@ function Daily({ library }: { library: ClientLibrary }) {
               بيت اليوم
             </h2>
           </div>
-          <DailyStage>
+          <DailyStage
+            action={
+              <DailyRefreshButton onClick={() => setVerseShift((n) => n + 1)} label="بيت آخر" />
+            }
+          >
             <Verse
               sadr={verse.sadr}
               ajuz={verse.ajuz}
@@ -101,24 +109,27 @@ function Daily({ library }: { library: ClientLibrary }) {
             شاعر اليوم
           </h2>
           <div className="manuscript-frame space-y-2.5 p-4 sm:p-6">
-            <div className="min-w-0">
-              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-soft">
-                <span aria-hidden="true" className="size-1.5 rotate-45 bg-rubric" />
-                شاعر اليوم
-              </p>
-              <p className="font-verse text-2xl leading-tight font-bold sm:text-3xl">
-                <Link
-                  href={`/poets/${poetDay.poet.slug}/`}
-                  className="underline-offset-8 hover:underline"
-                >
-                  {poetDay.poet.name}
-                </Link>
-              </p>
-              <p className="text-sm text-ink-soft">
-                {[poetDay.profile.epithet, poetDay.poet.era, poetDay.profile.place]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-soft">
+                  <span aria-hidden="true" className="size-1.5 rotate-45 bg-rubric" />
+                  شاعر اليوم
+                </p>
+                <p className="font-verse text-2xl leading-tight font-bold sm:text-3xl">
+                  <Link
+                    href={`/poets/${poetDay.poet.slug}/`}
+                    className="underline-offset-8 hover:underline"
+                  >
+                    {poetDay.poet.name}
+                  </Link>
+                </p>
+                <p className="text-sm text-ink-soft">
+                  {[poetDay.profile.epithet, poetDay.poet.era, poetDay.profile.place]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              </div>
+              <DailyRefreshButton onClick={() => setPoetShift((n) => n + 1)} label="شاعر آخر" />
             </div>
             <PoetProfileCard profile={poetDay.profile} />
             {poetDay.verse && poetDay.poem ? (

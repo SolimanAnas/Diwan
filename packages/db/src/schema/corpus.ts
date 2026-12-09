@@ -105,7 +105,16 @@ export const poets = pgTable(
     deathYearCe: smallint(),
     birthYearAh: smallint(),
     deathYearAh: smallint(),
+    /** The biography's lead paragraph; the sections below only exist alongside it. */
     bioAr: text(),
+    bioLifeAr: text(),
+    bioPoetryAr: text(),
+    /** The epithet the poet is known by, e.g. مالئ الدنيا وشاغل الناس. */
+    epithet: text(),
+    birthplace: text(),
+    knownFor: text().array(),
+    /** 0 = best known. Orders the Poet of the Day pool. */
+    fameRank: smallint(),
     bioSourceId: uuid().references(() => sources.id),
     verificationStatus: verificationStatus().notNull().default('unreviewed'),
     ...timestamps,
@@ -114,6 +123,10 @@ export const poets = pgTable(
     index('poets_name_norm_trgm_idx').using('gin', t.nameNorm.op('gin_trgm_ops')),
     index('poets_era_idx').on(t.eraSlug),
     check('poets_bio_has_source', sql`${t.bioAr} IS NULL OR ${t.bioSourceId} IS NOT NULL`),
+    check(
+      'poets_bio_parts_need_bio',
+      sql`${t.bioAr} IS NOT NULL OR (${t.bioLifeAr} IS NULL AND ${t.bioPoetryAr} IS NULL)`,
+    ),
   ],
 );
 

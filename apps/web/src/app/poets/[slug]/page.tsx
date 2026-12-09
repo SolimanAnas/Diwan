@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { cookies } from 'next/headers';
-import { getPoetProfile } from '@workspace/db/poet-profiles';
 import { ArchivePoet, ArchivePoetMore } from '@/components/archive-views';
 import { FavoriteButton } from '@/components/favorite-button';
 import { PageHero } from '@/components/page-hero';
@@ -69,7 +68,7 @@ export default async function PoetPage({ params, searchParams }: PageProps<'/poe
   const born = formatHijriGregorian(poet.birthYearAh, poet.birthYearCe);
   const died = formatHijriGregorian(poet.deathYearAh, poet.deathYearCe);
 
-  const profile = getPoetProfile(poet.slug);
+  const { profile } = page;
   const lifespan = [born ? `وُلد ${born}` : null, died ? `تُوفي ${died}` : null].filter(Boolean);
 
   return (

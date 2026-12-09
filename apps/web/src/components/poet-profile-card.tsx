@@ -1,4 +1,4 @@
-import type { PoetProfile } from '@workspace/db/poet-profiles';
+import type { PoetProfile } from '@workspace/db/poet-profile';
 
 /** Body text; a blank line in the data starts a new paragraph. */
 function Paragraphs({ text }: { text: string }) {

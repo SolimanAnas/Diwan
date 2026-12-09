@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { CompleteVerseGame } from '@/components/complete-verse-game';
 import { DailySoundToggle } from '@/components/daily-sound-toggle';
+import { DailyRefreshLink } from '@/components/daily-refresh-link';
 import { DailyStage } from '@/components/daily-stage';
 import { FavoriteVerseButton } from '@/components/favorite-verse-button';
 import { ProvenancePanel } from '@/components/provenance-panel';
@@ -20,14 +21,30 @@ export const metadata: Metadata = {
   description: 'بيت اليوم من الشعر العربي الموثّق، وشاعر اليوم، وتحدّي أكمل البيت اليومي.',
 };
 
-export default async function DailyPage() {
+/** A non-negative shift from the query string (how far past today's pick to step). */
+function parseShift(raw: string | string[] | undefined): number {
+  const value = Number.parseInt(Array.isArray(raw) ? (raw[0] ?? '') : (raw ?? ''), 10);
+  return Number.isFinite(value) && value > 0 ? Math.min(value, 9999) : 0;
+}
+
+export default async function DailyPage({ searchParams }: PageProps<'/daily'>) {
   await connection();
+  const query = await searchParams;
+  const verseShift = parseShift(query.verse);
+  const poetShift = parseShift(query.poet);
+  const refreshHref = (verse: number, poet: number) => {
+    const params = new URLSearchParams();
+    if (verse > 0) params.set('verse', String(verse));
+    if (poet > 0) params.set('poet', String(poet));
+    const qs = params.toString();
+    return qs ? `/daily?${qs}` : '/daily';
+  };
   const now = new Date();
   const dayKey = buildDayKey(now);
   const [daily, puzzle, poetDay] = await Promise.all([
-    getDailyVerse(now),
+    getDailyVerse(now, verseShift),
     getCompleteVersePuzzle({ dayKey }),
-    getPoetOfTheDay(now),
+    getPoetOfTheDay(now, poetShift),
   ]);
   const poetDates = poetDay
     ? [
@@ -58,6 +75,9 @@ export default async function DailyPage() {
 
         {daily ? (
           <DailyStage
+            action={
+              <DailyRefreshLink href={refreshHref(verseShift + 1, poetShift)} label="بيت آخر" />
+            }
             badge={
               daily.verse.provenance.verificationStatus === 'verified' ? (
                 <span className="inline-flex items-center gap-1 rounded-full border border-gilt/40 bg-gilt/10 py-0.5 pe-2 ps-1.5 text-xs font-semibold text-gilt">
@@ -206,6 +226,7 @@ export default async function DailyPage() {
                   </p>
                 ) : null}
               </div>
+              <DailyRefreshLink href={refreshHref(verseShift, poetShift + 1)} label="شاعر آخر" />
             </div>
             <PoetProfileCard profile={poetDay.profile} />
             {poetDay.featured ? (

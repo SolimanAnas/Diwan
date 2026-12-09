@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { cache } from 'react';
 import { firstLetter } from '@workspace/arabic';
 import { parseCorpusFile, validateCorpus, type CorpusFile } from '@workspace/db/corpus-import';
+import { parsePoetBios, validatePoetBios } from '@workspace/db/poet-bios';
+import { citeSource, type PoetProfile } from '@workspace/db/poet-profile';
 import { ERAS, METERS } from '../../../../packages/db/seed/reference';
 
 /*
@@ -28,6 +30,8 @@ export interface Poet {
   deathYearAh: number | null;
   birthYearCe: number | null;
   deathYearCe: number | null;
+  /** The biography written for the poet, with its source; null when there is none. */
+  profile: PoetProfile | null;
 }
 
 export interface Verse {
@@ -85,6 +89,30 @@ export const getLibrary = cache((): Library => {
     for (const poem of corpus.poems) poems.set(poem.key, poem);
   }
 
+  // Biographies, written once for the library (seed/poet-bios.json) and checked against its poets.
+  const bioFile = parsePoetBios(
+    JSON.parse(readFileSync(join(CORPUS_DIR, '../poet-bios.json'), 'utf8')),
+  );
+  const bioProblems = validatePoetBios(bioFile, new Set([...poets.values()].map((p) => p.slug)));
+  if (bioProblems.length > 0) throw new Error(`poet-bios.json:\n  - ${bioProblems.join('\n  - ')}`);
+  const bioSources = new Map(bioFile.sources.map((source) => [source.key, source]));
+  const profiles = new Map<string, PoetProfile>(
+    bioFile.poets.map((bio, rank) => [
+      bio.slug,
+      {
+        slug: bio.slug,
+        epithet: bio.epithet,
+        place: bio.birthplace,
+        bio: bio.bio,
+        life: bio.life,
+        poetry: bio.poetry,
+        knownFor: bio.knownFor,
+        reference: citeSource(bioSources.get(bio.source)!),
+        fameRank: rank,
+      },
+    ]),
+  );
+
   const toPoet = (raw: RawPoet): Poet => {
     const era = ERAS.find((candidate) => candidate.slug === raw.era) ?? null;
     return {
@@ -96,6 +124,7 @@ export const getLibrary = cache((): Library => {
       deathYearAh: raw.deathYearAh ?? null,
       birthYearCe: raw.birthYearCe ?? null,
       deathYearCe: raw.deathYearCe ?? null,
+      profile: profiles.get(raw.slug) ?? null,
     };
   };
   const poetByKey = new Map([...poets].map(([key, raw]) => [key, toPoet(raw)]));

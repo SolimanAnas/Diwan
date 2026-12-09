@@ -1,4 +1,5 @@
-import { getPoetProfile, poetOfTheDaySlug, type PoetProfile } from '@workspace/db/poet-profiles';
+import { getPoetProfile, POET_PROFILES } from '@workspace/db/poet-profiles';
+import { poetOfTheDaySlug, type PoetProfile } from '@workspace/db/poet-profile';
 import { deterministicIndex, shuffleDeterministic } from './daily-rules';
 import {
   poemOf,
@@ -17,10 +18,15 @@ export interface Puzzle {
 }
 
 /** The verse of the day: the same verse for everyone on a given (UTC) day. */
-export function dailyVerse(library: ClientLibrary, dayKey: string): LibraryVerse | null {
+export function dailyVerse(
+  library: ClientLibrary,
+  dayKey: string,
+  /** Steps past today's verse (the refresh button); 0 is the verse everyone sees. */
+  shift = 0,
+): LibraryVerse | null {
   const pool = library.playable;
   if (pool.length === 0) return null;
-  return pool[deterministicIndex(`daily-verse:${dayKey}`, pool.length)]!;
+  return pool[(deterministicIndex(`daily-verse:${dayKey}`, pool.length) + shift) % pool.length]!;
 }
 
 /** «أكمل البيت»: today's puzzle when `dayKey` is given, otherwise a random practice one. */
@@ -80,11 +86,20 @@ export interface PoetOfTheDay {
   verse: LibraryVerse | null;
 }
 
-/** The poet of the day: the same poet for everyone on a given (UTC) day. */
-export function poetOfTheDay(library: ClientLibrary, dayKey: string): PoetOfTheDay | null {
+/**
+ * The poet of the day: the same poet for everyone on a given (UTC) day, drawn from the
+ * library's poets that have a biography, best-known first. `shift` steps further along.
+ */
+export function poetOfTheDay(
+  library: ClientLibrary,
+  dayKey: string,
+  shift = 0,
+): PoetOfTheDay | null {
+  const inLibrary = new Set(library.poets.map((poet) => poet.slug));
   const slug = poetOfTheDaySlug(
     dayKey,
-    library.poets.map((poet) => poet.slug),
+    POET_PROFILES.filter((profile) => inLibrary.has(profile.slug)).map((profile) => profile.slug),
+    shift,
   );
   if (!slug) return null;
   const profile = getPoetProfile(slug);
