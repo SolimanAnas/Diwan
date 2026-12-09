@@ -83,7 +83,7 @@ export default async function PoetPage({ params }: PageProps<'/poets/[slug]'>) {
           </div>
           {profile ? (
             <div className="mt-3 border-t border-line/70 pt-3">
-              <PoetProfileCard profile={profile} />
+              <PoetProfileCard profile={profile} full />
             </div>
           ) : null}
         </header>

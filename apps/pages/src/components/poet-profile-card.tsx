@@ -1,13 +1,42 @@
 import type { PoetProfile } from '@workspace/db/poet-profiles';
 
-/** A poet's short biography: summary, what they are known for, and the reference it rests on. */
+/**
+ * A poet's biography. The short form (summary and what they are known for) fits
+ * a card; `full` reads as a short article: a lead, then life and poetry in prose.
+ */
 export function PoetProfileCard({
   profile,
+  full = false,
   className = '',
 }: {
   profile: PoetProfile;
+  full?: boolean;
   className?: string;
 }) {
+  if (full) {
+    return (
+      <article className={`space-y-3 ${className}`}>
+        <p className="font-verse text-lg leading-relaxed font-semibold text-ink sm:text-xl">
+          {profile.bio}
+        </p>
+        <section aria-labelledby="bio-life" className="space-y-1">
+          <h2 id="bio-life" className="font-verse text-lg font-bold text-ink">
+            السيرة
+          </h2>
+          <p className="text-[0.95rem] leading-loose text-ink sm:text-base">{profile.life}</p>
+        </section>
+        <section aria-labelledby="bio-poetry" className="space-y-1">
+          <h2 id="bio-poetry" className="font-verse text-lg font-bold text-ink">
+            الشعر
+          </h2>
+          <p className="text-[0.95rem] leading-loose text-ink sm:text-base">{profile.poetry}</p>
+        </section>
+        <p className="border-t border-line/70 pt-2 text-xs text-ink-soft">
+          المرجع: {profile.reference}
+        </p>
+      </article>
+    );
+  }
   return (
     <div className={`space-y-2 ${className}`}>
       <p className="text-[0.95rem] leading-relaxed text-ink sm:text-base">{profile.bio}</p>

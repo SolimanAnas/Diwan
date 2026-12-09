@@ -25,6 +25,8 @@ describe('poet profiles', () => {
     for (const profile of POET_PROFILES) {
       expect(profile.bio.length).toBeGreaterThan(40);
       expect(profile.bio.length).toBeLessThan(330);
+      expect(profile.life.length).toBeGreaterThan(120);
+      expect(profile.poetry.length).toBeGreaterThan(120);
       expect(profile.knownFor.length).toBeLessThanOrEqual(3);
       expect(profile.reference).not.toBe('');
     }
