@@ -11,9 +11,15 @@
  * pages /feed and /duels are answered by the offline page, which reads the
  * on-device snapshots the pages saved (lib/offline-snapshots.ts).
  */
-const VERSION = 'v8';
+const VERSION = 'v10';
 const STATIC_CACHE = `static-${VERSION}`;
 const PAGE_CACHE = 'pages-v1';
+// The archive reader's worker and SQLite runtime: kept across releases (the archive itself
+// lives in the browser's own storage), so an installed archive keeps opening offline.
+const RUNTIME_CACHE = 'runtime-v1';
+// Profile pictures seen so far (newest kept), also across releases.
+const AVATAR_CACHE = 'avatars-v1';
+const MAX_AVATARS = 150;
 const MAX_PAGES = 80;
 const PUBLIC_PAGE =
   /^\/(?:$|library$|daily$|about\/|privacy$|terms$|poems\/[^/]+$|poets\/[^/]+$|verses\/[^/]+$)/u;
@@ -50,7 +56,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== STATIC_CACHE && key !== PAGE_CACHE)
+            .filter((key) => ![STATIC_CACHE, PAGE_CACHE, RUNTIME_CACHE, AVATAR_CACHE].includes(key))
             .map((key) => caches.delete(key)),
         ),
       )
@@ -63,6 +69,12 @@ async function storePage(path, response) {
   await cache.put(path, response);
   const keys = await cache.keys();
   for (const old of keys.slice(0, Math.max(0, keys.length - MAX_PAGES))) await cache.delete(old);
+}
+
+async function storeAvatar(cache, request, response) {
+  await cache.put(request, response);
+  const keys = await cache.keys();
+  for (const old of keys.slice(0, Math.max(0, keys.length - MAX_AVATARS))) await cache.delete(old);
 }
 
 /** Files whose URL changes whenever their content does: safe to serve from cache. */
@@ -83,12 +95,12 @@ self.addEventListener('fetch', (event) => {
   // stored copy never goes stale. Kept so the photos still show offline.
   if (url.pathname.startsWith('/api/avatars/') && url.searchParams.has('v')) {
     event.respondWith(
-      caches.open(STATIC_CACHE).then((cache) =>
+      caches.open(AVATAR_CACHE).then((cache) =>
         cache.match(request).then(
           (cached) =>
             cached ??
             fetch(request).then((response) => {
-              if (response.ok) cache.put(request, response.clone());
+              if (response.ok) event.waitUntil(storeAvatar(cache, request, response.clone()));
               return response;
             }),
         ),
@@ -127,7 +139,7 @@ self.addEventListener('fetch', (event) => {
   // releases: take the network copy when there is one, the stored copy offline.
   if (url.pathname === '/diwan-sqlite-worker.js' || url.pathname.startsWith('/sqlite/')) {
     event.respondWith(
-      caches.open(STATIC_CACHE).then((cache) =>
+      caches.open(RUNTIME_CACHE).then((cache) =>
         fetch(request)
           .then((response) => {
             if (response.ok) cache.put(request, response.clone());
