@@ -57,13 +57,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   };
 });
 
-/** Only accept same-site relative paths as post-sign-in destinations. */
-export function safeNextPath(value: string | string[] | undefined | null): string | null {
-  const next = Array.isArray(value) ? value[0] : value;
-  if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\'))
-    return null;
-  return next;
-}
+export { safeNextPath } from './safe-next';
 
 /** Require a signed-in user; otherwise send them to sign in and back here. */
 export async function requireUser(returnTo: string): Promise<Viewer> {

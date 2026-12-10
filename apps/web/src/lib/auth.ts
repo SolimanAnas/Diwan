@@ -8,6 +8,7 @@ import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { nextCookies } from 'better-auth/next-js';
 import { emailOTP } from 'better-auth/plugins';
 import { sql } from 'drizzle-orm';
+import { canonicalMailbox, UNUSED_EMAIL_OTP_PATHS } from './auth-email-limit';
 import { getDb } from './db';
 import { sendSignInCode } from './email';
 import { serverEnv } from './env';
@@ -89,13 +90,16 @@ function createAuth() {
       accountLinking: { enabled: true, trustedProviders: ['google'] },
     },
     socialProviders: google ? { google } : {},
+    // Endpoints the app never calls but that send the same code email (password reset, email
+    // change) would sidestep the per-email limit below. Off: Diwan has no passwords.
+    disabledPaths: UNUSED_EMAIL_OTP_PATHS,
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path !== SEND_CODE_PATH) return;
         const email = (ctx.body as { email?: unknown } | undefined)?.email;
         if (typeof email !== 'string' || email.trim() === '') return;
         const allowed = await emailCodeAllowed(
-          email.trim().toLowerCase(),
+          canonicalMailbox(email),
           env.AUTH_CODE_REQUESTS_PER_EMAIL_PER_HOUR,
         );
         if (!allowed) {

@@ -5,6 +5,7 @@ import { and, count, eq, gt } from 'drizzle-orm';
 import { getDb } from '@/lib/db';
 import {
   TAKEDOWNS_PER_EMAIL_PER_DAY,
+  TAKEDOWN_BUSY_MESSAGE,
   TAKEDOWNS_PER_HOUR,
   takedownSchema,
 } from '@/lib/takedown-rules';
@@ -74,7 +75,7 @@ export async function submitTakedown(
   if ((lastHour?.value ?? 0) >= TAKEDOWNS_PER_HOUR) {
     return {
       status: 'error',
-      message: 'وصلتنا طلبات كثيرة في الساعة الأخيرة. أعد الإرسال بعد قليل.',
+      message: TAKEDOWN_BUSY_MESSAGE,
     };
   }
   const [recent] = await db

@@ -120,6 +120,48 @@ sign in repeatedly.
 - **Recording length** is still client-reported; the byte caps
   (`POST_RECORDING_LIMITS`, `MAX_RECORDING_BYTES`) are the real bound.
 
+## Phase 2
+
+Second pass over what Phase 1 did not cover: injection, redirects, uploads,
+response headers, the service worker, moderation, dependencies.
+
+| Area                                 | Result                                                                                                                                                                                                                     |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open redirect (`next` after sign-in) | **Gap, fixed.** `safeNextPath` accepted `/<TAB>/evil.com`; a browser reads that as `//evil.com`. A signed-in user opening `/sign-in?next=…` was redirected server-side to it. Now refused (see below).                     |
+| XSS                                  | One `dangerouslySetInnerHTML` (brand theme CSS). Its values are validated as `#rrggbb` hex, so it cannot carry markup. Post text is rendered as React elements; the rich-text formatter parses to a tree and has no links. |
+| SQL injection                        | All queries use Drizzle or tagged `sql` templates (values are parameters). `sql.raw` appears only with fixed column names in `audio-access.ts`. Search patterns are bound parameters.                                      |
+| Uploads                              | Images and recordings are sniffed from their bytes and must match the declared type; stored images and avatars are served with their sniffed type and `nosniff`. Private images and recordings answer `private, no-store`. |
+| Moderation                           | Reports and takedowns require a non-`user` role on the server, a note to close, and write an audit event in the same transaction.                                                                                          |
+| Service worker                       | Never touches `/api/*` or range requests; only public reading pages without a query string are kept offline; the page cache is emptied on sign-out.                                                                        |
+| Dependencies (`pnpm audit --prod`)   | One moderate: `esbuild` ≤ 0.24.2 (GHSA-67mh-4wv8-2f99) through `better-auth > drizzle-kit`. It affects a development server only; the build does not ship it. Clears when `drizzle-kit` moves to esbuild ≥ 0.25.           |
+
+A differential review of the Phase 1 changes
+(`docs/differential-review-2026-12-10.md`, run with the pinned Trail of Bits skill) found four
+more gaps, all fixed with tests:
+
+- **Per-email code limit bypassed.** Three other email-OTP endpoints (password reset, email
+  change) send the same code mail and were not covered. The seven endpoints the app never calls
+  are now off (`disabledPaths`); a test fails if an upgrade adds an unaccounted-for one.
+- **Alias bypass.** The limit now keys on the canonical mailbox (`+tag` and Gmail dots removed).
+- **Cron secret** is compared in constant time.
+- **Takedown flood cap** could lock a real claimant out; its message now gives the support
+  address.
+
+Fixed in this phase: `safeNextPath` moved to `src/lib/safe-next.ts` (re-exported
+from `viewer.ts`). It now refuses any control character or backslash and proves
+by parsing that the value stays on the site. `safe-next.test.ts` covers the tab,
+line-break and backslash cases.
+
+New open items:
+
+- **No Content-Security-Policy.** The response headers set `nosniff`, `DENY`
+  framing, HSTS, Referrer-Policy and Permissions-Policy, but no CSP, so an XSS
+  bug elsewhere would have no second line of defence. The app needs inline
+  scripts (theme script, Next.js runtime), so a nonce-based policy is required.
+  Ship it as `Content-Security-Policy-Report-Only` first, then enforce.
+- **`/api/health` is public** and reports whether recording storage is durable.
+  Low risk; restrict it to the platform's health checker if the host allows.
+
 ## Re-running the checks
 
 ```bash

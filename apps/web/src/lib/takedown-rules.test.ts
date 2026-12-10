@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { takedownSchema } from './takedown-rules';
+import { SUPPORT_EMAIL } from './site-info';
+import { TAKEDOWN_BUSY_MESSAGE, TAKEDOWNS_PER_HOUR, takedownSchema } from './takedown-rules';
 
 const valid = {
   claimantName: 'صاحب الحق',
@@ -34,5 +35,16 @@ describe('takedownSchema', () => {
     expect(takedownSchema.safeParse({ ...valid, claimantEmail: 'not-an-email' }).success).toBe(
       false,
     );
+  });
+});
+
+describe('takedown flood guard', () => {
+  it('points a blocked rights-holder to the support address, so the cap cannot shut them out', () => {
+    expect(TAKEDOWN_BUSY_MESSAGE).toContain(SUPPORT_EMAIL);
+  });
+
+  it('keeps a cap high enough for real traffic and finite enough to stop a flood', () => {
+    expect(TAKEDOWNS_PER_HOUR).toBeGreaterThanOrEqual(10);
+    expect(TAKEDOWNS_PER_HOUR).toBeLessThanOrEqual(200);
   });
 });
