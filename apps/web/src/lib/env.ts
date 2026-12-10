@@ -24,6 +24,11 @@ const schema = z
       (value) => (value === '' ? undefined : value),
       z.coerce.number().int().min(1).max(100).default(3),
     ),
+    /** Sign-in codes sent to one email address per hour, whatever the client IP. */
+    AUTH_CODE_REQUESTS_PER_EMAIL_PER_HOUR: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().int().min(1).max(100).default(5),
+    ),
     /** Speech-to-text provider (see packages/recognition). Defaults to the labelled mock. */
     SPEECH_PROVIDER: optional,
     SPEECH_API_BASE_URL: optional,

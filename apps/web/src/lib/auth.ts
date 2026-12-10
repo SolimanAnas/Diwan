@@ -1,10 +1,13 @@
 import 'server-only';
+import { randomUUID } from 'node:crypto';
 import { getBrand } from '@workspace/brand';
 import { schema } from '@workspace/db';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { nextCookies } from 'better-auth/next-js';
 import { emailOTP } from 'better-auth/plugins';
+import { sql } from 'drizzle-orm';
 import { getDb } from './db';
 import { sendSignInCode } from './email';
 import { serverEnv } from './env';
@@ -27,6 +30,33 @@ function trustedOrigins(appUrl: string, nodeEnv: string): string[] {
     }
   }
   return [...origins];
+}
+
+const SEND_CODE_PATH = '/email-otp/send-verification-otp';
+const EMAIL_CODE_WINDOW_MS = 60 * 60 * 1000;
+
+/**
+ * Count a sign-in code request for one email address (fixed one-hour window,
+ * kept in Better Auth's rate_limits table) and say whether it is allowed. The
+ * per-IP limit alone lets many addresses flood one inbox.
+ */
+async function emailCodeAllowed(email: string, max: number): Promise<boolean> {
+  const { rateLimits } = schema;
+  const now = Date.now();
+  const windowStart = now - EMAIL_CODE_WINDOW_MS;
+  const expired = sql`${rateLimits.lastRequest} < ${windowStart}::bigint`;
+  const [row] = await getDb()
+    .insert(rateLimits)
+    .values({ id: randomUUID(), key: `email-otp:${email}`, count: 1, lastRequest: now })
+    .onConflictDoUpdate({
+      target: rateLimits.key,
+      set: {
+        count: sql`CASE WHEN ${expired} THEN 1 ELSE ${rateLimits.count} + 1 END`,
+        lastRequest: sql`CASE WHEN ${expired} THEN ${now}::bigint ELSE ${rateLimits.lastRequest} END`,
+      },
+    })
+    .returning({ count: rateLimits.count });
+  return (row?.count ?? 0) <= max;
 }
 
 function createAuth() {
@@ -59,6 +89,23 @@ function createAuth() {
       accountLinking: { enabled: true, trustedProviders: ['google'] },
     },
     socialProviders: google ? { google } : {},
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== SEND_CODE_PATH) return;
+        const email = (ctx.body as { email?: unknown } | undefined)?.email;
+        if (typeof email !== 'string' || email.trim() === '') return;
+        const allowed = await emailCodeAllowed(
+          email.trim().toLowerCase(),
+          env.AUTH_CODE_REQUESTS_PER_EMAIL_PER_HOUR,
+        );
+        if (!allowed) {
+          throw new APIError('TOO_MANY_REQUESTS', {
+            code: 'EMAIL_RATE_LIMITED',
+            message: 'Too many sign-in codes for this email address. Try again later.',
+          });
+        }
+      }),
+    },
     rateLimit: {
       enabled: true,
       storage: 'database',
