@@ -29,9 +29,9 @@ export function uniqueEmail(prefix: string): string {
 }
 
 /** Sign in with an email code; ends on the page the app redirects to. */
-export async function signInWithEmail(page: Page, email: string) {
+export async function signInWithEmail(page: Page, email: string, startPath = '/sign-in') {
   await clearMailbox(email);
-  await page.goto('/sign-in');
+  await page.goto(startPath);
   await page.getByLabel('البريد الإلكتروني').fill(email);
   await page.getByRole('button', { name: 'أرسل رمز الدخول' }).click();
   await expect(page.getByLabel('رمز الدخول')).toBeVisible();

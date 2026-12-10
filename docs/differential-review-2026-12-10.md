@@ -6,14 +6,14 @@ reads, the project's own tests); no source code left the machine.
 
 ## Executive summary
 
-| Severity | Count | Items                                                                          |
-| -------- | ----- | ------------------------------------------------------------------------------ |
-| High     | 0     |                                                                                |
-| Medium   | 2     | F1 per-email code limit bypassed by other endpoints; F2 alias bypass           |
-| Low      | 2     | F3 timing-comparable cron secret; F4 takedown cap can lock out a real claimant |
+| Severity | Count | Items                                                                                                        |
+| -------- | ----- | ------------------------------------------------------------------------------------------------------------ |
+| High     | 0     |                                                                                                              |
+| Medium   | 2     | F1 per-email code limit bypassed by other endpoints; F2 alias bypass                                         |
+| Low      | 2     | F3 timing-comparable cron secret; F4 takedown cap can lock out a real claimant (partly mitigated, not fixed) |
 
 **Overall risk:** MEDIUM before the fixes, LOW after. **Recommendation:** CONDITIONAL on this
-branch (all four findings are fixed and tested here). No security regression of a _previously
+branch (F1–F3 are fixed and tested; F4 is only partly mitigated). No security regression of a _previously
 fixed_ bug was found: none of the removed lines came from a security commit.
 
 Key metrics: 21 files and 265 added / 32 removed lines in `3b953a5..HEAD`; 10 files rated HIGH
@@ -64,8 +64,16 @@ Better Auth upgrade registers an email-OTP endpoint that is neither used nor dis
 **File:** `apps/web/src/lib/auth.ts` (`emailCodeAllowed` key).
 `victim+1@gmail.com`, `victim+2@gmail.com` and `v.ictim@gmail.com` get separate counters and one
 inbox. **Attack:** loop over aliases; no limit is ever reached. Exploitability: EASY.
-**Fix:** the key is now `canonicalMailbox(email)`: lower case, `+tag` dropped, Gmail dots dropped,
-`googlemail.com` folded into `gmail.com`. **Tests:** `auth-email-limit.test.ts`.
+**Fix:** the key is now `canonicalMailbox(email)`, which is provider-aware. Plus-addressing is
+not universal (many hosts treat `a+b` as a different mailbox, Yahoo uses a hyphen), so only
+providers with documented behaviour are normalised: Gmail/Googlemail (`+tag` and dots dropped,
+hosts folded), Outlook/Hotmail/Live/MSN, iCloud/Me/Mac, Proton/Pm.me and Fastmail (`+tag`
+dropped, dots kept). Every other domain is only lower-cased, so `a+b@example.com` and
+`a@example.com` stay separate counters and no two real people are merged. The value is only a
+rate-limit key, never an account identity, so a wrong guess cannot link accounts.
+**Residual:** aliases at a custom domain that forwards to one inbox still get separate counters;
+the per-IP limit is the only guard there. **Tests:** `auth-email-limit.test.ts`,
+`auth-rate-limit.integration.test.ts`.
 
 ### 🟢 F3 (low): the cron bearer secret is compared with `===`
 
@@ -74,15 +82,30 @@ response time, how much of the secret matched. Practical exploitability over the
 but the fix is cheap. **Fix:** `secretsMatch` (`lib/secret-compare.ts`) hashes both sides and uses
 `timingSafeEqual`. **Tests:** `secret-compare.test.ts`.
 
-### 🟢 F4 (low, design): the global takedown cap lets anyone lock out a real claimant
+### 🟢 F4 (low, design): the global takedown cap lets anyone lock out a real claimant — PARTLY MITIGATED, NOT FIXED
 
 **File:** `apps/web/src/app/actions/takedowns.ts` (commit `d6edc85`, 30 requests an hour for
 everyone). The form needs no account and has no per-IP check, so one person submitting 30 junk
 requests an hour keeps the form closed to a genuine rights-holder indefinitely. The cap trades
 one abuse (flooding moderators) for another (blocking a legal channel).
-**Fix:** the refusal now tells the sender to write to the support address
-(`TAKEDOWN_BUSY_MESSAGE`). **Test:** `takedown-rules.test.ts`.
-**Residual:** a proper answer needs a trusted client IP (see Phase 1, "Still open").
+**Mitigations (the denial of service is still possible, only harder):**
+
+1. The refusal tells the sender to write to the support address (`TAKEDOWN_BUSY_MESSAGE`), so a
+   blocked rights-holder has a way in.
+2. A per-visitor cap of 5 an hour (`TAKEDOWNS_PER_IP_PER_HOUR`), well below the global 30, so one
+   source can no longer fill the global cap alone. It needs a trustworthy client address, which
+   exists only on Vercel: `trustedClientIp()` reads `x-vercel-forwarded-for` (then `x-real-ip`),
+   which Vercel's edge overwrites, and only when `VERCEL=1`. Everywhere else it returns null and
+   the per-visitor cap is skipped, because `X-Forwarded-For` is a plain header a caller can forge.
+   The address is stored as a keyed hash (HMAC with `BETTER_AUTH_SECRET`), never in clear, in the
+   existing `rate_limits` table (no schema change).
+
+**Still possible:** an attacker with six or more IPs (a botnet, or any proxy pool) can still fill
+the global cap. The Vercel header behaviour comes from Vercel's documentation and is covered by
+unit tests of our parsing; it was not exercised against a live Vercel deployment from here.
+**Tests:** `takedown-rules.test.ts`, `client-ip.test.ts`, and the shared limiter in
+`auth-rate-limit.integration.test.ts`. The server action itself (which needs request headers) has
+no direct test.
 
 ## Fixed in the same review (Phase 2)
 
@@ -91,11 +114,22 @@ one abuse (flooding moderators) for another (blocking a legal channel).
 
 ## Test coverage of the changed code
 
-All four fixes have a regression test (new test files: `auth-email-limit.test.ts`,
-`auth-endpoints.integration.test.ts`, `secret-compare.test.ts`, `safe-next.test.ts`, plus cases
-added to `takedown-rules.test.ts`). Still untested, as in Phase 1: the before-hook's counting
-itself (it needs a database and the mail path; its key function is covered) and the in-process
-duel-stream cap.
+Every fix has a regression test: `auth-email-limit.test.ts`, `auth-endpoints.integration.test.ts`,
+`secret-compare.test.ts`, `safe-next.test.ts`, `client-ip.test.ts`, cases in
+`takedown-rules.test.ts`, and:
+
+- `auth-rate-limit.integration.test.ts` drives the real Better Auth handler and before-hook
+  against Postgres: five accepted then rejected, letter-case normalisation, Gmail alias sharing,
+  unknown-domain `+tag` independence, concurrent requests (exactly the limit gets through),
+  independent mailboxes, and the hourly window (still closed at 59 minutes, reset after 61).
+  Mutation-checked: disabling the limit fails 9 of 9, breaking the window reset fails 2,
+  skipping canonicalisation fails 3.
+- `e2e/open-redirect.spec.ts` signs in and visits `/sign-in` with hostile `next` values
+  (absolute URL, `//`, backslash, tab, CR/LF, `javascript:`) and checks the browser never leaves
+  the origin and never requests the hostile host. It fails against the pre-fix validator.
+
+Still untested: the in-process duel-stream cap and the takedown server action's per-visitor
+branch (it needs request headers).
 
 ## Blast radius
 

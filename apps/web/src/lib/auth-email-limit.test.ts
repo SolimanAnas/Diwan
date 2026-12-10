@@ -9,22 +9,37 @@ describe('canonicalMailbox', () => {
     expect(canonicalMailbox('  Reader@Example.COM ')).toBe('reader@example.com');
   });
 
-  it('drops the +tag so aliases share one counter', () => {
-    expect(canonicalMailbox('victim+1@example.com')).toBe('victim@example.com');
-    expect(canonicalMailbox('victim+anything.else@example.com')).toBe('victim@example.com');
-  });
-
-  it('drops dots and the +tag for Gmail, and folds googlemail.com', () => {
+  it('drops the +tag, and the dots, for Gmail, and folds googlemail.com', () => {
     expect(canonicalMailbox('v.i.c.t.i.m+x@gmail.com')).toBe('victim@gmail.com');
+    expect(canonicalMailbox('Victim+1@GMAIL.com')).toBe('victim@gmail.com');
     expect(canonicalMailbox('victim@googlemail.com')).toBe('victim@gmail.com');
   });
 
-  it('keeps dots for other providers, where they are significant', () => {
-    expect(canonicalMailbox('first.last@example.com')).toBe('first.last@example.com');
+  it.each(['outlook.com', 'hotmail.com', 'icloud.com', 'proton.me', 'fastmail.com'])(
+    'drops the +tag but keeps the dots at %s',
+    (host) => {
+      expect(canonicalMailbox(`first.last+news@${host}`)).toBe(`first.last@${host}`);
+    },
+  );
+
+  it('folds provider domains that share mailboxes', () => {
+    expect(canonicalMailbox('a+x@pm.me')).toBe('a@proton.me');
+    expect(canonicalMailbox('a+x@protonmail.com')).toBe('a@proton.me');
   });
 
-  it('leaves a leading plus and malformed values alone', () => {
-    expect(canonicalMailbox('+tag@example.com')).toBe('+tag@example.com');
+  it('does not assume other domains ignore +tags or dots: a+b and a are different mailboxes', () => {
+    expect(canonicalMailbox('a+b@example.com')).toBe('a+b@example.com');
+    expect(canonicalMailbox('first.last@example.com')).toBe('first.last@example.com');
+    // Yahoo uses a hyphen for tags and treats + as an ordinary character.
+    expect(canonicalMailbox('a+b@yahoo.com')).toBe('a+b@yahoo.com');
+    // A look-alike host must not be treated as Gmail.
+    expect(canonicalMailbox('a.b+c@gmail.com.example.org')).toBe('a.b+c@gmail.com.example.org');
+    expect(canonicalMailbox('a.b+c@notgmail.com')).toBe('a.b+c@notgmail.com');
+  });
+
+  it('leaves a leading plus, quoted local parts and malformed values alone', () => {
+    expect(canonicalMailbox('+tag@gmail.com')).toBe('+tag@gmail.com');
+    expect(canonicalMailbox('"a.b+c"@gmail.com')).toBe('"a.b+c"@gmail.com');
     expect(canonicalMailbox('not-an-email')).toBe('not-an-email');
   });
 });

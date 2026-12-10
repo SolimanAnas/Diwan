@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { SUPPORT_EMAIL } from './site-info';
-import { TAKEDOWN_BUSY_MESSAGE, TAKEDOWNS_PER_HOUR, takedownSchema } from './takedown-rules';
+import {
+  TAKEDOWN_BUSY_MESSAGE,
+  TAKEDOWN_IP_MESSAGE,
+  TAKEDOWNS_PER_HOUR,
+  TAKEDOWNS_PER_IP_PER_HOUR,
+  takedownSchema,
+} from './takedown-rules';
 
 const valid = {
   claimantName: 'صاحب الحق',
@@ -46,5 +52,10 @@ describe('takedown flood guard', () => {
   it('keeps a cap high enough for real traffic and finite enough to stop a flood', () => {
     expect(TAKEDOWNS_PER_HOUR).toBeGreaterThanOrEqual(10);
     expect(TAKEDOWNS_PER_HOUR).toBeLessThanOrEqual(200);
+  });
+
+  it('keeps the per-visitor cap well below the global one, so one source cannot fill it alone', () => {
+    expect(TAKEDOWNS_PER_IP_PER_HOUR).toBeLessThan(TAKEDOWNS_PER_HOUR / 2);
+    expect(TAKEDOWN_IP_MESSAGE).toContain(SUPPORT_EMAIL);
   });
 });

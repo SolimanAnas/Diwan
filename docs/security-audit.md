@@ -142,10 +142,11 @@ more gaps, all fixed with tests:
 - **Per-email code limit bypassed.** Three other email-OTP endpoints (password reset, email
   change) send the same code mail and were not covered. The seven endpoints the app never calls
   are now off (`disabledPaths`); a test fails if an upgrade adds an unaccounted-for one.
-- **Alias bypass.** The limit now keys on the canonical mailbox (`+tag` and Gmail dots removed).
+- **Alias bypass.** The limit keys on a provider-aware mailbox (`+tag` dropped only where the provider is known to ignore it, Gmail dots dropped); other domains are left alone.
 - **Cron secret** is compared in constant time.
-- **Takedown flood cap** could lock a real claimant out; its message now gives the support
-  address.
+- **Takedown flood cap** could lock a real claimant out. **Partly mitigated, not fixed:** the
+  message gives the support address and, on Vercel only, a per-visitor cap (5 an hour, by trusted
+  IP) stops one source filling the global cap. A source with six or more IPs still can.
 
 Fixed in this phase: `safeNextPath` moved to `src/lib/safe-next.ts` (re-exported
 from `viewer.ts`). It now refuses any control character or backslash and proves
