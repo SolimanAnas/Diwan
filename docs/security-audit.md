@@ -1,0 +1,130 @@
+# Security audit
+
+Audit of the five gaps that most often ship in AI-built web apps, run against
+the code in this repository, with the fixes that followed. Everything below is
+taken from files in the repo; anything the code could not settle is marked
+**cannot verify**.
+
+## What the project is
+
+| Question                            | Finding                                                                                                                                                                                                                                                                            |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Language and framework              | TypeScript, pnpm monorepo. `apps/web`: Next.js 16.4.6 (App Router), React 19.3.1. `apps/pages`: static edition (`output: 'export'`).                                                                                                                                               |
+| Code on a trusted side              | `apps/web` only: 17 route handlers in `apps/web/src/app/api/**` and server actions in `app/actions/*.ts`, `onboarding/actions.ts`, `settings/actions.ts`. `apps/pages` has none: everything in it ships to the browser.                                                            |
+| Where data lives                    | `apps/web`: PostgreSQL 16 via Drizzle (`packages/db`). Recordings on local disk or a private S3/R2 bucket; images and avatars as bytea in Postgres. `apps/pages`: browser `localStorage` plus a public read-only SQLite archive on R2.                                             |
+| How a user is identified            | `apps/web`: Better Auth 1.7.29, email code and optional Google, database sessions, role stored on the user row (`apps/web/src/lib/auth.ts`). `apps/pages`: not present ("the browser is the account").                                                                             |
+| Deploy and where env vars come from | `apps/web`: no deploy config in the repo; `docs/architecture.md` recommends a long-lived container. Env vars come from the root `.env` (`scripts/next-with-env.mjs`) and are validated in `apps/web/src/lib/env.ts`. `apps/pages`: GitHub Actions (`.github/workflows/pages.yml`). |
+
+## Findings
+
+### 1. Secrets: fine
+
+- Every secret is read on the server only. `env.ts` imports `server-only`.
+- Only `NEXT_PUBLIC_*` names reach the browser: brand text, base path, SQLite
+  archive URL, Tasmee model URL, full-app URL. None is a credential.
+- `.env`, `.env.*` and `.neon` are ignored (`.gitignore`).
+- Full git history was searched for connection strings, cloud and API keys and
+  private keys. Only `poetry:poetry@localhost` and throwaway test secrets
+  were found. The removed local control-panel files (commits `3badb63`,
+  `5a583c8`) read credentials from the ignored `.env.neon` and held none.
+- Gap fixed: `CRON_SECRET` was read from `process.env` and undocumented.
+
+### 2. Values the client sends
+
+Re-derived on the server: post attribution (matcher), library verse and poem
+ids, `imageId` and `audioAssetId` (must be the caller's and unattached),
+`role` (`input: false`), ranked flag, duel rules (whitelisted), moderation
+intent (role-checked).
+
+Taken as sent:
+
+- `durationMs` on recordings. It was optional, which skipped the length check.
+  **Fixed**: now required. The byte cap is still the hard bound, because the
+  reported length is client-supplied.
+- Image `width` and `height`: cosmetic, capped at 4096.
+
+### 3. Who may make the request
+
+- No single choke point (no middleware or proxy). Every handler and action
+  calls `getViewer()` itself; all handlers that write were checked and scope
+  writes to the session user.
+- No endpoint takes a user id from the request to decide whose data to return.
+  `/api/avatars/[userId]` is public by design.
+- Duel reads return nothing unless the viewer is a participant. Audio access
+  is checked on every request (`audio-access.ts`).
+- Gap fixed: `POST`/`DELETE /api/duels/queue` and `POST /api/library/saved`
+  lacked the same-origin check used by the other write routes.
+
+### 4. What the data layer enforces
+
+Postgres has no row-level security (no policies in `packages/db/migrations`).
+All safety is in application code, and every query read was scoped to the
+session user. The browser cannot reach the database: no database key ships to
+the client. **Cannot verify**: whether production connects with a
+least-privilege role; that needs the hosted database's role setup.
+
+### 5. What stops repetition
+
+Limited before this audit: posts 20/hour, follows 200/day, reports 10/hour,
+duels 20/hour, recordings 6/minute, pending images 12, sign-in codes 3 per IP
+per minute, code verification 10 per IP per minute and 5 attempts per code.
+
+Gaps fixed:
+
+- Sign-in codes were limited per IP only, so many addresses could flood one
+  inbox.
+- Anonymous takedown requests were limited per claimant email, which the
+  sender chooses.
+- Speech recognition had no daily cap.
+- Duel streams (one database query per second each) had no per-user cap.
+
+## Changes made
+
+| Commit title                                                          | What changed                                                                                                                                                                                 |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Require same-origin requests on ranked queue and saved library writes | `isSameOrigin` added to `api/duels/queue` (POST, DELETE) and `api/library/saved` (POST).                                                                                                     |
+| Validate CRON_SECRET with the server env and document it              | `CRON_SECRET` added to `env.ts` and `.env.example`; `api/duels/sweep` reads it through `serverEnv()`. No minimum length, so an existing shorter secret keeps working.                        |
+| Cap anonymous takedown requests per hour across all senders           | `TAKEDOWNS_PER_HOUR = 30` in `takedown-rules.ts`, checked in `actions/takedowns.ts`.                                                                                                         |
+| Limit sign-in codes per email address per hour                        | Better Auth before-hook in `auth.ts` counts requests per email in the `rate_limits` table; 429 past `AUTH_CODE_REQUESTS_PER_EMAIL_PER_HOUR` (default 5). Arabic message in the sign-in form. |
+| Cap recordings per user per day                                       | `RECORDINGS_PER_DAY = 150` next to the per-minute limit in `recordings.ts`; integration test in `sharing.integration.test.ts`.                                                               |
+| Cap concurrent duel streams per user                                  | At most 4 open streams per user in `api/duels/[id]/stream/route.ts`; 429 beyond that. Counted per server process.                                                                            |
+| Require a recording length on every upload                            | `recording-upload.ts` refuses uploads with a missing or non-positive `durationMs`.                                                                                                           |
+
+## Configuration added
+
+| Variable                                | Default | Meaning                                                                   |
+| --------------------------------------- | ------- | ------------------------------------------------------------------------- |
+| `AUTH_CODE_REQUESTS_PER_EMAIL_PER_HOUR` | 5       | Sign-in codes sent to one email address per hour, from any IP (1–100).    |
+| `CRON_SECRET`                           | unset   | Bearer token for `POST /api/duels/sweep`; the endpoint is off when unset. |
+
+The end-to-end config raises the per-email limit to 100 because test accounts
+sign in repeatedly.
+
+## Still open
+
+- **Client IP source for auth limits (cannot verify).** The per-IP sign-in
+  limits trust whatever IP header Better Auth reads. If the host does not
+  overwrite `X-Forwarded-For`, a client can spoof it and bypass them. Once the
+  hosting setup is known, set `advanced.ipAddress.ipAddressHeaders` in
+  `auth.ts` to the header the platform controls.
+- **Public reads have no per-IP limit:** library search, `/api/library/saved/resolve`,
+  `/api/daily/complete`, `/api/verses/random`, `/api/library/curated`. This
+  belongs at the hosting platform or a reverse proxy.
+- **Count-then-insert limits can race.** Parallel requests can slip a few
+  past the posts, follows, reports and duels limits.
+- **Stream cap is per process.** Exact for the single container the
+  architecture doc describes; a multi-instance deploy would need a shared
+  counter.
+- **No row-level security.** Consider it, with a least-privilege database
+  role, if the app moves beyond a single trusted server.
+- **Recording length** is still client-reported; the byte caps
+  (`POST_RECORDING_LIMITS`, `MAX_RECORDING_BYTES`) are the real bound.
+
+## Re-running the checks
+
+```bash
+pnpm format:check && pnpm lint && pnpm typecheck
+pnpm bootstrap          # Postgres + Mailpit
+pnpm test               # includes the recording-limit integration test
+pnpm test:e2e
+```
