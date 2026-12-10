@@ -13,6 +13,13 @@ const { duels } = schema;
 const STREAM_LIFETIME_MS = 5 * 60_000;
 const POLL_MS = 1_000;
 const KEEP_ALIVE_MS = 15_000;
+/**
+ * Open streams one person may hold at once (a few tabs or devices). Each one
+ * queries the database every second, so without a cap one account could open
+ * hundreds. Counted per server process.
+ */
+const MAX_STREAMS_PER_USER = 4;
+const openStreams = new Map<string, number>();
 
 function sleep(ms: number, signal: AbortSignal) {
   return new Promise<void>((resolve) => {
@@ -42,6 +49,10 @@ export async function GET(request: Request, ctx: RouteContext<'/api/duels/[id]/s
   if (!UUID_RE.test(id)) return new Response('Not found', { status: 404 });
   const first = await getDuelView(id, viewer.user.id);
   if (!first) return new Response('Not found', { status: 404 });
+  const userId = viewer.user.id;
+  const held = openStreams.get(userId) ?? 0;
+  if (held >= MAX_STREAMS_PER_USER) return new Response('Too many streams', { status: 429 });
+  openStreams.set(userId, held + 1);
 
   const signal = request.signal;
   const encoder = new TextEncoder();
@@ -53,6 +64,9 @@ export async function GET(request: Request, ctx: RouteContext<'/api/duels/[id]/s
       const close = () => {
         if (closed) return;
         closed = true;
+        const remaining = (openStreams.get(userId) ?? 1) - 1;
+        if (remaining > 0) openStreams.set(userId, remaining);
+        else openStreams.delete(userId);
         try {
           controller.close();
         } catch {
@@ -101,7 +115,7 @@ export async function GET(request: Request, ctx: RouteContext<'/api/duels/[id]/s
             changed = true;
           }
           if (changed) {
-            const next = await getDuelView(id, viewer.user.id);
+            const next = await getDuelView(id, userId);
             if (!next) break;
             view = next;
           }

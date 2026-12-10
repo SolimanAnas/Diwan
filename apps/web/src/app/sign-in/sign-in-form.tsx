@@ -23,6 +23,9 @@ type AuthError = { status?: number; code?: string; message?: string } | null | u
 /** Map auth errors to plain, actionable Arabic. */
 function describeError(error: AuthError): string {
   if (!error) return 'حدث خطأ غير متوقع. حاول مرة أخرى.';
+  if (error.code === 'EMAIL_RATE_LIMITED') {
+    return 'أرسلنا رموزًا كثيرة إلى هذا البريد. انتظر ساعة ثم حاول مرة أخرى، أو استخدم آخر رمز وصلك.';
+  }
   if (error.status === 429) return 'محاولات كثيرة في وقت قصير. انتظر دقيقة ثم حاول مرة أخرى.';
   switch (error.code) {
     case 'INVALID_OTP':

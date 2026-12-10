@@ -3,6 +3,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb } from '@/lib/db';
+import { isSameOrigin } from '@/lib/http';
 import { getViewer } from '@/lib/viewer';
 
 const headers = { 'Cache-Control': 'no-store' };
@@ -44,6 +45,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ error: 'forbidden' }, { status: 403, headers });
+  }
   const viewer = await getViewer();
   if (!viewer?.profile) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401, headers });

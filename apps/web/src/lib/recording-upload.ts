@@ -33,7 +33,9 @@ export async function readRecordingUpload(
   if (audio.size === 0 || audio.size > limits.maxBytes) {
     return fail(413, 'التسجيل فارغ أو أطول من المسموح.');
   }
-  if (Number.isFinite(durationMs) && durationMs > (limits.maxSeconds + 2) * 1000) {
+  // The recorder always sends the length; without it the length check could be skipped.
+  if (!Number.isFinite(durationMs) || durationMs <= 0) return fail(400, 'تعذّرت قراءة التسجيل.');
+  if (durationMs > (limits.maxSeconds + 2) * 1000) {
     return fail(413, 'التسجيل أطول من المسموح.');
   }
   const bytes = new Uint8Array(await audio.arrayBuffer());
@@ -48,7 +50,7 @@ export async function readRecordingUpload(
     input: {
       bytes,
       mimeType: sniffed,
-      durationMs: Number.isFinite(durationMs) && durationMs > 0 ? Math.round(durationMs) : null,
+      durationMs: Math.round(durationMs),
     },
   };
 }

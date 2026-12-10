@@ -24,6 +24,11 @@ const schema = z
       (value) => (value === '' ? undefined : value),
       z.coerce.number().int().min(1).max(100).default(3),
     ),
+    /** Sign-in codes sent to one email address per hour, whatever the client IP. */
+    AUTH_CODE_REQUESTS_PER_EMAIL_PER_HOUR: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().int().min(1).max(100).default(5),
+    ),
     /** Speech-to-text provider (see packages/recognition). Defaults to the labelled mock. */
     SPEECH_PROVIDER: optional,
     SPEECH_API_BASE_URL: optional,
@@ -36,6 +41,8 @@ const schema = z
     AUDIO_S3_ACCESS_KEY_ID: optional,
     AUDIO_S3_SECRET_ACCESS_KEY: optional,
     AUDIO_S3_REGION: optional,
+    /** Bearer token for POST /api/duels/sweep; the endpoint is off when unset. */
+    CRON_SECRET: optional,
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && (!env.SMTP_URL || !env.EMAIL_FROM_ADDRESS)) {
