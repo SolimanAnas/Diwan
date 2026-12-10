@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoHorizontalOverflow, signInWithProfile, uniqueEmail } from './helpers';
+import { chooseCard, expectNoHorizontalOverflow, signInWithProfile, uniqueEmail } from './helpers';
 
 const QIFA = 'قفا نبك من ذكرى حبيب ومنزل *** بسقط اللوى بين الدخول فحومل';
 const ALA = 'على قدر أهل العزم تأتي العزائم *** وتأتي على قدر الكرام المكارم';
@@ -17,13 +17,8 @@ async function startDuel(
   await page.goto('/duels');
   await expect(page.getByRole('heading', { name: 'السجال', level: 1 })).toBeVisible();
   await page.getByRole('tab', { name: 'سجال مخصّص' }).click();
-  await page.getByRole('radio', { name: new RegExp(opponent, 'u') }).check();
-  if (level) {
-    // The level cards hide their radio buttons: choose by clicking the card.
-    const radio = page.getByRole('radio', { name: new RegExp(level, 'u') });
-    await radio.locator('xpath=ancestor::label').click();
-    await expect(radio).toBeChecked();
-  }
+  await chooseCard(page, new RegExp(opponent, 'u'));
+  if (level) await chooseCard(page, new RegExp(level, 'u'));
   await page.getByRole('button', { name: 'ابدأ السجال' }).click();
   await page.waitForURL(/\/duels\/[0-9a-f-]{36}$/u);
 }
