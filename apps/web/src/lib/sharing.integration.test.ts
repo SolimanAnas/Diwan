@@ -297,4 +297,46 @@ describe.skipIf(!baseUrl)('published recordings and recaps (integration)', () =>
     const publicRecap = await recap.getRecap(duelId, null);
     expect(publicRecap!.players[1]).toMatchObject({ kind: 'library_bot', handle: null });
   });
+
+  it('limits recordings per minute and per day', async () => {
+    const owner = await user('المسجّل');
+    await voice.grantConsent(owner, 'audio_recording');
+    const consent = await voice.activeRecordingConsent(owner);
+    const store = () =>
+      recordings.storeRecording({
+        ownerId: owner,
+        purpose: 'post',
+        folder: 'posts',
+        consentId: consent!.id,
+        deleteAfter: null,
+        input: CLIP,
+      });
+    const ageAll = (interval: string) =>
+      handle.db.execute(
+        sql`UPDATE audio_assets SET created_at = now() - ${interval}::interval WHERE owner_id = ${owner}`,
+      );
+
+    for (let i = 0; i < recordings.RECORDINGS_PER_MINUTE; i += 1) await store();
+    expect(await recordings.recordingRateLimited(owner)).toBe(true);
+
+    // An hour later the minute limit has passed, and the day is far from full.
+    await ageAll('1 hour');
+    expect(await recordings.recordingRateLimited(owner)).toBe(false);
+
+    // Fill the rest of the day.
+    const { assetId } = await store();
+    await handle.db.execute(sql`
+      INSERT INTO audio_assets
+        (id, owner_id, purpose, storage_key, mime_type, byte_size, status, visibility, consent_id, created_at)
+      SELECT gen_random_uuid(), owner_id, purpose, storage_key || '-' || g, mime_type, byte_size,
+             status, visibility, consent_id, now() - interval '1 hour'
+      FROM audio_assets, generate_series(1, ${recordings.RECORDINGS_PER_DAY - recordings.RECORDINGS_PER_MINUTE - 1}::int) AS g
+      WHERE id = ${assetId}`);
+    await ageAll('1 hour');
+    expect(await recordings.recordingRateLimited(owner)).toBe(true);
+
+    // A day later, it is allowed again.
+    await ageAll('25 hours');
+    expect(await recordings.recordingRateLimited(owner)).toBe(false);
+  });
 });

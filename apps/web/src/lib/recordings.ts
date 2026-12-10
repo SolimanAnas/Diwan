@@ -2,7 +2,7 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { normalizeForSearch } from '@workspace/arabic';
 import { schema } from '@workspace/db';
-import { and, count, eq, gt, isNull } from 'drizzle-orm';
+import { and, count, eq, gt, isNull, sql } from 'drizzle-orm';
 import { getDb } from './db';
 import { getAudioStorage, getRecognizer } from './voice';
 
@@ -10,6 +10,11 @@ const { audioAssets, transcripts } = schema;
 
 /** Recordings one person may upload per minute (duels and posts together). */
 export const RECORDINGS_PER_MINUTE = 6;
+/**
+ * Recordings one person may upload per day. Each one is sent to the speech
+ * provider, so this bounds what one account can cost.
+ */
+export const RECORDINGS_PER_DAY = 150;
 
 const EXTENSIONS: Record<string, string> = {
   'audio/webm': 'webm',
@@ -26,16 +31,26 @@ export interface RecordingInput {
 }
 
 export async function recordingRateLimited(userId: string, now = new Date()): Promise<boolean> {
+  const minuteAgo = new Date(now.getTime() - 60_000).toISOString();
   const [recent] = await getDb()
-    .select({ value: count() })
+    .select({
+      lastMinute:
+        sql<number>`count(*) FILTER (WHERE ${audioAssets.createdAt} > ${minuteAgo}::timestamptz)`.mapWith(
+          Number,
+        ),
+      lastDay: count(),
+    })
     .from(audioAssets)
     .where(
       and(
         eq(audioAssets.ownerId, userId),
-        gt(audioAssets.createdAt, new Date(now.getTime() - 60_000)),
+        gt(audioAssets.createdAt, new Date(now.getTime() - 86_400_000)),
       ),
     );
-  return (recent?.value ?? 0) >= RECORDINGS_PER_MINUTE;
+  return (
+    (recent?.lastMinute ?? 0) >= RECORDINGS_PER_MINUTE ||
+    (recent?.lastDay ?? 0) >= RECORDINGS_PER_DAY
+  );
 }
 
 /**
