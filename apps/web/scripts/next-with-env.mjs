@@ -14,9 +14,14 @@ if (['dev', 'build'].includes(process.argv[2] ?? '')) {
   const script = fileURLToPath(
     new URL('../../../packages/archive-client/scripts/sync-assets.mjs', import.meta.url),
   );
-  execFileSync(process.execPath, [script, fileURLToPath(new URL('../public', import.meta.url))], {
-    stdio: 'inherit',
-  });
+  const publicDir = fileURLToPath(new URL('../public', import.meta.url));
+  execFileSync(process.execPath, [script, publicDir], { stdio: 'inherit' });
+  // ONNX Runtime Web for the تسميع worker, from the pinned npm package (never a CDN).
+  execFileSync(
+    process.execPath,
+    [fileURLToPath(new URL('./sync-ort.mjs', import.meta.url)), publicDir],
+    { stdio: 'inherit' },
+  );
 }
 
 await import('next/dist/bin/next');
