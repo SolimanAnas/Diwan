@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server';
 import { sweepExpiredDuels } from '@/lib/duels/service';
+import { serverEnv } from '@/lib/env';
 
-function authorized(request: Request): boolean {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (!secret) return false;
+function authorized(request: Request, secret: string): boolean {
   return request.headers.get('authorization') === `Bearer ${secret}`;
 }
 
@@ -12,10 +11,11 @@ function authorized(request: Request): boolean {
  * passed as `Authorization: Bearer <CRON_SECRET>`; returns 404 otherwise.
  */
 export async function POST(request: Request) {
-  if (!process.env.CRON_SECRET?.trim()) {
+  const secret = serverEnv().CRON_SECRET;
+  if (!secret) {
     return NextResponse.json({ error: 'not_found' }, { status: 404 });
   }
-  if (!authorized(request)) {
+  if (!authorized(request, secret)) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
   const result = await sweepExpiredDuels();
