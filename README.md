@@ -166,6 +166,8 @@ repository root serves every package.
 | `SMTP_URL`, `EMAIL_FROM_ADDRESS`           | in production | Without SMTP in development, codes are printed to the server log. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional      | Redirect URI: `${APP_URL}/api/auth/callback/google`.              |
 | `AUTH_CODE_REQUESTS_PER_MINUTE`            | optional      | Sign-in code requests per IP per minute (default 3).              |
+| `AUTH_CODE_REQUESTS_PER_EMAIL_PER_HOUR`    | optional      | Sign-in codes per mailbox per hour, from any IP (default 5).      |
+| `CRON_SECRET`                              | optional      | Bearer token for `POST /api/duels/sweep`; unset, it answers 404.  |
 | `AUDIO_STORAGE_DIR`                        | in production | Absolute path for private recordings (dev: system temp folder).   |
 | `SPEECH_PROVIDER` and `SPEECH_API_*`       | optional      | Default `mock`. See `docs/voice-and-duels.md` before changing it. |
 | `NEXT_PUBLIC_BRAND_*`                      | optional      | Name, Latin name and tagline overrides.                           |
@@ -174,6 +176,7 @@ repository root serves every package.
 
 - [Product brief](docs/product-brief.md): vision, approved decisions, MVP scope, milestones.
 - [Architecture](docs/architecture.md): stack, the real-time decision for السجال, recognition pipeline, security.
+- [Security audit](docs/security-audit.md) and the [differential review](docs/differential-review-2026-12-10.md): findings, fixes and open items.
 - [Voice and السجال](docs/voice-and-duels.md): duel rules, the turn pipeline, recordings and privacy, evaluating a speech provider.
 - [Recitations and recaps](docs/recitations-and-recaps.md): recitation posts, voice replies, who can hear what, public duel recaps.
 - [Data model](docs/data-model.md): tables and the trust rules they enforce.

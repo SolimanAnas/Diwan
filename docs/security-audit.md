@@ -102,11 +102,13 @@ sign in repeatedly.
 
 ## Still open
 
-- **Client IP source for auth limits (cannot verify).** The per-IP sign-in
-  limits trust whatever IP header Better Auth reads. If the host does not
-  overwrite `X-Forwarded-For`, a client can spoof it and bypass them. Once the
-  hosting setup is known, set `advanced.ipAddress.ipAddressHeaders` in
-  `auth.ts` to the header the platform controls.
+- **Client IP source for auth limits (host-dependent).** The per-IP sign-in
+  limits trust whatever IP header Better Auth reads (`X-Forwarded-For`). The
+  previews deploy to Vercel, whose edge overwrites that header, so it holds
+  there; on any other host a client could spoof it. If the production host
+  differs, set `advanced.ipAddress.ipAddressHeaders` in `auth.ts` to the
+  header that platform controls. App-level per-visitor limits use
+  `lib/client-ip.ts`, which only trusts Vercel's header.
 - **Public reads have no per-IP limit:** library search, `/api/library/saved/resolve`,
   `/api/daily/complete`, `/api/verses/random`, `/api/library/curated`. This
   belongs at the hosting platform or a reverse proxy.
@@ -137,7 +139,7 @@ response headers, the service worker, moderation, dependencies.
 
 A differential review of the Phase 1 changes
 (`docs/differential-review-2026-12-10.md`, run with the pinned Trail of Bits skill) found four
-more gaps, all fixed with tests:
+more gaps. Three are fixed and one is only partly mitigated, all with tests:
 
 - **Per-email code limit bypassed.** Three other email-OTP endpoints (password reset, email
   change) send the same code mail and were not covered. The seven endpoints the app never calls
@@ -151,7 +153,8 @@ more gaps, all fixed with tests:
 Fixed in this phase: `safeNextPath` moved to `src/lib/safe-next.ts` (re-exported
 from `viewer.ts`). It now refuses any control character or backslash and proves
 by parsing that the value stays on the site. `safe-next.test.ts` covers the tab,
-line-break and backslash cases.
+line-break and backslash cases, and `e2e/open-redirect.spec.ts` proves in a
+browser that hostile `next` values never leave the origin.
 
 New open items:
 
@@ -162,12 +165,15 @@ New open items:
   Ship it as `Content-Security-Policy-Report-Only` first, then enforce.
 - **`/api/health` is public** and reports whether recording storage is durable.
   Low risk; restrict it to the platform's health checker if the host allows.
+- **Takedown global cap** can still be filled by many IPs (see above).
+- **Untested:** the in-process duel-stream cap, and the takedown action's
+  per-visitor branch (it needs request headers).
 
 ## Re-running the checks
 
 ```bash
 pnpm format:check && pnpm lint && pnpm typecheck
 pnpm bootstrap          # Postgres + Mailpit
-pnpm test               # includes the recording-limit integration test
+pnpm test               # includes the recording-limit and sign-in-code-limit integration tests
 pnpm test:e2e
 ```

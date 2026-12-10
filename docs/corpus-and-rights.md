@@ -177,8 +177,13 @@ Letter equivalences belong to the duel rules, not to the data.
     written to `audit_events`.
 - **Takedown requests.** Rights holders use `/about/takedown`.
   - No account is needed.
-  - Requests are limited per email address per day, and a honeypot field
-    filters bots.
+  - Requests are limited per email address (3 a day), per visitor (5 an
+    hour, only where the platform supplies a trustworthy IP, i.e. on
+    Vercel) and for everyone together (30 an hour). A honeypot field filters
+    bots.
+  - The global cap means many senders together can still close the form for
+    an hour. Every refusal therefore gives the support address, so a real
+    rights holder always has a way to reach us.
   - Personal data stays in `takedown_requests`; it is never copied into the
     audit log.
 - **The moderation queue.** Moderators (granted with `pnpm db:role`) work
