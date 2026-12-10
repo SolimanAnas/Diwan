@@ -5,6 +5,7 @@ export const DUEL_ICONS = {
   friend: { src: '/brand/duel/friend.webp', width: 442, height: 411 },
   'friend-invite': { src: '/brand/duel/friend-invite.webp', width: 385, height: 369 },
   'bot-opponent': { src: '/brand/duel/bot-opponent.webp', width: 428, height: 426 },
+  jahbadh: { src: '/brand/duel/jahbadh.webp', width: 640, height: 632 },
   'ai-opponent': { src: '/brand/duel/ai-opponent.webp', width: 361, height: 361 },
   'friendly-duel': { src: '/brand/duel/friendly-duel.webp', width: 426, height: 409 },
   'ranked-duel': { src: '/brand/duel/ranked-duel.webp', width: 425, height: 441 },

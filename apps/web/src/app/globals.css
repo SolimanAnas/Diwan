@@ -1088,10 +1088,22 @@ body:has(.home-hero) .site-header,
 .page-hero-art {
   mask-image: linear-gradient(to bottom, #000 76%, transparent 100%);
 }
-:root[data-theme='dark'] .library-hero-art,
-:root[data-theme='dark'] .page-hero-art,
 :root[data-theme='dark'] .matun-banner-art {
   filter: brightness(0.86) saturate(0.92);
+}
+:root[data-theme='dark'] .library-hero-art:not(.banner-art-dark),
+:root[data-theme='dark'] .page-hero-art:not(.banner-art-dark) {
+  filter: brightness(0.86) saturate(0.92);
+}
+/* A banner with its own dark picture: show one picture per theme. */
+.banner-art-dark {
+  display: none;
+}
+:root[data-theme='dark'] .banner-art-dark {
+  display: block;
+}
+:root[data-theme='dark'] .banner-art-light {
+  display: none;
 }
 
 /* Phones: the top bar tucks away while reading down a long list and returns on the way up. */

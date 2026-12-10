@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
+import { BannerArt } from '@/components/page-hero';
 import { LazyArchivePanel } from '@/components/archive-panel';
 import { ArchiveResults } from '@/components/archive-views';
 import { FavoriteButton } from '@/components/favorite-button';
@@ -518,17 +519,15 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
     <>
       <section className="library-hero relative mx-auto w-full max-w-[1400px]">
         {/* The whole picture is shown (never cropped); its lower edge fades into the page. */}
-        <Image
+        <BannerArt
           src="/brand/library-banner2.webp"
-          alt=""
+          darkSrc="/brand/library-banner-dark.webp"
           width={1200}
           height={298}
-          priority
-          sizes="(min-width: 1400px) 1400px, 100vw"
-          className="library-hero-art block h-auto w-full"
+          className="library-hero-art"
         />
         <div className="absolute inset-y-0 start-0 flex w-[52%] flex-col justify-center pb-1 pe-3 ps-6 sm:pe-10">
-          <h1 className="font-verse text-2xl font-bold leading-tight text-[#202B3D] sm:text-5xl">
+          <h1 className="font-verse text-2xl font-bold leading-tight text-[#202B3D] sm:text-5xl dark:text-[#F3E2B3]">
             المكتبة
           </h1>
           <span aria-hidden="true" className="my-0.5 flex items-center gap-1.5 sm:my-2">
@@ -536,7 +535,7 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
             <span className="size-1.5 rotate-45 bg-[#A7803F]" />
             <span className="h-px flex-1 bg-[#A7803F]/70" />
           </span>
-          <p className="text-[0.75rem] leading-snug text-[#202B3D]/90 sm:text-lg">
+          <p className="text-[0.75rem] leading-snug text-[#202B3D]/90 sm:text-lg dark:text-[#E6D5A8]">
             شعر موثّق بنسبته ومرجعه، تبحث فيه وتتصفّحه.
           </p>
         </div>

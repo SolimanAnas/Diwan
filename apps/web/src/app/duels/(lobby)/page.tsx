@@ -146,6 +146,7 @@ export default async function DuelsPage() {
       />
       <PageHero
         src="/brand/duels-banner-v2.webp"
+        darkSrc="/brand/duels-banner-dark.webp"
         width={2000}
         height={496}
         quality={92}

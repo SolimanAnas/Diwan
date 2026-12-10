@@ -75,6 +75,7 @@ export default async function PoetPage({ params, searchParams }: PageProps<'/poe
     <>
       <PageHero
         src="/brand/library-banner2.webp"
+        darkSrc="/brand/library-banner-dark.webp"
         width={1200}
         height={298}
         title={poet.nameAr}

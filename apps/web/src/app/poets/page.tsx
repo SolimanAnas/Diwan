@@ -69,6 +69,7 @@ export default async function PoetBiographiesPage() {
     <>
       <PageHero
         src="/brand/library-banner2.webp"
+        darkSrc="/brand/library-banner-dark.webp"
         width={1200}
         height={298}
         title="سير الشعراء"

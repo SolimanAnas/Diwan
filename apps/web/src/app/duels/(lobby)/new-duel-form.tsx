@@ -116,7 +116,9 @@ export function NewDuelForm({
           <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
             {BOT_LEVELS.map((level) => (
               <DuelChoice
-                icon={level === 'easy' ? 'ai-opponent' : 'bot-opponent'}
+                icon={
+                  level === 'easy' ? 'ai-opponent' : level === 'hard' ? 'jahbadh' : 'bot-opponent'
+                }
                 key={level}
                 name="botLevel"
                 value={level}
