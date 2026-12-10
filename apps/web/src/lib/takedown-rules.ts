@@ -34,3 +34,9 @@ export type TakedownInput = z.input<typeof takedownSchema>;
 
 /** Requests accepted per email address per day. */
 export const TAKEDOWNS_PER_EMAIL_PER_DAY = 3;
+
+/**
+ * Requests accepted from everyone together per hour. The per-email limit alone
+ * does not hold: the form needs no account, so the sender picks the address.
+ */
+export const TAKEDOWNS_PER_HOUR = 30;
