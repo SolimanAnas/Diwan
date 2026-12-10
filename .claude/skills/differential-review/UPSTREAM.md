@@ -35,14 +35,21 @@ against this directory, read every changed line, then copy and update the pin an
 ## SHA-256 of the installed upstream files
 
 ```
-fcc8a87920214067b4f9f81aceec79d4593e70184c25fe81f0e880ab30347856  LICENSE
-dfdfebb578c6faae1086ec3183fd737e02a225d413185eb705b2e31fd5db9efe  SKILL.md
-b2958140e37cf445c42a18b4a9e209af155dd4c251f6017db406e3b33b5be2ca  adversarial.md
-28634eb753d77199ad9be9106b490162da5151ab4d0bca8ed999609de951b56d  agents/openai.yaml
-471d8587dce637c2603fa29b91aa73a6b5414bfd109cf38d1262c712213703cb  assets/trail-of-bits-mark.svg
-1ac704083312e2f440f9e368f65564d86d5b1699d55e703be26357ca78f67fa8  methodology.md
-c5b97894724659678f04a02c890c10f3d98eaa76c37c7dd8451eef398bd606e7  patterns.md
-73d250e8391d8ee0af403ac348ac1d588bdb3b3f8c5df115987c8e6ddd32e446  reporting.md
+7abe19ec9bb73b36141b999b861d24ad855e808bafe0f81e84cce28556f6c297  LICENSE
+f9af6a8193fc1a9f8ca3c54bb8d19095a5f20c9472ca6d014488bbde50b67da0  SKILL.md
+3cb823f38c6e551cbcf5f72325d2bb219dacdad774072519c31d50d92db19800  adversarial.md
+0279d56f88dc1a04d4b1941a25fa7672912a3ceb0557b13c38d069908b30ae61  agents/openai.yaml
+4bf74c789b38dcf6ad762c136b6832363d27ae19fbaa9a18ec18d66ecce6ca05  assets/trail-of-bits-mark.svg
+16b335d24cf2145e3dc4a37f50056550d29db2efa20e6df78fec95ec1e6fb0b4  methodology.md
+52abb18abbc73502a3d3b2f36a7a035adc1db40fd812d1d5424cf065036a06e9  patterns.md
+0016876dc6f158e926448bff1b6f634796757c7afe09dff177cfe30250724fc4  reporting.md
 ```
 
-Verify: `cd .claude/skills/differential-review && grep -E '^[0-9a-f]{64}  ' UPSTREAM.md | sha256sum -c -`
+Hashes are of the upstream (LF) bytes. Verify, whatever line endings git checked out:
+
+```bash
+cd .claude/skills/differential-review
+grep -E '^[0-9a-f]{64}  ' UPSTREAM.md | while read -r h f; do
+  [ "$(tr -d '\r' < "$f" | sha256sum | cut -c1-64)" = "$h" ] && echo "OK $f" || echo "CHANGED $f"
+done
+```
