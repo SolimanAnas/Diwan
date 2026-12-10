@@ -1,5 +1,4 @@
 import 'server-only';
-import { randomUUID } from 'node:crypto';
 import { getBrand } from '@workspace/brand';
 import { schema } from '@workspace/db';
 import { betterAuth } from 'better-auth';
@@ -7,10 +6,11 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { nextCookies } from 'better-auth/next-js';
 import { emailOTP } from 'better-auth/plugins';
-import { sql } from 'drizzle-orm';
+import { canonicalMailbox, UNUSED_EMAIL_OTP_PATHS } from './auth-email-limit';
 import { getDb } from './db';
 import { sendSignInCode } from './email';
 import { serverEnv } from './env';
+import { hitFixedWindow } from './fixed-window';
 
 export const SIGN_IN_CODE_LENGTH = 6;
 export const SIGN_IN_CODE_MINUTES = 10;
@@ -35,28 +35,10 @@ function trustedOrigins(appUrl: string, nodeEnv: string): string[] {
 const SEND_CODE_PATH = '/email-otp/send-verification-otp';
 const EMAIL_CODE_WINDOW_MS = 60 * 60 * 1000;
 
-/**
- * Count a sign-in code request for one email address (fixed one-hour window,
- * kept in Better Auth's rate_limits table) and say whether it is allowed. The
- * per-IP limit alone lets many addresses flood one inbox.
- */
-async function emailCodeAllowed(email: string, max: number): Promise<boolean> {
-  const { rateLimits } = schema;
-  const now = Date.now();
-  const windowStart = now - EMAIL_CODE_WINDOW_MS;
-  const expired = sql`${rateLimits.lastRequest} < ${windowStart}::bigint`;
-  const [row] = await getDb()
-    .insert(rateLimits)
-    .values({ id: randomUUID(), key: `email-otp:${email}`, count: 1, lastRequest: now })
-    .onConflictDoUpdate({
-      target: rateLimits.key,
-      set: {
-        count: sql`CASE WHEN ${expired} THEN 1 ELSE ${rateLimits.count} + 1 END`,
-        lastRequest: sql`CASE WHEN ${expired} THEN ${now}::bigint ELSE ${rateLimits.lastRequest} END`,
-      },
-    })
-    .returning({ count: rateLimits.count });
-  return (row?.count ?? 0) <= max;
+/** Count a sign-in code request for one mailbox and say whether it is allowed. The per-IP limit
+ * alone lets many addresses flood one inbox. */
+function emailCodeAllowed(mailbox: string, max: number): Promise<boolean> {
+  return hitFixedWindow(`email-otp:${mailbox}`, max, EMAIL_CODE_WINDOW_MS);
 }
 
 function createAuth() {
@@ -89,13 +71,16 @@ function createAuth() {
       accountLinking: { enabled: true, trustedProviders: ['google'] },
     },
     socialProviders: google ? { google } : {},
+    // Endpoints the app never calls but that send the same code email (password reset, email
+    // change) would sidestep the per-email limit below. Off: Diwan has no passwords.
+    disabledPaths: UNUSED_EMAIL_OTP_PATHS,
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path !== SEND_CODE_PATH) return;
         const email = (ctx.body as { email?: unknown } | undefined)?.email;
         if (typeof email !== 'string' || email.trim() === '') return;
         const allowed = await emailCodeAllowed(
-          email.trim().toLowerCase(),
+          canonicalMailbox(email),
           env.AUTH_CODE_REQUESTS_PER_EMAIL_PER_HOUR,
         );
         if (!allowed) {

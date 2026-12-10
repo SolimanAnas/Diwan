@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
 import { sweepExpiredDuels } from '@/lib/duels/service';
 import { serverEnv } from '@/lib/env';
+import { secretsMatch } from '@/lib/secret-compare';
 
 function authorized(request: Request, secret: string): boolean {
-  return request.headers.get('authorization') === `Bearer ${secret}`;
+  return secretsMatch(request.headers.get('authorization') ?? '', `Bearer ${secret}`);
 }
 
 /**

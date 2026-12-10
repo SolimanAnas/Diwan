@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SUPPORT_EMAIL } from './site-info';
 
 const MAX_URLS = 20;
 
@@ -40,3 +41,18 @@ export const TAKEDOWNS_PER_EMAIL_PER_DAY = 3;
  * does not hold: the form needs no account, so the sender picks the address.
  */
 export const TAKEDOWNS_PER_HOUR = 30;
+
+/**
+ * Shown when the hourly cap is reached. Since anyone can fill the cap, the message must give a
+ * genuine rights-holder another way in: the cap protects the form, it must not be a way to
+ * keep a real claim out.
+ */
+/**
+ * Requests one visitor (by trusted IP, where the platform provides one) may send per hour. Well
+ * below the global cap, so a single source cannot fill it alone.
+ */
+export const TAKEDOWNS_PER_IP_PER_HOUR = 5;
+
+export const TAKEDOWN_IP_MESSAGE = `أرسلت طلبات كثيرة في الساعة الأخيرة. أعد المحاولة بعد قليل، أو راسلنا مباشرة على ${SUPPORT_EMAIL}.`;
+
+export const TAKEDOWN_BUSY_MESSAGE = `وصلتنا طلبات كثيرة في الساعة الأخيرة. أعد الإرسال بعد قليل، أو راسلنا مباشرة على ${SUPPORT_EMAIL}.`;

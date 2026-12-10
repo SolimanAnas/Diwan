@@ -7,3 +7,6 @@ test-results
 packages/db/migrations/meta
 apps/pages/out
 apps/pages/public/brand
+
+# Vendored third-party skill, pinned by hash (see its UPSTREAM.md); must stay byte-identical.
+.claude/skills/differential-review/
