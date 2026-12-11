@@ -46,9 +46,8 @@ export function SiteHeader() {
     ? { href: `/u/${viewer.profile.handle}`, label: 'ملفّي' }
     : viewer
       ? { href: '/onboarding', label: 'ملفّي' }
-      : signedIn
-        ? { href: '/settings', label: 'الحساب' }
-        : { href: '/sign-in', label: 'الدخول' };
+      : // Guests too: settings carries appearance and the way in to an account.
+        { href: '/settings', label: 'الحساب' };
 
   return (
     <>
@@ -97,9 +96,19 @@ export function SiteHeader() {
                 الحساب
               </Link>
             ) : (
-              <Link href="/sign-in" className={buttonClass('secondary', 'min-h-9 px-3 text-sm')}>
-                الدخول
-              </Link>
+              <>
+                <Link
+                  href="/settings"
+                  aria-label="الإعدادات والمظهر"
+                  title="الإعدادات والمظهر"
+                  className={buttonClass('quiet', 'min-h-9 px-2.5 text-sm')}
+                >
+                  الإعدادات
+                </Link>
+                <Link href="/sign-in" className={buttonClass('secondary', 'min-h-9 px-3 text-sm')}>
+                  الدخول
+                </Link>
+              </>
             )}
           </nav>
         </div>

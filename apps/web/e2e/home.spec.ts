@@ -44,9 +44,41 @@ test.describe('home', () => {
   });
 
   test('protected pages send visitors to sign in and back', async ({ page }) => {
-    await page.goto('/settings');
-    await expect(page).toHaveURL(/\/sign-in\?next=%2Fsettings$/u);
+    await page.goto('/compose');
+    await expect(page).toHaveURL(/\/sign-in\?next=%2Fcompose/u);
     await expect(page.getByRole('heading', { name: 'الدخول إلى المجلس' })).toBeVisible();
+    await page.goto('/duels');
+    await expect(page).toHaveURL(/\/sign-in\?next=%2Fduels$/u);
+  });
+
+  test('a guest can continue without signing in, open settings and change the theme', async ({
+    page,
+  }) => {
+    await page.goto('/sign-in');
+    const entry = page.getByTestId('guest-entry');
+    await expect(entry).toContainText('السجال فتحتاج إلى حساب');
+    await entry.getByRole('link', { name: 'تابِع زائرًا' }).click();
+    await expect(page).toHaveURL(/\/$/u);
+
+    // Settings opens for a guest: device settings, no account sections, a way in.
+    await page.goto('/settings');
+    await expect(page).toHaveURL(/\/settings$/u);
+    await expect(page.getByTestId('guest-settings')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'ادخل أو أنشئ حسابًا' })).toHaveAttribute(
+      'href',
+      '/sign-in?next=%2Fsettings',
+    );
+    await expect(page.getByRole('button', { name: 'الخروج من هذا الجهاز' })).toHaveCount(0);
+    await expect(page.locator('#settings-profile')).toHaveCount(0);
+    await page.getByText('داكن', { exact: true }).click();
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+    // The majlis is open to read; acting in it asks for an account.
+    await page.goto('/');
+    await page.getByRole('link', { name: /انشر وألقِ/u }).click();
+    await expect(page).toHaveURL(/\/feed$/u);
+    await expectNoHorizontalOverflow(page);
   });
 
   test('unknown profiles return a 404 page', async ({ page }) => {
