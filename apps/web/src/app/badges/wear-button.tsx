@@ -32,7 +32,7 @@ export function WearButton({
           }
         })
       }
-      className={buttonClass(worn ? 'secondary' : 'primary', 'min-h-9 px-4 text-sm')}
+      className={buttonClass(worn ? 'secondary' : 'primary', 'min-h-9 px-3.5 text-sm')}
     >
       {worn ? (feminine ? 'اخلعيه' : 'اخلعه') : feminine ? 'ارتديه' : 'ارتدِه'}
     </button>

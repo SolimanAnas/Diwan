@@ -169,6 +169,13 @@
       "when": 1797021800219,
       "tag": "0023_vip_until",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797024799262,
+      "tag": "0024_poet_name_sayyiduna",
+      "breakpoints": true
     }
   ]
 }

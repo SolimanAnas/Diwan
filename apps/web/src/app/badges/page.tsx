@@ -61,14 +61,14 @@ export default async function BadgesPage() {
   const displayName = viewer?.profile?.displayName ?? 'ديوان';
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
-      <h1 className="font-verse text-3xl font-bold">الأوسمة</h1>
-      <p className="mt-2 max-w-[60ch] text-ink-soft">
+    <div className="mx-auto w-full max-w-4xl px-4 py-5 sm:px-6 sm:py-10">
+      <h1 className="font-verse text-2xl font-bold sm:text-3xl">الأوسمة</h1>
+      <p className="mt-1.5 max-w-[60ch] text-sm leading-relaxed text-ink-soft sm:text-base">
         أطر تزيّن صورتك في ملفك، تُنال بالقراءة والسجال والمشاركة في المجلس. يُرتدى منها واحد، ويرى
         زوّار ملفك كل أوسمتك.
       </p>
       {!userId ? (
-        <p className="mt-4">
+        <p className="mt-3 text-sm sm:text-base">
           <Link
             href="/sign-in?next=/badges"
             className="font-medium text-rubric underline decoration-rubric/40 underline-offset-4"
@@ -79,10 +79,7 @@ export default async function BadgesPage() {
         </p>
       ) : null}
 
-      <ul
-        data-testid="frames"
-        className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-      >
+      <ul data-testid="frames" className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
         {FRAMES.map((frame) => {
           const has = earned.has(frame.key);
           const count = progress[frame.key] ?? 0;
@@ -92,7 +89,7 @@ export default async function BadgesPage() {
             <li
               key={frame.key}
               data-frame-card={frame.key}
-              className={`flex flex-col items-center rounded-2xl border p-5 text-center ${
+              className={`flex items-center gap-3 rounded-xl border p-3 ${
                 worn === frame.key
                   ? 'border-gilt bg-gilt/10'
                   : has
@@ -100,67 +97,81 @@ export default async function BadgesPage() {
                     : 'border-line bg-surface/30'
               }`}
             >
-              {has ? (
-                <span className="[--avatar-size:4.5rem]">
-                  <AvatarFrame frame={frame.key} avatarPx={72} reserve>
-                    <Avatar
-                      displayName={displayName}
-                      avatarUrl={avatarUrl}
-                      sizeClass="size-18 text-3xl"
-                    />
-                  </AvatarFrame>
-                </span>
-              ) : (
-                <FrameBadge frame={frame.key} sizeClass="size-36" locked />
-              )}
-              <h2 className="mt-3 font-verse text-xl font-bold">{frame.titleAr}</h2>
-              <p className="text-xs text-ink-soft" dir="ltr" lang="en">
-                {frame.titleEn}
-              </p>
-              <p className="mt-2 text-sm leading-relaxed">{frame.ruleAr}</p>
-              {showProgress ? (
-                <div className="mt-3 w-full">
-                  <div
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={target}
-                    aria-valuenow={Math.min(count, target)}
-                    aria-label={`التقدّم نحو ${frame.titleAr}`}
-                    className="h-1.5 w-full overflow-hidden rounded-full bg-line/60"
+              <div className="flex w-22 shrink-0 items-center justify-center">
+                {has ? (
+                  <span className="[--avatar-size:3.25rem]">
+                    <AvatarFrame frame={frame.key} avatarPx={52} reserve>
+                      <Avatar
+                        displayName={displayName}
+                        avatarUrl={avatarUrl}
+                        sizeClass="size-13 text-xl"
+                      />
+                    </AvatarFrame>
+                  </span>
+                ) : (
+                  <FrameBadge frame={frame.key} sizeClass="size-20" />
+                )}
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col items-start gap-1 text-start">
+                <h2 className="font-verse text-lg leading-tight font-bold">
+                  {frame.titleAr}
+                  <span
+                    className="ms-2 font-sans text-[11px] font-normal text-ink-soft"
+                    dir="ltr"
+                    lang="en"
                   >
+                    {frame.titleEn}
+                  </span>
+                </h2>
+                <p className="text-[13px] leading-snug text-ink-soft">{frame.ruleAr}</p>
+                {showProgress ? (
+                  <div className="flex w-full items-center gap-2">
                     <div
-                      className="h-full rounded-full bg-gilt"
-                      style={{ width: `${Math.min(100, (count / target) * 100)}%` }}
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={target}
+                      aria-valuenow={Math.min(count, target)}
+                      aria-label={`التقدّم نحو ${frame.titleAr}`}
+                      className="h-1.5 flex-1 overflow-hidden rounded-full bg-line/60"
+                    >
+                      <div
+                        className="h-full rounded-full bg-gilt"
+                        style={{ width: `${Math.min(100, (count / target) * 100)}%` }}
+                      />
+                    </div>
+                    <p className="text-xs text-ink-soft tabular-nums">
+                      {formatInteger(Math.min(count, target))} / {formatInteger(target)}
+                    </p>
+                  </div>
+                ) : null}
+                {!has && AWARD_NOTE[frame.award] ? (
+                  <p className="rounded-full border border-line px-2.5 py-px text-xs text-ink-soft">
+                    {AWARD_NOTE[frame.award]}
+                  </p>
+                ) : null}
+                {frame.key === 'vip' && has && vipUntil && vipUntil > new Date() ? (
+                  <p className="rounded-full border border-line px-2.5 py-px text-xs text-ink-soft">
+                    عضويتك سارية حتى {formatDate(vipUntil)}
+                  </p>
+                ) : null}
+                {frame.key === 'ambassador' && !has ? (
+                  <Link
+                    href="/invite"
+                    className="text-sm font-medium text-rubric underline underline-offset-4"
+                  >
+                    ادعُ أصدقاءك
+                  </Link>
+                ) : null}
+                {has ? (
+                  <div className="mt-0.5">
+                    <WearButton
+                      frameKey={frame.key}
+                      worn={worn === frame.key}
+                      feminine={feminine}
                     />
                   </div>
-                  <p className="mt-1 text-xs text-ink-soft tabular-nums">
-                    {formatInteger(Math.min(count, target))} / {formatInteger(target)}
-                  </p>
-                </div>
-              ) : null}
-              {!has && AWARD_NOTE[frame.award] ? (
-                <p className="mt-3 rounded-full border border-line px-3 py-0.5 text-xs text-ink-soft">
-                  {AWARD_NOTE[frame.award]}
-                </p>
-              ) : null}
-              {frame.key === 'vip' && has && vipUntil && vipUntil > new Date() ? (
-                <p className="mt-3 rounded-full border border-line px-3 py-0.5 text-xs text-ink-soft">
-                  عضويتك سارية حتى {formatDate(vipUntil)}
-                </p>
-              ) : null}
-              {frame.key === 'ambassador' && !has ? (
-                <Link
-                  href="/invite"
-                  className="mt-3 text-sm font-medium text-rubric underline underline-offset-4"
-                >
-                  ادعُ أصدقاءك
-                </Link>
-              ) : null}
-              {has ? (
-                <div className="mt-4">
-                  <WearButton frameKey={frame.key} worn={worn === frame.key} feminine={feminine} />
-                </div>
-              ) : null}
+                ) : null}
+              </div>
             </li>
           );
         })}
