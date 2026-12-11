@@ -86,7 +86,7 @@ test.describe('social: publishing, following, replies and moderation', () => {
     const page = await secondReader(browser, testInfo.project.use as BrowserContextOptions);
     await signInWithProfile(page, reader.email, reader.handle, 'قارئ ثان');
 
-    await page.goto('/feed');
+    await page.goto('/feed?tab=following');
     // Scoped to the page body: the dev server can stream a second, hidden copy.
     await expect(page.locator('#content').getByText('لا منشورات ممن تتابعهم بعد.')).toBeVisible();
 
@@ -94,7 +94,7 @@ test.describe('social: publishing, following, replies and moderation', () => {
     await page.getByRole('button', { name: 'تابِع' }).click();
     await expect(page.getByRole('button', { name: 'تتابعه' })).toBeVisible();
 
-    await page.goto('/feed');
+    await page.goto('/feed?tab=following');
     await expect(
       page.locator('#content article').filter({ hasText: 'أي بيت تبدأ به يومك؟' }).first(),
     ).toBeVisible();

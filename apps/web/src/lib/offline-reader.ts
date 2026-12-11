@@ -126,13 +126,13 @@ function postCard(post) {
   art.append(h('p', { class: 'meta' }, num(post.likeCount) + ' إعجاب · ' + num(post.replyCount) + ' ردّ'));
   return art;
 }
-const FEED_TABS = [['following', 'من تتابعهم'], ['discover', 'اكتشف'], ['recordings', 'تسجيلات'], ['mine', 'منشوراتي']];
+const FEED_TABS = [['discover', 'اكتشف'], ['following', 'من تتابعهم'], ['recordings', 'تسجيلات'], ['mine', 'منشوراتي']];
 async function renderFeed(path, params) {
   const want = params.get('tab');
-  const tab = FEED_TABS.some((t) => t[0] === want) ? want : 'following';
+  const tab = FEED_TABS.some((t) => t[0] === want) ? want : 'discover';
   app.append(topNav(path), h('h1', {}, 'المجلس'));
   const tabs = h('nav', { class: 'tabs', 'aria-label': 'أقسام المجلس' });
-  FEED_TABS.forEach(([id, text]) => { const a = link('/feed' + (id === 'following' ? '' : '?tab=' + id), text); if (id === tab) a.setAttribute('aria-current', 'page'); tabs.append(a); });
+  FEED_TABS.forEach(([id, text]) => { const a = link('/feed' + (id === 'discover' ? '' : '?tab=' + id), text); if (id === tab) a.setAttribute('aria-current', 'page'); tabs.append(a); });
   app.append(tabs);
   const rec = await snapshot('feed:' + tab);
   if (!rec) { missing('هذا القسم'); return; }
