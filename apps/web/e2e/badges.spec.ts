@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalOverflow, grantFrame, signInWithProfile, uniqueEmail } from './helpers';
+import {
+  expectNoHorizontalOverflow,
+  grantFrame,
+  setVipUntil,
+  signInWithProfile,
+  uniqueEmail,
+} from './helpers';
 
 test.describe('avatar frames (الأوسمة)', () => {
   test('lists every frame with progress; an earned frame can be worn and shows on the profile', async ({
@@ -15,8 +21,8 @@ test.describe('avatar frames (الأوسمة)', () => {
 
     await page.goto('/badges');
     const cards = page.getByTestId('frames').getByRole('listitem');
-    await expect(cards).toHaveCount(12);
-    await expect(page.getByRole('progressbar')).toHaveCount(8);
+    await expect(cards).toHaveCount(14);
+    await expect(page.getByRole('progressbar')).toHaveCount(9);
     await expect(page.getByRole('button', { name: 'ارتدِه' })).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
 
@@ -47,5 +53,28 @@ test.describe('avatar frames (الأوسمة)', () => {
     await expect(page.getByTestId('profile-frames')).toContainText('جوهرة ديوان');
     await expect(page.locator('main [data-frame="gem"]').first()).toBeVisible();
     await expectNoHorizontalOverflow(page);
+  });
+
+  test('VIP lasts until its date: worn while it runs, taken back once it lapses', async ({
+    page,
+  }, testInfo) => {
+    const handle = `v${testInfo.project.name.slice(0, 1)}_${Date.now().toString(36)}`;
+    await signInWithProfile(page, uniqueEmail(`vip-${testInfo.project.name}`), handle, 'عضو VIP');
+
+    await page.goto('/badges');
+    await expect(page.locator('[data-frame-card="vip"]').getByRole('button')).toHaveCount(0);
+
+    await setVipUntil(handle, new Date(Date.now() + 5 * 86_400_000));
+    await page.reload();
+    const vip = page.locator('[data-frame-card="vip"]');
+    await expect(vip.getByText('عضويتك سارية حتى')).toBeVisible();
+    await vip.getByRole('button', { name: 'ارتدِه' }).click();
+    await expect(page.getByTestId('account-avatar').locator('[data-frame="vip"]')).toBeVisible();
+
+    await setVipUntil(handle, new Date(Date.now() - 60_000));
+    await page.reload();
+    await expect(vip.getByRole('button')).toHaveCount(0);
+    await expect(vip.getByText('عضويتك سارية حتى')).toHaveCount(0);
+    await expect(page.getByTestId('account-avatar').locator('[data-frame]')).toHaveCount(0);
   });
 });

@@ -38,6 +38,11 @@ export const profiles = pgTable(
     avatarUpdatedAt: timestamp({ withTimezone: true }),
     /** The avatar frame the reader wears: one they have earned (checked by the app). */
     frameKey: text(),
+    /**
+     * VIP membership runs until this time (null: not a VIP by date). While it is in the future
+     * the reader has the VIP frame; the app takes the frame back once it passes.
+     */
+    vipUntil: timestamp({ withTimezone: true }),
     /** Optional. Arabic agrees with it (أعجبتْ / أعجبَ); unset reads as masculine. */
     gender: gender(),
     /** Whom ranked matchmaking may pair this reader with; both sides must accept. */
@@ -67,7 +72,8 @@ export const profiles = pgTable(
 /** Optional square profile picture, stored small after browser-side resize. */
 /**
  * Avatar frames a reader has earned (see FRAME_KEYS). Most are earned automatically from
- * activity; some are granted by the team (`grantedBy` set). Never removed by the app.
+ * activity; some are granted by the team (`grantedBy` set). Kept for good, except the VIP
+ * frame, which is taken back when the membership lapses (see `profiles.vipUntil`).
  */
 export const userFrames = pgTable(
   'user_frames',

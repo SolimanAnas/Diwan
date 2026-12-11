@@ -56,6 +56,19 @@ const schema = z
           .map((email) => email.trim().toLowerCase())
           .filter(Boolean),
       ),
+    /**
+     * Comma-separated sign-in emails of VIP members (premium or distinguished accounts).
+     * Accounts using them receive the reserved «عضو VIP» frame.
+     */
+    VIP_EMAILS: z
+      .string()
+      .optional()
+      .transform((value) =>
+        (value ?? '')
+          .split(',')
+          .map((email) => email.trim().toLowerCase())
+          .filter(Boolean),
+      ),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && (!env.SMTP_URL || !env.EMAIL_FROM_ADDRESS)) {

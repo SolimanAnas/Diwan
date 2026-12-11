@@ -3,7 +3,7 @@ import { schema } from '@workspace/db';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { getDb } from './db';
 import { serverEnv } from './env';
-import { FRAMES, isFrameKey, longestDailyRun, type FrameKey } from './frames';
+import { FRAMES, isFrameKey, isVipActive, longestDailyRun, type FrameKey } from './frames';
 import { notifyInTransaction } from './notifications';
 import { countedReferrals, qualifyReferral } from './referrals';
 
@@ -27,6 +27,7 @@ export async function frameProgress(
     wins: number;
     recitations: number;
     majlis_days: number;
+    hosted: number;
   }>(sql`
     WITH activity AS (
       SELECT created_at AS at FROM posts WHERE author_id = ${userId} AND deleted_at IS NULL
@@ -46,6 +47,10 @@ export async function frameProgress(
       (SELECT count(*)::int FROM posts
          WHERE author_id = ${userId} AND kind = 'recitation' AND deleted_at IS NULL
            AND moderation_state = 'visible') AS recitations,
+      (SELECT count(*)::int FROM duels d
+         WHERE d.created_by = ${userId}
+           AND EXISTS (SELECT 1 FROM duel_participants p
+                       WHERE p.duel_id = d.id AND p.user_id IS NOT NULL AND p.user_id <> ${userId})) AS hosted,
       (SELECT count(DISTINCT (created_at AT TIME ZONE ${ZONE})::date)::int FROM posts
          WHERE author_id = ${userId} AND deleted_at IS NULL) AS majlis_days
   `);
@@ -67,6 +72,7 @@ export async function frameProgress(
     'challenge-champion': counts?.wins ?? 0,
     'high-achiever': longestDailyRun(days.map((row) => row.day)),
     'verse-contributor': counts?.recitations ?? 0,
+    host: counts?.hosted ?? 0,
     'majlis-member': counts?.majlis_days ?? 0,
     ambassador: friends,
   };
@@ -88,8 +94,10 @@ export async function syncFrames(db: Db | Tx, userId: string): Promise<FrameKey[
       frame.target !== undefined &&
       (progress[frame.key] ?? 0) >= frame.target,
   ).map((frame) => frame.key);
-  const founder = await isFounder(db, userId);
+  const { founder, vip } = await reservedFrames(db, userId);
   if (founder) due.push('founder');
+  if (vip) due.push('vip');
+  else await revokeVipFrame(db, userId);
   if (due.length === 0) return [];
 
   const added = await db
@@ -117,16 +125,61 @@ export async function syncFrames(db: Db | Tx, userId: string): Promise<FrameKey[
   return keys;
 }
 
-/** Whether the account signs in with one of the configured founder emails. */
-async function isFounder(db: Db | Tx, userId: string): Promise<boolean> {
-  const founders = serverEnv().FOUNDER_EMAILS;
-  if (founders.length === 0) return false;
-  const [user] = await db
-    .select({ email: users.email })
+/**
+ * Whether the account signs in with a configured founder or VIP email. Those two frames are
+ * reserved: nobody else can have them, and they cannot be granted by hand.
+ */
+async function reservedFrames(
+  db: Db | Tx,
+  userId: string,
+): Promise<{ founder: boolean; vip: boolean }> {
+  const { FOUNDER_EMAILS: founders, VIP_EMAILS: vips } = serverEnv();
+  const [row] = await db
+    .select({ email: users.email, vipUntil: profiles.vipUntil })
     .from(users)
+    .leftJoin(profiles, eq(profiles.userId, users.id))
     .where(eq(users.id, userId))
     .limit(1);
-  return Boolean(user && founders.includes(user.email.trim().toLowerCase()));
+  const email = row?.email.trim().toLowerCase();
+  return {
+    founder: Boolean(email && founders.includes(email)),
+    vip: isVipActive(row?.vipUntil, Boolean(email && vips.includes(email))),
+  };
+}
+
+/** Take the VIP frame back (and off the reader's picture) once their membership has lapsed. */
+async function revokeVipFrame(db: Db | Tx, userId: string): Promise<boolean> {
+  const removed = await db
+    .delete(userFrames)
+    .where(and(eq(userFrames.userId, userId), eq(userFrames.frameKey, 'vip')))
+    .returning({ key: userFrames.frameKey });
+  if (removed.length === 0) return false;
+  await db
+    .update(profiles)
+    .set({ frameKey: null })
+    .where(and(eq(profiles.userId, userId), eq(profiles.frameKey, 'vip')));
+  return true;
+}
+
+/**
+ * Take the VIP frame from every reader whose membership has lapsed, for those who do not come
+ * back to trigger `syncFrames` themselves (their frame would otherwise stay on their posts).
+ * Meant for the scheduled sweep. Returns how many frames were taken back.
+ */
+export async function lapseExpiredVip(db: Db | Tx, now: Date = new Date()): Promise<number> {
+  const listed = new Set(serverEnv().VIP_EMAILS);
+  const holders = await db
+    .select({ userId: userFrames.userId, email: users.email, vipUntil: profiles.vipUntil })
+    .from(userFrames)
+    .innerJoin(users, eq(users.id, userFrames.userId))
+    .leftJoin(profiles, eq(profiles.userId, userFrames.userId))
+    .where(eq(userFrames.frameKey, 'vip'));
+  let lapsed = 0;
+  for (const holder of holders) {
+    const active = isVipActive(holder.vipUntil, listed.has(holder.email.trim().toLowerCase()), now);
+    if (!active && (await revokeVipFrame(db, holder.userId))) lapsed += 1;
+  }
+  return lapsed;
 }
 
 /** Best effort, after an action: a failure never fails the action. */

@@ -7,7 +7,8 @@ import { loadRootEnv } from './env';
 /*
  * Grant an avatar frame by hand:  pnpm --filter @workspace/db frame:grant <handle> <frame>
  * For frames the team gives (gem, crown); earned frames unlock on their own. The founder's
- * frame is reserved for the accounts in FOUNDER_EMAILS and cannot be granted here.
+ * frame is reserved for the accounts in FOUNDER_EMAILS, and the VIP frame for those in
+ * VIP_EMAILS; neither can be granted here.
  * Add --wear to put it on for the reader as well.
  */
 loadRootEnv();
@@ -23,6 +24,10 @@ if (!handle || !frameKey || !FRAME_KEYS.includes(frameKey as FrameKey)) {
 
 if (frameKey === 'founder') {
   console.error('مؤسس ديوان is reserved: it goes to the accounts listed in FOUNDER_EMAILS.');
+  process.exit(1);
+}
+if (frameKey === 'vip') {
+  console.error('عضو VIP is reserved: it goes to the accounts listed in VIP_EMAILS.');
   process.exit(1);
 }
 
