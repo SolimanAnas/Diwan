@@ -9,6 +9,26 @@ export const DISPLAY_NAME_MAX = 50;
 export const BIO_MAX = 280;
 export const POST_BODY_MAX = 4000;
 
+/**
+ * Avatar frames (أوسمة), in display order. Earned ones are stored per reader; a reader
+ * wears at most one. The application validates keys against this list.
+ */
+export const FRAME_KEYS = [
+  'crown',
+  'poetry-lover',
+  'night-reader',
+  'avid-reader',
+  'creative-spark',
+  'challenge-champion',
+  'high-achiever',
+  'verse-contributor',
+  'majlis-member',
+  'ambassador',
+  'gem',
+  'founder',
+] as const;
+export type FrameKey = (typeof FRAME_KEYS)[number];
+
 /** Poetry in a post: at most this many lines (verses), each hemistich at most this long. */
 export const POETRY_LINES_MAX = 60;
 export const HEMISTICH_MAX = 200;

@@ -9,6 +9,7 @@ import { deleteAudio } from '@workspace/recognition/retention';
 import { suggestAttribution, type AttributionSuggestion } from '@/lib/attribution';
 import { unattachedRecording } from '@/lib/audio-access';
 import { getDb } from '@/lib/db';
+import { syncFramesQuietly } from '@/lib/frames-server';
 import { notify } from '@/lib/notifications';
 import { poetryLinesSchema, POSTS_PER_HOUR, postInputSchema } from '@/lib/post-rules';
 import { isBlockedEitherWay } from '@/lib/posts';
@@ -309,6 +310,7 @@ export async function publishPost(
       postId: created!.id,
     });
   }
+  await syncFramesQuietly(viewer.user.id);
   return { status: 'published', postId: created!.id, xpEarned };
 }
 

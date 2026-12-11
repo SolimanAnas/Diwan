@@ -72,6 +72,27 @@ export async function setRole(email: string, role: 'user' | 'moderator' | 'admin
   }
 }
 
+/** Give a reader an avatar frame directly, as the team's grant command does. */
+export async function grantFrame(profileHandle: string, frameKey: string): Promise<void> {
+  const { createDatabase, schema } = await import('@workspace/db');
+  const { eq } = await import('drizzle-orm');
+  const url =
+    process.env.TEST_DATABASE_URL ?? 'postgres://poetry:poetry@localhost:5432/poetry_test';
+  const handle = createDatabase(url, { max: 1 });
+  try {
+    const [profile] = await handle.db
+      .select({ userId: schema.profiles.userId })
+      .from(schema.profiles)
+      .where(eq(schema.profiles.handle, profileHandle));
+    await handle.db
+      .insert(schema.userFrames)
+      .values({ userId: profile!.userId, frameKey })
+      .onConflictDoNothing();
+  } finally {
+    await handle.close();
+  }
+}
+
 /** Sign in, and create a profile if this is a new account. */
 export async function signInWithProfile(page: Page, email: string, handle: string, name: string) {
   await signInWithEmail(page, email);

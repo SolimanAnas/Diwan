@@ -176,4 +176,5 @@ export const notificationKind = pgEnum('notification_kind', [
   'duel_joined',
   'duel_result',
   'achievement',
+  'frame',
 ]);

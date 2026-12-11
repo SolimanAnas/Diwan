@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { Avatar } from '@/components/avatar';
 import { UiIcon } from '@/components/ui-icon';
 import { ACHIEVEMENT_MAP } from '@/lib/duels/achievements';
+import { FRAME_MAP } from '@/lib/frames';
 import { formatInteger, formatRelativeTime } from '@/lib/format';
 import { listNotifications, type NotificationItem } from '@/lib/notifications';
 import { getViewer } from '@/lib/viewer';
@@ -77,6 +78,19 @@ function describe(item: NotificationItem, ownHandle: string): Line | null {
           <>
             نلت إنجازًا جديدًا: <strong className="font-bold">{def.titleAr}</strong>
             <span className="text-ink-soft"> — {def.descriptionAr}</span>
+          </>
+        ),
+      };
+    }
+    case 'frame': {
+      const frame = item.data?.frameKey ? FRAME_MAP.get(item.data.frameKey) : null;
+      if (!frame) return null;
+      return {
+        href: '/badges',
+        text: (
+          <>
+            نلت وسامًا جديدًا: <strong className="font-bold">{frame.titleAr}</strong>
+            <span className="text-ink-soft"> — ارتدِه ليزيّن صورتك</span>
           </>
         ),
       };
