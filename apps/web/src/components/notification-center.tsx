@@ -11,19 +11,6 @@ import { refreshViewer } from '@/lib/use-viewer';
 import { NotificationList } from './notification-list';
 import { UiIcon } from './ui-icon';
 
-/** The red unread count on the bell and the phone tab. */
-export function UnreadCount({ unread, className = '' }: { unread: number; className?: string }) {
-  if (unread <= 0) return null;
-  return (
-    <span
-      aria-hidden="true"
-      className={`grid min-w-[1.15rem] place-items-center rounded-full bg-rubric px-1 text-[0.7rem] font-bold leading-[1.15rem] text-paper ring-2 ring-paper ${className}`}
-    >
-      {unread > 9 ? '+٩' : formatInteger(unread)}
-    </span>
-  );
-}
-
 export function notificationsLabel(unread: number): string {
   return unread > 0 ? `الإشعارات: ${formatInteger(unread)} جديدة` : 'الإشعارات';
 }
@@ -33,8 +20,9 @@ type PanelState =
   | { status: 'ready'; items: NotificationView[]; ownHandle: string };
 
 /**
- * The notification center on wider screens: the bell opens a panel with the latest
- * notifications (like a social network's), and opening it marks them read.
+ * The notification center in the header, on every screen: the bell wears a red dot and
+ * rings while something is unseen, and opens a panel with the latest notifications
+ * (like a social network's); opening it marks them read.
  */
 export function NotificationCenter({ unread }: { unread: number }) {
   // Open on the page where it was opened: navigating elsewhere closes it.
@@ -88,7 +76,7 @@ export function NotificationCenter({ unread }: { unread: number }) {
 
   const label = notificationsLabel(unread);
   return (
-    <div ref={root} className="relative hidden sm:block">
+    <div ref={root} className="relative">
       <button
         type="button"
         aria-label={label}
@@ -96,6 +84,7 @@ export function NotificationCenter({ unread }: { unread: number }) {
         aria-expanded={open}
         aria-controls={panelId}
         data-testid="notification-bell"
+        data-unseen={unread > 0 ? 'true' : undefined}
         onClick={(event) => {
           if (open) {
             close();
@@ -115,8 +104,16 @@ export function NotificationCenter({ unread }: { unread: number }) {
           open ? 'bg-selected' : ''
         }`}
       >
-        <UiIcon name={unread > 0 ? 'bell-dot' : 'bell'} size="md" />
-        <UnreadCount unread={unread} className="absolute -top-0.5 -end-0.5" />
+        <span className={unread > 0 && !open ? 'bell-ringing grid' : 'grid'}>
+          <UiIcon name="bell" size="md" />
+        </span>
+        {unread > 0 ? (
+          // A fixed red: the home hero recolours the theme's accents.
+          <span
+            aria-hidden="true"
+            className="absolute top-1.5 end-1.5 size-2.5 rounded-full bg-[#e5292f] ring-2 ring-paper"
+          />
+        ) : null}
       </button>
 
       {open
