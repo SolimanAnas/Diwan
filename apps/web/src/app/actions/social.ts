@@ -5,6 +5,7 @@ import { and, count, eq, gt, isNull, or } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getDb } from '@/lib/db';
+import { syncFramesQuietly } from '@/lib/frames-server';
 import { notify } from '@/lib/notifications';
 import { FOLLOWS_PER_DAY } from '@/lib/post-rules';
 import { isBlockedEitherWay } from '@/lib/posts';
@@ -46,6 +47,7 @@ export async function toggleLike(
       postId,
       groupKey: `like:${postId}`,
     });
+    await syncFramesQuietly(post.authorId);
   }
   const [total] = await db
     .select({ value: count() })
@@ -66,6 +68,7 @@ export async function toggleSavePost(postId: string): Promise<{ saved: boolean }
   if (removed.length === 0) {
     await db.insert(savedItems).values({ userId: viewer.user.id, postId }).onConflictDoNothing();
   }
+  if (removed.length === 0) await syncFramesQuietly(viewer.user.id);
   revalidatePath('/saved');
   return { saved: removed.length === 0 };
 }
@@ -88,6 +91,7 @@ export async function toggleSaveVerse(verseId: string): Promise<{ saved: boolean
   if (removed.length === 0) {
     await db.insert(savedItems).values({ userId: viewer.user.id, verseId }).onConflictDoNothing();
   }
+  if (removed.length === 0) await syncFramesQuietly(viewer.user.id);
   revalidatePath('/saved');
   return { saved: removed.length === 0 };
 }
@@ -109,6 +113,7 @@ export async function toggleSavePoet(poetId: string): Promise<{ saved: boolean }
   if (removed.length === 0) {
     await db.insert(savedItems).values({ userId: viewer.user.id, poetId }).onConflictDoNothing();
   }
+  if (removed.length === 0) await syncFramesQuietly(viewer.user.id);
   revalidatePath('/saved');
   return { saved: removed.length === 0 };
 }
@@ -130,6 +135,7 @@ export async function toggleSavePoem(poemId: string): Promise<{ saved: boolean }
   if (removed.length === 0) {
     await db.insert(savedItems).values({ userId: viewer.user.id, poemId }).onConflictDoNothing();
   }
+  if (removed.length === 0) await syncFramesQuietly(viewer.user.id);
   revalidatePath('/saved');
   return { saved: removed.length === 0 };
 }

@@ -11,6 +11,8 @@ export interface NotificationData {
   result?: 'won' | 'lost' | 'draw';
   /** achievement: the achievement unlocked. */
   achievementKey?: string;
+  /** frame: the avatar frame earned. */
+  frameKey?: string;
 }
 
 /**

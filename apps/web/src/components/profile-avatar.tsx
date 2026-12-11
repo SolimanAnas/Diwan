@@ -3,6 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
+import { AvatarFrame } from '@/components/avatar-frame';
+import type { FrameKey } from '@/lib/frames';
 import { refreshViewer } from '@/lib/use-viewer';
 
 const AVATAR_SIDE = 320;
@@ -70,9 +72,12 @@ export function ProfileAvatarPicker({
   displayName,
   initialAvatarUrl,
   compact = false,
+  frame = null,
 }: {
   displayName: string;
   initialAvatarUrl: string | null;
+  /** The avatar frame worn, drawn around the avatar in compact mode. */
+  frame?: FrameKey | null;
   /** Compact overlay mode for the profile hero card; full row mode for settings. */
   compact?: boolean;
 }) {
@@ -155,42 +160,44 @@ export function ProfileAvatarPicker({
     return (
       <div className="inline-flex shrink-0 flex-col items-center gap-1">
         {inputEl}
-        <div className="relative inline-block">
-          <ProfileAvatar
-            displayName={displayName}
-            avatarUrl={avatarUrl}
-            sizeClass="size-16 sm:size-20 text-3xl"
-            className="ring-2 ring-paper"
-          />
-          <button
-            type="button"
-            onClick={() => fileInput.current?.click()}
-            disabled={busy}
-            aria-label={avatarUrl ? 'تغيير صورة الملف' : 'إضافة صورة للملف'}
-            title={avatarUrl ? 'تغيير الصورة' : 'إضافة صورة'}
-            className="absolute -bottom-0.5 -left-0.5 grid size-7 place-items-center rounded-full border border-line bg-paper text-ink shadow-xs transition-colors hover:bg-surface disabled:opacity-60"
-          >
-            {busy ? (
-              <span
-                aria-hidden="true"
-                className="size-3.5 animate-spin rounded-full border-2 border-ink/30 border-t-ink"
-              />
-            ) : (
-              <svg
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                className="size-3.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                <circle cx="12" cy="13" r="4" />
-              </svg>
-            )}
-          </button>
+        <div className="relative inline-block [--avatar-size:4rem] sm:[--avatar-size:5rem]">
+          <AvatarFrame frame={frame} avatarPx={80} reserve>
+            <ProfileAvatar
+              displayName={displayName}
+              avatarUrl={avatarUrl}
+              sizeClass="size-16 sm:size-20 text-3xl"
+              className={frame ? '' : 'ring-2 ring-paper'}
+            />
+            <button
+              type="button"
+              onClick={() => fileInput.current?.click()}
+              disabled={busy}
+              aria-label={avatarUrl ? 'تغيير صورة الملف' : 'إضافة صورة للملف'}
+              title={avatarUrl ? 'تغيير الصورة' : 'إضافة صورة'}
+              className="absolute -bottom-0.5 -left-0.5 z-10 grid size-7 place-items-center rounded-full border border-line bg-paper text-ink shadow-xs transition-colors hover:bg-surface disabled:opacity-60"
+            >
+              {busy ? (
+                <span
+                  aria-hidden="true"
+                  className="size-3.5 animate-spin rounded-full border-2 border-ink/30 border-t-ink"
+                />
+              ) : (
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  className="size-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+              )}
+            </button>
+          </AvatarFrame>
         </div>
         {avatarUrl ? (
           <button

@@ -5,6 +5,7 @@ import { dropEverything, seedAll } from '@workspace/db/seed';
 import type { DuelState } from '@workspace/duel-engine';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type * as Frames from '../frames-server';
 import type * as Notifications from '../notifications';
 import type * as Voice from '../voice';
 import type * as Career from './career';
@@ -43,6 +44,7 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
   let views: typeof Views;
   let voice: typeof Voice;
   let notifications: typeof Notifications;
+  let frames: typeof Frames;
 
   async function user(name: string) {
     const id = randomUUID();
@@ -109,6 +111,7 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
       APP_URL: 'http://localhost:3999',
       BETTER_AUTH_SECRET: 'integration-test-secret-integration-test-secret',
       SPEECH_PROVIDER: 'mock',
+      FOUNDER_EMAILS: ' Founder@Example.test , second-founder@example.test',
     });
     career = await import('./career');
     service = await import('./service');
@@ -116,6 +119,7 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     views = await import('./view');
     voice = await import('../voice');
     notifications = await import('../notifications');
+    frames = await import('../frames-server');
   }, 90_000);
 
   afterAll(async () => {
@@ -925,5 +929,77 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     // Soft reset toward 1000: 1000 + (1400 - 1000) * 0.5 = 1200
     expect(newStanding?.rating).toBe(1200);
     expect(newStanding?.wins).toBe(0);
+  });
+
+  it('earns avatar frames from activity, crowns the champion, and wears only earned frames', async () => {
+    const reader = await user('قارئ الأوسمة');
+    // Seven consecutive days, each at 23:00 in Riyadh (20:00 UTC): a streak and seven nights.
+    for (let day = 0; day < 7; day += 1) {
+      await handle.db.insert(schema.posts).values({
+        authorId: reader,
+        kind: 'thought',
+        body: `خاطرة الليلة ${day + 1}`,
+        attribution: 'original',
+        createdAt: new Date(Date.UTC(2026, 10, 1 + day, 20, 0)),
+      });
+    }
+    const progress = await frames.frameProgress(handle.db, reader);
+    expect(progress).toMatchObject({
+      'night-reader': 7,
+      'high-achiever': 7,
+      'majlis-member': 7,
+      'poetry-lover': 0,
+    });
+    expect((await frames.syncFrames(handle.db, reader)).sort()).toEqual([
+      'high-achiever',
+      'night-reader',
+    ]);
+    expect(await frames.syncFrames(handle.db, reader)).toEqual([]);
+    const inbox = await notifications.listNotifications(reader);
+    expect(
+      inbox
+        .filter((n) => n.kind === 'frame')
+        .map((n) => n.data?.frameKey)
+        .sort(),
+    ).toEqual(['high-achiever', 'night-reader']);
+
+    expect(await frames.setWornFrame(reader, 'gem')).toBe(false);
+    expect(await frames.setWornFrame(reader, 'night-reader')).toBe(true);
+    const [worn] = await handle.db
+      .select({ frameKey: schema.profiles.frameKey })
+      .from(schema.profiles)
+      .where(eq(schema.profiles.userId, reader));
+    expect(worn?.frameKey).toBe('night-reader');
+
+    // The season's top ranked player is crowned when it ends.
+    const [season] = await handle.db
+      .select({ id: schema.duelSeasons.id })
+      .from(schema.duelSeasons)
+      .where(eq(schema.duelSeasons.status, 'active'));
+    await handle.db
+      .insert(schema.seasonStandings)
+      .values({ seasonId: season!.id, userId: reader, rating: 3000, rankedPlayed: 4, wins: 4 });
+    await settlement.rolloverSeason(handle.db);
+    expect((await frames.getEarnedFrames(reader)).map((f) => f.key)).toContain('crown');
+  });
+
+  it('gives the reserved founder frame only to the founder emails, and puts it on', async () => {
+    const founderId = randomUUID();
+    await handle.db
+      .insert(schema.users)
+      .values({ id: founderId, name: 'المؤسس', email: 'founder@example.test' });
+    await handle.db
+      .insert(schema.profiles)
+      .values({ userId: founderId, handle: `f${founderId.slice(0, 8)}`, displayName: 'المؤسس' });
+    const someone = await user('قارئ عادي');
+
+    expect(await frames.syncFrames(handle.db, founderId)).toEqual(['founder']);
+    expect(await frames.syncFrames(handle.db, someone)).toEqual([]);
+    const [profile] = await handle.db
+      .select({ frameKey: schema.profiles.frameKey })
+      .from(schema.profiles)
+      .where(eq(schema.profiles.userId, founderId));
+    expect(profile?.frameKey).toBe('founder');
+    expect(await frames.setWornFrame(someone, 'founder')).toBe(false);
   });
 });
