@@ -6,6 +6,8 @@ import { isFrameKey, type FrameKey } from './frames';
 import { and, asc, count, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { columns, sharesPublicly } from './audio-access';
+import { attachPolls } from './polls';
+import type { PollView } from './poll-rules';
 import { getDb } from './db';
 import { encodeCursor, type FeedCursor } from './feed-cursor';
 
@@ -67,6 +69,8 @@ export interface PostView {
     onlyAuthor: boolean;
   } | null;
   likeCount: number;
+  /** A poll the author attached; its counts are withheld until the viewer may see them. */
+  poll: PollView | null;
   replyCount: number;
   viewer: { liked: boolean; saved: boolean; isAuthor: boolean };
 }
@@ -208,6 +212,7 @@ function toView(row: PostRow, viewerId: string | null): PostView {
     replyTo: row.replyToId ? { postId: row.replyToId, handle: row.replyToHandle } : null,
     audio: audioView(row, viewerId),
     likeCount: row.likeCount,
+    poll: null,
     replyCount: row.replyCount,
     viewer: {
       liked: Boolean(row.liked),
@@ -239,7 +244,10 @@ async function page(
   const shown = rows.slice(0, FEED_PAGE_SIZE);
   const last = shown.at(-1);
   return {
-    posts: shown.map((row) => toView(row, viewerId)),
+    posts: await attachPolls(
+      shown.map((row) => toView(row, viewerId)),
+      viewerId,
+    ),
     nextCursor:
       rows.length > FEED_PAGE_SIZE && last
         ? encodeCursor({ createdAt: last.createdAt, id: last.id })
@@ -311,7 +319,9 @@ export async function getPost(id: string, viewerId: string | null): Promise<Post
   const [row] = await postSelect(viewerId)
     .where(and(eq(posts.id, id), visibleTo(viewerId)))
     .limit(1);
-  return row ? toView(row, viewerId) : null;
+  if (!row) return null;
+  const [view] = await attachPolls([toView(row, viewerId)], viewerId);
+  return view ?? null;
 }
 
 /** All visible replies in a thread, oldest first. */
@@ -320,7 +330,10 @@ export async function getReplies(rootId: string, viewerId: string | null): Promi
     .where(and(eq(posts.threadRootId, rootId), visibleTo(viewerId)))
     .orderBy(asc(posts.createdAt), asc(posts.id))
     .limit(200);
-  return rows.map((row) => toView(row, viewerId));
+  return attachPolls(
+    rows.map((row) => toView(row, viewerId)),
+    viewerId,
+  );
 }
 
 /* -------------------------------------------------------------------------- */
