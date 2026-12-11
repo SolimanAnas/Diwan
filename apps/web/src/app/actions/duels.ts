@@ -9,6 +9,7 @@ import {
   cancelDuel,
   confirmVerse,
   createDuel,
+  declineDuelInvite,
   forfeitDuel,
   joinDuel,
   passTurn,
@@ -19,6 +20,7 @@ import {
 import {
   BOT_LEVELS,
   DUEL_LETTERS,
+  INVITE_TTL_MINUTES,
   MAX_VERSE_CHARS,
   STRIKE_OPTIONS,
   TURN_SECONDS_OPTIONS,
@@ -49,6 +51,12 @@ const newDuelSchema = z
     strikesToLose: z.coerce
       .number()
       .refine((value) => (STRIKE_OPTIONS as readonly number[]).includes(value)),
+    /** A challenge to one reader (تحداك …), open for `inviteTtl` minutes. */
+    inviteeHandle: z.string().trim().min(1).max(40).optional(),
+    inviteTtl: z.coerce
+      .number()
+      .refine((value) => (INVITE_TTL_MINUTES as readonly number[]).includes(value))
+      .optional(),
   })
   .refine((value) => value.mode !== 'same_letter' || value.letter !== undefined, {
     message: 'اختر الحرف.',
@@ -70,16 +78,23 @@ export async function createDuelAction(
     letter: formData.get('letter') || undefined,
     turnSeconds: formData.get('turnSeconds'),
     strikesToLose: formData.get('strikesToLose'),
+    inviteeHandle: formData.get('inviteeHandle') || undefined,
+    inviteTtl: formData.get('inviteTtl') || undefined,
   });
   if (!parsed.success) {
     return { message: parsed.error.issues[0]?.message ?? DUEL_ERROR_MESSAGES.invalid_rules };
   }
   let id: string;
   try {
-    id = await createDuel(viewer.user.id, {
-      ...parsed.data,
-      letter: parsed.data.mode === 'same_letter' ? (parsed.data.letter ?? null) : null,
-    });
+    const { inviteeHandle, inviteTtl, ...rules } = parsed.data;
+    id = await createDuel(
+      viewer.user.id,
+      {
+        ...rules,
+        letter: rules.mode === 'same_letter' ? (rules.letter ?? null) : null,
+      },
+      inviteeHandle && inviteTtl ? { inviteeHandle, ttlMinutes: inviteTtl } : undefined,
+    );
   } catch (error) {
     if (error instanceof DuelError) return { message: DUEL_ERROR_MESSAGES[error.code] };
     throw error;
@@ -107,6 +122,19 @@ export async function joinDuelAction(_previous: JoinState, formData: FormData): 
     throw error;
   }
   redirect(`/duels/${id}`);
+}
+
+/** The invited reader turns a challenge down. */
+export async function declineDuelInviteAction(id: string): Promise<{ message: string } | void> {
+  const viewer = await getViewer();
+  if (!viewer?.profile || !duelId.safeParse(id).success) return { message: 'غير مسموح.' };
+  try {
+    await declineDuelInvite(viewer.user.id, id);
+  } catch (error) {
+    if (error instanceof DuelError) return { message: DUEL_ERROR_MESSAGES[error.code] };
+    throw error;
+  }
+  redirect('/duels');
 }
 
 export async function cancelDuelAction(id: string): Promise<{ message: string } | void> {

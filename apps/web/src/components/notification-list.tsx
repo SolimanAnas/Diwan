@@ -46,7 +46,7 @@ export function NotificationList({
   onNavigate?: () => void;
 }) {
   const rows = items
-    .map((item) => ({ item, line: describeNotification(item, reader) }))
+    .map((item) => ({ item, line: describeNotification(item, reader, now) }))
     .filter((row): row is { item: NotificationView; line: NotificationLine } => row.line !== null);
   if (rows.length === 0) return null;
   return (

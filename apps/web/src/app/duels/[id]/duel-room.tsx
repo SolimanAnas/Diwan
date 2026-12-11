@@ -20,7 +20,7 @@ import { RankBadge } from '@/components/rank-badge';
 import { ShareButton } from '@/components/share-button';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Verse } from '@/components/verse';
-import { formatInteger } from '@/lib/format';
+import { formatInteger, formatRelativeTime } from '@/lib/format';
 import { RECOGNITION_SECONDS } from '@workspace/duel-engine';
 import { AUDIO_RETENTION_DAYS } from '@workspace/recognition/policy';
 import {
@@ -256,10 +256,19 @@ function LobbyPanel({
   const path = `/duels/join/${view.inviteCode}`;
   return (
     <Panel>
-      <h2 className="font-verse text-2xl font-bold">ادعُ صديقك</h2>
-      <p className="mt-2 text-ink-soft">
-        أرسل إليه هذا الرابط. يبدأ السجال حين ينضم، وتصلك الأبيات هنا أولًا بأول.
-      </p>
+      <h2 className="font-verse text-2xl font-bold">
+        {view.invite ? `بانتظار ${view.invite.displayName}` : 'ادعُ صديقك'}
+      </h2>
+      {view.invite ? (
+        <p className="mt-2 text-ink-soft" data-testid="invite-pending">
+          وصله إشعار بتحدّيك. إن لم يقبل {formatRelativeTime(new Date(view.invite.expiresAt))} أُغلق
+          التحدي وحده. يمكنك أيضًا إرسال هذا الرابط إليه.
+        </p>
+      ) : (
+        <p className="mt-2 text-ink-soft">
+          أرسل إليه هذا الرابط. يبدأ السجال حين ينضم، وتصلك الأبيات هنا أولًا بأول.
+        </p>
+      )}
       <p
         className="mt-4 rounded-(--radius-control) border border-line bg-paper px-3 py-2 text-sm break-all"
         dir="ltr"

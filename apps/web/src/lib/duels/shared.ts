@@ -231,6 +231,8 @@ export interface DuelView {
   isCreator: boolean;
   /** Only for the creator while waiting for an opponent. */
   inviteCode: string | null;
+  /** A challenge sent to one reader: who, and when it lapses (creator, while waiting). */
+  invite: { handle: string; displayName: string; expiresAt: string } | null;
   players: [PlayerView, PlayerView | null];
   turn: CurrentTurnView | null;
   /** Newest first. */
@@ -279,3 +281,7 @@ export type DuelActionResult =
 
 export type VersePreviewResult =
   { ok: true; preview: VersePreview } | { ok: false; message: string; code?: string };
+
+/** How long a challenge sent to a reader stays open: an hour to three days. */
+export const INVITE_TTL_MINUTES = [60, 360, 1440, 4320] as const;
+export const DEFAULT_INVITE_TTL_MINUTES = 1440;

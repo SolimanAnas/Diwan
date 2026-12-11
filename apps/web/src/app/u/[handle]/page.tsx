@@ -161,6 +161,14 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
                         feminine={profile.gender === 'female'}
                       />
                     ) : null}
+                    {!hidden && !relationship.viewerBlocked ? (
+                      <Link
+                        href={`/duels/challenge/${profile.handle}`}
+                        className="inline-flex min-h-9 items-center rounded-full border border-line bg-paper px-3 text-xs font-medium whitespace-nowrap text-ink transition-colors hover:border-ink-soft sm:px-3.5 sm:text-sm"
+                      >
+                        تحدَّ
+                      </Link>
+                    ) : null}
                     <ProfileMenu userId={profile.userId} blocked={relationship.viewerBlocked} />
                   </>
                 ) : null}

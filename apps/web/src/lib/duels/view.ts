@@ -202,6 +202,16 @@ export async function getDuelView(duelId: string, viewerId: string): Promise<Due
     seasonNameAr = season?.nameAr ?? null;
   }
 
+  let invite: DuelView['invite'] = null;
+  if (isCreator && duel.status === 'lobby' && duel.invitedUserId && duel.inviteExpiresAt) {
+    const [invitee] = await db
+      .select({ handle: profiles.handle, displayName: profiles.displayName })
+      .from(profiles)
+      .where(eq(profiles.userId, duel.invitedUserId))
+      .limit(1);
+    if (invitee) invite = { ...invitee, expiresAt: duel.inviteExpiresAt.toISOString() };
+  }
+
   return {
     id: duel.id,
     status: duel.status as DuelStatus,
@@ -213,6 +223,7 @@ export async function getDuelView(duelId: string, viewerId: string): Promise<Due
     viewerSeat: me.seat as Seat,
     isCreator,
     inviteCode: isCreator && duel.status === 'lobby' ? duel.inviteCode : null,
+    invite,
     players,
     turn: turn
       ? {
@@ -357,6 +368,22 @@ export interface InviteSummary {
   hostId: string;
   hostAvatarUrl: string | null;
   rules: DuelView['rules'];
+  /** Set when the duel was sent to one reader. */
+  invitedUserId: string | null;
+  /** When a sent challenge lapses (ISO). */
+  expiresAt: string | null;
+  /** The challenge's time ran out before anyone accepted. */
+  expired: boolean;
+}
+
+/** The invite link of a challenge sent to this reader, if it is still waiting. */
+export async function pendingInviteFor(duelId: string, userId: string): Promise<string | null> {
+  const [row] = await getDb()
+    .select({ code: duels.inviteCode })
+    .from(duels)
+    .where(and(eq(duels.id, duelId), eq(duels.invitedUserId, userId), eq(duels.status, 'lobby')))
+    .limit(1);
+  return row?.code ?? null;
 }
 
 /** What an invite link shows before joining. */
@@ -370,6 +397,8 @@ export async function getInvite(code: string): Promise<InviteSummary | null> {
       hostName: profiles.displayName,
       hostHandle: profiles.handle,
       hostAvatarAt: profiles.avatarUpdatedAt,
+      invitedUserId: duels.invitedUserId,
+      inviteExpiresAt: duels.inviteExpiresAt,
     })
     .from(duels)
     .innerJoin(profiles, eq(profiles.userId, duels.createdBy))
@@ -384,5 +413,8 @@ export async function getInvite(code: string): Promise<InviteSummary | null> {
     hostId: row.hostId,
     hostAvatarUrl: avatarUrlFor(row.hostId, row.hostAvatarAt),
     rules: row.rules as DuelView['rules'],
+    invitedUserId: row.invitedUserId,
+    expiresAt: row.inviteExpiresAt?.toISOString() ?? null,
+    expired: row.inviteExpiresAt !== null && row.inviteExpiresAt.getTime() <= Date.now(),
   };
 }

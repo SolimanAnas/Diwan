@@ -50,6 +50,10 @@ export const duels = pgTable(
     settledAt: timestamp({ withTimezone: true }),
     /** Unguessable code for private invite links. */
     inviteCode: text().unique(),
+    /** A duel sent to one reader (تحداك …): only they can accept it. */
+    invitedUserId: text().references(() => users.id, { onDelete: 'set null' }),
+    /** The invitation lapses at this time if nobody has accepted it. */
+    inviteExpiresAt: timestamp({ withTimezone: true }),
     status: duelStatus().notNull().default('lobby'),
     createdBy: text()
       .notNull()
@@ -71,6 +75,9 @@ export const duels = pgTable(
   (t) => [
     index('duels_status_idx').on(t.status, t.createdAt),
     index('duels_created_by_idx').on(t.createdBy, t.createdAt),
+    index('duels_pending_invite_idx')
+      .on(t.invitedUserId, t.inviteExpiresAt)
+      .where(sql`${t.status} = 'lobby' AND ${t.invitedUserId} IS NOT NULL`),
     index('duels_deadline_idx')
       .on(t.deadlineAt)
       .where(sql`${t.status} = 'active'`),
