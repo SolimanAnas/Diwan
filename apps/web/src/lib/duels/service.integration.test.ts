@@ -184,6 +184,44 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     expect(await views.getDuelView(duelId, await user('غريب'))).toBeNull();
   });
 
+  it('previews a verse without touching the duel: library text, rule problems, whose turn', async () => {
+    const host = await user('مضيف المعاينة');
+    const guest = await user('ضيف المعاينة');
+    const duelId = await service.createDuel(host, {
+      opponent: 'friend',
+      mode: 'last_letter',
+      letter: null,
+      turnSeconds: 45,
+      strikesToLose: 2,
+    });
+    const code = (await views.getDuelView(duelId, host))!.inviteCode!;
+    await service.joinDuel(guest, code);
+    const before = await state(duelId);
+
+    // Heard unvoweled, on one line: it comes back as the library has it, voweled and split.
+    const known = await service.previewText(guest, duelId, 1, CORPUS.qifa.replace(' *** ', ' '));
+    expect(known).toMatchObject({ recognition: 'verified', problem: null });
+    expect(known.sadr).toBe('قِفا نَبْكِ مِنْ ذِكْرى حَبيبٍ وَمَنْزِلِ');
+    expect(known.ajuz).toBe('بِسِقْطِ اللِّوى بَيْنَ الدَّخولِ فَحَوْمَلِ');
+    expect(known.library).toMatchObject({ sadr: known.sadr, ajuz: known.ajuz });
+
+    const unknown = await service.previewText(guest, duelId, 1, ORIGINAL);
+    expect(unknown.library).toBeNull();
+    expect(unknown.recognition).not.toBe('verified');
+
+    await expectCode(service.previewText(host, duelId, 1, CORPUS.qifa), 'not_your_turn');
+    await expectCode(service.previewText(guest, duelId, 2, CORPUS.qifa), 'stale_turn');
+    await expectCode(service.previewText(guest, duelId, 1, 'hello'), 'bad_text');
+    expect(await state(duelId)).toEqual(before);
+
+    // Once the verse is said, the same verse breaks the no-repeat rule.
+    await service.submitText(guest, duelId, 1, CORPUS.qifa);
+    await service.confirmVerse(guest, duelId, 1);
+    await service.reviewVerse(host, duelId, 1, true);
+    const repeat = await service.previewText(host, duelId, 2, CORPUS.qifa);
+    expect(repeat.problem).not.toBeNull();
+  });
+
   it('runs a friend duel: invite, guest starts, unverified verse, challenge, dispute', async () => {
     const host = await user('المضيف');
     const guest = await user('الضيف');

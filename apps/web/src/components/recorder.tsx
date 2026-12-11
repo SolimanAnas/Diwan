@@ -29,6 +29,37 @@ interface RecorderProps<T extends UploadAnswer> {
   onClip?: (clip: Blob) => void;
 }
 
+/** A recorded clip, ready to listen back to or send. */
+export interface RecordedClip {
+  blob: Blob;
+  url: string;
+  durationMs: number;
+}
+
+/** Upload one clip (multipart: `audio`, `durationMs`, plus `fields`) and read the answer. */
+export async function uploadRecording<T extends UploadAnswer>(
+  endpoint: string,
+  clip: Pick<RecordedClip, 'blob' | 'durationMs'>,
+  fields: Record<string, string> = {},
+): Promise<T> {
+  const body = new FormData();
+  const extension = clip.blob.type.includes('mp4')
+    ? 'm4a'
+    : clip.blob.type.includes('ogg')
+      ? 'ogg'
+      : 'webm';
+  body.append('audio', clip.blob, `recitation.${extension}`);
+  body.append('durationMs', String(clip.durationMs));
+  for (const [name, value] of Object.entries(fields)) body.append(name, value);
+  const response = await fetch(endpoint, { method: 'POST', body });
+  return (await response.json()) as T;
+}
+
+/** MediaRecorder and a microphone are available. */
+export function recordingSupported() {
+  return supported();
+}
+
 function supported() {
   return (
     typeof window !== 'undefined' &&
@@ -176,18 +207,8 @@ export function Recorder<T extends UploadAnswer>({
     if (!clip) return;
     setStatus('sending');
     setProblem(null);
-    const body = new FormData();
-    const extension = clip.blob.type.includes('mp4')
-      ? 'm4a'
-      : clip.blob.type.includes('ogg')
-        ? 'ogg'
-        : 'webm';
-    body.append('audio', clip.blob, `recitation.${extension}`);
-    body.append('durationMs', String(clip.durationMs));
-    for (const [name, value] of Object.entries(fields)) body.append(name, value);
     try {
-      const response = await fetch(endpoint, { method: 'POST', body });
-      const result = (await response.json()) as T;
+      const result = await uploadRecording<T>(endpoint, clip, fields);
       if (!result.ok) {
         setStatus('recorded');
         setProblem(result.message ?? 'تعذّر الإرسال.');

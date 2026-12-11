@@ -256,6 +256,26 @@ export interface RecapStatus {
   sharesRecordings: boolean;
 }
 
+/** What a verse would be if sent now: shown before the player commits to it. */
+export interface VersePreview {
+  /** As the library has it (fully voweled) when it is found there for sure; else as given. */
+  sadr: string;
+  ajuz: string | null;
+  recognition: VerseView['recognition'];
+  /** The library verse it was matched to (sure or likely), and its text as the library has it. */
+  library: {
+    sadr: string;
+    ajuz: string | null;
+    poetName: string | null;
+    poemTitle: string | null;
+  } | null;
+  /** A rule it would break (wrong letter, already said, …); sending it anyway costs a strike. */
+  problem: InvalidReason | null;
+}
+
 export type DuelActionResult =
   | { ok: true; view: DuelView }
   | { ok: false; message: string; code?: string; view?: DuelView | null };
+
+export type VersePreviewResult =
+  { ok: true; preview: VersePreview } | { ok: false; message: string; code?: string };
