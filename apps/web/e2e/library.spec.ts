@@ -30,7 +30,7 @@ test.describe('library', () => {
     await page.getByRole('link', { name: /على قدر أهل العزم/u }).click();
     await expect(page).toHaveURL(/\/poems\/mutanabbi-ala-qadr$/u);
     await expect(page.getByText('موثّق').first()).toBeVisible();
-    await expect(page.getByRole('list', { name: 'الأبيات' }).locator('.verse')).toHaveCount(13);
+    await expect(page.getByRole('list', { name: 'الأبيات' }).locator('.verse')).toHaveCount(46);
     await expectNoHorizontalOverflow(page);
 
     await page.getByRole('link', { name: 'افتح البيت ١', exact: true }).click();
