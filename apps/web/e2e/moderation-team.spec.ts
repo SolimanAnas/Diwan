@@ -13,6 +13,15 @@ async function secondReader(browser: Browser, options: BrowserContextOptions): P
   return (await browser.newContext(options)).newPage();
 }
 
+function reportForPost(page: Page, postUrl: string) {
+  const postPath = new URL(postUrl).pathname;
+  return page.getByRole('listitem').filter({
+    has: page
+      .getByRole('link', { name: 'افتح المنشور', exact: true })
+      .and(page.locator(`a[href="${postPath}"]`)),
+  });
+}
+
 async function publishThought(page: Page, text: string) {
   await page.goto('/compose?kind=original');
   await page.getByText('خاطرة', { exact: true }).click();
@@ -23,7 +32,6 @@ async function publishThought(page: Page, text: string) {
 test.describe('moderators warn and suspend a reader', () => {
   let author: { email: string; handle: string };
   let team: { email: string; handle: string };
-  let postUrl: string;
   const thought = 'كلام لا يليق بالمجلس';
 
   test.beforeAll(({}, testInfo) => {
@@ -40,7 +48,7 @@ test.describe('moderators warn and suspend a reader', () => {
     await signInWithProfile(page, author.email, author.handle, 'كاتب الاختبار');
     await publishThought(page, thought);
     await expect(page).toHaveURL(/\/posts\//u);
-    postUrl = page.url();
+    const postUrl = page.url();
 
     const mod = await secondReader(browser, testInfo.project.use as BrowserContextOptions);
     await signInWithProfile(mod, team.email, team.handle, 'مراجع الاختبار');
@@ -55,7 +63,8 @@ test.describe('moderators warn and suspend a reader', () => {
 
     await setRole(team.email, 'moderator');
     await mod.goto('/moderation');
-    const item = mod.locator('li', { hasText: thought });
+    const item = reportForPost(mod, postUrl);
+    await expect(item.getByText(thought, { exact: true })).toBeVisible();
     const panel = item.getByTestId('reader-actions');
 
     // A reason is required: it is what the reader is told.
@@ -104,8 +113,8 @@ test.describe('moderators warn and suspend a reader', () => {
     await dialog.getByRole('button', { name: 'أرسل البلاغ' }).click();
     await expect(dialog.getByText('وصل بلاغك، وسيراجعه المشرفون.')).toBeVisible();
     await mod.goto('/moderation');
-    const item = mod.locator('li', { hasText: 'رأي من مراجع' });
-    await expect(item).toBeVisible();
+    const item = reportForPost(mod, url);
+    await expect(item.getByText('رأي من مراجع', { exact: true })).toBeVisible();
     await expect(item.getByTestId('reader-actions')).toHaveCount(0);
     await setRole(team.email, 'user');
     await setRole(peer.email, 'user');
