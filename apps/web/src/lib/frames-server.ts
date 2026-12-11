@@ -1,11 +1,12 @@
 import 'server-only';
 import { schema } from '@workspace/db';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { getDb } from './db';
+import { serverEnv } from './env';
 import { FRAMES, isFrameKey, longestDailyRun, type FrameKey } from './frames';
 import { notifyInTransaction } from './notifications';
 
-const { userFrames, profiles } = schema;
+const { userFrames, profiles, users } = schema;
 
 type Db = ReturnType<typeof getDb>;
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
@@ -80,6 +81,8 @@ export async function syncFrames(db: Db | Tx, userId: string): Promise<FrameKey[
       frame.target !== undefined &&
       (progress[frame.key] ?? 0) >= frame.target,
   ).map((frame) => frame.key);
+  const founder = await isFounder(db, userId);
+  if (founder) due.push('founder');
   if (due.length === 0) return [];
 
   const added = await db
@@ -88,6 +91,13 @@ export async function syncFrames(db: Db | Tx, userId: string): Promise<FrameKey[
     .onConflictDoNothing()
     .returning({ key: userFrames.frameKey });
   const keys = added.map((row) => row.key).filter(isFrameKey);
+  // The founder's frame is put on the first time, unless another is already worn.
+  if (keys.includes('founder')) {
+    await db
+      .update(profiles)
+      .set({ frameKey: 'founder' })
+      .where(and(eq(profiles.userId, userId), isNull(profiles.frameKey)));
+  }
   await notifyInTransaction(
     db as Tx,
     keys.map((frameKey) => ({
@@ -98,6 +108,18 @@ export async function syncFrames(db: Db | Tx, userId: string): Promise<FrameKey[
     })),
   );
   return keys;
+}
+
+/** Whether the account signs in with one of the configured founder emails. */
+async function isFounder(db: Db | Tx, userId: string): Promise<boolean> {
+  const founders = serverEnv().FOUNDER_EMAILS;
+  if (founders.length === 0) return false;
+  const [user] = await db
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  return Boolean(user && founders.includes(user.email.trim().toLowerCase()));
 }
 
 /** Best effort, after an action: a failure never fails the action. */
