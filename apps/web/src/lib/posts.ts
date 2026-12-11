@@ -6,6 +6,7 @@ import { isFrameKey, type FrameKey } from './frames';
 import { and, asc, count, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { columns, sharesPublicly } from './audio-access';
+import { attachGroups } from './groups';
 import { attachPolls } from './polls';
 import type { PollView } from './poll-rules';
 import { getDb } from './db';
@@ -71,6 +72,8 @@ export interface PostView {
   likeCount: number;
   /** A poll the author attached; its counts are withheld until the viewer may see them. */
   poll: PollView | null;
+  /** The group it was published into, if any. */
+  group: { id: string; name: string } | null;
   replyCount: number;
   viewer: { liked: boolean; saved: boolean; isAuthor: boolean };
 }
@@ -213,6 +216,7 @@ function toView(row: PostRow, viewerId: string | null): PostView {
     audio: audioView(row, viewerId),
     likeCount: row.likeCount,
     poll: null,
+    group: null,
     replyCount: row.replyCount,
     viewer: {
       liked: Boolean(row.liked),
@@ -244,9 +248,11 @@ async function page(
   const shown = rows.slice(0, FEED_PAGE_SIZE);
   const last = shown.at(-1);
   return {
-    posts: await attachPolls(
-      shown.map((row) => toView(row, viewerId)),
-      viewerId,
+    posts: await attachGroups(
+      await attachPolls(
+        shown.map((row) => toView(row, viewerId)),
+        viewerId,
+      ),
     ),
     nextCursor:
       rows.length > FEED_PAGE_SIZE && last
@@ -289,6 +295,11 @@ export function getPoemRecordings(poemId: string, viewerId: string | null) {
   );
 }
 
+/** A group's top-level posts, most recent first. */
+export function getGroupPosts(groupId: string, viewerId: string | null, cursor: FeedCursor | null) {
+  return page(viewerId, [isNull(posts.replyToId), eq(posts.groupId, groupId)], cursor);
+}
+
 export type ProfileTab = 'all' | 'original' | 'recitations';
 
 /**
@@ -320,7 +331,7 @@ export async function getPost(id: string, viewerId: string | null): Promise<Post
     .where(and(eq(posts.id, id), visibleTo(viewerId)))
     .limit(1);
   if (!row) return null;
-  const [view] = await attachPolls([toView(row, viewerId)], viewerId);
+  const [view] = await attachGroups(await attachPolls([toView(row, viewerId)], viewerId));
   return view ?? null;
 }
 

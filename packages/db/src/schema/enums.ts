@@ -3,6 +3,7 @@ import { pgEnum } from 'drizzle-orm/pg-core';
 /* Identity ----------------------------------------------------------------- */
 
 export const userRole = pgEnum('user_role', ['user', 'moderator', 'admin']);
+export const groupRole = pgEnum('group_role', ['owner', 'member']);
 
 /** A reader's gender, used to address them and to refer to them correctly in Arabic. */
 export const gender = pgEnum('gender', ['male', 'female']);
