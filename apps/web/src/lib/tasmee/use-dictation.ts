@@ -1,7 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { TASMEE_MODEL_URLS, TASMEE_VOCAB_URL, TASMEE_WORKER_URL } from './config';
+import {
+  TASMEE_MODEL_CACHE,
+  TASMEE_MODEL_URLS,
+  TASMEE_VOCAB_URL,
+  TASMEE_WORKER_URL,
+} from './config';
 import {
   recognitionConstructor,
   resample,
@@ -22,6 +27,17 @@ const CHOICE_EVENT = 'duel-speech-engine';
 const BROWSER_SETTLE_MS = 1_500;
 /** How long an on-device transcription may take before the reader just types. */
 const OFFLINE_TIMEOUT_MS = 30_000;
+
+/** The on-device model is already stored on this device (so choosing it needs no download). */
+export async function modelCached(): Promise<boolean> {
+  try {
+    if (typeof caches === 'undefined' || !(await caches.has(TASMEE_MODEL_CACHE))) return false;
+    const cache = await caches.open(TASMEE_MODEL_CACHE);
+    return Boolean(await cache.match(TASMEE_MODEL_URLS[0] ?? ''));
+  } catch {
+    return false;
+  }
+}
 
 function subscribeChoice(onChange: () => void) {
   window.addEventListener(CHOICE_EVENT, onChange);
@@ -65,7 +81,7 @@ interface BrowserSession {
  * The text is only ever a suggestion: the duel sends it as the player's own correction, so the
  * opponent still reviews it. A failure yields an empty string, and the player types instead.
  */
-export function useDictation() {
+export function useDictation({ autoPrepare = true }: { autoPrepare?: boolean } = {}) {
   const support = useTasmeeSupport();
   const stored = useSyncExternalStore(subscribeChoice, readChoice, () => null);
   const choice: DictationChoice | null =
@@ -141,9 +157,10 @@ export function useDictation() {
   }, [failAll, unload]);
 
   // A reader who chose the on-device model has agreed to its download: load it with the room.
+  // Pages that only offer the download (autoPrepare off) load it when the reader asks.
   useEffect(() => {
-    if (choice === 'offline') prepare();
-  }, [choice, prepare]);
+    if (autoPrepare && choice === 'offline') prepare();
+  }, [autoPrepare, choice, prepare]);
 
   /** Recording started: the browser engine listens alongside it. */
   const begin = useCallback(() => {
@@ -260,6 +277,23 @@ export function useDictation() {
     ]);
   }, []);
 
+  /** A short clip (a spoken search) through the on-device model, as one line; '' on failure. */
+  const recognize = useCallback(
+    async (clip: Blob): Promise<string> => {
+      if (!ready.current) return '';
+      try {
+        const context = new AudioContext();
+        const decoded = await context.decodeAudioData(await clip.arrayBuffer());
+        void context.close();
+        const text = await runModel(resample(decoded.getChannelData(0), decoded.sampleRate));
+        return text.replace(/\s+/gu, ' ').trim();
+      } catch {
+        return '';
+      }
+    },
+    [runModel],
+  );
+
   /**
    * The text of a finished recording, or '' when nothing was recognised. A pause between the
    * hemistichs becomes a line break (صدر, then عجز on the next line).
@@ -338,6 +372,7 @@ export function useDictation() {
     resume,
     discard,
     transcribe,
+    recognize,
     /** Dictation will run for the next recording. */
     active: choice === 'browser' || (choice === 'offline' && modelStatus === 'ready'),
   };

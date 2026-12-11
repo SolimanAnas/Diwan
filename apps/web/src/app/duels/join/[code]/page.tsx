@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { Avatar } from '@/components/avatar';
+import { VoiceModelPrompt } from '@/components/voice-model-prompt';
 import { formatInteger, formatRelativeTime } from '@/lib/format';
 import { MODE_DESCRIPTIONS, MODE_LABELS } from '@/lib/duels/shared';
 import { getInvite } from '@/lib/duels/view';
@@ -73,6 +74,7 @@ export default async function JoinDuelPage({ params }: PageProps<'/duels/join/[c
               تنتهي مهلة التحدي {formatRelativeTime(new Date(invite.expiresAt))}.
             </p>
           ) : null}
+          <VoiceModelPrompt className="mt-4" />
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <JoinForm code={code} />
             {invite.invitedUserId ? <DeclineButton duelId={invite.id} /> : null}
