@@ -22,7 +22,7 @@ const schema = z
     /** Sign-in code requests allowed per client IP per minute. */
     AUTH_CODE_REQUESTS_PER_MINUTE: z.preprocess(
       (value) => (value === '' ? undefined : value),
-      z.coerce.number().int().min(1).max(100).default(3),
+      z.coerce.number().int().min(1).max(1000).default(3),
     ),
     /** Sign-in codes sent to one email address per hour, whatever the client IP. */
     AUTH_CODE_REQUESTS_PER_EMAIL_PER_HOUR: z.preprocess(
