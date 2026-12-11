@@ -25,6 +25,8 @@ test.describe('avatar frames (الأوسمة)', () => {
     const gem = page.locator('[data-frame-card="gem"]');
     await gem.getByRole('button', { name: 'ارتدِه' }).click();
     await expect(gem.getByRole('button', { name: 'اخلعه' })).toBeVisible();
+    // The header shows the reader's picture in the frame they wear.
+    await expect(page.getByTestId('account-avatar').locator('[data-frame="gem"]')).toBeVisible();
 
     await page.goto(`/u/${handle}`);
     await expect(page.getByTestId('profile-frames')).toContainText('جوهرة ديوان');
