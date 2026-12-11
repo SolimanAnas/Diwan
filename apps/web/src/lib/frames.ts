@@ -107,8 +107,9 @@ export const FRAMES: readonly FrameDef[] = [
     key: 'ambassador',
     titleAr: 'سفير ديوان',
     titleEn: 'Diwan Ambassador',
-    ruleAr: 'دعوة الأصدقاء إلى ديوان فيبقون معنا. يُفتح مع الدعوات قريبًا.',
-    award: 'soon',
+    ruleAr: 'دعوة ٣ أصدقاء ينضمون إلى ديوان ويقرؤون فيه.',
+    award: 'earned',
+    target: 3,
     circle: { cx: 0.5, cy: 0.6646, r: 0.2731 },
   },
   {
