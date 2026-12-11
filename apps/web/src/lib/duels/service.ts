@@ -40,6 +40,7 @@ import {
 import { activeRecordingConsent, getAudioStorage } from '../voice';
 import { recite } from './recite';
 import { chooseBotVerse } from './bot';
+import { notifyInTransaction } from '../notifications';
 import { ensureActiveSeasonId, settleFinishedDuel } from './settlement';
 import {
   BOT_LEVELS,
@@ -590,6 +591,14 @@ export async function joinDuel(userId: string, inviteCode: string): Promise<stri
       at: now,
     });
     await persist(ctx, started.state, tag(started.events, null), now);
+    await notifyInTransaction(ctx.tx, [
+      {
+        recipientId: ctx.duel.createdBy,
+        actorId: userId,
+        kind: 'duel_joined',
+        duelId: ctx.duel.id,
+      },
+    ]);
     return ctx.duel.id;
   });
 }

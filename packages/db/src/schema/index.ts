@@ -7,4 +7,5 @@ export * from './social';
 export * from './duels';
 export * from './progression';
 export * from './moderation';
+export * from './notifications';
 export * from './relations';

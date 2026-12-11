@@ -7,6 +7,7 @@ import {
 } from '@workspace/duel-engine';
 import { and, count, eq, gte, isNotNull, ne, sql } from 'drizzle-orm';
 import type { getDb } from '../db';
+import { notifyInTransaction, type NewNotification } from '../notifications';
 import { unlockedAchievementKeys } from './achievements';
 
 const {
@@ -195,6 +196,7 @@ export async function settleFinishedDuel(
         })
       : null;
 
+  const notices: NewNotification[] = [];
   for (const participant of [p0, p1]) {
     const seat = participant.seat as Seat;
     const seatOutcome = lifetimeOutcome.seats[seat];
@@ -244,7 +246,7 @@ export async function settleFinishedDuel(
       peakRating: nextPeakRating,
     });
     if (earnedKeys.length > 0) {
-      await tx
+      const unlocked = await tx
         .insert(playerAchievements)
         .values(
           earnedKeys.map((achievementKey) => ({
@@ -253,7 +255,29 @@ export async function settleFinishedDuel(
             seasonId,
           })),
         )
-        .onConflictDoNothing();
+        .onConflictDoNothing()
+        .returning({ key: playerAchievements.achievementKey });
+      for (const { key } of unlocked) {
+        notices.push({
+          recipientId: participant.userId,
+          actorId: null,
+          kind: 'achievement',
+          data: { achievementKey: key },
+        });
+      }
+    }
+
+    // Against another reader, the result is worth a notification: the duel may have ended
+    // on the clock while this player was away. Against the library, the player saw it end.
+    const opponent = seat === 0 ? p1 : p0;
+    if (!isBotDuel && opponent.userId) {
+      notices.push({
+        recipientId: participant.userId,
+        actorId: opponent.userId,
+        kind: 'duel_result',
+        duelId: duel.id,
+        data: { result: won ? 'won' : draw ? 'draw' : 'lost' },
+      });
     }
 
     if (seasonId && seasonalOutcome) {
@@ -278,6 +302,7 @@ export async function settleFinishedDuel(
         );
     }
   }
+  await notifyInTransaction(tx, notices);
 }
 
 const SEASON_THEMES = [
