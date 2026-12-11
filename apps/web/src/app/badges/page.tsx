@@ -137,6 +137,14 @@ export default async function BadgesPage() {
                   {AWARD_NOTE[frame.award]}
                 </p>
               ) : null}
+              {frame.key === 'ambassador' && !has ? (
+                <Link
+                  href="/invite"
+                  className="mt-3 text-sm font-medium text-rubric underline underline-offset-4"
+                >
+                  ادعُ أصدقاءك
+                </Link>
+              ) : null}
               {has ? (
                 <div className="mt-4">
                   <WearButton frameKey={frame.key} worn={worn === frame.key} feminine={feminine} />
