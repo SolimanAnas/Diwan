@@ -111,6 +111,7 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
       APP_URL: 'http://localhost:3999',
       BETTER_AUTH_SECRET: 'integration-test-secret-integration-test-secret',
       SPEECH_PROVIDER: 'mock',
+      FOUNDER_EMAILS: ' Founder@Example.test , second-founder@example.test',
     });
     career = await import('./career');
     service = await import('./service');
@@ -980,5 +981,25 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
       .values({ seasonId: season!.id, userId: reader, rating: 3000, rankedPlayed: 4, wins: 4 });
     await settlement.rolloverSeason(handle.db);
     expect((await frames.getEarnedFrames(reader)).map((f) => f.key)).toContain('crown');
+  });
+
+  it('gives the reserved founder frame only to the founder emails, and puts it on', async () => {
+    const founderId = randomUUID();
+    await handle.db
+      .insert(schema.users)
+      .values({ id: founderId, name: 'المؤسس', email: 'founder@example.test' });
+    await handle.db
+      .insert(schema.profiles)
+      .values({ userId: founderId, handle: `f${founderId.slice(0, 8)}`, displayName: 'المؤسس' });
+    const someone = await user('قارئ عادي');
+
+    expect(await frames.syncFrames(handle.db, founderId)).toEqual(['founder']);
+    expect(await frames.syncFrames(handle.db, someone)).toEqual([]);
+    const [profile] = await handle.db
+      .select({ frameKey: schema.profiles.frameKey })
+      .from(schema.profiles)
+      .where(eq(schema.profiles.userId, founderId));
+    expect(profile?.frameKey).toBe('founder');
+    expect(await frames.setWornFrame(someone, 'founder')).toBe(false);
   });
 });
