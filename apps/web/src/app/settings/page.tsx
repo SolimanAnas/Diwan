@@ -3,11 +3,13 @@ import { AUDIO_RETENTION_DAYS } from '@workspace/recognition/policy';
 import { and, count, eq, isNull } from 'drizzle-orm';
 import type { Metadata } from 'next';
 import Image from 'next/image';
+import { redirect } from 'next/navigation';
 import { LazyArchivePanel } from '@/components/archive-panel';
 import { InstallApp } from '@/components/install-app';
+import { ButtonLink } from '@/components/ui/button';
 import { getDb } from '@/lib/db';
 import { getTaste, getTasteOptions, TASTE_MAX } from '@/lib/taste';
-import { requireProfile } from '@/lib/viewer';
+import { getViewer } from '@/lib/viewer';
 import { activePublicSharingConsent, activeRecordingConsent } from '@/lib/voice';
 import { AppearanceSettings } from './appearance-settings';
 import { ProfileForm } from './profile-form';
@@ -36,12 +38,21 @@ async function getVoiceStatus(userId: string) {
 export const metadata: Metadata = { title: 'الإعدادات' };
 
 export default async function SettingsPage() {
-  const viewer = await requireProfile('/settings');
-  const [taste, options, voice] = await Promise.all([
-    getTaste(viewer.user.id),
-    getTasteOptions(),
-    getVoiceStatus(viewer.user.id),
-  ]);
+  // Guests get the settings that live on this device (appearance, offline archive, the app);
+  // the account sections need a profile.
+  const viewer = await getViewer();
+  if (viewer && !viewer.profile) redirect('/onboarding?next=%2Fsettings');
+  const account = viewer?.profile
+    ? {
+        user: viewer.user,
+        profile: viewer.profile,
+        ...(await Promise.all([
+          getTaste(viewer.user.id),
+          getTasteOptions(),
+          getVoiceStatus(viewer.user.id),
+        ]).then(([taste, options, voice]) => ({ taste, options, voice }))),
+      }
+    : null;
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-7 px-4 py-6 sm:px-6 sm:py-10">
@@ -60,71 +71,75 @@ export default async function SettingsPage() {
         />
       </header>
 
-      <SettingsGroup>
-        <SettingsRow
-          id="settings-profile"
-          icon="user-circle"
-          title="الحساب"
-          hint="اسمك ونبذتك، وبريدك ومعرّفك"
-        >
-          <ProfileForm
-            displayName={viewer.profile.displayName}
-            bio={viewer.profile.bio ?? ''}
-            avatarUrl={
-              viewer.profile.avatarUpdatedAt
-                ? `/api/avatars/${viewer.user.id}?v=${viewer.profile.avatarUpdatedAt.getTime()}`
-                : null
-            }
+      {account ? (
+        <SettingsGroup>
+          <SettingsRow
+            id="settings-profile"
+            icon="user-circle"
+            title="الحساب"
+            hint="اسمك ونبذتك، وبريدك ومعرّفك"
+          >
+            <ProfileForm
+              displayName={account.profile.displayName}
+              bio={account.profile.bio ?? ''}
+              avatarUrl={
+                account.profile.avatarUpdatedAt
+                  ? `/api/avatars/${account.user.id}?v=${account.profile.avatarUpdatedAt.getTime()}`
+                  : null
+              }
+            />
+            <dl className="mt-8 grid gap-4 border-t border-line/70 pt-6 text-base sm:grid-cols-2">
+              <div>
+                <dt className="text-sm text-ink-soft">البريد</dt>
+                <dd>
+                  <bdi dir="ltr">{account.user.email}</bdi>
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-ink-soft">المعرّف</dt>
+                <dd>
+                  <bdi dir="ltr">@{account.profile.handle}</bdi>
+                </dd>
+              </div>
+            </dl>
+          </SettingsRow>
+          <SettingsRow
+            id="settings-taste"
+            icon="book-heart"
+            title="ذائقتك"
+            hint="ما تحب من الشعراء والموضوعات، تظهر في ملفك"
+          >
+            <TasteForm
+              themes={account.options.themes}
+              poets={account.options.poets}
+              initialThemes={account.taste.interests.map((t) => t.slug)}
+              initialPoets={account.taste.favoritePoets.map((p) => p.slug)}
+              max={TASTE_MAX}
+            />
+          </SettingsRow>
+          <SettingsRow
+            id="settings-voice"
+            icon="waveform"
+            title="الصوت"
+            hint="موافقتك على التسجيل، وتسجيلاتك المحفوظة"
+          >
+            <VoiceSettings
+              consentedAt={account.voice.consentedAt}
+              sharingSince={account.voice.sharingSince}
+              recordings={account.voice.recordings}
+              retentionDays={AUDIO_RETENTION_DAYS}
+            />
+          </SettingsRow>
+          <SettingsLink
+            href="/my-library"
+            icon="bookmark"
+            title="مكتبتي"
+            hint="الأبيات والقصائد التي حفظتها"
           />
-          <dl className="mt-8 grid gap-4 border-t border-line/70 pt-6 text-base sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-ink-soft">البريد</dt>
-              <dd>
-                <bdi dir="ltr">{viewer.user.email}</bdi>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-soft">المعرّف</dt>
-              <dd>
-                <bdi dir="ltr">@{viewer.profile.handle}</bdi>
-              </dd>
-            </div>
-          </dl>
-        </SettingsRow>
-        <SettingsRow
-          id="settings-taste"
-          icon="book-heart"
-          title="ذائقتك"
-          hint="ما تحب من الشعراء والموضوعات، تظهر في ملفك"
-        >
-          <TasteForm
-            themes={options.themes}
-            poets={options.poets}
-            initialThemes={taste.interests.map((t) => t.slug)}
-            initialPoets={taste.favoritePoets.map((p) => p.slug)}
-            max={TASTE_MAX}
-          />
-        </SettingsRow>
-        <SettingsRow
-          id="settings-voice"
-          icon="waveform"
-          title="الصوت"
-          hint="موافقتك على التسجيل، وتسجيلاتك المحفوظة"
-        >
-          <VoiceSettings
-            consentedAt={voice.consentedAt}
-            sharingSince={voice.sharingSince}
-            recordings={voice.recordings}
-            retentionDays={AUDIO_RETENTION_DAYS}
-          />
-        </SettingsRow>
-        <SettingsLink
-          href="/my-library"
-          icon="bookmark"
-          title="مكتبتي"
-          hint="الأبيات والقصائد التي حفظتها"
-        />
-      </SettingsGroup>
+        </SettingsGroup>
+      ) : (
+        <GuestSettings />
+      )}
 
       <SettingsGroup title="المظهر">
         <SettingsPanel>
@@ -149,7 +164,40 @@ export default async function SettingsPage() {
         </SettingsPanel>
       </SettingsGroup>
 
-      <SignOutButton />
+      {account ? <SignOutButton /> : null}
     </div>
+  );
+}
+
+/**
+ * In place of the account sections for a visitor who has not signed in: what a guest can do,
+ * and the way in. Saved verses stay on this device until they sign in (then they sync).
+ */
+function GuestSettings() {
+  return (
+    <>
+      <section
+        aria-labelledby="guest-heading"
+        className="manuscript-frame space-y-3 p-5"
+        data-testid="guest-settings"
+      >
+        <h2 id="guest-heading" className="font-brand text-xl font-bold">
+          تتصفّح زائرًا
+        </h2>
+        <p className="text-ink-soft">
+          تقرأ المكتبة والمجلس، وتحفظ ما يعجبك في مكتبتك على هذا الجهاز، وتغيّر المظهر من هنا. أما
+          النشر والإعجاب والتعليق والسجال فتحتاج إلى حساب.
+        </p>
+        <ButtonLink href="/sign-in?next=%2Fsettings">ادخل أو أنشئ حسابًا</ButtonLink>
+      </section>
+      <SettingsGroup>
+        <SettingsLink
+          href="/my-library"
+          icon="bookmark"
+          title="مكتبتي"
+          hint="ما حفظته على هذا الجهاز"
+        />
+      </SettingsGroup>
+    </>
   );
 }

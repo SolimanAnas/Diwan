@@ -34,7 +34,8 @@ export default async function HomePage() {
       title: 'انشر وألقِ',
       lines: ['شارك بيتًا من نظمك أو اختيارك', 'وأرفق إلقاءك الصوتي بالمجلس'],
       icon: { src: '/brand/door-majlis-v2.webp', width: 360, height: 355 },
-      href: signedIn ? '/feed' : '/sign-in?next=%2Ffeed',
+      // The majlis is open to read; posting asks guests to sign in there.
+      href: '/feed',
     },
     {
       title: 'ميدانُ السجال',
@@ -48,7 +49,7 @@ export default async function HomePage() {
     <>
       <HomeHero name={brand.name} />
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
-        <div className="relative -mt-3 pb-4 sm:mt-0 sm:pt-6 sm:pb-10">
+        <div className="relative -mt-6 pb-4 sm:-mt-10 sm:pt-6 sm:pb-10">
           {verse ? (
             <VerseShowcase initialVerse={verse} />
           ) : (

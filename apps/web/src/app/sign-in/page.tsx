@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { SIGN_IN_CODE_LENGTH, SIGN_IN_CODE_MINUTES } from '@/lib/auth';
 import { isGoogleSignInEnabled } from '@/lib/env';
+import { ButtonLink } from '@/components/ui/button';
 import { formatInteger } from '@/lib/format';
 import { getViewer, safeNextPath } from '@/lib/viewer';
 import { SignInForm } from './sign-in-form';
@@ -32,6 +33,18 @@ export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>
           codeLength={SIGN_IN_CODE_LENGTH}
           codeMinutes={SIGN_IN_CODE_MINUTES}
         />
+      </div>
+      <div className="mt-8 border-t border-line pt-6" data-testid="guest-entry">
+        <ButtonLink href="/" variant="secondary">
+          تابِع زائرًا
+        </ButtonLink>
+        <p className="mt-3 text-sm text-ink-soft">
+          تقرأ المكتبة والمجلس، وتحفظ ما يعجبك على هذا الجهاز، وتغيّر المظهر من{' '}
+          <Link href="/settings" className="underline underline-offset-4">
+            الإعدادات
+          </Link>
+          . أما النشر والإعجاب والتعليق والسجال فتحتاج إلى حساب.
+        </p>
       </div>
       <p className="mt-6 text-xs text-ink-soft">
         بالمتابعة توافق على{' '}
