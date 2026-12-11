@@ -14,7 +14,7 @@ import { TASMEE_MODEL_URLS, TASMEE_VOCAB_URL, TASMEE_WORKER_URL } from './config
 export type TasmeeEngine = 'browser' | 'offline';
 export type TasmeeStatus = 'idle' | 'loading' | 'ready' | 'listening' | 'done' | 'error';
 
-const SAMPLE_RATE = 16_000;
+export const SAMPLE_RATE = 16_000;
 /** Longest stretch of audio sent to the offline model at once. */
 const WINDOW_SECONDS = 8;
 /** How often a fresh window is transcribed while listening (offline engine). */
@@ -32,7 +32,7 @@ class Capture extends AudioWorkletProcessor {
 registerProcessor('tasmee-capture', Capture);
 `;
 
-interface RecognitionLike {
+export interface RecognitionLike {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
@@ -44,7 +44,7 @@ interface RecognitionLike {
   stop: () => void;
 }
 
-function recognitionConstructor(): (new () => RecognitionLike) | null {
+export function recognitionConstructor(): (new () => RecognitionLike) | null {
   if (typeof window === 'undefined') return null;
   const scope = window as unknown as {
     SpeechRecognition?: new () => RecognitionLike;
@@ -53,7 +53,7 @@ function recognitionConstructor(): (new () => RecognitionLike) | null {
   return scope.SpeechRecognition ?? scope.webkitSpeechRecognition ?? null;
 }
 
-function resample(input: Float32Array, from: number): Float32Array {
+export function resample(input: Float32Array, from: number): Float32Array {
   if (from === SAMPLE_RATE) return input;
   const ratio = from / SAMPLE_RATE;
   const out = new Float32Array(Math.floor(input.length / ratio));
