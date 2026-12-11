@@ -186,6 +186,8 @@ packages/db/dist-sqlite/
 # Generated from packages/archive-client (node scripts/next-with-env.mjs)
 apps/web/public/sqlite
 apps/web/public/diwan-sqlite-worker.js
+# ONNX Runtime Web, copied from the pinned npm package by apps/web/scripts/sync-ort.mjs
+apps/web/public/asr/ort
 
 # Local-only dashboard (do not publish)
 Diwan_Control_Panel.html

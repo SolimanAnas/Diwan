@@ -6,7 +6,9 @@
 // Export and pipeline adapted from yazinsai/offline-tarteel (via the Tasbee7 app).
 // Nothing here leaves the device: the audio is decoded locally.
 
-import * as ort from 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.2/dist/ort.wasm.bundle.min.mjs';
+// Served from this origin (copied from the pinned npm package by scripts/sync-ort.mjs), so its
+// bytes are the ones whose hash pnpm-lock.yaml records; never load executable code from a CDN.
+import * as ort from './ort/ort.wasm.bundle.min.mjs';
 
 // One thread avoids needing SharedArrayBuffer (cross-origin isolation headers).
 ort.env.wasm.numThreads = 1;

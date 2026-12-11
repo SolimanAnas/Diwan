@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoHorizontalOverflow, signInWithProfile, uniqueEmail } from './helpers';
+import { chooseCard, expectNoHorizontalOverflow, signInWithProfile, uniqueEmail } from './helpers';
 
 const QIFA = 'قفا نبك من ذكرى حبيب ومنزل *** بسقط اللوى بين الدخول فحومل';
 const ALA = 'على قدر أهل العزم تأتي العزائم *** وتأتي على قدر الكرام المكارم';
@@ -17,13 +17,8 @@ async function startDuel(
   await page.goto('/duels');
   await expect(page.getByRole('heading', { name: 'السجال', level: 1 })).toBeVisible();
   await page.getByRole('tab', { name: 'سجال مخصّص' }).click();
-  await page.getByRole('radio', { name: new RegExp(opponent, 'u') }).check();
-  if (level) {
-    // The level cards hide their radio buttons: choose by clicking the card.
-    const radio = page.getByRole('radio', { name: new RegExp(level, 'u') });
-    await radio.locator('xpath=ancestor::label').click();
-    await expect(radio).toBeChecked();
-  }
+  await chooseCard(page, new RegExp(opponent, 'u'));
+  if (level) await chooseCard(page, new RegExp(level, 'u'));
   await page.getByRole('button', { name: 'ابدأ السجال' }).click();
   await page.waitForURL(/\/duels\/[0-9a-f-]{36}$/u);
 }
@@ -44,9 +39,11 @@ test('practice duel: record, type what was recited, the library answers, recordi
 
   // Consent comes first, then the microphone (Chromium's fake device).
   await expect(page.getByRole('button', { name: 'سجّل بيتك' })).toHaveCount(0);
-  await expect(page.getByText('لا يُرسل صوتك إلى أي جهة خارجية')).toBeVisible();
+  await expect(page.getByText('لا نرسل صوتك إلى خدمة خارجية')).toBeVisible();
   await page.getByRole('button', { name: 'أوافق، لنسجّل' }).click();
-  await expect(page.getByTestId('mock-notice')).toBeVisible();
+  // Before a choice, only the speech-to-text picker shows (no «write it yourself» notice).
+  await expect(page.getByTestId('dictation-setting')).toBeVisible();
+  await expect(page.getByTestId('mock-notice')).toHaveCount(0);
   await page.getByRole('button', { name: 'سجّل بيتك' }).click();
   await page.getByRole('button', { name: 'أوقف التسجيل' }).waitFor();
   await page.waitForTimeout(1_500);
@@ -116,6 +113,69 @@ test('practice duel: record, type what was recited, the library answers, recordi
   await startDuel(page, 'خصم افتراضي');
   await expect(page.getByRole('button', { name: 'أوافق، لنسجّل' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'سجّل بيتك' })).toHaveCount(0);
+});
+
+test('practice duel: speech recognition in the browser fills in the recited verse', async ({
+  page,
+}) => {
+  // Stand-in for the browser's recogniser (Chrome's needs Google's speech service): while the
+  // fake microphone records, it "hears" the verse as speech comes out: one line, no ***.
+  const spoken = QIFA.replace(' *** ', ' ');
+  await page.addInitScript((text) => {
+    class FakeRecognition {
+      lang = '';
+      continuous = false;
+      interimResults = false;
+      maxAlternatives = 1;
+      onresult: ((event: unknown) => void) | null = null;
+      onerror: ((event: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        setTimeout(() => this.onresult?.({ results: [[{ transcript: text }]] }), 300);
+      }
+      stop() {
+        setTimeout(() => this.onend?.(), 50);
+      }
+    }
+    Object.assign(window, {
+      SpeechRecognition: FakeRecognition,
+      webkitSpeechRecognition: FakeRecognition,
+    });
+  }, spoken);
+
+  await signInWithProfile(page, uniqueEmail('duel-dictation'), handleFor('dd'), 'منشد الصوت');
+  await startDuel(page, 'خصم افتراضي', 'الجهبذ');
+  await page.getByRole('button', { name: 'أوافق، لنسجّل' }).click();
+
+  // Asked once, with what each choice means; kept on this device.
+  const setting = page.getByTestId('dictation-setting');
+  await expect(setting).toContainText('قد يرسل متصفحك الصوت إلى خدمة الكلام عنده');
+  await setting.getByRole('button', { name: /في المتصفح/u }).click();
+  await expect(setting).toContainText('نحوّل إلقاءك إلى نص في متصفحك.');
+  await expect(page.getByTestId('mock-notice')).toContainText('راجِع النص قبل إرساله');
+
+  await page.getByRole('button', { name: 'سجّل بيتك' }).click();
+  await page.getByRole('button', { name: 'أوقف التسجيل' }).waitFor();
+  await page.waitForTimeout(1_500);
+  await page.getByRole('button', { name: 'أوقف التسجيل' }).click();
+  await page.getByRole('button', { name: 'أرسل البيت' }).click();
+
+  // No typing: the library identifies what was heard. It is still the player's own text
+  // (heard on their device), so it goes to the opponent for review.
+  const pending = page.getByTestId('pending-verse');
+  await expect(pending).toContainText('قفا نبك من ذكرى حبيب ومنزل');
+  await expect(pending).toContainText('النص موثّق');
+  await expect(page.getByTestId('typed-review-notice')).toBeVisible();
+  await page.getByRole('button', { name: 'أرسله إلى خصمك' }).click();
+  const turns = page.getByTestId('duel-turn');
+  await expect(turns).toHaveCount(2);
+  await expect(turns.nth(1)).toContainText('امرؤ القيس');
+
+  // The choice is remembered for the next duel.
+  await startDuel(page, 'خصم افتراضي');
+  await expect(page.getByTestId('dictation-setting')).toContainText(
+    'نحوّل إلقاءك إلى نص في متصفحك.',
+  );
 });
 
 test('friend duel over an invite link: live turns, an unverified verse is challenged', async ({

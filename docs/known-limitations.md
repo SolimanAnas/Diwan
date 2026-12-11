@@ -19,7 +19,12 @@ This document records the current operational and product limitations before a p
 - **Duel sweeper:** Abandoned or disconnected active duels whose phase deadline has passed are resolved by `pnpm duels:sweep` or `POST /api/duels/sweep` (authenticated with `CRON_SECRET`), which must also be scheduled externally.
 - **Season rollover:** Competitive duel seasons (`6–8` weeks) are rotated by running `pnpm duels:season-rollover` manually or on a scheduled maintenance window after a database backup.
 
-## 4. Static Edition (`apps/pages`)
+## 4. Abuse Limits That Depend on the Host
+
+- **Trusted client IP:** per-visitor limits in the app (currently the takedown form) only work on Vercel, where `x-vercel-forwarded-for` is set by the platform. On any other host they are skipped, because a caller can forge `X-Forwarded-For`; Better Auth's own per-IP sign-in limit has the same dependency.
+- **Takedown form:** the global cap (30 an hour) can still be filled by a sender with many IPs, closing the form for an hour. Refusals point to the support address. See `docs/security-audit.md`.
+
+## 5. Static Edition (`apps/pages`)
 
 - **Scope:** Builds from the tracked curated JSON corpora (`packages/db/seed/corpus/*.json`, 3,345 verified verses) so the shell and search index stay light enough to store for offline use. Sign-in (a browser session), the مجلس (sample posts plus your own), duels against the virtual opponent, the daily challenge and «مكتبتي» all run locally; see `docs/static-edition.md`.
 - **Limitation:** Real posts, duels with people, voice recitation, ranked rating and the full 1M+ `scrapper_2` archive (not tracked in this repository) require `apps/web` with PostgreSQL. All static-edition data is per browser and is lost when site data is cleared.

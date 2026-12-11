@@ -97,7 +97,9 @@ test.describe('sign-in "next" cannot leave the site', () => {
   test('percent-encoded text in next stays on this site', async ({ page, baseURL }) => {
     const hits = await trapEvilHost(page);
     await signInWithEmail(page, email, signInUrl(INERT_ENCODED));
-    await page.waitForLoadState('networkidle');
+    // Sign-in has finished once the page leaves /sign-in (wherever it lands). `networkidle`
+    // never settles on the production server in CI, so don't wait for it.
+    await page.waitForURL((url) => url.pathname !== '/sign-in');
     expectOnSite(page, baseURL, hits);
   });
 });

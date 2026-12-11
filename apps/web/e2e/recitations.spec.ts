@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContextOptions, type Page } from '@playwright/test';
-import { expectNoHorizontalOverflow, signInWithProfile, uniqueEmail } from './helpers';
+import { chooseCard, expectNoHorizontalOverflow, signInWithProfile, uniqueEmail } from './helpers';
 
 const QIFA_SADR = 'قفا نبك من ذكرى حبيب ومنزل';
 const QIFA_AJUZ = 'بسقط اللوى بين الدخول فحومل';
@@ -101,7 +101,7 @@ test('a practice duel recap is shared publicly, then withdrawn', async ({ page, 
   await signInWithProfile(page, uniqueEmail('recap'), handle, 'المتدرب');
   await page.goto('/duels');
   await page.getByRole('tab', { name: 'سجال مخصّص' }).click();
-  await page.getByRole('radio', { name: /خصم افتراضي/u }).check();
+  await chooseCard(page, /خصم افتراضي/u);
   await page.getByRole('button', { name: 'ابدأ السجال' }).click();
   await page.waitForURL(/\/duels\/[0-9a-f-]{36}$/u);
   const duelUrl = page.url();
@@ -167,5 +167,6 @@ test('recording a poem: إضافة تسجيل from the poem, listed under تسج
   await expect(page.getByText('تسجيل قصيدة').first()).toBeVisible();
 
   await page.goto('/duels');
-  await expect(page.getByTestId('rank-level-card')).toContainText('١٠ XP');
+  // Scope to <main>: /duels streams, and for a moment its hidden stream buffer holds a copy.
+  await expect(page.getByRole('main').getByTestId('rank-level-card')).toContainText('١٠ XP');
 });

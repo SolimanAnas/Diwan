@@ -246,9 +246,30 @@ hemistich.
   - 6 digits, valid for 10 minutes, at most 5 attempts.
   - Stored **hashed**.
   - Requests rate-limited per IP: `AUTH_CODE_REQUESTS_PER_MINUTE`, default 3.
+  - And per mailbox, whatever the IP: `AUTH_CODE_REQUESTS_PER_EMAIL_PER_HOUR`,
+    default 5, a fixed one-hour window counted by one atomic upsert
+    (`lib/fixed-window.ts`). The key is a provider-aware mailbox
+    (`lib/auth-email-limit.ts`): Gmail `+tags` and dots, and Outlook, iCloud,
+    Proton and Fastmail `+tags`, count as one mailbox; other domains are
+    counted as typed.
+  - Only the two email-code endpoints the app uses are served; Better Auth's
+    password-reset, email-change and verify endpoints are switched off
+    (`disabledPaths`), since they send the same mail around the limit.
   - Limits are stored in Postgres, so they hold across instances.
   - Behind a proxy, make sure `X-Forwarded-For` is set by the proxy, so that
-    users are not all counted as one IP.
+    users are not all counted as one IP. On Vercel the edge overwrites it.
+- **Redirects after sign-in:** `next` must be a path on this site
+  (`lib/safe-next.ts`): no scheme, no `//`, no backslash, no control
+  character, and it must still be on this origin once parsed.
+- **Client IP for app limits:** `lib/client-ip.ts` returns an address only on
+  Vercel (`VERCEL=1`), from `x-vercel-forwarded-for`, which the platform sets.
+  Elsewhere it returns null and per-visitor limits are skipped. Addresses are
+  stored only as a keyed hash.
+- **Takedown form:** no account needed, so it is capped per email address
+  (3 a day), per visitor where the IP is trusted (5 an hour) and globally
+  (30 an hour). A refusal gives the support address.
+- **Cron:** `POST /api/duels/sweep` compares the bearer secret in constant
+  time.
 - **Validation:**
   - Zod on every input.
   - Handles are restricted to `[a-z0-9_]`, so they can't be spoofed with

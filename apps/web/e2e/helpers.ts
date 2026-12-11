@@ -40,6 +40,16 @@ export async function signInWithEmail(page: Page, email: string, startPath = '/s
   await page.getByRole('button', { name: 'ادخل', exact: true }).click();
 }
 
+/**
+ * Choose a card-style radio (DuelChoice, level cards). The native radio is visually hidden
+ * under the card's artwork, so click the card the way a reader does, then confirm it took.
+ */
+export async function chooseCard(page: Page, name: RegExp) {
+  const radio = page.getByRole('radio', { name });
+  await radio.locator('xpath=ancestor::label').click();
+  await expect(radio).toBeChecked();
+}
+
 /** The page must never scroll sideways (a common RTL layout bug). */
 export async function expectNoHorizontalOverflow(page: Page) {
   const overflow = await page.evaluate(

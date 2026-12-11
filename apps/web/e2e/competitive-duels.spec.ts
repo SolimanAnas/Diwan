@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signInWithProfile, uniqueEmail } from './helpers';
+import { chooseCard, signInWithProfile, uniqueEmail } from './helpers';
 
 const QIFA = 'قفا نبك من ذكرى حبيب ومنزل *** بسقط اللوى بين الدخول فحومل';
 
@@ -23,7 +23,8 @@ test('ranked invite duel: progression summary, career profile, leaderboard, and 
 
     await host.goto('/duels');
     await host.getByRole('tab', { name: 'المنافسة المُصنّفة' }).click();
-    const queueCard = host.getByTestId('ranked-queue-card');
+    // Scope to <main>: /duels streams, and for a moment its hidden stream buffer holds a copy.
+    const queueCard = host.getByRole('main').getByTestId('ranked-queue-card');
     await expect(queueCard).toBeVisible();
 
     // RankBadge renders the tier's own badge image.
@@ -35,8 +36,8 @@ test('ranked invite duel: progression summary, career profile, leaderboard, and 
 
     // Start a ranked friend duel.
     await host.getByRole('tab', { name: 'سجال مخصّص' }).click();
-    await host.getByRole('radio', { name: /صديق/u }).check();
-    await host.getByRole('radio', { name: /سجال مُصنّف/u }).check();
+    await chooseCard(host, /صديق/u);
+    await chooseCard(host, /سجال مُصنّف/u);
     await host.getByRole('button', { name: 'ابدأ السجال' }).click();
     await host.waitForURL(/\/duels\/[0-9a-f-]{36}$/u);
 

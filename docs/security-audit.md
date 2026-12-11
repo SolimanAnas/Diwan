@@ -102,11 +102,13 @@ sign in repeatedly.
 
 ## Still open
 
-- **Client IP source for auth limits (cannot verify).** The per-IP sign-in
-  limits trust whatever IP header Better Auth reads. If the host does not
-  overwrite `X-Forwarded-For`, a client can spoof it and bypass them. Once the
-  hosting setup is known, set `advanced.ipAddress.ipAddressHeaders` in
-  `auth.ts` to the header the platform controls.
+- **Client IP source for auth limits (host-dependent).** The per-IP sign-in
+  limits trust whatever IP header Better Auth reads (`X-Forwarded-For`). The
+  previews deploy to Vercel, whose edge overwrites that header, so it holds
+  there; on any other host a client could spoof it. If the production host
+  differs, set `advanced.ipAddress.ipAddressHeaders` in `auth.ts` to the
+  header that platform controls. App-level per-visitor limits use
+  `lib/client-ip.ts`, which only trusts Vercel's header.
 - **Public reads have no per-IP limit:** library search, `/api/library/saved/resolve`,
   `/api/daily/complete`, `/api/verses/random`, `/api/library/curated`. This
   belongs at the hosting platform or a reverse proxy.
@@ -137,7 +139,7 @@ response headers, the service worker, moderation, dependencies.
 
 A differential review of the Phase 1 changes
 (`docs/differential-review-2026-12-10.md`, run with the pinned Trail of Bits skill) found four
-more gaps, all fixed with tests:
+more gaps. Three are fixed and one is only partly mitigated, all with tests:
 
 - **Per-email code limit bypassed.** Three other email-OTP endpoints (password reset, email
   change) send the same code mail and were not covered. The seven endpoints the app never calls
@@ -151,7 +153,8 @@ more gaps, all fixed with tests:
 Fixed in this phase: `safeNextPath` moved to `src/lib/safe-next.ts` (re-exported
 from `viewer.ts`). It now refuses any control character or backslash and proves
 by parsing that the value stays on the site. `safe-next.test.ts` covers the tab,
-line-break and backslash cases.
+line-break and backslash cases, and `e2e/open-redirect.spec.ts` proves in a
+browser that hostile `next` values never leave the origin.
 
 New open items:
 
@@ -162,12 +165,37 @@ New open items:
   Ship it as `Content-Security-Policy-Report-Only` first, then enforce.
 - **`/api/health` is public** and reports whether recording storage is durable.
   Low risk; restrict it to the platform's health checker if the host allows.
+- **Takedown global cap** can still be filled by many IPs (see above).
+- **Untested:** the in-process duel-stream cap, and the takedown action's
+  per-visitor branch (it needs request headers).
+
+## Phase 3: cross-check against an earlier project's audit
+
+Every security-relevant finding class from a previous PWA audit was checked against this
+repository.
+
+| Finding class                                 | Diwan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reflected XSS (URL parameter into HTML)       | **Fine.** No `innerHTML`, `insertAdjacentHTML`, `document.write`, `eval` or `new Function` in tracked app code. The only `dangerouslySetInnerHTML` are the theme CSS (hex-validated) and, in `apps/pages`, a constant theme script.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Third-party avatar URL into HTML              | **Fine.** Avatars are rendered by React as attributes, never as markup.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Scripts from a CDN without integrity          | **Gap, fixed.** `public/asr/tasmee-worker.js` imported `onnxruntime-web@1.24.2` from `cdn.jsdelivr.net` with no check on the bytes, so a compromised CDN file would have run in a worker on this origin. It is now an exact dependency of `apps/web` (integrity hash in `pnpm-lock.yaml`); `scripts/sync-ort.mjs` copies the bundle and its `.wasm` to `public/asr/ort/` (git-ignored) on `dev` and `build`, and the worker imports `./ort/…`. Verified in headless Chromium: ONNX Runtime served from this origin, the 131 MB model downloaded and one inference ran, no other off-site request. Residual: the model file itself (R2) is not hash-checked; it is data parsed inside the WASM sandbox, not code. |
+| No CSP                                        | **Gap, open** (Phase 2). `apps/web` sends `nosniff`, `X-Frame-Options: DENY`, HSTS, Referrer- and Permissions-Policy, but no CSP. `apps/pages` (GitHub Pages) can only use a `<meta>` CSP and cannot send `frame-ancestors` or `X-Frame-Options`. `apps/pages` is out of scope for changes.                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Rate-limit storage in memory                  | **Fine.** Better Auth and the app limits use Postgres.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Client-side-only admin checks, hidden unlocks | **Fine.** Moderation and roles are enforced on the server; `/moderation` is a 404 for everyone else; roles are only granted with `pnpm db:role`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Secrets in the repository                     | **Fine.** No API keys, private keys or non-local database credentials in tracked files; `.env` is git-ignored. The R2 URLs in `pages.yml` and `tasmee/config.ts` are public buckets by design.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| CI token without least privilege              | **Gap, fixed.** `ci.yml` had no `permissions:` block, so `GITHUB_TOKEN` got the repository default. It now sets `contents: read` (`pages.yml` already declared its own).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Internal files published with the site        | **Fine.** `apps/web` serves only `public/` and routes; `apps/pages` publishes only its build output, never `docs/`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Service worker caching private data / growth  | **Fine** (Phase 2). Pages cache is capped at 80 entries, old static caches are deleted on activate, `/api/*` is never cached and the page cache is emptied on sign-out.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Production console logging                    | **Fine.** No `console.log`/`console.debug` in shipped app code or `public/*.js` (lint allows only `info`/`warn`/`error`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Zoom disabled (`user-scalable=no`)            | **Fine.** Not set.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| In-app account deletion                       | **Gap (privacy/store, not a vulnerability).** `/about/account-deletion` asks people to email a request; there is no self-service deletion, although the database cascades and recordings can already be deleted in Settings. App stores accept a web request link; self-service would be better.                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Manifest `id`                                 | **Fine for now.** No `id` is set, so it defaults to `start_url` (`/`), which matches the root deployment. Set it explicitly before shipping an app-store wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 ## Re-running the checks
 
 ```bash
 pnpm format:check && pnpm lint && pnpm typecheck
 pnpm bootstrap          # Postgres + Mailpit
-pnpm test               # includes the recording-limit integration test
+pnpm test               # includes the recording-limit and sign-in-code-limit integration tests
 pnpm test:e2e
 ```
