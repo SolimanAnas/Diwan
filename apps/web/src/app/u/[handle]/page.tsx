@@ -127,8 +127,8 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
           )}
 
           <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
+            <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-2.5">
+              <div className="min-w-0 flex-1 basis-40">
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="font-verse text-xl font-bold leading-snug sm:text-2xl">
                     {profile.displayName}
@@ -261,7 +261,14 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
 
         {earnedFrames.length > 0 || isOwner ? (
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line/70 pt-3.5">
-            <h2 className="text-xs font-semibold text-ink-soft sm:text-sm">الأوسمة</h2>
+            <h2 className="text-xs font-semibold sm:text-sm">
+              <Link
+                href="/badges"
+                className="text-ink-soft transition-colors hover:text-ink hover:underline hover:underline-offset-4"
+              >
+                الأوسمة
+              </Link>
+            </h2>
             {earnedFrames.length > 0 ? (
               <ul data-testid="profile-frames" className="flex flex-wrap items-center gap-2">
                 {earnedFrames.map((frame) => (
