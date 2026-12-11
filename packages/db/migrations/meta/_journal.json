@@ -148,6 +148,13 @@
       "when": 1797011788735,
       "tag": "0020_polls",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797014425081,
+      "tag": "0021_user_suspensions",
+      "breakpoints": true
     }
   ]
 }

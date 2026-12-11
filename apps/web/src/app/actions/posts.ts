@@ -14,6 +14,8 @@ import { notify } from '@/lib/notifications';
 import { poetryLinesSchema, POSTS_PER_HOUR, postInputSchema } from '@/lib/post-rules';
 import { isBlockedEitherWay } from '@/lib/posts';
 import { RECORDING_XP, RECORDING_XP_DAILY_LIMIT } from '@/lib/recording-points';
+import { suspendedMessage } from '@/lib/suspension-rules';
+import { activeSuspension } from '@/lib/suspensions';
 import { getViewer } from '@/lib/viewer';
 import { activePublicSharingConsent, getAudioStorage } from '@/lib/voice';
 
@@ -74,6 +76,8 @@ export async function publishPost(
 ): Promise<PublishState> {
   const viewer = await getViewer();
   if (!viewer?.profile) return fail('سجّل الدخول وأكمل ملفك لتنشر.');
+  const suspension = await activeSuspension(viewer.user.id);
+  if (suspension) return fail(suspendedMessage(suspension.until));
 
   let lines: unknown;
   try {
@@ -353,6 +357,8 @@ export interface EditState {
 export async function editPost(postId: string, formData: FormData): Promise<EditState> {
   const viewer = await getViewer();
   if (!viewer?.profile) return { status: 'error', message: 'سجّل الدخول أولًا.' };
+  const suspension = await activeSuspension(viewer.user.id);
+  if (suspension) return { status: 'error', message: suspendedMessage(suspension.until) };
   const db = getDb();
   const [post] = await db
     .select({

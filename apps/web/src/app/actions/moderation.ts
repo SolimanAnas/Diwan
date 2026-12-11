@@ -5,6 +5,14 @@ import { eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getDb } from '@/lib/db';
+import { SUSPENSION_DAYS, type SuspensionDays } from '@/lib/suspension-rules';
+import {
+  liftSuspension,
+  MODERATION_ERROR_MESSAGES,
+  ModerationError,
+  suspendUser,
+  warnUser,
+} from '@/lib/suspensions';
 import { getViewer } from '@/lib/viewer';
 
 export interface ModerationState {
@@ -154,6 +162,52 @@ export async function updateTakedown(
       metadata: note.data ? { note: note.data } : {},
     });
   });
+  revalidatePath('/moderation');
+  return { status: 'done' };
+}
+
+const readerIntent = z.enum(['warn', 'suspend', 'unsuspend']);
+
+/**
+ * Act on the reader behind a report: warn, bar from publishing for a fixed time, or lift that.
+ * Every step needs a note (the reader sees it), and is logged for the admins.
+ */
+export async function moderateReader(
+  _previous: ModerationState,
+  formData: FormData,
+): Promise<ModerationState> {
+  const moderatorId = await requireModeratorId();
+  if (!moderatorId) return { status: 'error', message: 'لا تملك صلاحية المراجعة.' };
+
+  const userId = z.string().min(1).max(100).safeParse(formData.get('userId'));
+  const reportId = z.uuid().safeParse(formData.get('reportId'));
+  const intent = readerIntent.safeParse(formData.get('intent'));
+  const note = noteSchema.safeParse(String(formData.get('note') ?? ''));
+  const days = Number(formData.get('days'));
+  if (!userId.success || !intent.success) return { status: 'error', message: 'طلب غير صالح.' };
+  if (!note.success) return { status: 'error', message: note.error.issues[0]?.message };
+  if (note.data === '') return { status: 'error', message: 'اكتب السبب؛ سيصل إلى القارئ.' };
+  if (intent.data === 'suspend' && !(SUSPENSION_DAYS as readonly number[]).includes(days)) {
+    return { status: 'error', message: 'اختر مدة الإيقاف.' };
+  }
+
+  const base = {
+    moderatorId,
+    userId: userId.data,
+    note: note.data,
+    reportId: reportId.success ? reportId.data : null,
+  };
+  try {
+    if (intent.data === 'warn') await warnUser(base);
+    else if (intent.data === 'suspend')
+      await suspendUser({ ...base, days: days as SuspensionDays });
+    else await liftSuspension(base);
+  } catch (error) {
+    if (error instanceof ModerationError) {
+      return { status: 'error', message: MODERATION_ERROR_MESSAGES[error.code] };
+    }
+    throw error;
+  }
   revalidatePath('/moderation');
   return { status: 'done' };
 }

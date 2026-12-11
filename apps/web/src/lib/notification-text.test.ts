@@ -67,4 +67,34 @@ describe('notification sentences agree in gender', () => {
       'استحققت مكافأة دعوة صديق: قيس انضم إلى ديوان وصار من قرّائه',
     );
   });
+
+  it('speaks for the team, not a person, with the reason', () => {
+    const team = { actor: null, postId: null, postExcerpt: null, duelId: null };
+    expect(
+      text({
+        ...team,
+        kind: 'moderation',
+        data: { moderation: { action: 'warn', note: 'ألفاظ نابية' } },
+      }),
+    ).toBe('تنبيه من فريق ديوان: خالفتَ آداب المجلس.  السبب: ألفاظ نابية');
+    const suspended = text({
+      ...team,
+      kind: 'moderation',
+      data: {
+        moderation: { action: 'suspend', until: '2026-12-14T10:00:00.000Z', note: 'إساءة' },
+      },
+    });
+    expect(suspended).toContain('أوقف فريق ديوان النشر في حسابك حتى');
+    expect(suspended).toContain('السبب: إساءة');
+    expect(
+      text({ ...team, kind: 'moderation', data: { moderation: { action: 'unsuspend' } } }),
+    ).toBe('رفع فريق ديوان إيقاف النشر عن حسابك. ');
+    // Without its data there is nothing to say.
+    expect(
+      describeNotification(
+        { ...base, ...team, kind: 'moderation' },
+        { handle: 'me', gender: null },
+      ),
+    ).toBeNull();
+  });
 });

@@ -36,7 +36,13 @@ export interface NotificationView {
   postExcerpt: string | null;
   likeCount: number;
   duelId: string | null;
-  data: { result?: string; achievementKey?: string; frameKey?: string; expiresAt?: string } | null;
+  data: {
+    result?: string;
+    achievementKey?: string;
+    frameKey?: string;
+    expiresAt?: string;
+    moderation?: { action: 'warn' | 'suspend' | 'unsuspend'; until?: string; note?: string };
+  } | null;
 }
 
 /** A run of text: plain, the actor's name (bold), or a quote / aside (muted). */
@@ -94,6 +100,21 @@ export function describeNotification(
         href: `/u/${item.actor.handle}`,
         parts: [{ text: byGender(g, 'بدأ ', 'بدأت ') }, who, { text: ' متابعتك' }],
       };
+    case 'moderation': {
+      const m = item.data?.moderation;
+      if (!m) return null;
+      const note: TextPart[] = m.note ? [{ text: ` السبب: ${m.note}`, tone: 'soft' }] : [];
+      const until = m.until
+        ? new Intl.DateTimeFormat('ar', { dateStyle: 'long' }).format(new Date(m.until))
+        : '';
+      const head =
+        m.action === 'warn'
+          ? 'تنبيه من فريق ديوان: خالفتَ آداب المجلس. '
+          : m.action === 'suspend'
+            ? `أوقف فريق ديوان النشر في حسابك حتى ${until}. تستطيع القراءة والتفاعل. `
+            : 'رفع فريق ديوان إيقاف النشر عن حسابك. ';
+      return { href: '/terms', parts: [{ text: head, tone: 'strong' }, ...note] };
+    }
     case 'referral':
       if (!who) return null;
       return {
