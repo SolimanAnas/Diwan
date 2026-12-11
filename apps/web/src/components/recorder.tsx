@@ -25,6 +25,8 @@ interface RecorderProps<T extends UploadAnswer> {
   beforeStart?: () => Promise<void>;
   /** The microphone opened (`true`) or closed (`false`; `recorded` when a clip was kept). */
   onActiveChange?: (active: boolean, recorded: boolean) => void;
+  /** A clip was recorded and kept (before it is sent), e.g. to transcribe it on the device. */
+  onClip?: (clip: Blob) => void;
 }
 
 function supported() {
@@ -48,12 +50,15 @@ export function Recorder<T extends UploadAnswer>({
   onResult,
   beforeStart,
   onActiveChange,
+  onClip,
 }: RecorderProps<T>) {
   const [status, setStatus] = useState<Status>('idle');
   const wasRecording = useRef(false);
   const activeChange = useRef(onActiveChange);
+  const clipReady = useRef(onClip);
   useEffect(() => {
     activeChange.current = onActiveChange;
+    clipReady.current = onClip;
   });
   useEffect(() => {
     const recording = status === 'recording';
@@ -149,6 +154,7 @@ export function Recorder<T extends UploadAnswer>({
       }
       setClip({ blob, url: URL.createObjectURL(blob), durationMs });
       setStatus('recorded');
+      clipReady.current?.(blob);
     });
     recorder.current = media;
     startedAt.current = Date.now();

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, useSyncExternalStore, useTransition } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import {
   cancelDuelAction,
   setRecapSharingAction,
@@ -37,6 +37,8 @@ import {
 } from '@/lib/duels/shared';
 import { DuelHistory, VerseAudio, VerseSource } from './duel-history';
 import { Recorder } from '@/components/recorder';
+import { TASMEE_MODEL_MB } from '@/lib/tasmee/config';
+import { useDictation, type Dictation, type DictationChoice } from '@/lib/tasmee/use-dictation';
 import { useHydrated } from '@/lib/use-hydrated';
 import { useDuel, useRemaining } from './use-duel';
 import { useDuelSounds } from './use-duel-sounds';
@@ -45,11 +47,32 @@ import { duelSound } from '@/lib/duels/duel-sound';
 
 type Run = (action: () => Promise<DuelActionResult | void>) => void;
 
+/** On-device speech-to-text for the player's recordings (see `useDictation`). */
+interface Listening {
+  dictation: Dictation;
+  /** A recording is being turned into text. */
+  transcribing: boolean;
+  setTranscribing: (value: boolean) => void;
+}
+
+const ARABIC_WORD = /[\u0600-\u06FF]{2,}/gu;
+/** Fewer words than half a verse is noise the recogniser made up (a cough, a tone), not a verse. */
+const MIN_HEARD_WORDS = 3;
+
+function looksLikeVerse(text: string): boolean {
+  return (text.match(ARABIC_WORD)?.length ?? 0) >= MIN_HEARD_WORDS;
+}
+
 export function DuelRoom({ initial, inviteUrl }: { initial: DuelView; inviteUrl: string | null }) {
   const { view, accept, offset, connected } = useDuel(initial);
   useDuelSounds(view, offset);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Lives with the room, not the turn: a transcription outlives the recording panel, and the
+  // on-device model loads once per duel.
+  const dictation = useDictation();
+  const [transcribing, setTranscribing] = useState(false);
+  const listening: Listening = { dictation, transcribing, setTranscribing };
 
   const run: Run = (action) => {
     setMessage(null);
@@ -67,7 +90,7 @@ export function DuelRoom({ initial, inviteUrl }: { initial: DuelView; inviteUrl:
   const bot = view.players.find((player) => player?.kind === 'library_bot') ?? null;
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-5 sm:px-6 sm:py-10">
+    <div className="mx-auto w-full max-w-2xl px-4 pt-3 pb-5 sm:px-6 sm:py-10">
       <div className="flex items-start justify-between gap-3">
         <p className="min-w-0 text-sm text-ink-soft">
           <Link href="/duels" className="underline underline-offset-4">
@@ -104,6 +127,7 @@ export function DuelRoom({ initial, inviteUrl }: { initial: DuelView; inviteUrl:
             run={run}
             pending={pending}
             onResult={onResult}
+            listening={listening}
           />
         ) : view.status === 'cancelled' ? (
           <Panel>
@@ -413,12 +437,14 @@ function ActiveTurn({
   run,
   pending,
   onResult,
+  listening,
 }: {
   view: DuelView;
   turn: CurrentTurnView;
   run: Run;
   pending: boolean;
   onResult: (result: DuelActionResult) => void;
+  listening: Listening;
 }) {
   const mine = turn.seat === view.viewerSeat;
   const opponentName = view.players[(1 - view.viewerSeat) as 0 | 1]?.name ?? 'خصمك';
@@ -462,7 +488,14 @@ function ActiveTurn({
       </p>
 
       {mine && turn.phase === 'reciting' ? (
-        <RecitePanel view={view} turn={turn} run={run} pending={pending} onResult={onResult} />
+        <RecitePanel
+          view={view}
+          turn={turn}
+          run={run}
+          pending={pending}
+          onResult={onResult}
+          listening={listening}
+        />
       ) : null}
       {mine && turn.phase === 'confirming' ? (
         <ConfirmPanel
@@ -471,6 +504,7 @@ function ActiveTurn({
           turn={turn}
           run={run}
           pending={pending}
+          transcribing={listening.transcribing}
         />
       ) : null}
       {turn.phase === 'reviewing' && turn.pending ? (
@@ -544,7 +578,7 @@ function VerseTextForm({
   const [text, setText] = useState(initialText);
   return (
     <form
-      className="mt-4 space-y-3"
+      className="mt-3 space-y-2"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit(text);
@@ -555,7 +589,7 @@ function VerseTextForm({
         <textarea
           value={text}
           onChange={(event) => setText(event.target.value)}
-          rows={3}
+          rows={2}
           maxLength={MAX_VERSE_CHARS}
           dir="rtl"
           className="block w-full rounded-(--radius-control) border border-line bg-surface px-4 py-2.5 font-verse text-xl leading-loose hover:border-ink-soft focus-visible:border-ink focus-visible:ring-2 focus-visible:ring-gilt/45 focus-visible:outline-none"
@@ -589,19 +623,88 @@ function readInputMode(): 'record' | 'type' {
   }
 }
 
+/**
+ * Asked once per device: turn recordings into text in the browser, on the device, or not at
+ * all. Compact chips, so the record button stays near the top on a phone.
+ */
+function DictationPicker({ dictation }: { dictation: Dictation }) {
+  const { support, choose } = dictation;
+  const options: { id: DictationChoice; label: string }[] = [];
+  if (support.browser) options.push({ id: 'browser', label: 'في المتصفح' });
+  if (support.offline) options.push({ id: 'offline', label: 'على جهازك' });
+  options.push({ id: 'off', label: 'لا، سأكتب' });
+  const hints = [
+    support.browser ? 'في المتصفح: فوري، وقد يرسل متصفحك الصوت إلى خدمة الكلام عنده.' : null,
+    support.offline
+      ? `على جهازك: تنزيل نحو ${formatInteger(TASMEE_MODEL_MB)} ميغابايت مرة واحدة، وخاص تمامًا.`
+      : null,
+  ].filter(Boolean);
+  return (
+    <fieldset className="space-y-1.5" data-testid="dictation-setting">
+      <legend className="text-sm font-medium">حوّل إلقاءك إلى نص تلقائيًا؟</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            onClick={() => choose(option.id)}
+            className="min-h-10 rounded-full border border-line bg-surface px-3.5 text-sm font-medium transition-colors hover:border-accent"
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs leading-relaxed text-ink-soft">{hints.join(' ')}</p>
+    </fieldset>
+  );
+}
+
+/** One line for the chosen engine (or the model download), with a way to change it. */
+function DictationStatus({ dictation }: { dictation: Dictation }) {
+  const { choice, choose, modelStatus, progress, prepare } = dictation;
+  let state: React.ReactNode;
+  if (choice === 'off') state = null;
+  else if (choice === 'browser') state = 'نحوّل إلقاءك إلى نص في متصفحك.';
+  else if (modelStatus === 'ready') state = 'نحوّل إلقاءك إلى نص على جهازك.';
+  else if (modelStatus === 'error')
+    state = (
+      <>
+        تعذّر تحميل نموذج التعرّف.{' '}
+        <button type="button" onClick={prepare} className="underline underline-offset-4">
+          أعد المحاولة
+        </button>
+      </>
+    );
+  else state = `نحمّل نموذج التعرّف على جهازك… ${formatInteger(Math.round(progress * 100))}٪`;
+  return (
+    <span data-testid="dictation-setting">
+      {state}{' '}
+      <button type="button" onClick={() => choose(null)} className="underline underline-offset-4">
+        {choice === 'off' ? 'حوّله إلى نص تلقائيًا' : 'غيّر'}
+      </button>
+    </span>
+  );
+}
+
 function RecitePanel({
   view,
   turn,
   run,
   pending,
   onResult,
+  listening,
 }: {
   view: DuelView;
   turn: CurrentTurnView;
   run: Run;
   pending: boolean;
   onResult: (result: DuelActionResult) => void;
+  listening: Listening;
 }) {
+  const { dictation, setTranscribing } = listening;
+  // The text of the clip about to be sent, while the speech provider is the mock (it hears
+  // nothing). It goes in as the player's own correction, so the opponent still reviews it.
+  const heard = useRef<Promise<string> | null>(null);
   // Consent given in this room, until the server says it is no longer there
   // (withdrawn in Settings, or the terms or speech provider changed).
   const [grantedHere, setGrantedHere] = useState(false);
@@ -609,6 +712,14 @@ function RecitePanel({
   const onRecorded = (result: DuelActionResult) => {
     if (!result.ok && result.code === 'consent_required') setGrantedHere(false);
     onResult(result);
+    const text = heard.current;
+    heard.current = null;
+    if (!result.ok || !view.mockRecognizer || !text) return;
+    setTranscribing(true);
+    void text.then((value) => {
+      setTranscribing(false);
+      if (looksLikeVerse(value)) run(() => submitVerseTextAction(view.id, turn.number, value));
+    });
   };
   // The reader's preferred way to answer, kept on this device: «record» (the default) or «type».
   const defaultMode = useSyncExternalStore(subscribeInputMode, readInputMode, () => 'record');
@@ -627,12 +738,32 @@ function RecitePanel({
     }
     window.dispatchEvent(new Event(INPUT_MODE_EVENT));
   }
+  const canDictate = dictation.support.browser || dictation.support.offline;
+  const dictating = dictation.choice === 'browser' || dictation.choice === 'offline';
   return (
-    <div className="mt-4 space-y-4">
+    <div className="mt-3 space-y-3">
       {view.mockRecognizer && consented ? (
         <p className="text-sm text-ink-soft" data-testid="mock-notice">
-          وضع تجريبي: نحفظ تسجيلك ليسمعه خصمك ولا نحوّله إلى نص، فاكتب نصه بعد التسجيل.
+          {dictating ? (
+            <>
+              <DictationStatus dictation={dictation} /> راجِع النص قبل إرساله؛ يُعرض على خصمك ليقبله
+              أو يعترض.
+            </>
+          ) : (
+            <>
+              وضع تجريبي: نحفظ تسجيلك ليسمعه خصمك ولا نحوّله إلى نص، فاكتب نصه بعد التسجيل.
+              {canDictate && dictation.choice === 'off' ? (
+                <>
+                  {' '}
+                  <DictationStatus dictation={dictation} />
+                </>
+              ) : null}
+            </>
+          )}
         </p>
+      ) : null}
+      {view.mockRecognizer && consented && canDictate && dictation.choice === null ? (
+        <DictationPicker dictation={dictation} />
       ) : null}
       {consented ? (
         <Recorder<DuelActionResult>
@@ -645,6 +776,11 @@ function RecitePanel({
           onActiveChange={(active, recorded) => {
             duelSound.setMicActive(active);
             if (!active && recorded) duelSound.play('micStop');
+            if (active) dictation.begin();
+            else dictation.end();
+          }}
+          onClip={(clip) => {
+            heard.current = dictation.active ? dictation.transcribe(clip) : null;
           }}
         />
       ) : (
@@ -662,17 +798,20 @@ function RecitePanel({
           تخطَّ الدور (يُحتسب خطأ)
         </Button>
       </div>
-      <label className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm text-ink-soft">
-        <input
-          type="checkbox"
-          checked={defaultMode === currentMode}
-          onChange={(event) => changeDefault(event.target.checked)}
-          className="size-5 shrink-0 cursor-pointer accent-ink"
-        />
-        <span>
-          {typing ? 'اجعل الكتابة هي الوضع الافتراضي' : 'اجعل التسجيل هو الوضع الافتراضي'}
-        </span>
-      </label>
+      {/* Recording is the default already: the switch only matters once typing is in play. */}
+      {typing || defaultMode === 'type' ? (
+        <label className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm text-ink-soft">
+          <input
+            type="checkbox"
+            checked={defaultMode === currentMode}
+            onChange={(event) => changeDefault(event.target.checked)}
+            className="size-5 shrink-0 cursor-pointer accent-ink"
+          />
+          <span>
+            {typing ? 'اجعل الكتابة هي الوضع الافتراضي' : 'اجعل التسجيل هو الوضع الافتراضي'}
+          </span>
+        </label>
+      ) : null}
       {typing ? (
         <VerseTextForm
           label="البيت مكتوبًا"
@@ -692,11 +831,13 @@ function ConfirmPanel({
   turn,
   run,
   pending,
+  transcribing,
 }: {
   view: DuelView;
   turn: CurrentTurnView;
   run: Run;
   pending: boolean;
+  transcribing: boolean;
 }) {
   const verse = turn.pending;
   const text = verse ? [verse.sadr, verse.ajuz].filter(Boolean).join(' *** ') : '';
@@ -708,9 +849,13 @@ function ConfirmPanel({
   const [draft, setDraft] = useState(text);
 
   return (
-    <div className="mt-4 space-y-4">
+    <div className="mt-3 space-y-3">
       {verse ? <VerseAudio verse={verse} label="تسجيلك" preload="metadata" /> : null}
-      {empty ? (
+      {empty && transcribing ? (
+        <p role="status" className="text-sm" data-testid="transcribing">
+          نحوّل تسجيلك إلى نص…
+        </p>
+      ) : empty ? (
         <p className="text-sm">
           {view.mockRecognizer
             ? 'وصل تسجيلك. اكتب نص البيت الذي أنشدته لنتحقق منه.'

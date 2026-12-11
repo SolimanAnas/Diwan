@@ -224,6 +224,29 @@ audio in, text out; it decides nothing about verses or rules).
 local stub only, not against a live service. Misconfiguration fails loudly;
 it never falls back to the mock.
 
+### Speech-to-text in the player's browser (while the provider is the mock)
+
+So that duels still understand speech without a provider, the room offers to
+turn the recording into text on the player's side (`useDictation` in
+`apps/web/src/lib/tasmee/use-dictation.ts`). The player chooses once per
+device, and can change it from the room:
+
+- **في المتصفح**: the browser's own recogniser listens while the recorder
+  runs. Instant, no download; in Chrome the audio goes to Google's speech
+  service, and the choice says so.
+- **على جهازك**: the poem page's on-device FastConformer model (about 131 MB,
+  downloaded once, then cached) transcribes the finished clip. Fully private.
+- **لا، سأكتب**: as before, the player types.
+
+The text is sent through `submitVerseTextAction`, exactly as if the player had
+typed the correction: the server matches it against the library and labels it
+`corrected`, so **the opponent still reviews it** (`countsWithoutReview` only
+trusts server-side speech). A client transcript is never treated as verified
+speech, because the client can send any text. Fewer than three Arabic words is
+treated as noise (the model invents a word or two from a cough or a tone), and
+the player types instead. When a real provider is configured, its server-side
+transcript is used and the browser does not transcribe.
+
 ### Evaluating a provider
 
 1. Collect recordings **with `audio_evaluation` consent**: people reciting
