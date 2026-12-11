@@ -7,6 +7,7 @@ import {
   jsonb,
   pgTable,
   real,
+  smallint,
   primaryKey,
   text,
   timestamp,
@@ -161,6 +162,56 @@ export const posts = pgTable(
       sql`${t.matchScore} IS NULL OR (${t.matchScore} >= 0 AND ${t.matchScore} <= 1)`,
     ),
     check('posts_not_reply_to_self', sql`${t.replyToId} IS NULL OR ${t.replyToId} <> ${t.id}`),
+  ],
+);
+
+/**
+ * A poll attached to a post (the question is the post's text). Readers vote once; the
+ * result is shown to those who voted, to the author, and to everyone when it closes.
+ */
+export const polls = pgTable('polls', {
+  postId: uuid()
+    .primaryKey()
+    .references((): AnyPgColumn => posts.id, { onDelete: 'cascade' }),
+  /** Voting ends at this time; null stays open. */
+  closesAt: timestamp({ withTimezone: true }),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+export const pollOptions = pgTable(
+  'poll_options',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    postId: uuid()
+      .notNull()
+      .references(() => polls.postId, { onDelete: 'cascade' }),
+    position: smallint().notNull(),
+    label: text().notNull(),
+  },
+  (t) => [
+    uniqueIndex('poll_options_position_idx').on(t.postId, t.position),
+    check('poll_options_label_length', sql`char_length(${t.label}) BETWEEN 1 AND 200`),
+  ],
+);
+
+/** One vote per reader per poll; a vote is final. */
+export const pollVotes = pgTable(
+  'poll_votes',
+  {
+    postId: uuid()
+      .notNull()
+      .references(() => polls.postId, { onDelete: 'cascade' }),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    optionId: uuid()
+      .notNull()
+      .references(() => pollOptions.id, { onDelete: 'cascade' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.postId, t.userId] }),
+    index('poll_votes_option_idx').on(t.optionId),
   ],
 );
 

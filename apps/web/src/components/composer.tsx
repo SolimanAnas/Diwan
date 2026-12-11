@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useId, useRef, useState, useTransition } from 'react';
 import { splitVerse } from '@workspace/arabic';
@@ -91,7 +92,7 @@ export function Composer({
 
       <fieldset>
         <legend className="sr-only">نوع المنشور</legend>
-        <div className="grid grid-cols-3 rounded-full border border-line bg-surface p-1">
+        <div className="grid grid-cols-4 rounded-full border border-line bg-surface p-1">
           {KINDS.map((option) => (
             <label
               key={option.value}
@@ -108,6 +109,14 @@ export function Composer({
               {option.label}
             </label>
           ))}
+          {!replyTo ? (
+            <Link
+              href="/compose/poll"
+              className="flex min-h-10 items-center justify-center rounded-full text-sm text-ink-soft transition-colors hover:text-ink"
+            >
+              استطلاع
+            </Link>
+          ) : null}
         </div>
       </fieldset>
 

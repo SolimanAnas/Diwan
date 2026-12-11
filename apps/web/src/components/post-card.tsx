@@ -8,6 +8,7 @@ import { PostActions } from './post-actions';
 import { PostAttribution } from './post-attribution';
 import { PostAudio } from './post-audio';
 import { PostCollapse } from './post-collapse';
+import { PostPoll } from './post-poll';
 import { PostVerse } from './post-verse';
 import { RichText } from './rich-text';
 import { Verse } from './verse';
@@ -118,6 +119,9 @@ export function PostCard({ post, signedIn, linkToPost = true, framed = false }: 
 
               {post.kind === 'thought' && post.body ? (
                 <RichText text={post.body} className="max-w-[62ch] text-base leading-7" />
+              ) : null}
+              {post.poll ? (
+                <PostPoll postId={post.id} poll={post.poll} signedIn={signedIn} />
               ) : null}
 
               {(post.kind === 'verse' || post.kind === 'recitation') &&

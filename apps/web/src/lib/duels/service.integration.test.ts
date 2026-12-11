@@ -7,6 +7,8 @@ import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type * as Frames from '../frames-server';
 import type * as Notifications from '../notifications';
+import type * as Polls from '../polls';
+import type * as Posts from '../posts';
 import type * as Referrals from '../referrals';
 import type * as Voice from '../voice';
 import type * as Career from './career';
@@ -47,6 +49,8 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
   let notifications: typeof Notifications;
   let frames: typeof Frames;
   let referrals: typeof Referrals;
+  let polls: typeof Polls;
+  let postsLib: typeof Posts;
 
   async function user(name: string) {
     const id = randomUUID();
@@ -123,6 +127,8 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     notifications = await import('../notifications');
     frames = await import('../frames-server');
     referrals = await import('../referrals');
+    polls = await import('../polls');
+    postsLib = await import('../posts');
   }, 90_000);
 
   afterAll(async () => {
@@ -1146,5 +1152,57 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     expect(await referrals.referralStats(inviter)).toEqual({ joined: 3, counted: 3 });
     expect(await frames.syncFrames(handle.db, inviter)).toEqual(['ambassador']);
     expect((await frames.getEarnedFrames(inviter)).map((f) => f.key)).toContain('ambassador');
+  });
+
+  it('runs a poll: one final vote each, results only for those who may see them', async () => {
+    const author = await user('صاحب الاستطلاع');
+    const voter = await user('مصوّت');
+    const watcher = await user('مشاهد');
+    const input = {
+      question: 'ما أفخر بيت قالته العرب؟',
+      options: ['قفا نبك', 'إذا الشعب يومًا أراد الحياة', 'على قدر أهل العزم'],
+      duration: '3d' as const,
+    };
+    const postId = await polls.createPoll(author, input);
+
+    // The poll rides on a visible post; nobody sees counts before voting (except the author).
+    const asWatcher = await postsLib.getPost(postId, watcher);
+    expect(asWatcher?.body).toBe(input.question);
+    expect(asWatcher?.poll).toMatchObject({ total: null, myOptionId: null, closed: false });
+    expect(asWatcher?.poll?.options.map((o) => [o.label, o.votes])).toEqual(
+      input.options.map((label) => [label, null]),
+    );
+    const asAuthor = await postsLib.getPost(postId, author);
+    expect(asAuthor?.poll).toMatchObject({ total: 0 });
+
+    const [first, second] = asWatcher!.poll!.options;
+    await polls.votePoll(voter, postId, first!.id);
+    await polls.votePoll(watcher, postId, second!.id);
+    await expect(polls.votePoll(voter, postId, second!.id)).rejects.toMatchObject({
+      code: 'already_voted',
+    });
+    await expect(polls.votePoll(author, postId, randomUUID())).rejects.toMatchObject({
+      code: 'bad_option',
+    });
+
+    const afterVote = await postsLib.getPost(postId, voter);
+    expect(afterVote?.poll).toMatchObject({ total: 2, myOptionId: first!.id });
+    expect(afterVote?.poll?.options.map((o) => o.votes)).toEqual([1, 1, 0]);
+    // A guest still sees no counts.
+    expect((await postsLib.getPost(postId, null))?.poll?.total).toBeNull();
+
+    // Once voting closes, everyone sees the result and no one can vote.
+    await handle.db
+      .update(schema.polls)
+      .set({ closesAt: new Date(Date.now() - 1000) })
+      .where(eq(schema.polls.postId, postId));
+    expect((await postsLib.getPost(postId, null))?.poll).toMatchObject({ closed: true, total: 2 });
+    await expect(polls.votePoll(author, postId, first!.id)).rejects.toMatchObject({
+      code: 'closed',
+    });
+
+    // Polls per day are limited.
+    for (let i = 0; i < 4; i += 1) await polls.createPoll(author, input);
+    await expect(polls.createPoll(author, input)).rejects.toMatchObject({ code: 'rate_limited' });
   });
 });
