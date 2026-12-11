@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
+import { AvatarFrame, FrameBadge } from '@/components/avatar-frame';
 import { FollowButton } from '@/components/follow-button';
 import { PostCard } from '@/components/post-card';
 import { ProfileAvatar, ProfileAvatarPicker } from '@/components/profile-avatar';
@@ -16,6 +17,8 @@ import { getPlayerDuelCareer } from '@/lib/duels/career';
 import { MODE_LABELS } from '@/lib/duels/shared';
 import { decodeCursor } from '@/lib/feed-cursor';
 import { formatDate, formatInteger, formatMonthYear } from '@/lib/format';
+import { FRAME_MAP, isFrameKey } from '@/lib/frames';
+import { getEarnedFrames, syncFramesQuietly } from '@/lib/frames-server';
 import { getProfilePosts, getRelationship, type ProfileTab } from '@/lib/posts';
 import { handleSchema } from '@/lib/profile-rules';
 import { getTaste } from '@/lib/taste';
@@ -37,6 +40,7 @@ const getProfile = cache(async (rawHandle: string) => {
       displayName: schema.profiles.displayName,
       bio: schema.profiles.bio,
       avatarUpdatedAt: schema.profiles.avatarUpdatedAt,
+      frameKey: schema.profiles.frameKey,
       createdAt: schema.profiles.createdAt,
     })
     .from(schema.profiles)
@@ -68,11 +72,18 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
       : 'all';
   const cursor = decodeCursor(typeof query.cursor === 'string' ? query.cursor : null);
 
-  const [relationship, taste, career] = await Promise.all([
+  // Visiting one's own profile also catches up frames earned since the last action.
+  if (isOwner) await syncFramesQuietly(profile.userId);
+  const [relationship, taste, career, earnedFrames] = await Promise.all([
     getRelationship(profile.userId, viewerId),
     getTaste(profile.userId),
     getPlayerDuelCareer(profile.userId, viewerId),
+    getEarnedFrames(profile.userId),
   ]);
+  const wornFrame =
+    isFrameKey(profile.frameKey) && earnedFrames.some((f) => f.key === profile.frameKey)
+      ? profile.frameKey
+      : null;
   const hidden = relationship.viewerBlocked || relationship.blockedViewer;
   const feed =
     hidden || tab === 'duels'
@@ -98,15 +109,20 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
             <ProfileAvatarPicker
               displayName={profile.displayName}
               initialAvatarUrl={avatarUrl}
+              frame={wornFrame}
               compact
             />
           ) : (
-            <ProfileAvatar
-              displayName={profile.displayName}
-              avatarUrl={avatarUrl}
-              sizeClass="size-16 sm:size-20 text-3xl"
-              className="ring-2 ring-paper"
-            />
+            <span className="inline-block shrink-0 [--avatar-size:4rem] sm:[--avatar-size:5rem]">
+              <AvatarFrame frame={wornFrame} avatarPx={80} reserve>
+                <ProfileAvatar
+                  displayName={profile.displayName}
+                  avatarUrl={avatarUrl}
+                  sizeClass="size-16 sm:size-20 text-3xl"
+                  className={wornFrame ? '' : 'ring-2 ring-paper'}
+                />
+              </AvatarFrame>
+            </span>
           )}
 
           <div className="min-w-0 flex-1">
@@ -231,6 +247,36 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
               </div>
             ) : null}
           </dl>
+        ) : null}
+
+        {earnedFrames.length > 0 || isOwner ? (
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line/70 pt-3.5">
+            <h2 className="text-xs font-semibold text-ink-soft sm:text-sm">الأوسمة</h2>
+            {earnedFrames.length > 0 ? (
+              <ul data-testid="profile-frames" className="flex flex-wrap items-center gap-2">
+                {earnedFrames.map((frame) => (
+                  <li
+                    key={frame.key}
+                    title={FRAME_MAP.get(frame.key)!.ruleAr}
+                    className="inline-flex items-center gap-1 rounded-full border border-gilt/40 bg-gilt/10 py-0.5 ps-0.5 pe-2.5 text-xs font-medium"
+                  >
+                    <FrameBadge frame={frame.key} sizeClass="size-7" />
+                    {FRAME_MAP.get(frame.key)!.titleAr}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <span className="text-xs text-ink-soft sm:text-sm">لم تنل وسامًا بعد.</span>
+            )}
+            {isOwner ? (
+              <Link
+                href="/badges"
+                className="ms-auto text-xs font-medium text-rubric underline decoration-rubric/40 underline-offset-4 hover:text-ink sm:text-sm"
+              >
+                كل الأوسمة
+              </Link>
+            ) : null}
+          </div>
         ) : null}
       </section>
 
