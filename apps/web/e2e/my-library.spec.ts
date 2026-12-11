@@ -48,6 +48,8 @@ test('reading font size persists locally, long-press saves verse, poet/poem favo
 
   // 3. Long-press the first verse to open the action menu and save to مكتبتي.
   const firstVerse = page.locator('.verse').first();
+  // The mouse does not scroll: on a short desktop window the verse can sit below the fold.
+  await firstVerse.scrollIntoViewIfNeeded();
   const box = await firstVerse.boundingBox();
   expect(box).not.toBeNull();
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
