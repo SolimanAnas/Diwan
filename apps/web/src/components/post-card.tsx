@@ -87,6 +87,15 @@ export function PostCard({ post, signedIn, linkToPost = true, framed = false }: 
                 ? 'إلقاء من نظمه'
                 : KIND_LABELS[post.kind]}
             </span>
+            {post.group ? (
+              <Link
+                href={`/groups/${post.group.id}`}
+                className="rounded-full border border-line/70 bg-paper/75 px-2 py-px text-xs hover:underline"
+                data-testid="post-group"
+              >
+                في «{post.group.name}»
+              </Link>
+            ) : null}
           </p>
         </div>
       </header>

@@ -9,6 +9,7 @@ import type * as Frames from '../frames-server';
 import type * as Notifications from '../notifications';
 import type * as Polls from '../polls';
 import type * as Posts from '../posts';
+import type * as GroupsLib from '../groups';
 import type * as Suspensions from '../suspensions';
 import type * as Referrals from '../referrals';
 import type * as Voice from '../voice';
@@ -53,6 +54,7 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
   let polls: typeof Polls;
   let postsLib: typeof Posts;
   let suspensions: typeof Suspensions;
+  let groupsLib: typeof GroupsLib;
 
   async function user(name: string) {
     const id = randomUUID();
@@ -132,6 +134,7 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     polls = await import('../polls');
     postsLib = await import('../posts');
     suspensions = await import('../suspensions');
+    groupsLib = await import('../groups');
   }, 90_000);
 
   afterAll(async () => {
@@ -1281,5 +1284,62 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
       'user.unsuspend',
       'user.warn',
     ]);
+  });
+
+  it('runs an open group: founder, members, limits, and posts that carry the group', async () => {
+    const founder = await user('مؤسّس');
+    const reader = await user('عضو');
+    const input = { name: 'عشّاق المتنبي', description: null };
+    const id = await groupsLib.createGroup(founder, input);
+
+    // The founder is its first member and owner.
+    expect(await groupsLib.getGroup(id, founder)).toMatchObject({
+      name: input.name,
+      memberCount: 1,
+      role: 'owner',
+    });
+    expect(await groupsLib.getGroup(id, reader)).toMatchObject({ memberCount: 1, role: null });
+
+    // Joining is idempotent; leaving works; the founder cannot leave; unknown groups are not found.
+    await groupsLib.joinGroup(reader, id);
+    await groupsLib.joinGroup(reader, id);
+    expect(await groupsLib.getGroup(id, reader)).toMatchObject({ memberCount: 2, role: 'member' });
+    await expect(groupsLib.leaveGroup(founder, id)).rejects.toMatchObject({
+      code: 'owner_cannot_leave',
+    });
+    await groupsLib.leaveGroup(reader, id);
+    expect(await groupsLib.groupRole(id, reader)).toBeNull();
+    await expect(groupsLib.joinGroup(reader, randomUUID())).rejects.toMatchObject({
+      code: 'not_found',
+    });
+
+    // A post published into the group carries it, and shows up in the group's feed only.
+    await groupsLib.joinGroup(reader, id);
+    const [post] = await handle.db
+      .insert(schema.posts)
+      .values({
+        authorId: reader,
+        kind: 'thought',
+        body: 'أول منشور في الحلقة',
+        attribution: 'original',
+        groupId: id,
+      })
+      .returning({ id: schema.posts.id });
+    const [outside] = await handle.db
+      .insert(schema.posts)
+      .values({ authorId: reader, kind: 'thought', body: 'خارج الحلقة', attribution: 'original' })
+      .returning({ id: schema.posts.id });
+    const feed = await postsLib.getGroupPosts(id, null, null);
+    expect(feed.posts.map((p) => p.id)).toEqual([post!.id]);
+    expect(feed.posts[0]?.group).toEqual({ id, name: input.name });
+    expect((await postsLib.getPost(outside!.id, null))?.group).toBeNull();
+    expect((await postsLib.getPost(post!.id, null))?.group?.name).toBe(input.name);
+
+    // A reader can found only a few groups.
+    await groupsLib.createGroup(founder, { name: 'الثانية', description: null });
+    await groupsLib.createGroup(founder, { name: 'الثالثة', description: null });
+    await expect(
+      groupsLib.createGroup(founder, { name: 'الرابعة', description: null }),
+    ).rejects.toMatchObject({ code: 'limit' });
   });
 });

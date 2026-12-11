@@ -14,6 +14,7 @@ import { notify } from '@/lib/notifications';
 import { poetryLinesSchema, POSTS_PER_HOUR, postInputSchema } from '@/lib/post-rules';
 import { isBlockedEitherWay } from '@/lib/posts';
 import { RECORDING_XP, RECORDING_XP_DAILY_LIMIT } from '@/lib/recording-points';
+import { GROUP_ERROR_MESSAGES, groupRole } from '@/lib/groups';
 import { suspendedMessage } from '@/lib/suspension-rules';
 import { activeSuspension } from '@/lib/suspensions';
 import { getViewer } from '@/lib/viewer';
@@ -147,7 +148,17 @@ export async function publishPost(
     parentAuthorId = parentPost.authorId;
   }
 
-  const base = { authorId: viewer.user.id, replyToId, threadRootId };
+  // Publishing into a group: top-level posts only, and only for its members.
+  let groupId: string | null = null;
+  const requestedGroup = z.uuid().safeParse(formData.get('groupId'));
+  if (requestedGroup.success && !replyToId) {
+    if (!(await groupRole(requestedGroup.data, viewer.user.id))) {
+      return fail(GROUP_ERROR_MESSAGES.not_member);
+    }
+    groupId = requestedGroup.data;
+  }
+
+  const base = { authorId: viewer.user.id, replyToId, threadRootId, groupId };
   let values: typeof posts.$inferInsert;
 
   if (input.kind === 'thought') {

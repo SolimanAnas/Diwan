@@ -18,6 +18,7 @@ import {
 import { CLAIMED_POET_MAX, POETRY_LINES_MAX, POST_BODY_MAX, type PoetryLine } from '../rules';
 import { audioAssets } from './audio';
 import { users } from './auth';
+import { groups } from './groups';
 import { poems, poets, verses } from './corpus';
 import {
   contentVisibility,
@@ -95,6 +96,8 @@ export const posts = pgTable(
     matcherVersion: text(),
     replyToId: uuid().references((): AnyPgColumn => posts.id, { onDelete: 'set null' }),
     threadRootId: uuid().references((): AnyPgColumn => posts.id, { onDelete: 'set null' }),
+    /** The group this post was published into (top-level posts only). */
+    groupId: uuid().references(() => groups.id, { onDelete: 'set null' }),
     visibility: contentVisibility().notNull().default('public'),
     moderationState: moderationState().notNull().default('visible'),
     editedAt: timestamp({ withTimezone: true }),
@@ -108,6 +111,7 @@ export const posts = pgTable(
   (t) => [
     index('posts_author_created_idx').on(t.authorId, t.createdAt),
     index('posts_created_idx').on(t.createdAt),
+    index('posts_group_created_idx').on(t.groupId, t.createdAt),
     index('posts_feed_idx')
       .on(t.createdAt, t.id)
       .where(

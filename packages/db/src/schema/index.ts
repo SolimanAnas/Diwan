@@ -3,6 +3,7 @@ export * from './auth';
 export * from './corpus';
 export * from './identity';
 export * from './audio';
+export * from './groups';
 export * from './social';
 export * from './duels';
 export * from './progression';

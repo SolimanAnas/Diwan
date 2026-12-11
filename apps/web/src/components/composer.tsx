@@ -27,6 +27,8 @@ interface ComposerProps {
     poemTitle: string | null;
   };
   replyTo?: { id: string; handle: string };
+  /** Publish into this group (the reader is a member). */
+  group?: { id: string; name: string };
   initialKind?: Kind;
   /** Recording is offered when this is given (signed-in readers). */
   voice?: VoiceStatus | null;
@@ -48,6 +50,7 @@ const lineInputClass =
 export function Composer({
   libraryVerse,
   replyTo,
+  group,
   initialKind = 'verse',
   voice,
   recite = false,
@@ -89,6 +92,12 @@ export function Composer({
     >
       <input type="hidden" name="kind" value={kind} />
       {replyTo ? <input type="hidden" name="replyToId" value={replyTo.id} /> : null}
+      {group && !replyTo ? <input type="hidden" name="groupId" value={group.id} /> : null}
+      {group && !replyTo ? (
+        <p className="text-center text-sm text-ink-soft" data-testid="composer-group">
+          سينشر في مجموعة «{group.name}»
+        </p>
+      ) : null}
 
       <fieldset>
         <legend className="sr-only">نوع المنشور</legend>

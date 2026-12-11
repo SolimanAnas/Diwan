@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Composer } from '@/components/composer';
 import { PoemRecordingComposer } from '@/components/poem-recording-composer';
 import { poemDisplayTitle } from '@/lib/poem-title';
+import { getGroup } from '@/lib/groups';
 import { getPoemPageById } from '@/lib/library';
 import { getVersePage } from '@/lib/library';
 import { requireProfile } from '@/lib/viewer';
@@ -19,6 +20,8 @@ export default async function ComposePage({ searchParams }: PageProps<'/compose'
   const poemParam =
     typeof params.poem === 'string' && UUID_RE.test(params.poem) ? params.poem : null;
   const recite = params.recite === '1';
+  const groupParam =
+    typeof params.group === 'string' && UUID_RE.test(params.group) ? params.group : null;
   // A thought first: most readers are not poets. A chosen library verse or a recitation is a verse.
   const kindParam =
     params.kind === 'original' || params.kind === 'thought' || params.kind === 'verse'
@@ -30,6 +33,9 @@ export default async function ComposePage({ searchParams }: PageProps<'/compose'
     `/compose${verseParam ? `?verse=${verseParam}` : poemParam ? `?poem=${poemParam}` : ''}`,
   );
   const voice = await publishingVoiceStatus(viewer.user.id);
+  // Only a member can publish into a group; otherwise it is a plain post.
+  const group = groupParam ? await getGroup(groupParam, viewer.user.id) : null;
+  const publishInto = group?.role ? { id: group.id, name: group.name } : undefined;
 
   const verse = verseParam ? await getVersePage(verseParam) : null;
   const recordedPoem = poemParam ? await getPoemPageById(poemParam) : null;
@@ -61,6 +67,7 @@ export default async function ComposePage({ searchParams }: PageProps<'/compose'
             voice={voice}
             recite={recite}
             initialKind={kindParam}
+            group={publishInto}
             libraryVerse={
               verse
                 ? {
