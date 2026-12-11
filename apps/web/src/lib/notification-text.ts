@@ -2,6 +2,22 @@ import { ACHIEVEMENT_MAP } from './duels/achievements';
 import { formatInteger } from './format';
 import { FRAME_MAP } from './frames';
 
+export type Gender = 'male' | 'female' | null;
+
+/** The reader the notifications are for: links to their profile, and how to address them. */
+export interface NotificationReader {
+  handle: string;
+  gender: Gender;
+}
+
+/**
+ * Arabic agrees with gender: the actor's for verbs and pronouns about them (أُعجبتْ ليلى،
+ * والدور عليها), the reader's when addressing them (ارتديه). Unset reads as masculine.
+ */
+function byGender(gender: Gender, masculine: string, feminine: string): string {
+  return gender === 'female' ? feminine : masculine;
+}
+
 /** A notification as sent to the browser (the notification center panel and page). */
 export interface NotificationView {
   id: string;
@@ -9,7 +25,12 @@ export interface NotificationView {
   unread: boolean;
   /** ISO time. */
   createdAt: string;
-  actor: { handle: string; displayName: string; avatarUrl: string | null } | null;
+  actor: {
+    handle: string;
+    displayName: string;
+    avatarUrl: string | null;
+    gender: Gender;
+  } | null;
   postId: string | null;
   threadRootId: string | null;
   postExcerpt: string | null;
@@ -35,8 +56,10 @@ export interface NotificationLine {
  */
 export function describeNotification(
   item: NotificationView,
-  ownHandle: string,
+  reader: NotificationReader,
 ): NotificationLine | null {
+  const ownHandle = reader.handle;
+  const g = item.actor?.gender ?? null;
   const who: TextPart | null = item.actor ? { text: item.actor.displayName, tone: 'strong' } : null;
   const quote: TextPart[] = item.postExcerpt
     ? [{ text: ` «${item.postExcerpt}»`, tone: 'soft' }]
@@ -46,27 +69,41 @@ export function describeNotification(
   switch (item.kind) {
     case 'reply':
       if (!who || !postHref) return null;
-      return { href: postHref, parts: [{ text: 'ردّ ' }, who, { text: ' عليك:' }, ...quote] };
+      return {
+        href: postHref,
+        parts: [{ text: byGender(g, 'ردّ ', 'ردّت ') }, who, { text: ' عليك:' }, ...quote],
+      };
     case 'like': {
       if (!who || !postHref) return null;
       const others = Math.max(0, item.likeCount - 1);
       const more = others > 0 ? ` و${formatInteger(others)} ${others === 1 ? 'آخر' : 'آخرون'}` : '';
       return {
         href: postHref,
-        parts: [{ text: 'أُعجب ' }, who, { text: `${more} بمنشورك` }, ...quote],
+        parts: [
+          { text: byGender(g, 'أُعجب ', 'أُعجبت ') },
+          who,
+          { text: `${more} بمنشورك` },
+          ...quote,
+        ],
       };
     }
     case 'follow':
       if (!who || !item.actor) return null;
       return {
         href: `/u/${item.actor.handle}`,
-        parts: [{ text: 'بدأ ' }, who, { text: ' متابعتك' }],
+        parts: [{ text: byGender(g, 'بدأ ', 'بدأت ') }, who, { text: ' متابعتك' }],
       };
     case 'duel_joined':
       if (!who || !item.duelId) return null;
       return {
         href: `/duels/${item.duelId}`,
-        parts: [{ text: 'قبِل ' }, who, { text: ' دعوتك إلى السجال، والدور عليه' }],
+        parts: [
+          { text: byGender(g, 'قبِل ', 'قبِلت ') },
+          who,
+          {
+            text: byGender(g, ' دعوتك إلى السجال، والدور عليه', ' دعوتك إلى السجال، والدور عليها'),
+          },
+        ],
       };
     case 'duel_result': {
       if (!who || !item.duelId) return null;
@@ -99,7 +136,10 @@ export function describeNotification(
         parts: [
           { text: 'نلت وسامًا جديدًا: ' },
           { text: frame.titleAr, tone: 'strong' },
-          { text: ' — ارتدِه ليزيّن صورتك', tone: 'soft' },
+          {
+            text: byGender(reader.gender, ' — ارتدِه ليزيّن صورتك', ' — ارتديه ليزيّن صورتك'),
+            tone: 'soft',
+          },
         ],
       };
     }

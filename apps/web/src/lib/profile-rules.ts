@@ -80,9 +80,17 @@ export const createProfileSchema = z.object({
   displayName: displayNameSchema,
 });
 
+export const GENDERS = ['male', 'female'] as const;
+export const DUEL_OPPONENT_GENDERS = ['any', 'male', 'female'] as const;
+export type GenderValue = (typeof GENDERS)[number];
+export type DuelOpponentGender = (typeof DUEL_OPPONENT_GENDERS)[number];
+
 export const updateProfileSchema = z.object({
   displayName: displayNameSchema,
   bio: bioSchema,
+  /** Empty: not said. */
+  gender: z.preprocess((value) => (value === '' ? null : value), z.enum(GENDERS).nullable()),
+  duelOpponentGender: z.enum(DUEL_OPPONENT_GENDERS),
 });
 
 export { BIO_MAX, DISPLAY_NAME_MAX };

@@ -14,7 +14,7 @@ export interface FrameDef {
   key: FrameKey;
   titleAr: string;
   titleEn: string;
-  /** How to earn it, in one short line. */
+  /** How to earn it, in one short line (verbal nouns, so it reads right for every reader). */
   ruleAr: string;
   award: FrameAward;
   /** For earned frames: the count that unlocks it. */
@@ -28,7 +28,7 @@ export const FRAMES: readonly FrameDef[] = [
     key: 'crown',
     titleAr: 'تاج ديوان',
     titleEn: 'Diwan Crown',
-    ruleAr: 'تصدّر ترتيب موسم من مواسم السجال.',
+    ruleAr: 'تصدُّر ترتيب موسم من مواسم السجال.',
     award: 'granted',
     circle: { cx: 0.5, cy: 0.6997, r: 0.2324 },
   },
@@ -36,7 +36,7 @@ export const FRAMES: readonly FrameDef[] = [
     key: 'poetry-lover',
     titleAr: 'عاشق الشعر',
     titleEn: 'Poetry Lover',
-    ruleAr: 'احفظ ٣٠ بيتًا أو قصيدة أو شاعرًا أو منشورًا.',
+    ruleAr: 'حفظ ٣٠ بيتًا أو قصيدة أو شاعرًا أو منشورًا.',
     award: 'earned',
     target: 30,
     circle: { cx: 0.5, cy: 0.675, r: 0.2696 },
@@ -45,7 +45,7 @@ export const FRAMES: readonly FrameDef[] = [
     key: 'night-reader',
     titleAr: 'رفيق الليل',
     titleEn: 'Night Reader',
-    ruleAr: 'انشر أو ساجل في ٧ ليالٍ مختلفة، بين العاشرة مساءً والرابعة فجرًا.',
+    ruleAr: 'النشر أو السجال في ٧ ليالٍ مختلفة، بين العاشرة مساءً والرابعة فجرًا.',
     award: 'earned',
     target: 7,
     circle: { cx: 0.5, cy: 0.6781, r: 0.2689 },
@@ -62,7 +62,7 @@ export const FRAMES: readonly FrameDef[] = [
     key: 'creative-spark',
     titleAr: 'شعلة الإبداع',
     titleEn: 'Creative Spark',
-    ruleAr: 'اجمع ٢٥ إعجابًا من القرّاء على شعرك وخواطرك.',
+    ruleAr: 'جمع ٢٥ إعجابًا من القرّاء على شعرك وخواطرك.',
     award: 'earned',
     target: 25,
     circle: { cx: 0.5, cy: 0.6875, r: 0.2601 },
@@ -71,7 +71,7 @@ export const FRAMES: readonly FrameDef[] = [
     key: 'challenge-champion',
     titleAr: 'بطل التحدي',
     titleEn: 'Challenge Champion',
-    ruleAr: 'افز في ٢٥ سجالًا.',
+    ruleAr: 'الفوز في ٢٥ سجالًا.',
     award: 'earned',
     target: 25,
     circle: { cx: 0.4991, cy: 0.6595, r: 0.2705 },
@@ -80,7 +80,7 @@ export const FRAMES: readonly FrameDef[] = [
     key: 'high-achiever',
     titleAr: 'عالي الهمة',
     titleEn: 'High Achiever',
-    ruleAr: 'انشر أو ساجل ٧ أيام متتالية.',
+    ruleAr: 'النشر أو السجال ٧ أيام متتالية.',
     award: 'earned',
     target: 7,
     circle: { cx: 0.5, cy: 0.6646, r: 0.2719 },
@@ -89,7 +89,7 @@ export const FRAMES: readonly FrameDef[] = [
     key: 'verse-contributor',
     titleAr: 'راوي القصيد',
     titleEn: 'Verse Contributor',
-    ruleAr: 'انشر ١٠ تسجيلات إلقاء.',
+    ruleAr: 'نشر ١٠ تسجيلات إلقاء.',
     award: 'earned',
     target: 10,
     circle: { cx: 0.5009, cy: 0.6691, r: 0.271 },
@@ -98,7 +98,7 @@ export const FRAMES: readonly FrameDef[] = [
     key: 'majlis-member',
     titleAr: 'أهل المجلس',
     titleEn: 'Majlis Member',
-    ruleAr: 'شارك في المجلس بمنشور أو رد في ١٥ يومًا مختلفًا.',
+    ruleAr: 'المشاركة في المجلس بمنشور أو ردّ في ١٥ يومًا مختلفًا.',
     award: 'earned',
     target: 15,
     circle: { cx: 0.4991, cy: 0.6646, r: 0.2688 },
@@ -107,7 +107,7 @@ export const FRAMES: readonly FrameDef[] = [
     key: 'ambassador',
     titleAr: 'سفير ديوان',
     titleEn: 'Diwan Ambassador',
-    ruleAr: 'ادعُ أصدقاءك إلى ديوان فيبقوا معنا. يُفتح مع الدعوات قريبًا.',
+    ruleAr: 'دعوة الأصدقاء إلى ديوان فيبقون معنا. يُفتح مع الدعوات قريبًا.',
     award: 'soon',
     circle: { cx: 0.5, cy: 0.6646, r: 0.2731 },
   },

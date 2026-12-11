@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { listNotificationViews } from '@/lib/notifications';
+import { listNotificationViews, notificationReader } from '@/lib/notifications';
 import { getViewer } from '@/lib/viewer';
 
 export const dynamic = 'force-dynamic';
@@ -14,7 +14,10 @@ export async function GET() {
     );
   }
   return NextResponse.json(
-    { items: await listNotificationViews(viewer.user.id), ownHandle: viewer.profile.handle },
+    {
+      items: await listNotificationViews(viewer.user.id),
+      reader: await notificationReader(viewer.user.id, viewer.profile.handle),
+    },
     { headers: { 'Cache-Control': 'no-store' } },
   );
 }

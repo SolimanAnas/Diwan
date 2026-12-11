@@ -7,9 +7,12 @@ import { buttonClass } from './ui/button';
 export function FollowButton({
   userId,
   initiallyFollowing,
+  feminine = false,
 }: {
   userId: string;
   initiallyFollowing: boolean;
+  /** The followed reader is a woman: «تتابعها». */
+  feminine?: boolean;
 }) {
   const [following, setFollowing] = useState(initiallyFollowing);
   const [message, setMessage] = useState<string | null>(null);
@@ -36,7 +39,7 @@ export function FollowButton({
         aria-pressed={following}
         className={buttonClass(following ? 'secondary' : 'primary')}
       >
-        {following ? 'تتابعه' : 'تابِع'}
+        {following ? (feminine ? 'تتابعها' : 'تتابعه') : 'تابِع'}
       </button>
       {message ? (
         <span role="status" className="text-sm text-danger">

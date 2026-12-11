@@ -4,6 +4,12 @@ import { pgEnum } from 'drizzle-orm/pg-core';
 
 export const userRole = pgEnum('user_role', ['user', 'moderator', 'admin']);
 
+/** A reader's gender, used to address them and to refer to them correctly in Arabic. */
+export const gender = pgEnum('gender', ['male', 'female']);
+
+/** Whom a reader accepts as an opponent in ranked matchmaking. */
+export const duelOpponentGender = pgEnum('duel_opponent_gender', ['any', 'male', 'female']);
+
 export const consentKind = pgEnum('consent_kind', [
   'audio_recording', // record and process my voice (required for any recording)
   'audio_public_sharing', // allow a recording to be published publicly
