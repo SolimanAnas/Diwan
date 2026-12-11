@@ -151,6 +151,12 @@ export default async function SettingsPage() {
             title="مكتبتي"
             hint="الأبيات والقصائد التي حفظتها"
           />
+          <SettingsLink
+            href="/invite"
+            icon="user-circle"
+            title="ادعُ أصدقاءك"
+            hint="رابط دعوتك، ووسام سفير ديوان"
+          />
         </SettingsGroup>
       ) : (
         <GuestSettings />

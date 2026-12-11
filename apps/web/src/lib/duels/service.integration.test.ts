@@ -7,6 +7,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type * as Frames from '../frames-server';
 import type * as Notifications from '../notifications';
+import type * as Referrals from '../referrals';
 import type * as Voice from '../voice';
 import type * as Career from './career';
 import type * as Service from './service';
@@ -45,6 +46,7 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
   let voice: typeof Voice;
   let notifications: typeof Notifications;
   let frames: typeof Frames;
+  let referrals: typeof Referrals;
 
   async function user(name: string) {
     const id = randomUUID();
@@ -120,6 +122,7 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     voice = await import('../voice');
     notifications = await import('../notifications');
     frames = await import('../frames-server');
+    referrals = await import('../referrals');
   }, 90_000);
 
   afterAll(async () => {
@@ -1087,5 +1090,61 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     await expectCode(service.declineDuelInvite(stranger, declined), 'not_found');
     await service.declineDuelInvite(target, declined);
     expect((await views.getDuelView(declined, host))?.status).toBe('cancelled');
+  });
+
+  it('rewards an invited friend once they are active, and unlocks the ambassador frame', async () => {
+    const inviter = await user('الداعي');
+    const code = await referrals.ensureReferralCode(inviter);
+    expect(await referrals.ensureReferralCode(inviter)).toBe(code);
+
+    // Unknown codes and self-invites are ignored; a reader is recorded only once.
+    expect(await referrals.recordReferral(inviter, code)).toBe(false);
+    expect(await referrals.recordReferral(await user('أول'), 'no-such-code')).toBe(false);
+    const friends: string[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      const friend = await user(`صديق ${i + 1}`);
+      expect(await referrals.recordReferral(friend, code)).toBe(true);
+      expect(await referrals.recordReferral(friend, code)).toBe(false);
+      friends.push(friend);
+    }
+    expect(await referrals.referralStats(inviter)).toEqual({ joined: 3, counted: 0 });
+
+    // A brand new account with a post is not counted yet: it must be a day old.
+    const post = (author: string) =>
+      handle.db.insert(schema.posts).values({
+        authorId: author,
+        kind: 'thought',
+        body: 'خاطرة صديق',
+        attribution: 'original',
+      });
+    await post(friends[0]!);
+    expect(await frames.syncFrames(handle.db, friends[0]!)).toEqual([]);
+    expect(await referrals.referralStats(inviter)).toEqual({ joined: 3, counted: 0 });
+    expect(await notifications.listNotifications(inviter)).toEqual([]);
+
+    // A day on, the post counts: the inviter is told, once.
+    const aged = new Date(Date.now() - 2 * 86_400_000);
+    await handle.db
+      .update(schema.users)
+      .set({ createdAt: aged })
+      .where(eq(schema.users.id, friends[0]!));
+    await frames.syncFrames(handle.db, friends[0]!);
+    await frames.syncFrames(handle.db, friends[0]!);
+    expect(await referrals.referralStats(inviter)).toEqual({ joined: 3, counted: 1 });
+    const inbox = await notifications.listNotifications(inviter);
+    expect(inbox.map((n) => [n.kind, n.actor?.displayName])).toEqual([['referral', 'صديق 1']]);
+
+    // The others are counted when the inviter opens /invite (their posts came later).
+    for (const friend of friends.slice(1)) {
+      await post(friend);
+      await handle.db
+        .update(schema.users)
+        .set({ createdAt: aged })
+        .where(eq(schema.users.id, friend));
+    }
+    expect(await referrals.qualifyPending(inviter)).toBe(2);
+    expect(await referrals.referralStats(inviter)).toEqual({ joined: 3, counted: 3 });
+    expect(await frames.syncFrames(handle.db, inviter)).toEqual(['ambassador']);
+    expect((await frames.getEarnedFrames(inviter)).map((f) => f.key)).toContain('ambassador');
   });
 });

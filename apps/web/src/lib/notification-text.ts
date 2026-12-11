@@ -94,6 +94,16 @@ export function describeNotification(
         href: `/u/${item.actor.handle}`,
         parts: [{ text: byGender(g, 'بدأ ', 'بدأت ') }, who, { text: ' متابعتك' }],
       };
+    case 'referral':
+      if (!who) return null;
+      return {
+        href: '/invite',
+        parts: [
+          { text: 'استحققت مكافأة دعوة صديق: ' },
+          who,
+          { text: byGender(g, ' انضم إلى ديوان وصار من قرّائه', ' انضمّت إلى ديوان وصارت من قرّائه') },
+        ],
+      };
     case 'duel_invite': {
       if (!who || !item.duelId) return null;
       const expires = item.data?.expiresAt ? new Date(item.data.expiresAt) : null;

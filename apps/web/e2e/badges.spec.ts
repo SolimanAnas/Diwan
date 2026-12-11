@@ -16,7 +16,7 @@ test.describe('avatar frames (الأوسمة)', () => {
     await page.goto('/badges');
     const cards = page.getByTestId('frames').getByRole('listitem');
     await expect(cards).toHaveCount(12);
-    await expect(page.getByRole('progressbar')).toHaveCount(7);
+    await expect(page.getByRole('progressbar')).toHaveCount(8);
     await expect(page.getByRole('button', { name: 'ارتدِه' })).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
 
