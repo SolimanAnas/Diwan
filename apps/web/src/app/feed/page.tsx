@@ -19,14 +19,13 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
   const params = await searchParams;
   const viewer = await getViewer();
   const signedIn = Boolean(viewer?.profile);
+  // «اكتشف» comes first: a new reader follows no one yet, so it is what they should land on.
   const tab: 'following' | 'discover' | 'recordings' | 'mine' =
     params.tab === 'recordings'
       ? 'recordings'
-      : !signedIn
-        ? 'discover'
-        : params.tab === 'discover' || params.tab === 'mine'
-          ? params.tab
-          : 'following';
+      : signedIn && (params.tab === 'following' || params.tab === 'mine')
+        ? params.tab
+        : 'discover';
   const cursor = decodeCursor(typeof params.cursor === 'string' ? params.cursor : null);
 
   const feed =
@@ -73,17 +72,17 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
           >
             <Link
               href="/feed"
-              aria-current={tab === 'following' ? 'page' : undefined}
-              className={tabClass(tab === 'following')}
-            >
-              من تتابعهم
-            </Link>
-            <Link
-              href="/feed?tab=discover"
               aria-current={tab === 'discover' ? 'page' : undefined}
               className={tabClass(tab === 'discover')}
             >
               اكتشف
+            </Link>
+            <Link
+              href="/feed?tab=following"
+              aria-current={tab === 'following' ? 'page' : undefined}
+              className={tabClass(tab === 'following')}
+            >
+              من تتابعهم
             </Link>
             <Link
               href="/feed?tab=recordings"
@@ -121,7 +120,7 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
                 </p>
                 <div className="mt-6 flex flex-wrap justify-center gap-3">
                   <ButtonLink href="/compose">انشر بيتًا</ButtonLink>
-                  <Link href="/feed?tab=discover" className={buttonClass('secondary')}>
+                  <Link href="/feed" className={buttonClass('secondary')}>
                     اكتشف
                   </Link>
                 </div>
@@ -141,7 +140,7 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
                 <p className="text-lg">لا منشورات ممن تتابعهم بعد.</p>
                 <p className="mt-2 text-ink-soft">تابع قرّاء من «اكتشف»، أو كن أول من ينشر.</p>
                 <div className="mt-6 flex flex-wrap justify-center gap-3">
-                  <Link href="/feed?tab=discover" className={buttonClass('secondary')}>
+                  <Link href="/feed" className={buttonClass('secondary')}>
                     اكتشف
                   </Link>
                   <ButtonLink href="/compose">انشر بيتًا</ButtonLink>
@@ -184,7 +183,7 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
         {feed.nextCursor ? (
           <div className="mt-3 flex justify-center pb-24 sm:pb-6">
             <Link
-              href={`/feed?${new URLSearchParams({ ...(tab !== 'following' ? { tab } : {}), cursor: feed.nextCursor }).toString()}`}
+              href={`/feed?${new URLSearchParams({ ...(tab !== 'discover' ? { tab } : {}), cursor: feed.nextCursor }).toString()}`}
               className={buttonClass('secondary')}
             >
               منشورات أقدم
