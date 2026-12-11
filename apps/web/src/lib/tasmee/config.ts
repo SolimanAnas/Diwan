@@ -9,5 +9,7 @@ export const TASMEE_MODEL_URLS: string[] = [
 ].filter(Boolean);
 
 export const TASMEE_MODEL_MB = 131;
+/** The Cache Storage bucket the worker keeps the model in (must match tasmee-worker.js). */
+export const TASMEE_MODEL_CACHE = 'diwan-tasmee-model-v1';
 export const TASMEE_WORKER_URL = '/asr/tasmee-worker.js';
 export const TASMEE_VOCAB_URL = '/asr/vocab.json';

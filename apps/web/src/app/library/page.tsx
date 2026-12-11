@@ -16,6 +16,7 @@ import { MetersSection } from '@/components/library-meters';
 import { LetterToggleIndexSection, RhymesIndexSection } from '@/components/rhymes-index-section';
 import { VerifiedSeal } from '@/components/trust-marks';
 import { buttonClass } from '@/components/ui/button';
+import { VoiceSearchButton } from '@/components/voice-search-button';
 import { Verse } from '@/components/verse';
 import {
   eraDisplayName,
@@ -82,7 +83,7 @@ function SearchForm({
             placeholder="ابحث عن بيت، شاعر، أو قصيدة"
             enterKeyHint="search"
             autoComplete="off"
-            className="min-h-12 w-full rounded-full border border-line bg-surface ps-11 pe-2 text-[0.9rem] text-ink shadow-[0_2px_8px_-4px_color-mix(in_srgb,var(--color-ink)_35%,transparent)] placeholder:text-ink-soft/80 hover:border-ink-soft focus:border-accent sm:text-lg"
+            className="min-h-12 w-full rounded-full border border-line bg-surface ps-11 pe-11 text-[0.9rem] text-ink shadow-[0_2px_8px_-4px_color-mix(in_srgb,var(--color-ink)_35%,transparent)] placeholder:text-ink-soft/80 hover:border-ink-soft focus:border-accent sm:text-lg"
           />
           <button
             type="submit"
@@ -100,6 +101,7 @@ function SearchForm({
               <path d="m16 16 4 4" />
             </svg>
           </button>
+          <VoiceSearchButton inputId="library-q" />
         </div>
       </div>
 

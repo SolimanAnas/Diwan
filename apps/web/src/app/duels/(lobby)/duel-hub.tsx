@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { SegmentedControl } from '@/components/segmented-control';
+import { VoiceModelPrompt } from '@/components/voice-model-prompt';
 import { Button } from '@/components/ui/button';
 import { NewDuelForm, type DuelOpponent } from './new-duel-form';
 import { RankedQueueCard } from './ranked-queue-card';
@@ -41,6 +42,7 @@ export function DuelHub({
 
   return (
     <>
+      <VoiceModelPrompt className="mt-4" />
       <section aria-labelledby="start-duel-heading" className="mt-4">
         <div className="mb-2 flex items-center justify-between gap-2">
           <h2 id="start-duel-heading" className="font-brand text-xl font-bold">
