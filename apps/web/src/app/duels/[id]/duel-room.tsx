@@ -524,7 +524,7 @@ function ConsentPanel({ mock, onGranted }: { mock: boolean; onGranted: () => voi
         <li>نحفظ التسجيل في مساحة خاصة. لا يسمعه إلا أنت وخصمك في هذا السجال.</li>
         <li>
           {mock
-            ? 'التعرّف على الكلام الآن في وضع تجريبي: لا يُرسل صوتك إلى أي جهة خارجية، وستكتب نص البيت بنفسك بعد التسجيل.'
+            ? 'لا نرسل صوتك إلى خدمة خارجية. يحوّل جهازك أو متصفحك إلقاءك إلى نص، فلا تحتاج إلى الكتابة.'
             : 'يُرسل التسجيل إلى خدمة التعرّف على الكلام لتحويله إلى نص فقط.'}
         </li>
         <li>
@@ -742,7 +742,8 @@ function RecitePanel({
   const dictating = dictation.choice === 'browser' || dictation.choice === 'offline';
   return (
     <div className="mt-3 space-y-3">
-      {view.mockRecognizer && consented ? (
+      {/* Until the player picks how to turn speech into text, the picker below says it all. */}
+      {view.mockRecognizer && consented && !(canDictate && dictation.choice === null) ? (
         <p className="text-sm text-ink-soft" data-testid="mock-notice">
           {dictating ? (
             <>
@@ -751,7 +752,9 @@ function RecitePanel({
             </>
           ) : (
             <>
-              وضع تجريبي: نحفظ تسجيلك ليسمعه خصمك ولا نحوّله إلى نص، فاكتب نصه بعد التسجيل.
+              {canDictate
+                ? 'التحويل إلى نص متوقف: نحفظ تسجيلك ليسمعه خصمك، واكتب نصه بعد التسجيل.'
+                : 'متصفحك لا يحوّل الكلام إلى نص: نحفظ تسجيلك ليسمعه خصمك، واكتب نصه بعد التسجيل.'}
               {canDictate && dictation.choice === 'off' ? (
                 <>
                   {' '}

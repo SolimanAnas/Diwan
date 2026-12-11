@@ -39,9 +39,11 @@ test('practice duel: record, type what was recited, the library answers, recordi
 
   // Consent comes first, then the microphone (Chromium's fake device).
   await expect(page.getByRole('button', { name: 'سجّل بيتك' })).toHaveCount(0);
-  await expect(page.getByText('لا يُرسل صوتك إلى أي جهة خارجية')).toBeVisible();
+  await expect(page.getByText('لا نرسل صوتك إلى خدمة خارجية')).toBeVisible();
   await page.getByRole('button', { name: 'أوافق، لنسجّل' }).click();
-  await expect(page.getByTestId('mock-notice')).toBeVisible();
+  // Before a choice, only the speech-to-text picker shows (no «write it yourself» notice).
+  await expect(page.getByTestId('dictation-setting')).toBeVisible();
+  await expect(page.getByTestId('mock-notice')).toHaveCount(0);
   await page.getByRole('button', { name: 'سجّل بيتك' }).click();
   await page.getByRole('button', { name: 'أوقف التسجيل' }).waitFor();
   await page.waitForTimeout(1_500);
