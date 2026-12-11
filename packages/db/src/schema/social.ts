@@ -209,7 +209,10 @@ export const pollVotes = pgTable(
       .references(() => pollOptions.id, { onDelete: 'cascade' }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.postId, t.userId] }), index('poll_votes_option_idx').on(t.optionId)],
+  (t) => [
+    primaryKey({ columns: [t.postId, t.userId] }),
+    index('poll_votes_option_idx').on(t.optionId),
+  ],
 );
 
 export const postReactions = pgTable(
