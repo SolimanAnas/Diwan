@@ -5,6 +5,7 @@ import { getDb } from './db';
 import { serverEnv } from './env';
 import { FRAMES, isFrameKey, longestDailyRun, type FrameKey } from './frames';
 import { notifyInTransaction } from './notifications';
+import { countedReferrals, qualifyReferral } from './referrals';
 
 const { userFrames, profiles, users } = schema;
 
@@ -48,6 +49,7 @@ export async function frameProgress(
       (SELECT count(DISTINCT (created_at AT TIME ZONE ${ZONE})::date)::int FROM posts
          WHERE author_id = ${userId} AND deleted_at IS NULL) AS majlis_days
   `);
+  const friends = await countedReferrals(db, userId);
   const days = await db.execute<{ day: string }>(sql`
     SELECT DISTINCT to_char(at AT TIME ZONE ${ZONE}, 'YYYY-MM-DD') AS day FROM (
       SELECT created_at AS at FROM posts WHERE author_id = ${userId} AND deleted_at IS NULL
@@ -66,6 +68,7 @@ export async function frameProgress(
     'high-achiever': longestDailyRun(days.map((row) => row.day)),
     'verse-contributor': counts?.recitations ?? 0,
     'majlis-member': counts?.majlis_days ?? 0,
+    ambassador: friends,
   };
 }
 
@@ -74,6 +77,10 @@ export async function frameProgress(
  * if the activity behind them later shrinks (a deleted post, an unsaved verse).
  */
 export async function syncFrames(db: Db | Tx, userId: string): Promise<FrameKey[]> {
+  // A friend who came by this reader's invite counts once they are active: tell the
+  // inviter, and let their ambassador frame follow.
+  const inviter = await qualifyReferral(db, userId);
+  if (inviter) await syncFrames(db, inviter);
   const progress = await frameProgress(db, userId);
   const due = FRAMES.filter(
     (frame) =>
