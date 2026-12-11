@@ -48,7 +48,7 @@ export default async function HomePage() {
     <>
       <HomeHero name={brand.name} />
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
-        <div className="relative -mt-3 pb-4 sm:mt-0 sm:pt-6 sm:pb-10">
+        <div className="relative -mt-6 pb-4 sm:-mt-10 sm:pt-6 sm:pb-10">
           {verse ? (
             <VerseShowcase initialVerse={verse} />
           ) : (

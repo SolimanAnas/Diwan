@@ -566,7 +566,8 @@
   width: 100%;
 }
 .verse-card .verse-hero {
-  font-size: min(9.5cqw, calc(79.8cqw / (var(--chars, 30) * 0.3)));
+  /* 7/8 of the size that fills the frame (a step smaller than the frame allows). */
+  font-size: calc(min(9.5cqw, calc(79.8cqw / (var(--chars, 30) * 0.3))) * 0.875);
   font-weight: 400;
   color: #4a2a14;
   line-height: 1.55;
@@ -874,8 +875,9 @@
 }
 [data-theme='dark'] .home-hero-name {
   color: #f3e0ad;
-  filter: drop-shadow(0 0 3px rgb(255 240 190 / 0.85)) drop-shadow(0 0 12px rgb(245 204 106 / 0.68))
-    drop-shadow(0 0 28px rgb(232 175 68 / 0.48));
+  /* A soft halo, not a lamp: enough to lift the gilt off the night sky. */
+  filter: drop-shadow(0 0 2px rgb(255 240 190 / 0.55)) drop-shadow(0 0 8px rgb(245 204 106 / 0.32))
+    drop-shadow(0 0 18px rgb(232 175 68 / 0.18));
 }
 [data-theme='dark'] .home-hero-tagline {
   color: #fcf1cf;
