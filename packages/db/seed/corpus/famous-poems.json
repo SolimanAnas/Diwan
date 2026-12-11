@@ -1,0 +1,4358 @@
+{
+  "sources": [
+    {
+      "key": "scrapper2-vetted-canon",
+      "kind": "digital_reference",
+      "title": "عيون الشعر العربي الكلاسيكي والحديث المراجَع (scrapper_2)",
+      "publisher": "Diwan Editorial Canon Batch (vetted scrapper_2)",
+      "rightsStatus": "public_domain",
+      "notes": "أشهر القصائد والعيون الشعرية العربية عبر العصور من الأرشيف المراجَع scrapper_2."
+    },
+    {
+      "key": "ws-abu-al-atahiya-bakaytu-ala-al-shabab",
+      "kind": "digital_reference",
+      "title": "بكيت على الشباب بدمع عيني — ويكي مصدر",
+      "url": "https://ar.wikisource.org/w/index.php?oldid=450354",
+      "revision": "oldid 450354",
+      "accessedOn": "2026-12-11",
+      "license": "CC BY-SA 4.0 (transcription)",
+      "rightsStatus": "licensed",
+      "notes": "Verification reference only; our text is an editorial transcription."
+    },
+    {
+      "key": "ws-al-qahtani-nuniyya",
+      "kind": "digital_reference",
+      "title": "نونية القحطاني — ويكي مصدر",
+      "url": "https://ar.wikisource.org/w/index.php?oldid=432690",
+      "revision": "oldid 432690",
+      "accessedOn": "2026-12-11",
+      "license": "CC BY-SA 4.0 (transcription)",
+      "rightsStatus": "licensed",
+      "notes": "Verification reference only; our text is an editorial transcription."
+    },
+    {
+      "key": "katara-muhammad-al-mabuth",
+      "kind": "digital_reference",
+      "title": "قصيدة «محمد المبعوث» لحسان بن ثابت — جائزة كتارا لشاعر الرسول",
+      "publisher": "جائزة كتارا لشاعر الرسول",
+      "url": "https://katarapoet.com/%D9%82%D8%B5%D9%8A%D8%AF%D8%A9-%D9%85%D8%AD%D9%85%D8%AF-%D8%A7%D9%84%D9%85%D8%A8%D8%B9%D9%88%D8%AB-%D9%84%D8%AD%D8%B3%D8%A7%D9%86-%D8%A8%D9%86-%D8%AB%D8%A7%D8%A8%D8%AA/",
+      "accessedOn": "2026-12-11",
+      "rightsStatus": "unknown",
+      "notes": "Reference only; the page cites no edition. Our text is an editorial transcription."
+    },
+    {
+      "key": "diwanalarab-uluww-fi-al-mamat",
+      "kind": "digital_reference",
+      "title": "علو في الممات قصيدة الأنباري — ديوان العرب",
+      "authorOrEditor": "فاروق مواسي",
+      "publisher": "ديوان العرب",
+      "url": "https://www.diwanalarab.com/%D8%B9%D9%84%D9%88-%D9%81%D9%8A-%D8%A7%D9%84%D9%85%D9%85%D8%A7%D8%AA-%D9%82%D8%B5%D9%8A%D8%AF%D8%A9-%D8%A7%D9%84%D8%A3%D9%86%D8%A8%D8%A7%D8%B1%D9%8A.html",
+      "accessedOn": "2026-12-11",
+      "rightsStatus": "unknown",
+      "notes": "Reference only; the article cites al-Zirikli, al-A‘lam 6:312, and Ibn Khallikan. Our text is an editorial transcription."
+    },
+    {
+      "key": "wp-al-munfarija",
+      "kind": "digital_reference",
+      "title": "القصيدة المنفرجة — ويكيبيديا",
+      "url": "https://ar.wikipedia.org/w/index.php?oldid=76894293",
+      "revision": "oldid 76894293",
+      "accessedOn": "2026-12-11",
+      "license": "CC BY-SA 4.0 (transcription)",
+      "rightsStatus": "licensed",
+      "notes": "Verification reference only; the article cites Jami‘ al-Kutub al-Islamiyya (ketabonline). Our text is an editorial transcription."
+    }
+  ],
+  "poets": [
+    {
+      "key": "amr-bin-al-ahtam",
+      "slug": "amr-bin-al-ahtam",
+      "nameAr": "عمرو بن الأهتم",
+      "fullNameAr": "عمرو بن سنان بن سمي المنقري",
+      "era": "early-islamic",
+      "deathYearAh": 57,
+      "deathYearCe": 676
+    },
+    {
+      "key": "qatari-bin-al-fujaa",
+      "slug": "qatari-bin-al-fujaa",
+      "nameAr": "قطري بن الفجاءة",
+      "fullNameAr": "قطري بن الفجاءة المازني التميمي",
+      "era": "umayyad",
+      "deathYearAh": 78,
+      "deathYearCe": 697
+    },
+    {
+      "key": "al-khansa",
+      "slug": "al-khansa",
+      "nameAr": "الخنساء",
+      "fullNameAr": "تماضر بنت عمرو السلمية",
+      "era": "early-islamic",
+      "deathYearAh": 24,
+      "deathYearCe": 645
+    },
+    {
+      "key": "imru-al-qays",
+      "slug": "imru-al-qays",
+      "nameAr": "امرؤ القيس",
+      "fullNameAr": "امرؤ القيس بن حجر الكندي",
+      "era": "jahili"
+    },
+    {
+      "key": "al-mutawakkil-al-laythi",
+      "slug": "al-mutawakkil-al-laythi",
+      "nameAr": "المُتوَكِّل اللّيثي",
+      "era": "umayyad",
+      "deathYearAh": 85,
+      "deathYearCe": 704
+    },
+    {
+      "key": "al-mutanabbi",
+      "slug": "al-mutanabbi",
+      "nameAr": "المتنبي",
+      "fullNameAr": "أبو الطيب أحمد بن الحسين المتنبي",
+      "era": "abbasid",
+      "birthYearCe": 915,
+      "deathYearCe": 965,
+      "birthYearAh": 303,
+      "deathYearAh": 354
+    },
+    {
+      "key": "miskin-al-darimi",
+      "slug": "miskin-al-darimi",
+      "nameAr": "مسكين الدارمي",
+      "fullNameAr": "ربيعة بن عامر بن أنيف الدارمي",
+      "era": "umayyad",
+      "deathYearAh": 89,
+      "deathYearCe": 708
+    },
+    {
+      "key": "abda-bin-al-tabib",
+      "slug": "abda-bin-al-tabib",
+      "nameAr": "عبدة بن الطبيب",
+      "fullNameAr": "يزيد بن عمرو التميمي",
+      "era": "early-islamic",
+      "deathYearAh": 25,
+      "deathYearCe": 645
+    },
+    {
+      "key": "ibn-faris",
+      "slug": "ibn-faris",
+      "nameAr": "ابن فارس",
+      "fullNameAr": "أبو الحسين أحمد بن فارس بن زكريا الرازي",
+      "era": "abbasid",
+      "deathYearAh": 395,
+      "deathYearCe": 1004
+    },
+    {
+      "key": "abu-al-atahiya",
+      "slug": "abu-al-atahiya",
+      "nameAr": "أبو العتاهية",
+      "fullNameAr": "إسماعيل بن القاسم العنزي",
+      "era": "abbasid",
+      "deathYearAh": 211,
+      "deathYearCe": 826
+    },
+    {
+      "key": "al-qahtani",
+      "slug": "al-qahtani",
+      "nameAr": "القحطاني",
+      "fullNameAr": "أبو محمد عبد الله بن محمد الأندلسي القحطاني",
+      "era": "andalusian"
+    },
+    {
+      "key": "hassan-bin-thabit",
+      "slug": "hassan-bin-thabit",
+      "nameAr": "حسان بن ثابت",
+      "fullNameAr": "حسان بن ثابت الأنصاري",
+      "era": "early-islamic",
+      "deathYearAh": 54,
+      "deathYearCe": 674
+    },
+    {
+      "key": "ibn-al-anbari-abu-al-hasan",
+      "slug": "ibn-al-anbari-abu-al-hasan",
+      "nameAr": "أبو الحسن الأنباري",
+      "fullNameAr": "أبو الحسن محمد بن عمر بن يعقوب الأنباري",
+      "era": "abbasid"
+    },
+    {
+      "key": "ibn-al-nahwi",
+      "slug": "ibn-al-nahwi",
+      "nameAr": "ابن النحوي",
+      "fullNameAr": "أبو الفضل يوسف بن محمد بن يوسف التوزري",
+      "era": "andalusian",
+      "birthYearAh": 433,
+      "deathYearAh": 513,
+      "birthYearCe": 1041,
+      "deathYearCe": 1119
+    }
+  ],
+  "poems": [
+    {
+      "key": "amr-bin-al-ahtam-s2-135-17",
+      "slug": "amr-bin-al-ahtam-s2-135-17",
+      "poet": "amr-bin-al-ahtam",
+      "titleAr": "أَلا طَرَقَت أَسماءُ وَهِيَ طَروقُ",
+      "form": "classical",
+      "meter": "tawil",
+      "rhymeLetter": "ق",
+      "completeness": "complete",
+      "source": "scrapper2-vetted-canon",
+      "sourceLocator": "poets/135.txt#17",
+      "textOrigin": "source_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 676 CE; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-11",
+        "note": "نصّ مطابق لسجلّ المصدر poets/135.txt#17 (scrapper_2) بعد ضبط الفواصل وإزالة الوسوم"
+      },
+      "editorialNote": "من القصائد المشهورة الناقصة من المكتبة، أُضيفت في 2026-12-11.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "أَلا طَرَقَت أَسماءُ وَهِيَ طَروقُ",
+          "ajuz": "وَبانَت عَلى أَنَّ الخَيالَ يَشوقُ",
+          "sourceLine": 1
+        },
+        {
+          "sadr": "بِحاجَةٍ مَحزونٍ كَأَنَ فُؤادَهُ",
+          "ajuz": "جَناحٌ وَهي عَظماهُ فَهوَ خَفوقُ",
+          "sourceLine": 2
+        },
+        {
+          "sadr": "وَهانَ عَلى أَسماءَ أَن شَطَّتِ النَوى",
+          "ajuz": "يَحنُّ اِلَيها وَالِهٌ وَيَتوقُ",
+          "sourceLine": 3
+        },
+        {
+          "sadr": "ذَريني فَإِنَّ البُخلَ يا أُمَّ هَيثَمٍ",
+          "ajuz": "لِصالِحِ أَخلاقِ الرِجالِ سَروقُ",
+          "sourceLine": 4
+        },
+        {
+          "sadr": "ذَريني وَحُطّي في هَواي فَإِنَّني",
+          "ajuz": "عَلى الحَسَبِ الزاكي الرَفيعِ شَفيقُ",
+          "sourceLine": 5
+        },
+        {
+          "sadr": "وَإِنّي كَريمٌ ذُو عيالٍ تَهُمُّني",
+          "ajuz": "نَوائِبُ يَغشى رُزؤُها وَحقوقُ",
+          "sourceLine": 6
+        },
+        {
+          "sadr": "وَمُستَنبِحٍ بَعدَ الهُدوءِ دَعوَتُهُ",
+          "ajuz": "وَقَد حانَ مِن نَجم الشِتاءِ خُفوقُ",
+          "sourceLine": 7
+        },
+        {
+          "sadr": "يُعالِجُ عِرنيناً مِنَ الليلِ بارِداً",
+          "ajuz": "تَلُفُّ رياحٌ ثَوبَهُ وَبُروقُ",
+          "sourceLine": 8
+        },
+        {
+          "sadr": "تَأَلَّقَ في عَينٍ مِنَ المُزنِ وَادِقٍ",
+          "ajuz": "لَهُ هَيدَبٌ داني السَحابِ دَفوقُ",
+          "sourceLine": 9
+        },
+        {
+          "sadr": "أَضفتُ فَلم أُفحش عَلَيهِ وَلَم أَقُل",
+          "ajuz": "لِأَحرِمَه إِنَّ المَكانَ مَضيقُ",
+          "sourceLine": 10
+        },
+        {
+          "sadr": "فَقُلتُ لَهُ أَهلاً وَسَهلاً وَمَرحَباً",
+          "ajuz": "فَهَذا صَبوحٌ راهِنٌ وَصَديقُ",
+          "sourceLine": 11
+        },
+        {
+          "sadr": "وَضاحَكتُهُ مِن قَبلِ عِرفاني اِسمَهُ",
+          "ajuz": "لِيَأنَسَ بِي إِنَّ الكَريمَ رَفيقُ",
+          "sourceLine": 12
+        },
+        {
+          "sadr": "وَقُمتُ إِلى البَركِ الهَواجِدِ فَاِتَّقَت",
+          "ajuz": "مَقاحيدُ كُومٌ كَالمَجادِلِ رُوقُ",
+          "sourceLine": 13
+        },
+        {
+          "sadr": "بِأَدماءَ مِرباعِ النَتاجِ كَأَنَّها",
+          "ajuz": "إِذا عَرَضَت دونَ العِشارِ فَنيقُ",
+          "sourceLine": 14
+        },
+        {
+          "sadr": "بِضَربَةِ ساقٍ أَو بِنَجلاءَ ثَرَّةٍ",
+          "ajuz": "لَها مِن أَمام المَنكِبَين فَتيقُ",
+          "sourceLine": 15
+        },
+        {
+          "sadr": "وَقامَ إِلَيها الجازِرانِ فأَوفَدا",
+          "ajuz": "يُطيرانِ عَنها الجِلدَ وَهِيَ تَفوقُ",
+          "sourceLine": 16
+        },
+        {
+          "sadr": "فَجُرَّ إِلَينا ضَرعُها وَسَنامُها",
+          "ajuz": "وَأَزهَرُ يَحبو لِلقيامِ عَتيقُ",
+          "sourceLine": 17
+        },
+        {
+          "sadr": "بَقيرٌ جَلا بِالسَيفِ عَنهُ غِشاءَهُ",
+          "ajuz": "أَخٌ بِإِخاءِ الصالِحينَ رَفيقُ",
+          "sourceLine": 18
+        },
+        {
+          "sadr": "فَباتَ لَنا مِنها وَلِلضَّيفِ مَوهِناً",
+          "ajuz": "شِواءٌ سَمينٌ زاهِقٌ وَغَبوقُ",
+          "sourceLine": 19
+        },
+        {
+          "sadr": "وَباتَ لَهُ دونَ الصَبا وَهِيَ قَرَّةٌ",
+          "ajuz": "لِحافٌ وَمَصقولُ الكِساءِ رَقيقُ",
+          "sourceLine": 20
+        },
+        {
+          "sadr": "وَكُلُّ كَريمٍ يَتَّقي الذَمَّ بِالقِرى",
+          "ajuz": "وَلِلخَيرِ بَينَ الصالِحينَ طَريقُ",
+          "sourceLine": 21
+        },
+        {
+          "sadr": "لَعَمرُكَ ما ضاقَت بِلادٌ بِأَهلِها",
+          "ajuz": "وَلَكِنَّ أَخلاقَ الرِجالِ تَضيقُ",
+          "sourceLine": 22
+        },
+        {
+          "sadr": "نَمَتني عُروقٌ مِن زُرارَة لِلعُلى",
+          "ajuz": "وَمِن فَدَكيٍّ وَالأَشَدِّ عُروقُ",
+          "sourceLine": 23
+        },
+        {
+          "sadr": "مَكارِمُ يَجعَلنَ الفَتى في أُرومَةٍ",
+          "ajuz": "يَفاعٍ وَبَعضُ الوالِدين دَقيقُ",
+          "sourceLine": 24
+        }
+      ]
+    },
+    {
+      "key": "qatari-bin-al-fujaa-s2-565-4",
+      "slug": "qatari-bin-al-fujaa-s2-565-4",
+      "poet": "qatari-bin-al-fujaa",
+      "titleAr": "أَقولُ لَها وَقَد طارَت شَعاعاً",
+      "form": "classical",
+      "meter": "wafir",
+      "rhymeLetter": "ع",
+      "completeness": "complete",
+      "source": "scrapper2-vetted-canon",
+      "sourceLocator": "poets/565.txt#4",
+      "textOrigin": "source_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 697 CE; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-11",
+        "note": "نصّ مطابق لسجلّ المصدر poets/565.txt#4 (scrapper_2) بعد ضبط الفواصل وإزالة الوسوم"
+      },
+      "editorialNote": "من القصائد المشهورة الناقصة من المكتبة، أُضيفت في 2026-12-11.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "أَقولُ لَها وَقَد طارَت شَعاعاً",
+          "ajuz": "مِنَ الأَبطالِ وَيحَكَ لَن تُراعي",
+          "sourceLine": 1
+        },
+        {
+          "sadr": "فَإِنَّكِ لَو سَأَلتِ بَقاءَ يَومٍ",
+          "ajuz": "عَلى الأَجَلِ الَّذي لَكِ لَم تُطاعي",
+          "sourceLine": 2
+        },
+        {
+          "sadr": "فَصَبراً في مَجالِ المَوتِ صَبراً",
+          "ajuz": "فَما نَيلُ الخُلودِ بِمُستَطاعِ",
+          "sourceLine": 3
+        },
+        {
+          "sadr": "وَلا ثَوبُ البَقاءِ بِثَوبِ عِزٍّ",
+          "ajuz": "فَيُطوى عَن أَخي الخَنعِ اليُراعُ",
+          "sourceLine": 4
+        },
+        {
+          "sadr": "سَبيلُ المَوتِ غايَةُ كُلِّ حَيٍّ",
+          "ajuz": "فَداعِيَهُ لِأَهلِ الأَرضِ داعي",
+          "sourceLine": 5
+        },
+        {
+          "sadr": "وَمَن لا يُعتَبَط يَسأَم وَيَهرَم",
+          "ajuz": "وَتُسلِمهُ المَنونُ إِلى اِنقِطاعِ",
+          "sourceLine": 6
+        },
+        {
+          "sadr": "وَما لِلمَرءِ خَيرٌ في حَياةٍ",
+          "ajuz": "إِذا ما عُدَّ مِن سَقَطِ المَتاعِ",
+          "sourceLine": 7
+        }
+      ]
+    },
+    {
+      "key": "al-khansa-s2-16-15",
+      "slug": "al-khansa-s2-16-15",
+      "poet": "al-khansa",
+      "titleAr": "أَعَينَيَّ جودا وَلا تَجمُدا",
+      "form": "classical",
+      "meter": "mutaqarib",
+      "rhymeLetter": "د",
+      "completeness": "complete",
+      "source": "scrapper2-vetted-canon",
+      "sourceLocator": "poets/16.txt#15",
+      "textOrigin": "source_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 644 CE; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-11",
+        "note": "نصّ مطابق لسجلّ المصدر poets/16.txt#15 (scrapper_2) بعد ضبط الفواصل وإزالة الوسوم"
+      },
+      "editorialNote": "من القصائد المشهورة الناقصة من المكتبة، أُضيفت في 2026-12-11.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "أَعَينَيَّ جودا وَلا تَجمُدا",
+          "ajuz": "أَلا تَبكِيانِ لِصَخرِ النَدى",
+          "sourceLine": 1
+        },
+        {
+          "sadr": "أَلا تَبكِيانِ الجَريءَ الجَميلَ",
+          "ajuz": "أَلا تَبكِيانِ الفَتى السَيِّدا",
+          "sourceLine": 2
+        },
+        {
+          "sadr": "طَويلَ النِجادِ رَفيعَ العِمادِ",
+          "ajuz": "سادَ عَشيرَتَهُ أَمرَدا",
+          "sourceLine": 3
+        },
+        {
+          "sadr": "إِذا القَومُ مَدّوا بِأَيديهِمِ",
+          "ajuz": "إِلى المَجدِ مَدَّ إِلَيهِ يَدا",
+          "sourceLine": 4
+        },
+        {
+          "sadr": "فَنالَ الَّذي فَوقَ أَيديهِمِ",
+          "ajuz": "مِنَ المَجدِ ثُمَّ مَضى مُصعِدا",
+          "sourceLine": 5
+        },
+        {
+          "sadr": "يُكَلِّفُهُ القَومُ ما عالُهُم",
+          "ajuz": "وَإِن كانَ أَصغَرَهُم مَولِدا",
+          "sourceLine": 6
+        },
+        {
+          "sadr": "تَرى المَجدَ يَهوي إِلى بَيتِهِ",
+          "ajuz": "يَرى أَفضَلَ الكَسبِ أَن يُحمَدا",
+          "sourceLine": 7
+        },
+        {
+          "sadr": "وَإِن ذُكِرَ المَجدُ أَلفَيتَهُ",
+          "ajuz": "تَأَزَّرَ بِالمَجدِ ثُمَّ اِرتَدى",
+          "sourceLine": 8
+        }
+      ]
+    },
+    {
+      "key": "imru-al-qays-s2-12-8",
+      "slug": "imru-al-qays-s2-12-8",
+      "poet": "imru-al-qays",
+      "titleAr": "لِمَن طَلَلٌ أَبصَرتُهُ فَشَجاني",
+      "form": "classical",
+      "meter": "tawil",
+      "rhymeLetter": "ن",
+      "completeness": "complete",
+      "source": "scrapper2-vetted-canon",
+      "sourceLocator": "poets/12.txt#8",
+      "textOrigin": "source_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 544 CE; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-11",
+        "note": "نصّ مطابق لسجلّ المصدر poets/12.txt#8 (scrapper_2) بعد ضبط الفواصل وإزالة الوسوم"
+      },
+      "editorialNote": "من القصائد المشهورة الناقصة من المكتبة، أُضيفت في 2026-12-11.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "لِمَن طَلَلٌ أَبصَرتُهُ فَشَجاني",
+          "ajuz": "كَخَطِّ زَبورٍ في عَسيبِ يَمانِ",
+          "sourceLine": 1
+        },
+        {
+          "sadr": "دِيارٌ لِهِندٍ وَالرَبابِ وَفَرتَني",
+          "ajuz": "لَيالِيَنا بِالنَعفِ مِن بَدَلانِ",
+          "sourceLine": 2
+        },
+        {
+          "sadr": "لَيالِيَ يَدعوني الهَوى فَأُجيبَهُ",
+          "ajuz": "وَأَعيُنُ مَن أَهوى إِلَيَّ رَواني",
+          "sourceLine": 3
+        },
+        {
+          "sadr": "فَإِن أُمسِ مَكروباً فَيا رُبَّ بَهمَةٍ",
+          "ajuz": "كَشَفتُ إِذا ما اِسوَدَّ وَجهُ جَبانِ",
+          "sourceLine": 4
+        },
+        {
+          "sadr": "وَإِن أُمسِ مَكروباً فَيا رُبَّ قَينَةٍ",
+          "ajuz": "مُنَعَّمَةٍ أَعمَلتُها بِكِرانِ",
+          "sourceLine": 5
+        },
+        {
+          "sadr": "لَها مِزهَرٌ يَعلو الخَميسَ بِصَوتِهِ",
+          "ajuz": "أَجَشُّ إِذا ما حَرَّكَتهُ اليَدانِ",
+          "sourceLine": 6
+        },
+        {
+          "sadr": "وَإِن أُمسِ مَكروباً فَيا رُبَّ غارَةٍ",
+          "ajuz": "شَهِدتُ عَلى أَقَبِّ رَخوِ اللَبانِ",
+          "sourceLine": 7
+        },
+        {
+          "sadr": "عَلى رَبَذٍ يَزدادُ عَفواً إِذا جَرى",
+          "ajuz": "مِسَحٍّ حَثيثِ الرَكضِ وَالزَأَلانِ",
+          "sourceLine": 8
+        },
+        {
+          "sadr": "وَيَخدي عَلى صُمٍّ صِلابٍ مَلاطِسٍ",
+          "ajuz": "شَديداتِ عَقدٍ لَيِّناتِ مَتانِ",
+          "sourceLine": 9
+        },
+        {
+          "sadr": "وَغَيثٍ مِنَ الوَسمِيِّ حُوٍّ تِلاعُهُ",
+          "ajuz": "تَبَطَّنتُهُ بِشيظَمٍ صَلِتانِ",
+          "sourceLine": 10
+        },
+        {
+          "sadr": "مِكَرٍّ مِفَرٍّ مُقبِلٍ مُدبِرٍ مَعاً",
+          "ajuz": "كَتَيسِ ظِباءِ الحُلَّبِ الغَذَوانِ",
+          "sourceLine": 11
+        },
+        {
+          "sadr": "إِذا ما جَنَبناهُ تَأَوَّدَ مَتنُهُ",
+          "ajuz": "كَعِرقِ الرُخامى اِهتَزَّ في الهَطَلانِ",
+          "sourceLine": 12
+        },
+        {
+          "sadr": "تَمَتَّع مِنَ الدُنيا فَإِنَّكَ فاني",
+          "ajuz": "مِنَ النَشَواتِ وَالنِساءِ الحِسانِ",
+          "sourceLine": 13
+        },
+        {
+          "sadr": "مِنَ البيضِ كَالآرامِ وَالأُدمِ كَالدُمى",
+          "ajuz": "حَواصِنُها وَالمُبرِقاتِ الرَواني",
+          "sourceLine": 14
+        },
+        {
+          "sadr": "أَمِن ذِكرِ نَبهانِيَّةٍ حَلَّ أَهلُها",
+          "ajuz": "بِجِزعِ المَلا عَيناكَ تَبتَدِرانِ",
+          "sourceLine": 15
+        },
+        {
+          "sadr": "فَدَمعُهُما سَكبٌ وَسَحٌّ وَدَيمَةٌ",
+          "ajuz": "وَرَشٌّ وَتَوكافٌ وَتَنهَمِلانِ",
+          "sourceLine": 16
+        },
+        {
+          "sadr": "كَأَنَّهُما مَزادَتا مُتَعَجِّلٍ",
+          "ajuz": "فَرِيّانِ لَمّا تُسلَقا بِدِهانِ",
+          "sourceLine": 17
+        }
+      ]
+    },
+    {
+      "key": "al-mutawakkil-al-laythi-s2-744-28",
+      "slug": "al-mutawakkil-al-laythi-s2-744-28",
+      "poet": "al-mutawakkil-al-laythi",
+      "titleAr": "يا أَيُّها الرَجُلُ المُعَلِّمُ غَيرَهُ",
+      "form": "classical",
+      "meter": "kamil",
+      "rhymeLetter": "م",
+      "completeness": "complete",
+      "source": "scrapper2-vetted-canon",
+      "sourceLocator": "poets/744.txt#28",
+      "textOrigin": "source_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 704 CE; the work is in the public domain.",
+      "attributionConfidence": "disputed",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-11",
+        "note": "نصّ مطابق لسجلّ المصدر poets/744.txt#28 (scrapper_2) بعد ضبط الفواصل وإزالة الوسوم"
+      },
+      "editorialNote": "من القصائد المشهورة الناقصة من المكتبة، أُضيفت في 2026-12-11. تُنسب الأبيات أيضًا إلى أبي الأسود الدؤلي، وأثبتناها للمتوكل الليثي كما في المصدر.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "يا أَيُّها الرَجُلُ المُعَلِّمُ غَيرَهُ",
+          "ajuz": "هَلا لِنَفسِكَ كانَ ذا التَعليمُ",
+          "sourceLine": 1
+        },
+        {
+          "sadr": "تَصِفُ الدَّواءَ لِذي السَّقامِ وَذي الضَّنا",
+          "ajuz": "كيما يَصحّ بِهِ وَأَنتَ سَقيمُ",
+          "sourceLine": 2
+        },
+        {
+          "sadr": "وَتَراكَ تُصلِحُ بالرشادِ عُقولَنا",
+          "ajuz": "أَبَداً وَأَنتَ مِن الرَّشادِ عَديمُ",
+          "sourceLine": 3
+        },
+        {
+          "sadr": "فابدأ بِنَفسِكَ فانهَها عَن غَيِّها",
+          "ajuz": "فَإِذا اِنتَهَت عَنهُ فأنتَ حَكيمُ",
+          "sourceLine": 4
+        },
+        {
+          "sadr": "فَهُناكَ يُقبَلُ ما تَقولُ وَيَهتَدي",
+          "ajuz": "بِالقَولِ منك وَينفَعُ التعليمُ",
+          "sourceLine": 5
+        },
+        {
+          "sadr": "لا تَنهَ عَن خُلُقٍ وَتأتيَ مِثلَهُ",
+          "ajuz": "عارٌ عَلَيكَ إِذا فعلتَ عَظيمُ",
+          "sourceLine": 6
+        }
+      ]
+    },
+    {
+      "key": "al-mutanabbi-s2-4-253",
+      "slug": "al-mutanabbi-s2-4-253",
+      "poet": "al-mutanabbi",
+      "titleAr": "مِن أَيَّةِ الطُرقِ يَأتي نَحوَكَ الكَرَمُ",
+      "form": "classical",
+      "meter": "basit",
+      "rhymeLetter": "م",
+      "completeness": "complete",
+      "source": "scrapper2-vetted-canon",
+      "sourceLocator": "poets/4.txt#253",
+      "textOrigin": "source_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 965 CE; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-11",
+        "note": "نصّ مطابق لسجلّ المصدر poets/4.txt#253 (scrapper_2) بعد ضبط الفواصل وإزالة الوسوم"
+      },
+      "editorialNote": "من القصائد المشهورة الناقصة من المكتبة، أُضيفت في 2026-12-11.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "مِن أَيَّةِ الطُرقِ يَأتي نَحوَكَ الكَرَمُ",
+          "ajuz": "أَينَ المَحاجِمُ يا كافورُ وَالجَلَمُ",
+          "sourceLine": 1
+        },
+        {
+          "sadr": "جازَ الأُلى مَلَكَت كَفّاكَ قَدرَهُمُ",
+          "ajuz": "فَعُرِّفوا بِكَ أَنَّ الكَلبَ فَوقَهُمُ",
+          "sourceLine": 2
+        },
+        {
+          "sadr": "لا شَيءَ أَقبَحُ مِن فَحلٍ لَهُ ذَكَرٌ",
+          "ajuz": "تَقودُهُ أَمَةٌ لَيسَت لَها رَحِمُ",
+          "sourceLine": 3
+        },
+        {
+          "sadr": "ساداتُ كُلِّ أُناسٍ مِن نُفوسِهِمِ",
+          "ajuz": "وَسادَةُ المُسلِمينَ الأَعبُدُ القَزَمُ",
+          "sourceLine": 4
+        },
+        {
+          "sadr": "أَغايَةُ الدينِ أَن تُحفوا شَوارِبَكُم",
+          "ajuz": "يا أُمَّةً ضَحِكَت مِن جَهلِها الأُمَمُ",
+          "sourceLine": 5
+        },
+        {
+          "sadr": "أَلا فَتىً يورِدُ الهِندِيَّ هامَتَهُ",
+          "ajuz": "كَيما تَزولُ شُكوكُ الناسِ وَالتُهَمُ",
+          "sourceLine": 6
+        },
+        {
+          "sadr": "فَإِنَّهُ حُجَّةٌ يُؤذي القُلوبَ بِها",
+          "ajuz": "مِن دينُهُ الدَهرُ وَالتَعطيلُ وَالقِدَمُ",
+          "sourceLine": 7
+        },
+        {
+          "sadr": "ما أَقدَرَ اللَهَ أَن يُخزي خَليقَتَهُ",
+          "ajuz": "وَلا يُصَدِّقُ قَوماً في الَّذي زَعَموا",
+          "sourceLine": 8
+        }
+      ]
+    },
+    {
+      "key": "al-mutanabbi-s2-4-19",
+      "slug": "al-mutanabbi-s2-4-19",
+      "poet": "al-mutanabbi",
+      "titleAr": "يا أُختَ خَيرِ أَخٍ يا بِنتَ خَيرِ أَبٍ",
+      "form": "classical",
+      "meter": "basit",
+      "rhymeLetter": "ب",
+      "completeness": "complete",
+      "source": "scrapper2-vetted-canon",
+      "sourceLocator": "poets/4.txt#19",
+      "textOrigin": "source_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 965 CE; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-11",
+        "note": "نصّ مطابق لسجلّ المصدر poets/4.txt#19 (scrapper_2) بعد ضبط الفواصل وإزالة الوسوم"
+      },
+      "editorialNote": "من القصائد المشهورة الناقصة من المكتبة، أُضيفت في 2026-12-11.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "يا أُختَ خَيرِ أَخٍ يا بِنتَ خَيرِ أَبٍ",
+          "ajuz": "كِنايَةً بِهِما عَن أَشرَفِ النَسَبِ",
+          "sourceLine": 1
+        },
+        {
+          "sadr": "أُجِلُّ قَدرَكِ أَن تُسمى مُؤَبَّنَةً",
+          "ajuz": "وَمَن يَصِفكِ فَقَد سَمّاكِ لِلعَرَبِ",
+          "sourceLine": 2
+        },
+        {
+          "sadr": "لا يَملِكُ الطَرِبُ المَحزونُ مَنطِقَهُ",
+          "ajuz": "وَدَمعَهُ وَهُما في قَبضَةِ الطَرَبِ",
+          "sourceLine": 3
+        },
+        {
+          "sadr": "غَدَرتَ يا مَوتُ كَم أَفنَيتَ مِن عَدَدِ",
+          "ajuz": "بِمَن أَصَبتَ وَكَم أَسكَتَّ مِن لَجَبِ",
+          "sourceLine": 4
+        },
+        {
+          "sadr": "وَكَم صَحِبتَ أَخاها في مُنازَلَةٍ",
+          "ajuz": "وَكَم سَأَلتَ فَلَم يَبخَل وَلَم تَخِبِ",
+          "sourceLine": 5
+        },
+        {
+          "sadr": "طَوى الجَزيرَةَ حَتّى جاءَني خَبَرٌ",
+          "ajuz": "فَزِعتُ فيهِ بِآمالي إِلى الكَذِبِ",
+          "sourceLine": 6
+        },
+        {
+          "sadr": "حَتّى إِذا لَم يَدَع لي صِدقُهُ أَمَلاً",
+          "ajuz": "شَرِقتُ بِالدَمعِ حَتّى كادَ يَشرَقُ بي",
+          "sourceLine": 7
+        },
+        {
+          "sadr": "تَعَثَّرَت بِهِ في الأَفواهِ أَلسُنُها",
+          "ajuz": "وَالبُردُ في الطُرقِ وَالأَقلامُ في الكُتُبِ",
+          "sourceLine": 8
+        },
+        {
+          "sadr": "كَأَنَّ فَعلَةَ لَم تَملَء مَواكِبُها",
+          "ajuz": "دِيارَ بَكرٍ وَلَم تَخلَع وَلَم تَهِبِ",
+          "sourceLine": 9
+        },
+        {
+          "sadr": "وَلَم تَرُدَّ حَياةً بَعدَ تَولِيَةٍ",
+          "ajuz": "وَلَم تُغِث داعِياً بِالوَيلِ وَالحَرَبِ",
+          "sourceLine": 10
+        },
+        {
+          "sadr": "أَرى العِراقَ طَويلَ اللَيلِ مُذ نُعِيَت",
+          "ajuz": "فَكَيفَ لَيلُ فَتى الفِتيانِ في حَلَبِ",
+          "sourceLine": 11
+        },
+        {
+          "sadr": "يَظُنُّ أَنَّ فُؤادي غَيرَ مُلتَهِبٍ",
+          "ajuz": "وَأَنَّ دَمعَ جُفوني غَيرُ مُنسَكِبِ",
+          "sourceLine": 12
+        },
+        {
+          "sadr": "بَلى وَحُرمَةِ مَن كانَت مُراعِيَةً",
+          "ajuz": "لِحُرمَةِ المَجدِ وَالقُصّادِ وَالأَدَبِ",
+          "sourceLine": 13
+        },
+        {
+          "sadr": "وَمَن مَضَت غَيرَ مَوروثٍ خَلائِقُها",
+          "ajuz": "وَإِن مَضَت يَدُها مَوروثَةَ النَشَبِ",
+          "sourceLine": 14
+        },
+        {
+          "sadr": "وَهَمُّها في العُلى وَالمَجدِ ناشِئَةً",
+          "ajuz": "وَهَمُّ أَترابِها في اللَهوِ وَاللَعِبِ",
+          "sourceLine": 15
+        },
+        {
+          "sadr": "يَعلَمنَ حينَ تُحَيّا حُسنَ مَبسِمِها",
+          "ajuz": "وَلَيسَ يَعلَمُ إِلّا اللَهُ بِالشَنَبِ",
+          "sourceLine": 16
+        },
+        {
+          "sadr": "مَسَرَّةٌ في قُلوبِ الطيبِ مَفرِقُها",
+          "ajuz": "وَحَسرَةٌ في قُلوبِ البَيضِ وَاليَلَبِ",
+          "sourceLine": 17
+        },
+        {
+          "sadr": "إِذا رَأى وَرَآها رَأسَ لابِسِهِ",
+          "ajuz": "رَأى المَقانِعَ أَعلى مِنهُ في الرُتَبِ",
+          "sourceLine": 18
+        },
+        {
+          "sadr": "وَإِن تَكُن خُلِقَت أُنثى لَقَد خُلِقَت",
+          "ajuz": "كَريمَةً غَيرَ أُنثى العَقلِ وَالحَسَبِ",
+          "sourceLine": 19
+        },
+        {
+          "sadr": "وَإِن تَكُن تَغلِبُ الغَلباءُ عُنصُرُها",
+          "ajuz": "فَإِنَّ في الخَمرِ مَعنىً لَيسَ في العِنَبِ",
+          "sourceLine": 20
+        },
+        {
+          "sadr": "فَلَيتَ طالِعَةَ الشَمسَينِ غائِبَةٌ",
+          "ajuz": "وَلَيتَ غائِبَةَ الشَمسَينِ لَم تَغِبِ",
+          "sourceLine": 21
+        },
+        {
+          "sadr": "وَلَيتَ عَينَ الَّتي آبَ النَهارُ بِها",
+          "ajuz": "فِداءُ عَينِ الَّتي زالَت وَلَم تَؤُبِ",
+          "sourceLine": 22
+        },
+        {
+          "sadr": "فَما تَقَلَّدَ بِالياقوتِ مُشبِهُها",
+          "ajuz": "وَلا تَقَلَّدَ بِالهِندِيَّةِ القُضُبِ",
+          "sourceLine": 23
+        },
+        {
+          "sadr": "وَلا ذَكَرتُ جَميلاً مِن صَنائِعِها",
+          "ajuz": "إِلّا بَكَيتُ وَلا وُدٌّ بِلا سَبَبِ",
+          "sourceLine": 24
+        },
+        {
+          "sadr": "قَد كانَ كُلُّ حِجابٍ دونَ رُؤيَتِها",
+          "ajuz": "فَما قَنِعتِ لَها يا أَرضُ بِالحُجُبِ",
+          "sourceLine": 25
+        },
+        {
+          "sadr": "وَلا رَأَيتِ عُيونَ الإِنسِ تُدرِكُها",
+          "ajuz": "فَهَل حَسَدتِ عَلَيها أَعيُنَ الشُهُبِ",
+          "sourceLine": 26
+        },
+        {
+          "sadr": "وَهَل سَمِعتِ سَلاماً لي أَلَمَّ بِها",
+          "ajuz": "فَقَد أَطَلتُ وَما سَلَّمتُ مِن كَثَبِ",
+          "sourceLine": 27
+        },
+        {
+          "sadr": "وَكَيفَ يَبلُغُ مَوتانا الَّتي دُفِنَت",
+          "ajuz": "وَقَد يُقَصِّرُ عَن أَحيائِنا الغَيَبِ",
+          "sourceLine": 28
+        },
+        {
+          "sadr": "يا أَحسَنَ الصَبرِ زُر أَولى القُلوبِ بِها",
+          "ajuz": "وَقُل لِصاحِبِهِ يا أَنفَعَ السُحُبِ",
+          "sourceLine": 29
+        },
+        {
+          "sadr": "وَأَكرَمَ الناسِ لا مُستَثنِياً أَحَداً",
+          "ajuz": "مِنَ الكِرامِ سِوى آبائِكَ النُجُبِ",
+          "sourceLine": 30
+        },
+        {
+          "sadr": "قَد كانَ قاسَمَكَ الشَخصَينِ دَهرُهُما",
+          "ajuz": "وَعاشَ دُرُّهُما المَفديُّ بِالذَهَبِ",
+          "sourceLine": 31
+        },
+        {
+          "sadr": "وَعادَ في طَلَبِ المَتروكِ تارِكُهُ",
+          "ajuz": "إِنّا لَنَغفُلُ وَالأَيّامُ في الطَلَبِ",
+          "sourceLine": 32
+        },
+        {
+          "sadr": "ماكانَ أَقصَرَ وَقتاً كانَ بَينَهُما",
+          "ajuz": "كَأَنَّهُ الوَقتُ بَينَ الوِردِ وَالقَرَبِ",
+          "sourceLine": 33
+        },
+        {
+          "sadr": "جَزاكَ رَبُّكَ بِالأَحزانِ مَغفِرَةً",
+          "ajuz": "فَحُزنُ كُلِّ أَخي حُزنٍ أَخو الغَضَبِ",
+          "sourceLine": 34
+        },
+        {
+          "sadr": "وَأَنتُمُ نَفَرٌ تَسخو نُفوسُكُمُ",
+          "ajuz": "بِما يَهَبنَ وَلا يَسخونَ بِالسَلَبِ",
+          "sourceLine": 35
+        },
+        {
+          "sadr": "حَلَلتُمُ مِن مُلوكِ الناسِ كُلِّهِمِ",
+          "ajuz": "مَحَلَّ سُمرِ القَنا مِن سائِرِ القَصَبِ",
+          "sourceLine": 36
+        },
+        {
+          "sadr": "فَلا تَنَلكَ اللَيالي إِنَّ أَيدِيَها",
+          "ajuz": "إِذا ضَرَبنَ كَسَرنَ النَبعَ بِالغَرَبِ",
+          "sourceLine": 37
+        },
+        {
+          "sadr": "وَلا يُعِنَّ عَدُوّاً أَنتَ قاهِرُهُ",
+          "ajuz": "فَإِنَّهُنَّ يَصِدنَ الصَقرَ بِالخَرَبِ",
+          "sourceLine": 38
+        },
+        {
+          "sadr": "وَإِن سَرَرنَ بِمَحبوبٍ فَجَعنَ بِهِ",
+          "ajuz": "وَقَد أَتَينَكَ في الحالَينِ بِالعَجَبِ",
+          "sourceLine": 39
+        },
+        {
+          "sadr": "وَرُبَّما اِحتَسَبَ الإِنسانُ غايَتَها",
+          "ajuz": "وَفاجَأَتهُ بِأَمرٍ غَيرِ مُحتَسَبِ",
+          "sourceLine": 40
+        },
+        {
+          "sadr": "وَما قَضى أَحَدٌ مِنها لُبانَتَهُ",
+          "ajuz": "وَلا اِنتَهى أَرَبٌ إِلّا إِلى أَرَبِ",
+          "sourceLine": 41
+        },
+        {
+          "sadr": "تَخالَفَ الناسُ حَتّى لا اِتِّفاقَ لَهُم",
+          "ajuz": "إِلّا عَلى شَجَبٍ وَالخُلفُ في الشَجَبِ",
+          "sourceLine": 42
+        },
+        {
+          "sadr": "فَقيلَ تَخلُصُ نَفسُ المَرءِ سالِمَةً",
+          "ajuz": "وَقيلَ تَشرَكُ جِسمَ المَرءِ في العَطَبِ",
+          "sourceLine": 43
+        },
+        {
+          "sadr": "وَمَن تَفَكَّرَ في الدُنيا وَمُهجَتِهِ",
+          "ajuz": "أَقامَهُ الفِكرُ بَينَ العَجزِ وَالتَعَبِ",
+          "sourceLine": 44
+        }
+      ]
+    },
+    {
+      "key": "miskin-al-darimi-s2-1263-13",
+      "slug": "miskin-al-darimi-s2-1263-13",
+      "poet": "miskin-al-darimi",
+      "titleAr": "قل للمَليحة في الخِمارِ الأَسوَدِ",
+      "form": "classical",
+      "meter": "kamil",
+      "rhymeLetter": "د",
+      "completeness": "complete",
+      "source": "scrapper2-vetted-canon",
+      "sourceLocator": "poets/1263.txt#13",
+      "textOrigin": "source_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 708 CE; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-11",
+        "note": "نصّ مطابق لسجلّ المصدر poets/1263.txt#13 (scrapper_2) بعد ضبط الفواصل وإزالة الوسوم"
+      },
+      "editorialNote": "من القصائد المشهورة الناقصة من المكتبة، أُضيفت في 2026-12-11.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "قل للمَليحة في الخِمارِ الأَسوَدِ",
+          "ajuz": "ماذا أَردت بناسك متعبدِ",
+          "sourceLine": 1
+        },
+        {
+          "sadr": "قد كانَ شَمَرَّ للصَلاة ثيابه",
+          "ajuz": "حتىّ قعدت له بباب المسجد",
+          "sourceLine": 2
+        }
+      ]
+    },
+    {
+      "key": "abda-bin-al-tabib-s2-80-7",
+      "slug": "abda-bin-al-tabib-s2-80-7",
+      "poet": "abda-bin-al-tabib",
+      "titleAr": "أَبَنِيَّ إِنّي قَد كَبِرتُ وَرابَني",
+      "form": "classical",
+      "meter": "kamil",
+      "rhymeLetter": "ع",
+      "completeness": "complete",
+      "source": "scrapper2-vetted-canon",
+      "sourceLocator": "poets/80.txt#7",
+      "textOrigin": "source_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "Classical pre-modern poet (25 AH); the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-11",
+        "note": "نصّ مطابق لسجلّ المصدر poets/80.txt#7 (scrapper_2) بعد ضبط الفواصل وإزالة الوسوم"
+      },
+      "editorialNote": "من القصائد المشهورة الناقصة من المكتبة، أُضيفت في 2026-12-11.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "أَبَنِيَّ إِنّي قَد كَبِرتُ وَرابَني",
+          "ajuz": "بَصَري وَفِيَّ لِمُصلِحٍ مُستَمتِعُ",
+          "sourceLine": 1
+        },
+        {
+          "sadr": "فَلَئِن هَلَكتُ لَقَد بَنَيتُ مَساعِياً",
+          "ajuz": "تَبقى لَكُم مِنها مَآثِرُ أَربَعُ",
+          "sourceLine": 2
+        },
+        {
+          "sadr": "ذِكرٌ إِذ ذُكِرَ الكِرامُ يَزينُكُم",
+          "ajuz": "وَوِراثَةُ الحَسَبِ المُقَدَّمِ تَنفَعُ",
+          "sourceLine": 3
+        },
+        {
+          "sadr": "وَمَقامُ أَيّامٍ لَهُنَّ فَضيلَةٌ",
+          "ajuz": "عِندَ الحَفيظَةِ وَالمَجامِعُ تَجمَعُ",
+          "sourceLine": 4
+        },
+        {
+          "sadr": "وَلُهىً مِنَ الكَسبِ الَّذي يُغنيكُمُ",
+          "ajuz": "يَوماً إِذا اِختَصَرَ النُفوسَ المَطمَعُ",
+          "sourceLine": 5
+        },
+        {
+          "sadr": "وَنَصيحَةٌ في الصَدرِ صادِرَةٌ لَكُم",
+          "ajuz": "ما دُمتُ أُبصِرُ في الرِجالِ وَأَسمَعُ",
+          "sourceLine": 6
+        },
+        {
+          "sadr": "أوصيكُمُ بِتُقى الإِلَهِ فَإِنَّهُ",
+          "ajuz": "يُعطي الرَغائِبِ مَن يَشاءُ وَيَمنَعُ",
+          "sourceLine": 7
+        },
+        {
+          "sadr": "وَبِبِرِّ والِدِكُم وَطاعَةِ أَمرِهِ",
+          "ajuz": "إِنَّ الأَبَرَّ مِنَ البَنينَ الأَطوَعُ",
+          "sourceLine": 8
+        },
+        {
+          "sadr": "إِنَّ الكَبيرَ إِذا عَصاهُ أَهلُهُ",
+          "ajuz": "ضاقَت يَداهُ بِأَمرِهِ ما يَصنَعُ",
+          "sourceLine": 9
+        },
+        {
+          "sadr": "وَدَعوا الضَغينَةَ لا تَكُن مِن شَأنِكُم",
+          "ajuz": "إِنَّ الضَغائِنَ لِلقَرابَةِ توضِعُ",
+          "sourceLine": 10
+        },
+        {
+          "sadr": "وَاِعصوا الَّذي يُزجي النَمائِمَ بَينَكُم",
+          "ajuz": "مُتَنَصِّحاً ذاكَ السَمامُ المُنقَعُ",
+          "sourceLine": 11
+        },
+        {
+          "sadr": "يُزجي عَقارِبَهُ لِيَبعَثَ بَينَكُم",
+          "ajuz": "حَرباً كَما بَعثَ العُروقَ الأَخدَعُ",
+          "sourceLine": 12
+        },
+        {
+          "sadr": "حَرّانَ لا يَشفي غَليلَ فُؤادِهِ",
+          "ajuz": "عَسَلٌ بِماءٍ في الإِناءِ مُشَعشَعُ",
+          "sourceLine": 13
+        },
+        {
+          "sadr": "لا تَأمَنوا قَوماً يَشِبُّ صَبِيُّهُم",
+          "ajuz": "بَينَ القَوابِلِ بِالعَداوَةِ يُنشَعُ",
+          "sourceLine": 14
+        },
+        {
+          "sadr": "فَضِلَت عَداوَتُهُم عَلى أَحلامِهِم",
+          "ajuz": "وَأَبَت ضِبابُ صُدورِهِم لا تُنزَعُ",
+          "sourceLine": 15
+        },
+        {
+          "sadr": "قَومٌ إِذا دَمَسَ الظَلامُ عَلَيهِمُ",
+          "ajuz": "حَدَجوا قَنافِذَ بِالنَميمَةِ تَمزَعُ",
+          "sourceLine": 16
+        },
+        {
+          "sadr": "أَمثالَ زَيدٍ حينَ أَفسَدَ رَهطَهُ",
+          "ajuz": "حَتّى تَشَتَّتَ أَمرُهُم فَتَصَدَّعوا",
+          "sourceLine": 17
+        },
+        {
+          "sadr": "إِنَّ الَّذينَ تَرَونَهُم إِخوانَكُم",
+          "ajuz": "يَشفي غَليلَ صُدورِهِم أَن تُصرَعوا",
+          "sourceLine": 18
+        },
+        {
+          "sadr": "وَثَنِيَّةٍ مِن أَمرِ قَومٍ عَزَّةٍ",
+          "ajuz": "فَرَجَت يَدايَ فَكانَ فيها المَطلَعُ",
+          "sourceLine": 19
+        },
+        {
+          "sadr": "وَمَقامِ خَصمٍ قائِمٍ ظَلِفاتُهُ",
+          "ajuz": "مَن زَلَّ طارَ لَهُ ثَناءٌ أَشنَعُ",
+          "sourceLine": 20
+        },
+        {
+          "sadr": "أَصدَرتُهُم فيهِ أُقَوِّمُ دَرأَهُم",
+          "ajuz": "عَضَّ الثِقافِ وَهُم ظِماءٌ جُوَّعُ",
+          "sourceLine": 21
+        },
+        {
+          "sadr": "فَرَجَعتُم شَتّى كَأَنَّ عَميدَهُم",
+          "ajuz": "في المَهدِ يَمرُثُ وَدعَتَيهِ مُرضَعُ",
+          "sourceLine": 22
+        },
+        {
+          "sadr": "وَلَقَد عَلِمتُ بِأَنَّ قَصري حُفرَةٌ",
+          "ajuz": "عَبراءُ يَحمِلُني إِلَيها شَرجَعُ",
+          "sourceLine": 23
+        },
+        {
+          "sadr": "فَبَكى بَناتي شَجوَهُنَّ وَزَوجَتي",
+          "ajuz": "وَالأَقرَبونَ إِلَيَّ ثُمَّ تَصَدَّعوا",
+          "sourceLine": 24
+        },
+        {
+          "sadr": "وَتُرِكتُ في غَبراءَ يُكرَهُ وِردُها",
+          "ajuz": "تَسفي عَلَيَّ الريحُ حينَ أُوَدَّعُ",
+          "sourceLine": 25
+        },
+        {
+          "sadr": "فَإِذا مَضَيتُ إِلى سَبيلي فَاِبعَثوا",
+          "ajuz": "رَجُلاً لَهُ قَلبٌ حَديدٌ أَصمَعُ",
+          "sourceLine": 26
+        },
+        {
+          "sadr": "إِنَّ الحَوادِثَ يَختَرِمنَ وَإِنَّما",
+          "ajuz": "عُمرُ الفَتى في أَهلِهِ مُستَودَعُ",
+          "sourceLine": 27
+        },
+        {
+          "sadr": "يَسعى وَيَجمَعُ جاهِداً مُستَهتِراً",
+          "ajuz": "جِدّاً وَلَيسَ بِآكِلٍ ما يَجمَعُ",
+          "sourceLine": 28
+        },
+        {
+          "sadr": "حَتّى إِذا وافى الحِمامُ لَوقَتِهِ",
+          "ajuz": "وَلِكُلِّ جَنبٍ لا مَحالَةَ مَصرَعُ",
+          "sourceLine": 29
+        },
+        {
+          "sadr": "نَبَذوا إِلَيهِ بِالسَلامِ فَلَم يُجِب",
+          "ajuz": "أَحَداً وَصَمَّ عَنِ الدُعاءِ الأَسمَعُ",
+          "sourceLine": 30
+        }
+      ]
+    },
+    {
+      "key": "ibn-faris-s2-881-8",
+      "slug": "ibn-faris-s2-881-8",
+      "poet": "ibn-faris",
+      "titleAr": "مشيناها خطى كتبت علينا",
+      "form": "classical",
+      "meter": "wafir",
+      "rhymeLetter": "ا",
+      "completeness": "complete",
+      "source": "scrapper2-vetted-canon",
+      "sourceLocator": "poets/881.txt#8",
+      "textOrigin": "source_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 1004 CE; the work is in the public domain.",
+      "attributionConfidence": "attributed",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-11",
+        "note": "نصّ مطابق لسجلّ المصدر poets/881.txt#8 (scrapper_2) بعد ضبط الفواصل وإزالة الوسوم"
+      },
+      "editorialNote": "من القصائد المشهورة الناقصة من المكتبة، أُضيفت في 2026-12-11. يتداول الناس البيت الأول بلا نسبة؛ والنسبة إلى ابن فارس كما في المصدر.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "مشيناها خطى كتبت علينا",
+          "ajuz": "ومن كتبت عليه خطى مشاها",
+          "sourceLine": 1
+        },
+        {
+          "sadr": "وما غلظت رقاب الأسد حتى",
+          "ajuz": "بأنفسها تولت ما عناها",
+          "sourceLine": 2
+        }
+      ]
+    },
+    {
+      "key": "abu-al-atahiya-bakaytu-ala-al-shabab",
+      "poet": "abu-al-atahiya",
+      "titleAr": "بكيْتُ على الشّبابِ بدمعِ عيني",
+      "form": "classical",
+      "meter": "wafir",
+      "rhymeLetter": "ب",
+      "completeness": "complete",
+      "source": "ws-abu-al-atahiya-bakaytu-ala-al-shabab",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 211 AH / 826 CE; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-11",
+        "note": "Wording and attribution checked against the cited reference revision. Diacritics are editorial."
+      },
+      "editorialNote": "من القصائد المشهورة الناقصة من المكتبة، أُضيفت في 2026-12-11.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "بكيْتُ على الشّبابِ بدمعِ عيني",
+          "ajuz": "فلم يُغنِ البُكاءُ ولا النّحيبُ"
+        },
+        {
+          "sadr": "فَيا أسَفاً أسِفْتُ على شَبابٍ",
+          "ajuz": "نَعاهُ الشّيبُ والرّأسُ الخَضِيبُ"
+        },
+        {
+          "sadr": "عريتُ منَ الشّبابِ وكنتُ غضاً",
+          "ajuz": "كمَا يَعرَى منَ الوَرَقِ القَضيبُ"
+        },
+        {
+          "sadr": "فيَا لَيتَ الشّبابَ يَعُودُ يَوْماً",
+          "ajuz": "فأُخبرَهُ بمَا فَعَلَ المَشيبُ"
+        }
+      ]
+    },
+    {
+      "key": "al-qahtani-nuniyya",
+      "poet": "al-qahtani",
+      "titleAr": "نونية القحطاني",
+      "form": "classical",
+      "meter": "kamil",
+      "rhymeLetter": "ن",
+      "completeness": "complete",
+      "source": "ws-al-qahtani-nuniyya",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "Composed in the 4th–5th century AH; the work is in the public domain.",
+      "attributionConfidence": "attributed",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-11",
+        "note": "Wording checked against the cited reference revision; the text is unvoweled, as on the reference."
+      },
+      "editorialNote": "المنظومة النونية في العقيدة (686 بيتًا على الكامل)، أُضيفت في 2026-12-11 بطلب. تُنسب إلى أبي محمد عبد الله بن محمد الأندلسي القحطاني، وفي تعيين صاحبها وزمنه خلاف؛ وفيها ردود على الفرق بلسان عصرها، أُثبتت كما وردت. النص بلا تشكيل كما في المرجع.",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "يا منزل الآيات والفرقان",
+          "ajuz": "بيني وبينك حرمة القرآن"
+        },
+        {
+          "sadr": "اشرح به صدري لمعرفة الهدى",
+          "ajuz": "واعصم به قلبي من الشيطان"
+        },
+        {
+          "sadr": "يسر به أمري وأقض مآربي",
+          "ajuz": "وأجر به جسدي من النيران"
+        },
+        {
+          "sadr": "واحطط به وزري وأخلص نيتي",
+          "ajuz": "واشدد به أزري وأصلح شاني"
+        },
+        {
+          "sadr": "واكشف به ضري وحقق توبتي",
+          "ajuz": "واربح به بيعي بلا خسراني"
+        },
+        {
+          "sadr": "طهر به قلبي وصف سريرتي",
+          "ajuz": "أجمل به ذكري واعل مكاني"
+        },
+        {
+          "sadr": "واقطع به طمعي وشرف همتي",
+          "ajuz": "كثر به ورعي واحي جناني"
+        },
+        {
+          "sadr": "أسهر به ليلي وأظم جوارحي",
+          "ajuz": "أسبل بفيض دموعها أجفاني"
+        },
+        {
+          "sadr": "أمزجه يا رب بلحمي مع دمي",
+          "ajuz": "واغسل به قلبي من الأضغاني"
+        },
+        {
+          "sadr": "أنت الذي صورتني وخلقتني",
+          "ajuz": "وهديتني لشرائع الإيمان"
+        },
+        {
+          "sadr": "أنت الذي علمتني ورحمتني",
+          "ajuz": "وجعلت صدري واعي القرآن"
+        },
+        {
+          "sadr": "أنت الذي أطعمتني وسقيتني",
+          "ajuz": "من غير كسب يد ولا دكان"
+        },
+        {
+          "sadr": "وجبرتني وسترتني ونصرتني",
+          "ajuz": "وغمرتني بالفضل والإحسان"
+        },
+        {
+          "sadr": "أنت الذي آويتني وحبوتني",
+          "ajuz": "وهديتني من حيرة الخذلان"
+        },
+        {
+          "sadr": "وزرعت لي بين القلوب مودة",
+          "ajuz": "والعطف منك برحمة وحنان"
+        },
+        {
+          "sadr": "ونشرت لي في العالمين محاسنا",
+          "ajuz": "وسترت عن أبصارهم عصياني"
+        },
+        {
+          "sadr": "وجعلت ذكري في البرية شائعا",
+          "ajuz": "حتى جعلت جميعهم إخواني"
+        },
+        {
+          "sadr": "والله لو علموا قبيح سريرتي",
+          "ajuz": "لأبى السلام علي من يلقاني"
+        },
+        {
+          "sadr": "ولأعرضوا عني وملوا صحبتي",
+          "ajuz": "ولبؤت بعد كرامة بهوان"
+        },
+        {
+          "sadr": "لكن سترت معايبي ومثالبي",
+          "ajuz": "وحلمت عن سقطي وعن طغياني"
+        },
+        {
+          "sadr": "فلك المحامد والمدائح كلها",
+          "ajuz": "بخواطري وجوارحي ولساني"
+        },
+        {
+          "sadr": "ولقد مننت علي رب بأنعم",
+          "ajuz": "مالي بشكر أقلهن يدان"
+        },
+        {
+          "sadr": "فوحق حكمتك التي آتيتني",
+          "ajuz": "حتى شددت بنورها برهاني"
+        },
+        {
+          "sadr": "لئن اجتبتني من رضاك معونة",
+          "ajuz": "حتى تقوي أيدها إيماني"
+        },
+        {
+          "sadr": "لأسبحنك بكرة وعشية",
+          "ajuz": "ولتخدمنك في الدجى أركاني"
+        },
+        {
+          "sadr": "ولأذكرنك قائما أو قاعدا",
+          "ajuz": "ولأشكرنك سائر الأحيان"
+        },
+        {
+          "sadr": "ولأكتمن عن البرية خلتي",
+          "ajuz": "ولاشكون إليك جهد زماني"
+        },
+        {
+          "sadr": "ولأقصدنك في جميع حوائجي",
+          "ajuz": "من دون قصد فلانة وفلان"
+        },
+        {
+          "sadr": "ولأحسمن عن الأنام مطامعي",
+          "ajuz": "بحسام يأس لم تشبه بناني"
+        },
+        {
+          "sadr": "ولأجعلن رضاك أكبر همتي",
+          "ajuz": "ولاضربن من الهوى شيطاني"
+        },
+        {
+          "sadr": "ولأكسون عيوب نفسي بالتقى",
+          "ajuz": "ولأقبضن عن الفجور عناني"
+        },
+        {
+          "sadr": "ولأمنعن النفس عن شهواتها",
+          "ajuz": "ولأجعلن الزهد من أعواني"
+        },
+        {
+          "sadr": "ولأتلون حروف وحيك في الدجى",
+          "ajuz": "ولأحرقن بنوره شيطاني"
+        },
+        {
+          "sadr": "أنت الذي يا رب قلت حروفه",
+          "ajuz": "ووصفته بالوعظ والتبيان"
+        },
+        {
+          "sadr": "ونظمته ببلاغة أزلية",
+          "ajuz": "تكييفها يخفى على الأذهان"
+        },
+        {
+          "sadr": "وكتبت في اللوح الحفيظ حروفه",
+          "ajuz": "من قبل خلق الخلق في أزمان"
+        },
+        {
+          "sadr": "فالله ربي لم يزل متكلما",
+          "ajuz": "حقا إذا ما شاء ذو إحسان"
+        },
+        {
+          "sadr": "نادى بصوت حين كلم عبده",
+          "ajuz": "موسى فأسمعه بلا كتمان"
+        },
+        {
+          "sadr": "وكذا ينادي في القيامة ربنا",
+          "ajuz": "جهرا فيسمع صوته الثقلان"
+        },
+        {
+          "sadr": "أن يا عبادي أنصتوا لي واسمعوا",
+          "ajuz": "قول الإله المالك الديان"
+        },
+        {
+          "sadr": "هذا حديث نبينا عن ربه",
+          "ajuz": "صدقا بلا كذب ولا بهتان"
+        },
+        {
+          "sadr": "لسنا نشبه صوته بكلامنا",
+          "ajuz": "إذ ليس يدرك وصفه بعيان"
+        },
+        {
+          "sadr": "لا تحصر الأوهام مبلغ ذاته",
+          "ajuz": "أبدا ولا يحويه قطر مكان"
+        },
+        {
+          "sadr": "وهو المحيط بكل شيء علمه",
+          "ajuz": "من غير إغفال ولا نسيان"
+        },
+        {
+          "sadr": "من ذا يكيف ذاته وصفاته",
+          "ajuz": "وهو القديم مكون الأكوان"
+        },
+        {
+          "sadr": "سبحانه ملكا على العرش استوى",
+          "ajuz": "وحوى جميع الملك والسلطان"
+        },
+        {
+          "sadr": "وكلامه القرآن أنزل آيه",
+          "ajuz": "وحيا على المبعوث من عدنان"
+        },
+        {
+          "sadr": "صلى عليه الله خير صلاته",
+          "ajuz": "ما لاح في فلكيهما القمران"
+        },
+        {
+          "sadr": "هو جاء بالقرآن من عند الذي",
+          "ajuz": "لا تعتريه نوائب الحدثان"
+        },
+        {
+          "sadr": "تنزيل رب العالمين ووحيه",
+          "ajuz": "بشهادة الأحبار والرهبان"
+        },
+        {
+          "sadr": "وكلام ربي لا يجيء بمثله",
+          "ajuz": "أحد ولو جمعت له الثقلان"
+        },
+        {
+          "sadr": "وهو المصون من الأباطل كلها",
+          "ajuz": "ومن الزيادة فيه والنقصان"
+        },
+        {
+          "sadr": "من كان يزعم أن يباري نظمه",
+          "ajuz": "ويراه مثل الشعر والهذيان"
+        },
+        {
+          "sadr": "فليأت منه بسورة أو آية",
+          "ajuz": "فإذا رأى النظمين يشتبهان"
+        },
+        {
+          "sadr": "فلينفرد باسم الألوهية وليكن",
+          "ajuz": "رب البرية وليقل سبحاني"
+        },
+        {
+          "sadr": "فإذا تناقض نظمه فليلبسن",
+          "ajuz": "ثوب النقيصة صاغرا بهوان"
+        },
+        {
+          "sadr": "أو فليقر بأنه تنزيل من",
+          "ajuz": "سماه في نص الكتاب مثاني"
+        },
+        {
+          "sadr": "لا ريب فيه بأنه تنزيله",
+          "ajuz": "وبداية التنزيل في رمضان"
+        },
+        {
+          "sadr": "الله فصله وأحكم آيه",
+          "ajuz": "وتلاه تنزيلا بلا ألحان"
+        },
+        {
+          "sadr": "هو قوله وكلامه وخطابه",
+          "ajuz": "بفصاحة وبلاغة وبيان"
+        },
+        {
+          "sadr": "هو حكمه هو علمه هو نوره",
+          "ajuz": "وصراطه الهادي إلى الرضوان"
+        },
+        {
+          "sadr": "جمع العلوم دقيقها وجليلها",
+          "ajuz": "فيه يصول العالم الرباني"
+        },
+        {
+          "sadr": "قصص على خير البرية قصة",
+          "ajuz": "ربي فأحسن أيما إحسان"
+        },
+        {
+          "sadr": "وأبان فيه حلاله وحرامه",
+          "ajuz": "ونهى عن الآثام والعصيان"
+        },
+        {
+          "sadr": "من قال إن الله خالق قوله",
+          "ajuz": "فقد استحل عبادة الأوثان"
+        },
+        {
+          "sadr": "من قال فيه عبارة وحكاية",
+          "ajuz": "فغدا يجرع من حميم آن"
+        },
+        {
+          "sadr": "من قال إن حروفه مخلوقة",
+          "ajuz": "فالعنه ثم اهجره كل أوان"
+        },
+        {
+          "sadr": "لا تلق مبتدعا ولا متزندقا",
+          "ajuz": "إلا بعبسة مالك الغضبان"
+        },
+        {
+          "sadr": "والوقف في القرآن خبث باطل",
+          "ajuz": "وخداع كل مذبذب حيران"
+        },
+        {
+          "sadr": "قل غير مخلوق كلام إلهنا",
+          "ajuz": "واعجل ولا تك في الإجابة واني"
+        },
+        {
+          "sadr": "أهل الشريعة أيقنوا بنزوله",
+          "ajuz": "والقائلون بخلقه شكلان"
+        },
+        {
+          "sadr": "وتجنب اللفظين إن كليهما",
+          "ajuz": "ومقال جهم عندنا سيان"
+        },
+        {
+          "sadr": "يأيها السني خذ بوصيتي",
+          "ajuz": "واخصص بذلك جملة الإخوان"
+        },
+        {
+          "sadr": "واقبل وصية مشفق متودد",
+          "ajuz": "واسمع بفهم حاضر يقظان"
+        },
+        {
+          "sadr": "كن في أمورك كلها متوسطا",
+          "ajuz": "عدلا بلا نقص ولا رجحان"
+        },
+        {
+          "sadr": "واعلم بأن الله رب واحد",
+          "ajuz": "متنزه عن ثالث أو ثان"
+        },
+        {
+          "sadr": "الأول المبدي بغير بداية",
+          "ajuz": "والآخر المفني وليس بفان"
+        },
+        {
+          "sadr": "وكلامه صفة له وجلالة",
+          "ajuz": "منه بلا أمد ولا حدثان"
+        },
+        {
+          "sadr": "ركن الديانة أن تصدق بالقضا",
+          "ajuz": "لا خير في بيت بلا أركان"
+        },
+        {
+          "sadr": "الله قد علم السعادة والشقا",
+          "ajuz": "وهما ومنزلتاهما ضدان"
+        },
+        {
+          "sadr": "لا يملك العبد الضعيف لنفسه",
+          "ajuz": "رشدا ولا يقدر على خذلان"
+        },
+        {
+          "sadr": "سبحان من يجري الأمور بحكمة",
+          "ajuz": "في الخلق بالأرزاق والحرمان"
+        },
+        {
+          "sadr": "نفذت مشيئته بسابق علمه",
+          "ajuz": "في خلقه عدلا بلا عدوان"
+        },
+        {
+          "sadr": "والكل في أم الكتاب مسطر",
+          "ajuz": "من غير إغفال ولا نقصان"
+        },
+        {
+          "sadr": "فاقصد هديت ولا تكن متغاليا",
+          "ajuz": "إن القدور تفور بالغليان"
+        },
+        {
+          "sadr": "دن بالشريعة والكتاب كليهما",
+          "ajuz": "فكلاهما للدين واسطتان"
+        },
+        {
+          "sadr": "وكذا الشريعة والكتاب كلاهما",
+          "ajuz": "بجميع ما تأتيه محتفظان"
+        },
+        {
+          "sadr": "ولكل عبد حافظان لكل ما",
+          "ajuz": "يقع الجزاء عليه مخلوقان"
+        },
+        {
+          "sadr": "أمرا بكتب كلامه وفعاله",
+          "ajuz": "وهما لأمر الله مؤتمران"
+        },
+        {
+          "sadr": "والله صدق وعده ووعيده",
+          "ajuz": "مما يعاين شخصه العينان"
+        },
+        {
+          "sadr": "والله أكبر أن تحد صفاته",
+          "ajuz": "أو أن يقاس بجملة الأعيان"
+        },
+        {
+          "sadr": "وحياتنا في القبر بعد مماتنا",
+          "ajuz": "حقا ويسألنا به الملكان"
+        },
+        {
+          "sadr": "والقبر صح نعيمه وعذابه",
+          "ajuz": "وكلاهما للناس مدخران"
+        },
+        {
+          "sadr": "والبعث بعد الموت وعد صادق",
+          "ajuz": "بإعادة الأرواح في الأبدان"
+        },
+        {
+          "sadr": "وصراطنا حق وحوض نبينا",
+          "ajuz": "صدق له عدد النجوم أواني"
+        },
+        {
+          "sadr": "يسقى بها السني أعذب شربة",
+          "ajuz": "ويذاد كل مخالف فتان"
+        },
+        {
+          "sadr": "وكذلك الأعمال يومئذ ترى",
+          "ajuz": "موضوعة في كفة الميزان"
+        },
+        {
+          "sadr": "والكتب يومئذ تطاير في الورى",
+          "ajuz": "بشمائل الأيدي وبالأيمان"
+        },
+        {
+          "sadr": "والله يومئذ يجيء لعرضنا",
+          "ajuz": "مع أنه في كل وقت داني"
+        },
+        {
+          "sadr": "والأشعري يقول يأتي أمره",
+          "ajuz": "ويعيب وصف الله بالإتيان"
+        },
+        {
+          "sadr": "والله في القرآن أخبر أنه",
+          "ajuz": "يأتي بغير تنقل وتدان"
+        },
+        {
+          "sadr": "وعليه عرض الخلق يوم معادهم",
+          "ajuz": "للحكم كي يتناصف الخصمان"
+        },
+        {
+          "sadr": "والله يومئذ نراه كما نرى",
+          "ajuz": "قمرا بدا للست بعد ثمان"
+        },
+        {
+          "sadr": "يوم القيامة لو علمت بهوله",
+          "ajuz": "لفررت من أهل ومن أوطان"
+        },
+        {
+          "sadr": "يوم تشققت السماء لهوله",
+          "ajuz": "وتشيب فيه مفارق الولدان"
+        },
+        {
+          "sadr": "يوم عبوس قمطرير شره",
+          "ajuz": "في الخلق منتشر عظيم الشان"
+        },
+        {
+          "sadr": "والجنة العليا ونار جهنم",
+          "ajuz": "داران للخصمين دائمتان"
+        },
+        {
+          "sadr": "يوم يجيء المتقون لربهم",
+          "ajuz": "وفدا على نجب من العقيان"
+        },
+        {
+          "sadr": "ويجيء فيه المجرمون إلى لظى",
+          "ajuz": "يتلمظون تلمظ العطشان"
+        },
+        {
+          "sadr": "ودخول بعض المسلمين جهنما",
+          "ajuz": "بكبائر الآثام والطغيان"
+        },
+        {
+          "sadr": "والله يرحمهم بصحة عقدهم",
+          "ajuz": "ويبدلوا من خوفهم بأمان"
+        },
+        {
+          "sadr": "وشفيعهم عند الخروج محمد",
+          "ajuz": "وطهورهم في شاطئ الحيوان"
+        },
+        {
+          "sadr": "حتى إذا طهروا هنالك أدخلوا",
+          "ajuz": "جنات عدن وهي خير جنان"
+        },
+        {
+          "sadr": "فالله يجمعنا وإياهم بها",
+          "ajuz": "من غير تعذيب وغير هوان"
+        },
+        {
+          "sadr": "وإذا دعيت إلى أداء فريضة",
+          "ajuz": "فانشط ولا تك في الإجابة واني"
+        },
+        {
+          "sadr": "قم بالصلاة الخمس واعرف قدرها",
+          "ajuz": "فلهن عند الله أعظم شان"
+        },
+        {
+          "sadr": "لا تمنعن زكاة مالك ظالما",
+          "ajuz": "فصلاتنا وزكاتنا أختان"
+        },
+        {
+          "sadr": "والوتر بعد الفرض آكد سنة",
+          "ajuz": "والجمعة الزهراء والعيدان"
+        },
+        {
+          "sadr": "مع كل بر صلها أو فاجر",
+          "ajuz": "ما لم يكن في دينه بمشان"
+        },
+        {
+          "sadr": "وصيامنا رمضان فرض واجب",
+          "ajuz": "وقيامنا المسنون في رمضان"
+        },
+        {
+          "sadr": "صلى النبي به ثلاثا رغبة",
+          "ajuz": "وروى الجماعة أنها ثنتان"
+        },
+        {
+          "sadr": "إن التراوح راحة في ليلة",
+          "ajuz": "ونشاط كل عويجز كسلان"
+        },
+        {
+          "sadr": "والله ما جعل التراوح منكرا",
+          "ajuz": "إلا المجوس وشيعة الصلبان"
+        },
+        {
+          "sadr": "والحج مفترض عليك وشرطه",
+          "ajuz": "أمن الطريق وصحة الأبدان"
+        },
+        {
+          "sadr": "كبر هديت على الجنائز أربعا",
+          "ajuz": "واسأل لها بالعفو والغفران"
+        },
+        {
+          "sadr": "إن الصلاة على الجنائز عندنا",
+          "ajuz": "فرض الكفاية لا على الأعيان"
+        },
+        {
+          "sadr": "إن الأهلة للأنام مواقت",
+          "ajuz": "وبها يقوم حساب كل زمان"
+        },
+        {
+          "sadr": "لا تفطرن ولا تصم حتى يرى",
+          "ajuz": "شخص الهلال من الورى إثنان"
+        },
+        {
+          "sadr": "متثبتان على الذي يريانه",
+          "ajuz": "حران في نقليهما ثقتان"
+        },
+        {
+          "sadr": "لا تقصدن ليوم شك عامدا",
+          "ajuz": "فتصومه وتقول من رمضان"
+        },
+        {
+          "sadr": "لا تعتقد دين الروافض إنهم",
+          "ajuz": "أهل المحال وحزبة الشيطان"
+        },
+        {
+          "sadr": "جعلوا الشهور على قياس حسابهم",
+          "ajuz": "ولربما كملا لنا شهران"
+        },
+        {
+          "sadr": "ولربما نقص الذي هو عندهم",
+          "ajuz": "واف وأوفى صاحب النقصان"
+        },
+        {
+          "sadr": "إن الروافض شر من وطئ الحصى",
+          "ajuz": "من كل إنس ناطق أو جان"
+        },
+        {
+          "sadr": "مدحوا النبي وخونوا أصحابه",
+          "ajuz": "ورموهم بالظلم والعدوان"
+        },
+        {
+          "sadr": "حبوا قرابته وسبوا صحبه",
+          "ajuz": "جدلان عند الله منتقضان"
+        },
+        {
+          "sadr": "فكأنما آل النبي وصحبه",
+          "ajuz": "روح يضم جميعها جسدان"
+        },
+        {
+          "sadr": "فئتان عقدهما شريعة أحمد",
+          "ajuz": "بأبي وأمي ذانك الفئتان"
+        },
+        {
+          "sadr": "فئتان سالكتان في سبل الهدى",
+          "ajuz": "وهما بدين الله قائمتان"
+        },
+        {
+          "sadr": "قل إن خير الأنبياء محمد",
+          "ajuz": "وأجل من يمشي على الكثبان"
+        },
+        {
+          "sadr": "وأجل صحب الرسل صحب محمد",
+          "ajuz": "وكذاك أفضل صحبه العمران"
+        },
+        {
+          "sadr": "رجلان قد خلقا لنصر محمد",
+          "ajuz": "بدمي ونفسي ذانك الرجلان"
+        },
+        {
+          "sadr": "فهما اللذان تظاهرا لنبينا",
+          "ajuz": "في نصره وهما له صهران"
+        },
+        {
+          "sadr": "بنتاهما أسنى نساء نبينا",
+          "ajuz": "وهما له بالوحي صاحبتان"
+        },
+        {
+          "sadr": "أبواهما أسنى صحابة أحمد",
+          "ajuz": "يا حبذا الأبوان والبنتان"
+        },
+        {
+          "sadr": "وهما وزيراه اللذان هما هما",
+          "ajuz": "لفضائل الأعمال مستبقان"
+        },
+        {
+          "sadr": "وهما لأحمد ناظراه وسمعه",
+          "ajuz": "وبقربه في القبر مضطجعان"
+        },
+        {
+          "sadr": "كانا على الإسلام أشفق أهله",
+          "ajuz": "وهما لدين محمد جبلان"
+        },
+        {
+          "sadr": "أصفاهما أقواهما أخشاهما",
+          "ajuz": "أتقاهما في السر والإعلان"
+        },
+        {
+          "sadr": "أسناهما أزكاهما أعلاهما",
+          "ajuz": "أوفاهما في الوزن والرجحان"
+        },
+        {
+          "sadr": "صديق أحمد صاحب الغار الذي",
+          "ajuz": "هو في المغارة والنبي اثنان"
+        },
+        {
+          "sadr": "أعني أبا بكر الذي لم يختلف",
+          "ajuz": "من شرعنا في فضله رجلان"
+        },
+        {
+          "sadr": "هو شيخ أصحاب النبي وخيرهم",
+          "ajuz": "وإمامهم حقا بلا بطلان"
+        },
+        {
+          "sadr": "وأبو المطهرة التي تنزيهها",
+          "ajuz": "قد جاءنا في النور والفرقان"
+        },
+        {
+          "sadr": "أكرم بعائشة الرضى من حرة",
+          "ajuz": "بكر مطهرة الإزار حصان"
+        },
+        {
+          "sadr": "هي زوج خير الأنبياء وبكره",
+          "ajuz": "وعروسه من جملة النسوان"
+        },
+        {
+          "sadr": "هي عرسه هي أنسه هي إلفه",
+          "ajuz": "هي حبه صدقا بلا أدهان"
+        },
+        {
+          "sadr": "أوليس والدها يصافي بعلها",
+          "ajuz": "وهما بروح الله مؤتلفان"
+        },
+        {
+          "sadr": "لما قضى صديق أحمد نحبه",
+          "ajuz": "دفع الخلافة للإمام الثاني"
+        },
+        {
+          "sadr": "أعني به الفاروق فرق عنوة",
+          "ajuz": "بالسيف بين الكفر والإيمان"
+        },
+        {
+          "sadr": "هو أظهر الإسلام بعد خفائه",
+          "ajuz": "ومحا الظلام وباح بالكتمان"
+        },
+        {
+          "sadr": "ومضى وخلى الأمر شورى بينهم",
+          "ajuz": "في الأمر فاجتمعوا على عثمان"
+        },
+        {
+          "sadr": "من كان يسهر ليلة في ركعة",
+          "ajuz": "وترا فيكمل ختمة القرآن"
+        },
+        {
+          "sadr": "ولي الخلافة صهر أحمد بعده",
+          "ajuz": "أعني علي العالم الرباني"
+        },
+        {
+          "sadr": "زوج البتول أخا الرسول وركنه",
+          "ajuz": "ليث الحروب منازل الأقران"
+        },
+        {
+          "sadr": "سبحان من جعل الخلافة رتبة",
+          "ajuz": "وبنى الإمامة أيما بنيان"
+        },
+        {
+          "sadr": "واستخلف الأصحاب كي لا يدعي",
+          "ajuz": "من بعد أحمد في النبوة ثاني"
+        },
+        {
+          "sadr": "أكرم بفاطمة البتول وبعلها",
+          "ajuz": "وبمن هما لمحمد سبطان"
+        },
+        {
+          "sadr": "غصنان أصلهما بروضة أحمد",
+          "ajuz": "لله در الأصل والغصنان"
+        },
+        {
+          "sadr": "أكرم بطلحة والزبير وسعدهم",
+          "ajuz": "وسعيدهم وبعابد الرحمن"
+        },
+        {
+          "sadr": "وأبي عبيدة ذي الديانة والتقى",
+          "ajuz": "وامدح جماعة بيعة الرضوان"
+        },
+        {
+          "sadr": "قل خير قول في صحابة أحمد",
+          "ajuz": "وامدح جميع الآل والنسوان"
+        },
+        {
+          "sadr": "دع ما جرى بين الصحابة في الوغى",
+          "ajuz": "بسيوفهم يوم التقى الجمعان"
+        },
+        {
+          "sadr": "فقتيلهم منهم وقاتلهم لهم",
+          "ajuz": "وكلاهما في الحشر مرحومان"
+        },
+        {
+          "sadr": "والله يوم الحشر ينزع كل ما",
+          "ajuz": "تحوي صدورهم من الأضغان"
+        },
+        {
+          "sadr": "والويل للركب الذين سعوا إلى",
+          "ajuz": "عثمان فاجتمعوا على العصيان"
+        },
+        {
+          "sadr": "ويل لمن قتل الحسين فإنه",
+          "ajuz": "قد باء من مولاه بالخسران"
+        },
+        {
+          "sadr": "لسنا نكفر مسلما بكبيرة",
+          "ajuz": "فالله ذو عفو وذو غفران"
+        },
+        {
+          "sadr": "لا تقبلن من التوارخ كلما",
+          "ajuz": "جمع الرواة وخط كل بنان"
+        },
+        {
+          "sadr": "ارو الحديث المنتقى عن أهله",
+          "ajuz": "سيما ذوي الأحلام والأسنان"
+        },
+        {
+          "sadr": "كابن المسيب والعلاء ومالك",
+          "ajuz": "والليث والزهري أو سفيان"
+        },
+        {
+          "sadr": "واحفظ رواية جعفر بن محمد",
+          "ajuz": "فمكانه فيها أجل مكان"
+        },
+        {
+          "sadr": "واحفظ لأهل البيت واجب حقهم",
+          "ajuz": "واعرف عليا أيما عرفان"
+        },
+        {
+          "sadr": "لا تنتقصه ولا تزد في قدره",
+          "ajuz": "فعليه تصلى النار طائفتان"
+        },
+        {
+          "sadr": "إحداهما لا ترتضيه خليفة",
+          "ajuz": "وتنصه الأخرى آلها ثاني"
+        },
+        {
+          "sadr": "والعن زنادقة الجهالة إنهم",
+          "ajuz": "أعناقهم غلت إلى الأذقان"
+        },
+        {
+          "sadr": "جحدوا الشرائع والنبوة واقتدوا",
+          "ajuz": "بفساد ملة صاحب الإيوان"
+        },
+        {
+          "sadr": "لا تركنن إلى الروافض إنهم",
+          "ajuz": "شتموا الصحابة دون ما برهان"
+        },
+        {
+          "sadr": "لعنوا كما بغضوا صحابة أحمد",
+          "ajuz": "وودادهم فرض على الإنسان"
+        },
+        {
+          "sadr": "حب الصحابة والقرابة سنة",
+          "ajuz": "ألقى بها ربي إذا أحياني"
+        },
+        {
+          "sadr": "إحذر عقاب الله وارج ثوابه",
+          "ajuz": "حتى تكون كمن له قلبان"
+        },
+        {
+          "sadr": "إيماننا بالله بين ثلاثة",
+          "ajuz": "عمل وقول واعتقاد جنان"
+        },
+        {
+          "sadr": "ويزيد بالتقوى وينقص بالردى",
+          "ajuz": "وكلاهما في القلب يعتلجان"
+        },
+        {
+          "sadr": "وإذا خلوت بريبة في ظلمة",
+          "ajuz": "والنفس داعية إلى الطغيان"
+        },
+        {
+          "sadr": "فاستحي من نظر الإله وقل لها",
+          "ajuz": "إن الذي خلق الظلام يراني"
+        },
+        {
+          "sadr": "كن طالبا للعلم واعمل صالحا",
+          "ajuz": "فهما إلى سبل الهدى سببان"
+        },
+        {
+          "sadr": "لا تتبع علم النجوم فإنه",
+          "ajuz": "متعلق بزخارف الكهان"
+        },
+        {
+          "sadr": "علم النجوم وعلم شرع محمد",
+          "ajuz": "في قلب عبد ليس يجتمعان"
+        },
+        {
+          "sadr": "لو كان علم للكواكب أو قضا",
+          "ajuz": "لم يهبط المريخ في السرطان"
+        },
+        {
+          "sadr": "والشمس في الحمل المضيء سريعة",
+          "ajuz": "وهبوطها في كوكب الميزان"
+        },
+        {
+          "sadr": "والشمس محرقة لستة أنجم",
+          "ajuz": "لكنها والبدر ينخسفان"
+        },
+        {
+          "sadr": "ولربما اسودا وغاب ضياهما",
+          "ajuz": "وهما لخوف الله يرتعدان"
+        },
+        {
+          "sadr": "أردد على من يطمئن إليهما",
+          "ajuz": "ويظن أن كليهما ربان"
+        },
+        {
+          "sadr": "يا من يحب المشتري وعطاردا",
+          "ajuz": "ويظن أنهما له سعدان"
+        },
+        {
+          "sadr": "لم يهبطان ويعلوان تشرفا",
+          "ajuz": "وبوهج حر الشمس يحترقان"
+        },
+        {
+          "sadr": "أتخاف من زحل وترجو المشتري",
+          "ajuz": "وكلاهما عبدان مملوكان"
+        },
+        {
+          "sadr": "والله لو ملكا حياة أو فنا",
+          "ajuz": "لسجدت نحوهما ليصطنعان"
+        },
+        {
+          "sadr": "وليفسحا في مدتي ويوسعا",
+          "ajuz": "رزقي وبالإحسان يكتنفاني"
+        },
+        {
+          "sadr": "بل كل ذلك في يد الله الذي",
+          "ajuz": "ذلت لعزة وجهه الثقلان"
+        },
+        {
+          "sadr": "فقد استوى زحل ونجم المشتري",
+          "ajuz": "والرأس والذنب العظيم الشان"
+        },
+        {
+          "sadr": "والزهرة الغراء مع مريخها",
+          "ajuz": "وعطارد الوقاد مع كيوان"
+        },
+        {
+          "sadr": "إن قابلت وتربعت وتثلثت",
+          "ajuz": "وتسدست وتلاحقت بقران"
+        },
+        {
+          "sadr": "ألها دليل سعادة أو شقوة",
+          "ajuz": "لا والذي برأى الورى وبراني"
+        },
+        {
+          "sadr": "من قال بالتأثير فهو معطل",
+          "ajuz": "للشرع متبع لقول ثان"
+        },
+        {
+          "sadr": "إن النجوم على ثلاثة أوجه",
+          "ajuz": "فاسمع مقال الناقد الدهقان"
+        },
+        {
+          "sadr": "بعض النجوم خلقن زينة للسما",
+          "ajuz": "كالدر فوق ترائب النسوان"
+        },
+        {
+          "sadr": "وكواكب تهدي المسافر في السرى",
+          "ajuz": "ورجوم كل مثابر شيطان"
+        },
+        {
+          "sadr": "لا يعلم الإنسان ما يقضى غدا",
+          "ajuz": "إذ كل يوم ربنا في شأن"
+        },
+        {
+          "sadr": "والله يمطرنا الغيوث بفضله",
+          "ajuz": "لا نوء عواء ولا دبران"
+        },
+        {
+          "sadr": "من قال إن الغيث جاء بهنعة",
+          "ajuz": "أو صرفة أو كوكب الميزان"
+        },
+        {
+          "sadr": "فقد افترا إثما وبهتانا ولم",
+          "ajuz": "ينزل به الرحمن من سلطان"
+        },
+        {
+          "sadr": "وكذا الطبيعة للشريعة ضدها",
+          "ajuz": "ولقل ما يتجمع الضدان"
+        },
+        {
+          "sadr": "وإذا طلبت طبائعا مستسلما",
+          "ajuz": "فاطلب شواظ النار في الغدران"
+        },
+        {
+          "sadr": "علم الفلاسفة الغواة طبيعة",
+          "ajuz": "ومعاد أرواح بلا أبدان"
+        },
+        {
+          "sadr": "لولا الطبيعة عندهم وفعالها",
+          "ajuz": "لم يمش فوق الأرض من حيوان"
+        },
+        {
+          "sadr": "والبحر عنصر كل ماء عندهم",
+          "ajuz": "والشمس أول عنصر النيران"
+        },
+        {
+          "sadr": "والغيث أبخرة تصاعد كلما",
+          "ajuz": "دامت بهطل الوابل الهتان"
+        },
+        {
+          "sadr": "والرعد عند الفيلسوف بزعمه",
+          "ajuz": "صوت اصطكاك السحب في الأعنان"
+        },
+        {
+          "sadr": "والبرق عندهم شواظ خارج",
+          "ajuz": "بين السحاب يضيء في الأحيان"
+        },
+        {
+          "sadr": "كذب أرسطاليسهم في قوله",
+          "ajuz": "هذا وأسرف أيما هذيان"
+        },
+        {
+          "sadr": "الغيث يفرغ في السحاب من السما",
+          "ajuz": "ويكيله ميكال بالميزان"
+        },
+        {
+          "sadr": "لا قطرة إلا وينزل نحوها",
+          "ajuz": "ملك إلى الآكام والفيضان"
+        },
+        {
+          "sadr": "والرعد صيحة مالك وهو اسمه",
+          "ajuz": "يزجي السحاب كسائق الأظعان"
+        },
+        {
+          "sadr": "والبرق شوظ النار يزجرها به",
+          "ajuz": "زجر الحداة العيس بالقضبان"
+        },
+        {
+          "sadr": "أفكان يعلم ذا أرسطاليسهم",
+          "ajuz": "تدبير ما انفردت به الجهتان"
+        },
+        {
+          "sadr": "أم غاب تحت الأرض أم صعد السما",
+          "ajuz": "فرأى بها الملكوت رأي عيان"
+        },
+        {
+          "sadr": "أم كان دبر ليلها ونهارها",
+          "ajuz": "أم كان يعلم كيف يختلفان"
+        },
+        {
+          "sadr": "أم سار بطلموس بين نجومها",
+          "ajuz": "حتى رأى السيار والمتواني"
+        },
+        {
+          "sadr": "أم كان أطلع شمسها وهلالها",
+          "ajuz": "أم هل تبصر كيف يعتقبان"
+        },
+        {
+          "sadr": "أم كان أرسل ريحها وسحابها",
+          "ajuz": "بالغيث يهمل أيما هملان"
+        },
+        {
+          "sadr": "بل كان ذلك حكمة الله الذي",
+          "ajuz": "بقضائه متصرف الأزمان"
+        },
+        {
+          "sadr": "لا تستمع قول الضوارب بالحصا",
+          "ajuz": "والزاجرين الطير بالطيران"
+        },
+        {
+          "sadr": "فالفرقتان كذوبتان على القضا",
+          "ajuz": "وبعلم غيب الله جاهلتان"
+        },
+        {
+          "sadr": "كذب المهندس والمنجم مثله",
+          "ajuz": "فهما لعلم الله مدعيان"
+        },
+        {
+          "sadr": "الأرض عند كليهما كروية",
+          "ajuz": "وهما بهذا القول مقترنان"
+        },
+        {
+          "sadr": "والأرض عند أولي النهى لسطيحة",
+          "ajuz": "بدليل صدق واضح القرآن"
+        },
+        {
+          "sadr": "والله صيرها فراشا للورى",
+          "ajuz": "وبنى السماء بأحسن البنيان"
+        },
+        {
+          "sadr": "والله أخبر أنها مسطوحة",
+          "ajuz": "وأبان ذلك أيما تبيان"
+        },
+        {
+          "sadr": "أأحاط بالأرض المحيطة علمهم",
+          "ajuz": "أم بالجبال الشمخ الأكنان"
+        },
+        {
+          "sadr": "أم يخبرون بطولها وبعرضها",
+          "ajuz": "أم هل هما في القدر مستويان"
+        },
+        {
+          "sadr": "أم فجروا أنهارها وعيونها",
+          "ajuz": "ماء به يروى صدى العطشان"
+        },
+        {
+          "sadr": "أم أخرجوا أثمارها ونباتها",
+          "ajuz": "والنخل ذات الطلع والقنوان"
+        },
+        {
+          "sadr": "أم هل لهم علم بعد ثمارها",
+          "ajuz": "أم باختلاف الطعم والألوان"
+        },
+        {
+          "sadr": "الله أحكم خلق ذلك كله",
+          "ajuz": "صنعا وأتقن أيما إتقان"
+        },
+        {
+          "sadr": "قل للطبيب الفيلسوف بزعمه",
+          "ajuz": "إن الطبيعة علمها برهان"
+        },
+        {
+          "sadr": "أين الطبيعة عند كونك نطفة",
+          "ajuz": "في البطن إذ مشجت به الماآن"
+        },
+        {
+          "sadr": "أين الطبيعة حين عدت عليقة",
+          "ajuz": "في أربعين وأربعين تواني"
+        },
+        {
+          "sadr": "أين الطبيعة عند كونك مضغة",
+          "ajuz": "في أربعين وقد مضى العددان"
+        },
+        {
+          "sadr": "أترى الطبيعة صورتك مصورا",
+          "ajuz": "بمسامع ونواظر وبنان"
+        },
+        {
+          "sadr": "أترى الطبيعة أخرجتك منكسا",
+          "ajuz": "من بطن أمك واهي الأركان"
+        },
+        {
+          "sadr": "أم فجرت لك باللبان ثديها",
+          "ajuz": "فرضعتها حتى مضى الحولان"
+        },
+        {
+          "sadr": "أم صيرت في والديك محبة",
+          "ajuz": "فهما بما يرضيك مغتبطان"
+        },
+        {
+          "sadr": "يا فيلسوف لقد شغلت عن الهدى",
+          "ajuz": "بالمنطق الرومي واليوناني"
+        },
+        {
+          "sadr": "وشريعة الإسلام أفضل شرعة",
+          "ajuz": "دين النبي الصادق العدنان"
+        },
+        {
+          "sadr": "هو دين رب العالمين وشرعه",
+          "ajuz": "وهو القديم وسيد الأديان"
+        },
+        {
+          "sadr": "هو دين آدم والملائك قبله",
+          "ajuz": "هو دين نوح صاحب الطوفان"
+        },
+        {
+          "sadr": "وله دعا هود النبي وصالح",
+          "ajuz": "وهما لدين الله معتقدان"
+        },
+        {
+          "sadr": "وبه أتى لوط وصاحب مدين",
+          "ajuz": "فكلاهما في الدين مجتهدان"
+        },
+        {
+          "sadr": "هو دين إبراهيم وابنيه معا",
+          "ajuz": "وبه نجا من نفحة النيران"
+        },
+        {
+          "sadr": "وبه حمى الله الذبيح من البلا",
+          "ajuz": "لما فداه بأعظم القربان"
+        },
+        {
+          "sadr": "هو دين يعقوب النبي ويونس",
+          "ajuz": "وكلاهما في الله مبتليان"
+        },
+        {
+          "sadr": "هو دين داود الخليفة وابنه",
+          "ajuz": "وبه أذل له ملوك الجان"
+        },
+        {
+          "sadr": "هو دين يحيى مع أبيه وأمه",
+          "ajuz": "نعم الصبي وحبذا الشيخان"
+        },
+        {
+          "sadr": "وله دعا عيسى بن مريم قومه",
+          "ajuz": "لم يدعهم لعبادة الصلبان"
+        },
+        {
+          "sadr": "والله أنطقه صبيا بالهدى",
+          "ajuz": "في المهد ثم سما على الصبيان"
+        },
+        {
+          "sadr": "وكمال دين الله شرع محمد",
+          "ajuz": "صلى عليه منزل القرآن"
+        },
+        {
+          "sadr": "الطيب الزاكي الذي لم يجتمع",
+          "ajuz": "يوما على زلل له ابوان"
+        },
+        {
+          "sadr": "الطاهر النسوان والولد الذي",
+          "ajuz": "من ظهره الزهراء والحسنان"
+        },
+        {
+          "sadr": "وأولو النبوة والهدى ما منهم",
+          "ajuz": "أحد يهودي ولا نصراني"
+        },
+        {
+          "sadr": "بل مسلمون ومؤمنون بربهم",
+          "ajuz": "حنفاء في الإسرار والإعلان"
+        },
+        {
+          "sadr": "ولملة الإسلام خمس عقائد",
+          "ajuz": "والله أنطقني بها وهداني"
+        },
+        {
+          "sadr": "لا تعص ربك قائلا أو فاعلا",
+          "ajuz": "فكلاهما في الصحف مكتوبان"
+        },
+        {
+          "sadr": "جمل زمانك بالسكوت فإنه",
+          "ajuz": "زين الحليم وسترة الحيران"
+        },
+        {
+          "sadr": "كن حلس بيتك إن سمعت بفتنة",
+          "ajuz": "وتوق كل منافق فتان"
+        },
+        {
+          "sadr": "أد الفرائض لا تكن متوانيا",
+          "ajuz": "فتكون عند الله شر مهان"
+        },
+        {
+          "sadr": "أدم السواك مع الوضوء فإنه",
+          "ajuz": "مرضى الإله مطهر الأسنان"
+        },
+        {
+          "sadr": "سم الإله لدى الوضوء بنية",
+          "ajuz": "ثم استعذ من فتنة الولهان"
+        },
+        {
+          "sadr": "فأساس أعمال الورى نياتهم",
+          "ajuz": "وعلى الأساس قواعد البنيان"
+        },
+        {
+          "sadr": "أسبغ وضوءك لا تفرق شمله",
+          "ajuz": "فالفور والإسباغ مفترضان"
+        },
+        {
+          "sadr": "فإذا انتشقت فلا تبالغ جيدا",
+          "ajuz": "لكنه شم بلا إمعان"
+        },
+        {
+          "sadr": "وعليك فرضا غسل وجهك كله",
+          "ajuz": "والماء متبع به الجفنان"
+        },
+        {
+          "sadr": "واغسل يديك إلى المرافق مسبغا",
+          "ajuz": "فكلاهما في الغسل مدخولان"
+        },
+        {
+          "sadr": "وامسح برأسك كله مستوفيا",
+          "ajuz": "والماء ممسوح به الأذنان"
+        },
+        {
+          "sadr": "وكذا التمضمض في وضوئك سنة",
+          "ajuz": "بالماء ثم تمجه الشفتان"
+        },
+        {
+          "sadr": "والوجه والكفان غسل كليهما",
+          "ajuz": "فرض ويدخل فيهما العظمان"
+        },
+        {
+          "sadr": "غسل اليدين لدى الوضوء نظافة",
+          "ajuz": "أمر النبي بها على استحسان"
+        },
+        {
+          "sadr": "سيما إذا ما قمت في غسق الدجى",
+          "ajuz": "واستيقظت من نومك العينان"
+        },
+        {
+          "sadr": "وكذلك الرجلان غسلهما معا",
+          "ajuz": "فرض ويدخل فيهما الكعبان"
+        },
+        {
+          "sadr": "لا تستمع قول الروافض إنهم",
+          "ajuz": "من رأيهم أن تمسح الرجلان"
+        },
+        {
+          "sadr": "يتأولون قراءة منسوخة",
+          "ajuz": "بقراءة وهما منزلتان"
+        },
+        {
+          "sadr": "إحداهما نزلت لتنسخ أختها",
+          "ajuz": "لكن هما في الصحف مثبتتان"
+        },
+        {
+          "sadr": "غسل النبي وصحبه أقدامهم",
+          "ajuz": "لم يختلف في غسلهم رجلان"
+        },
+        {
+          "sadr": "والسنة البيضاء عند أولي النهى",
+          "ajuz": "في الحكم قاضية على القرآن"
+        },
+        {
+          "sadr": "فإذا استوت رجلاك في خفيهما",
+          "ajuz": "وهما من الأحداث طاهرتان"
+        },
+        {
+          "sadr": "وأردت تجديد الطهارة محدثا",
+          "ajuz": "فتمامها أن يمسح الخفان"
+        },
+        {
+          "sadr": "وإذا أردت طهارة لجنابة",
+          "ajuz": "فلتخلعا ولتغسل القدمان"
+        },
+        {
+          "sadr": "غسل الجنابة في الرقاب أمانة",
+          "ajuz": "فأداءها من أكمل الإيمان"
+        },
+        {
+          "sadr": "فإذا ابتليت فبادرن بغسلها",
+          "ajuz": "لا خير في متثبط كسلان"
+        },
+        {
+          "sadr": "وإذا اغتسلت فكن لجسمك دالكا",
+          "ajuz": "حتى يعم جميعه الكفان"
+        },
+        {
+          "sadr": "وإذا عدمت الماء فكن متيمما",
+          "ajuz": "من طيب ترب الأرض والجدران"
+        },
+        {
+          "sadr": "متيمما صليت أو متوضئا",
+          "ajuz": "فكلاهما في الشرع مجزيتان"
+        },
+        {
+          "sadr": "والغسل فرض والتدلك سنة",
+          "ajuz": "وهما بمذهب مالك فرضان"
+        },
+        {
+          "sadr": "والماء ما لم تستحل أوصافه",
+          "ajuz": "بنجاسة أو سائر الأدهان"
+        },
+        {
+          "sadr": "فإذا صفى في لونه أو طعمه",
+          "ajuz": "مع ريحه من جملة الأضغان"
+        },
+        {
+          "sadr": "فهناك سمي طاهرا ومطهرا",
+          "ajuz": "هذان أبلغ وصفه هذان"
+        },
+        {
+          "sadr": "فإذا صفى في لونه أو طعمه",
+          "ajuz": "من حمأة الآبار والغاران"
+        },
+        {
+          "sadr": "جاز الوضوء لنا به وطهورنا",
+          "ajuz": "فاسمع بقلب حاضر يقظان"
+        },
+        {
+          "sadr": "ومتى تمت في الماء نفس لم يجز",
+          "ajuz": "منه الطهور لعلة السيلان"
+        },
+        {
+          "sadr": "إلا إذا كان الغدير مرجرجا",
+          "ajuz": "غدقا بلا كيل ولا ميزان"
+        },
+        {
+          "sadr": "أو كانت الميتات مما لم تسل",
+          "ajuz": "والما قليل طاب للغسلان"
+        },
+        {
+          "sadr": "والبحر اجمعه طهور ماءه",
+          "ajuz": "وتحل ميتته من الحيتان"
+        },
+        {
+          "sadr": "إياك نفسك والعدو وكيده",
+          "ajuz": "فكلاهما لأذاك مبتديان"
+        },
+        {
+          "sadr": "أحذر وضوءك مفرطا ومفرطا",
+          "ajuz": "فكلاهما في العلم محذوران"
+        },
+        {
+          "sadr": "فقليل مائك في وضوئك خدعة",
+          "ajuz": "لتعود صحته إلى البطلان"
+        },
+        {
+          "sadr": "وتعود مغسولاته ممسوحة",
+          "ajuz": "فاحذر غرور المارد الخوان"
+        },
+        {
+          "sadr": "وكثير مائك في وضوئك بدعة",
+          "ajuz": "يدعو إلى الوسواس والهملان"
+        },
+        {
+          "sadr": "لا تكثرن ولا تقلل واقتصد",
+          "ajuz": "فالقصد والتوفيق مصطحبان"
+        },
+        {
+          "sadr": "وإذا استطبت ففي الحديث ثلاثة",
+          "ajuz": "لم يجزنا حجر ولا حجران"
+        },
+        {
+          "sadr": "من أجل أن لكل مخرج غائط",
+          "ajuz": "شرجا تضم عليه ناحيتان"
+        },
+        {
+          "sadr": "وإذا الأذى قد جاز موضع عادة",
+          "ajuz": "لم يجز إلا الماء بالإمعان"
+        },
+        {
+          "sadr": "نقض الوضوء بقبلة أو لمسة",
+          "ajuz": "أو طول نوم أو بمس ختان"
+        },
+        {
+          "sadr": "أو بوله أو غائط أو نومة",
+          "ajuz": "أو نفخة في السر والإعلان"
+        },
+        {
+          "sadr": "ومن المذي أو الودي كلاهما",
+          "ajuz": "من حيث يبدو البول ينحدران"
+        },
+        {
+          "sadr": "ولربما نفخ الخبيث بمكره",
+          "ajuz": "حتى يضم لنفخة الفخذان"
+        },
+        {
+          "sadr": "وبيان ذلك صوته أو ريحه",
+          "ajuz": "هاتان بينتان صادقتان"
+        },
+        {
+          "sadr": "والغسل فرض من ثلاثة أوجه",
+          "ajuz": "دفق المنى وحيضة النسوان"
+        },
+        {
+          "sadr": "إنزاله في نومه أو يقظة",
+          "ajuz": "حالان للتطهير موجبتان"
+        },
+        {
+          "sadr": "وتطهر الزوجين فرض واجب",
+          "ajuz": "عند الجماع إذا التقى الفرجان"
+        },
+        {
+          "sadr": "فكلاهما إن انزلا أو اكسلا",
+          "ajuz": "فهما بحكم الشرع يغتسلان"
+        },
+        {
+          "sadr": "واغسل إذا أمذيت فرجك كله",
+          "ajuz": "والانثيان فليس يفترضان"
+        },
+        {
+          "sadr": "والحيض والنفساء أصل واحد",
+          "ajuz": "عند انقطاع الدم يغتسلان"
+        },
+        {
+          "sadr": "وإذا أعادت بعد شهرين الدما",
+          "ajuz": "تلك استحاضة بعد ذي الشهران"
+        },
+        {
+          "sadr": "فلتغتسل لصلاتها وصيامها",
+          "ajuz": "والمستحاضة دهرها نصفان"
+        },
+        {
+          "sadr": "فالنصف تترك صومها وصلاتها",
+          "ajuz": "ودم المحيض وغيره لونان"
+        },
+        {
+          "sadr": "وإذا صفا منها واشرق لونه",
+          "ajuz": "فصلاتها والصوم مفترضان"
+        },
+        {
+          "sadr": "تقضي الصيام ولا تعيد صلاتها",
+          "ajuz": "إن الصلاة تعود كل زمان"
+        },
+        {
+          "sadr": "فالشرع والقرآن قد حكما به",
+          "ajuz": "بين النساء فليس يطرحان"
+        },
+        {
+          "sadr": "ومتى ترى النفساء طهرا تغتسل",
+          "ajuz": "أو لا فغاية طهرها شهران"
+        },
+        {
+          "sadr": "مس النساء على الرجال محرم",
+          "ajuz": "حرث السباخ خسارة الحرثان"
+        },
+        {
+          "sadr": "لا تلق ربك سارقا أو خائنا",
+          "ajuz": "أو شاربا أو ظالما أو زاني"
+        },
+        {
+          "sadr": "قل إن رجم الزانيين كليهما",
+          "ajuz": "فرض إذا زنيا على الإحصان"
+        },
+        {
+          "sadr": "والرجم في القرآن فرض لازم",
+          "ajuz": "للمحصنين ويجلد البكران"
+        },
+        {
+          "sadr": "والخمر يحرم بيعها وشراؤها",
+          "ajuz": "سيان ذلك عندنا سيان"
+        },
+        {
+          "sadr": "في الشرع والقرآن حرم شربها",
+          "ajuz": "وكلاهما لا شك متبعان"
+        },
+        {
+          "sadr": "أيقن بأشراط القيامة كلها",
+          "ajuz": "واسمع هديت نصيحتي وبياني"
+        },
+        {
+          "sadr": "كالشمس تطلع من مكان غروبها",
+          "ajuz": "وخروج دجال وهول دخان"
+        },
+        {
+          "sadr": "وخروج يأجوج ومأجوج معا",
+          "ajuz": "من كل صقع شاسع ومكان"
+        },
+        {
+          "sadr": "ونزول عيسى قاتلا دجالهم",
+          "ajuz": "يقضي بحكم العدل والإحسان"
+        },
+        {
+          "sadr": "واذكر خروج فصيل ناقة صالح",
+          "ajuz": "يسم الورى بالكفر والإيمان"
+        },
+        {
+          "sadr": "والوحي يرفع والصلاة من الورى",
+          "ajuz": "وهما لعقد الدين واسطتان"
+        },
+        {
+          "sadr": "صل الصلاة الخمس أول وقتها",
+          "ajuz": "إذ كل واحدة لها وقتان"
+        },
+        {
+          "sadr": "قصر الصلاة على المسافر واجب",
+          "ajuz": "وأقل حد القصر مرحلتان"
+        },
+        {
+          "sadr": "كلتاهما في أصل مذهب مالك",
+          "ajuz": "خمسون ميلا نقصها ميلان"
+        },
+        {
+          "sadr": "وإذا المسافر غاب عن أبياته",
+          "ajuz": "فالقصر والإفطار مفعولان"
+        },
+        {
+          "sadr": "وصلاة مغرب شمسنا وصباحنا",
+          "ajuz": "في الحضر والأسفار كاملتان"
+        },
+        {
+          "sadr": "والشمس حين تزول من كبد السما",
+          "ajuz": "فالظهر ثم العصر واجبتان"
+        },
+        {
+          "sadr": "والظهر آخر وقتها متعلق",
+          "ajuz": "بالعصر والوقتان مشتبكان"
+        },
+        {
+          "sadr": "لا تلتفت ما دمت فيها قائما",
+          "ajuz": "واخشع بقلب خائف رهبان"
+        },
+        {
+          "sadr": "وكذا الصلاة غروب شمس نهارنا",
+          "ajuz": "وعشائنا وقتان متصلان"
+        },
+        {
+          "sadr": "والصبح منفرد بوقت مفرد",
+          "ajuz": "لكن لها وقتان مفرودان"
+        },
+        {
+          "sadr": "فجر وإسفار وبين كليهما",
+          "ajuz": "وقت لكل مطول متوان"
+        },
+        {
+          "sadr": "وارقب طلوع الفجر واستيقن به",
+          "ajuz": "فالفجر عند شيوخنا فجران"
+        },
+        {
+          "sadr": "فجر كذوب ثم فجر صادق",
+          "ajuz": "ولربما في العين يشتبهان"
+        },
+        {
+          "sadr": "والظل في الأزمان مختلف كما",
+          "ajuz": "زمن الشتا والصيف مختلفان"
+        },
+        {
+          "sadr": "فاقرأ إذا قرأ الأمام مخافتا",
+          "ajuz": "واسكت إذا ما كان ذا إعلان"
+        },
+        {
+          "sadr": "ولكل سهو سجدتان فصلها",
+          "ajuz": "قبل السلام وبعده قولان"
+        },
+        {
+          "sadr": "سنن الصلاة مبينة وفروضها",
+          "ajuz": "فاسأل شيوخ الفقه والإحسان"
+        },
+        {
+          "sadr": "فرض الصلاة ركوعها وسجودها",
+          "ajuz": "ما إن تخالف فيهما رجلان"
+        },
+        {
+          "sadr": "تحريمها تكبيرها وحلالها",
+          "ajuz": "تسليمها وكلاهما فرضان"
+        },
+        {
+          "sadr": "والحمد فرض في الصلاة قراتها",
+          "ajuz": "آياتها سبع وهن تبياني"
+        },
+        {
+          "sadr": "في كل ركعات الصلاة معادة",
+          "ajuz": "فيها ببسملة فخذ مثاني"
+        },
+        {
+          "sadr": "وإذا نسيت قراتها في ركعة",
+          "ajuz": "فاستوف ركعتها بغير توان"
+        },
+        {
+          "sadr": "اتبع إمامك خافضا أو رافعا",
+          "ajuz": "فكلاهما فعلان محمودان"
+        },
+        {
+          "sadr": "لا ترفعن قبل الأمام ولا تضع",
+          "ajuz": "فكلاهما أمران مذمومان"
+        },
+        {
+          "sadr": "إن الشريعة سنة وفريضة",
+          "ajuz": "وهما لدين محمد عقدان"
+        },
+        {
+          "sadr": "لكن آذان الصبح عند شيوخنا",
+          "ajuz": "من قبل أن يتبين الفجران"
+        },
+        {
+          "sadr": "هي رخصة في الصبح لا في غيرها",
+          "ajuz": "من أجل يقظة غافل وسنان"
+        },
+        {
+          "sadr": "أحسن صلاتك راكعا ساجدا",
+          "ajuz": "بتطمن وترفق وتدان"
+        },
+        {
+          "sadr": "لا تدخلن إلى صلاتك حاقنا",
+          "ajuz": "فالإحتقان يخل بالأركان"
+        },
+        {
+          "sadr": "بيت من الليل الصيام بنية",
+          "ajuz": "من قبل أن يتميز الخيطان"
+        },
+        {
+          "sadr": "يجزيك في رمضان نية ليلة",
+          "ajuz": "إذ ليس مختلطا بعقد ثان"
+        },
+        {
+          "sadr": "رمضان شهر كامل في عقدنا",
+          "ajuz": "ما حله يوم ولا يومان"
+        },
+        {
+          "sadr": "إلا المسافر والمريض فقد أتى",
+          "ajuz": "تأخير صومهما لوقت ثان"
+        },
+        {
+          "sadr": "وكذاك حمل والرضاع كلاهما",
+          "ajuz": "في فطره لنسائنا عذران"
+        },
+        {
+          "sadr": "عجل بفطرك والسحور مؤخر",
+          "ajuz": "فكلاهما أمران مرغوبان"
+        },
+        {
+          "sadr": "حصن صيامك بالسكوت عن الخنا",
+          "ajuz": "أطبق على عينيك بالأجفان"
+        },
+        {
+          "sadr": "لا تمش ذا وجهين من بين الورى",
+          "ajuz": "شر البرية من له وجهان"
+        },
+        {
+          "sadr": "لا تحسدن أحدا على نعمائه",
+          "ajuz": "إن الحسود لحكم ربك شان"
+        },
+        {
+          "sadr": "لا تسع بين الصاحبين نميمة",
+          "ajuz": "فلأجلها يتباغض الخلان"
+        },
+        {
+          "sadr": "والعين حق غير سابقة لما",
+          "ajuz": "يقضى من الأرزاق والحرمان"
+        },
+        {
+          "sadr": "والسحر كفر فعله لا علمه",
+          "ajuz": "من ههنا يتفرق الحكمان"
+        },
+        {
+          "sadr": "والقتل حد الساحرين إذا هم",
+          "ajuz": "عملوا به للكفى والطغيان"
+        },
+        {
+          "sadr": "وتحر بر الوالدين فإنه",
+          "ajuz": "فرض عليك وطاعة السلطان"
+        },
+        {
+          "sadr": "لا تخرجن على الأمام محاربا",
+          "ajuz": "ولو أنه رجل من الحبشان"
+        },
+        {
+          "sadr": "ومتى أمرت ببدعة أو زلة",
+          "ajuz": "فاهرب بدينك آخر البلدان"
+        },
+        {
+          "sadr": "الدين رأس المال فاستمسك به",
+          "ajuz": "فضياعه من أعظم الخسران"
+        },
+        {
+          "sadr": "لا تخل بامرأة لديك بريبة",
+          "ajuz": "لو كنت في النساك مثل بنان"
+        },
+        {
+          "sadr": "إن الرجال الناظرين إلى النسا",
+          "ajuz": "مثل الكلاب تطوف باللحمان"
+        },
+        {
+          "sadr": "إن لم تصن تلك اللحوم أسودها",
+          "ajuz": "أكلت بلا عوض ولا أثمان"
+        },
+        {
+          "sadr": "لا تقبلن من النساء مودة",
+          "ajuz": "فقلوبهن سريعة الميلان"
+        },
+        {
+          "sadr": "لا تتركن أحدا بأهلك خاليا",
+          "ajuz": "فعلى النساء تقاتل الأخوان"
+        },
+        {
+          "sadr": "واغضض جفونك عن ملاحظة النسا",
+          "ajuz": "ومحاسن الأحداث والصبيان"
+        },
+        {
+          "sadr": "لا تجعلن طلاق أهلك عرضة",
+          "ajuz": "إن الطلاق لأخبث الأيمان"
+        },
+        {
+          "sadr": "إن الطلاق مع العتاق كلاهما",
+          "ajuz": "قسمان عند الله ممقوتان"
+        },
+        {
+          "sadr": "واحفر لسرك في فؤادك ملحدا",
+          "ajuz": "وادفنه في الاحشاء أي دفان"
+        },
+        {
+          "sadr": "إن الصديق مع العدو كلاهما",
+          "ajuz": "في السر عند أولى النهى شكلان"
+        },
+        {
+          "sadr": "لا يبدو منك إلى صديقك زلة",
+          "ajuz": "واجعل فؤادك أوثق الخلان"
+        },
+        {
+          "sadr": "لا تحقرن من الذنوب صغارها",
+          "ajuz": "والقطر منه تدفق الخلجان"
+        },
+        {
+          "sadr": "وإذا نذرت فكن بنذرك موفيا",
+          "ajuz": "فالنذر مثل العهد مسئولان"
+        },
+        {
+          "sadr": "لا تشغلن بعيب غيرك غافلا",
+          "ajuz": "عن عيب نفسك إنه عيبان"
+        },
+        {
+          "sadr": "لا تفن عمرك في الجدال مخاصما",
+          "ajuz": "إن الجدال يخل بالأديان"
+        },
+        {
+          "sadr": "واحذر مجادلة الرجال فإنها",
+          "ajuz": "تدعو إلى الشحناء والشنآن"
+        },
+        {
+          "sadr": "وإذا اضطررت إلى الجدال ولم تجد",
+          "ajuz": "لك مهربا وتلاقت الصفان"
+        },
+        {
+          "sadr": "فاجعل كتاب الله درعا سابغا",
+          "ajuz": "والشرع سيفك وابد في الميدان"
+        },
+        {
+          "sadr": "والسنة البيضاء دونك جنة",
+          "ajuz": "واركب جواد العزم في الجولان"
+        },
+        {
+          "sadr": "واثبت بصبرك تحت ألوية الهدى",
+          "ajuz": "فالصبر أوثق عدة الإنسان"
+        },
+        {
+          "sadr": "واطعن برمح الحق كل معاند",
+          "ajuz": "لله در الفارس الطعان"
+        },
+        {
+          "sadr": "واحمل بسيف الصدق حملة مخلص",
+          "ajuz": "متجرد لله غير جبان"
+        },
+        {
+          "sadr": "واحذر بجهدك مكر خصمك إنه",
+          "ajuz": "كالثعلب البري في الروغان"
+        },
+        {
+          "sadr": "أصل الجدال من السؤال وفرعه",
+          "ajuz": "حسن الجواب بأحسن التبيان"
+        },
+        {
+          "sadr": "لا تلتفت عند السؤال ولا تعد",
+          "ajuz": "لفظ السؤال كلاهما عيبان"
+        },
+        {
+          "sadr": "وإذا غلبت الخصم لا تهزأ به",
+          "ajuz": "فالعجب يخمد جمرة الإحسان"
+        },
+        {
+          "sadr": "فلربما انهزم المحارب عامدا",
+          "ajuz": "ثم انثنى قسطا على الفرسان"
+        },
+        {
+          "sadr": "واسكت إذا وقع الخصوم وقعقعوا",
+          "ajuz": "فلربما ألقوك في بحران"
+        },
+        {
+          "sadr": "ولربما ضحك الخضوم لدهشة",
+          "ajuz": "فاثبت ولا تنكل عن البرهان"
+        },
+        {
+          "sadr": "فإذا أطالوا في الكلام فقل لهم",
+          "ajuz": "إن البلاغة لجمت ببيان"
+        },
+        {
+          "sadr": "لا تغضبن إذا سئلت ولا تصح",
+          "ajuz": "فكلاهما خلقان مذمومان"
+        },
+        {
+          "sadr": "واحذر مناظرة بمجلس خيفة",
+          "ajuz": "حتى تبدل خيفة بأمان"
+        },
+        {
+          "sadr": "ناظر أديبا منصفا لك عاقلا",
+          "ajuz": "وانصفه أنت بحسب ما تريان"
+        },
+        {
+          "sadr": "ويكون بينكما حكيم حاكما",
+          "ajuz": "عدلا إذا جئتاه تحتكمان"
+        },
+        {
+          "sadr": "كن طول دهرك ماكنا متواضعا",
+          "ajuz": "فهما لكل فضيلة بابان"
+        },
+        {
+          "sadr": "واخلع رداء الكبر عنك فإنه",
+          "ajuz": "لا يستقل بحمله الكتفان"
+        },
+        {
+          "sadr": "كن فاعلا للخير قوالا له",
+          "ajuz": "فالقول مثل الفعل مقترنان"
+        },
+        {
+          "sadr": "من غوث ملهوف وشبعة جائع",
+          "ajuz": "ودثار عريان وفدية عان"
+        },
+        {
+          "sadr": "فإذا عملت الخير لا تمنن به",
+          "ajuz": "لا خير في متمدح منان"
+        },
+        {
+          "sadr": "أشكر على النعماء واصبر للبلا",
+          "ajuz": "فكلاهما خلقان ممدوحان"
+        },
+        {
+          "sadr": "لا تشكون بعلة أو قلة",
+          "ajuz": "فهما لعرض المرء فاضحتان"
+        },
+        {
+          "sadr": "صن حر وجهك بالقناعة إنما",
+          "ajuz": "صون الوجوه مروءة الفتيان"
+        },
+        {
+          "sadr": "بالله ثق وله أنب وبه استعن",
+          "ajuz": "فإذا فعلت فأنت خير معان"
+        },
+        {
+          "sadr": "وإذا عصيت فتب لربك مسرعا",
+          "ajuz": "حذر الممات ولا تقل لم يان"
+        },
+        {
+          "sadr": "وإذا ابتليت بعسرة فاصبر لها",
+          "ajuz": "فالعسر فرد بعده يسران"
+        },
+        {
+          "sadr": "لا تحش بطنك بالطعام تسمنا",
+          "ajuz": "فجسوم أهل العلم غير سمان"
+        },
+        {
+          "sadr": "لا تتبع شهوات نفسك مسرفا",
+          "ajuz": "فالله يبغض عابدا شهواني"
+        },
+        {
+          "sadr": "اقلل طعامك ما استطعت فإنه",
+          "ajuz": "نفع الجسوم وصحة الأبدان"
+        },
+        {
+          "sadr": "واملك هواك بضبط بطنك إنه",
+          "ajuz": "شر الرجال العاجز البطنان"
+        },
+        {
+          "sadr": "ومن استذل لفرجه ولبطنه",
+          "ajuz": "فهما له مع ذا الهوى بطنان"
+        },
+        {
+          "sadr": "حصن التداوي المجاعة والظما",
+          "ajuz": "وهما لفك نفوسنا قيدان"
+        },
+        {
+          "sadr": "أظمئ نهارك ترو في دار العلا",
+          "ajuz": "يوما يطول تلهف العطشان"
+        },
+        {
+          "sadr": "حسن الغذاء ينوب عن شرب الدوا",
+          "ajuz": "سيما مع التقليل والإدمان"
+        },
+        {
+          "sadr": "إياك والغضب الشديد على الدوا",
+          "ajuz": "فلربما أفضى إلى الخذلان"
+        },
+        {
+          "sadr": "دبر دواءك قبل شربك وليكن",
+          "ajuz": "متألف الأجزاء والأوزان"
+        },
+        {
+          "sadr": "وتداو بالعسل المصفى واحتجم",
+          "ajuz": "فهما لدائك كله برءان"
+        },
+        {
+          "sadr": "لا تدخل الحمام شبعان الحشا",
+          "ajuz": "لا خير في الحمام للشبعان"
+        },
+        {
+          "sadr": "والنوم فوق السطح من تحت السما",
+          "ajuz": "يفني ويذهب نضرة الأبدان"
+        },
+        {
+          "sadr": "لا تفن عمرك في الجماع فإنه",
+          "ajuz": "يكسو الوجوه بحلة اليرقان"
+        },
+        {
+          "sadr": "أحذرك من نفس العجوز وبضعها",
+          "ajuz": "فهما لجسم ضجيعها سقمان"
+        },
+        {
+          "sadr": "عانق من النسوان كل فتية",
+          "ajuz": "أنفاسها كروائح الريحان"
+        },
+        {
+          "sadr": "لا خير في صور المعازف كلها",
+          "ajuz": "والرقص والإيقاع في القضبان"
+        },
+        {
+          "sadr": "إن التقي لربه متنزه",
+          "ajuz": "عن صوت أوتار وسمع أغان"
+        },
+        {
+          "sadr": "وتلاوة القرآن من أهل التقى",
+          "ajuz": "سيما بحسن شجا وحسن بيان"
+        },
+        {
+          "sadr": "أشهى وأوفى للنفوس حلاوة",
+          "ajuz": "من صوت مزمار ونقر مثان"
+        },
+        {
+          "sadr": "وحنينه في الليل أطيب مسمع",
+          "ajuz": "من نغمة النايات والعيدان"
+        },
+        {
+          "sadr": "أعرض عن الدنيا الدنية زاهدا",
+          "ajuz": "فالزهد عند أولي النهى زهدان"
+        },
+        {
+          "sadr": "زهد عن الدنيا وزهد في الثنا",
+          "ajuz": "طوبى لمن أمسى له الزهدان"
+        },
+        {
+          "sadr": "لا تنتهب مال اليتامى ظالما",
+          "ajuz": "ودع الربا فكلاهما فسقان"
+        },
+        {
+          "sadr": "واحفظ لجارك حقه وذمامه",
+          "ajuz": "ولكل جار مسلم حقان"
+        },
+        {
+          "sadr": "واضحك لضيفك حين ينزل رحله",
+          "ajuz": "إن الكريم يسر بالضيفان"
+        },
+        {
+          "sadr": "واصل ذوي الأرحام منك وإن جفوا",
+          "ajuz": "فوصالهم خير من الهجران"
+        },
+        {
+          "sadr": "واصدق ولا تحلف بربك كاذبا",
+          "ajuz": "وتحر في كفارة الإيمان"
+        },
+        {
+          "sadr": "وتوق أيمان الغموس فإنها",
+          "ajuz": "تدع الديار بلاقع الحيطان"
+        },
+        {
+          "sadr": "حد النكاح من الحرائر أربع",
+          "ajuz": "فاطلب ذوات الدين والإحصان"
+        },
+        {
+          "sadr": "لا تنكحن محدة في عدة",
+          "ajuz": "فنكاحها وزناؤها شبهان"
+        },
+        {
+          "sadr": "عدد النساء لها فرائض أربع",
+          "ajuz": "لكن يضم جميعها أصلان"
+        },
+        {
+          "sadr": "تطليق زوج داخل أو موته",
+          "ajuz": "قبل الدخول وبعده سيان"
+        },
+        {
+          "sadr": "وحدودهن على ثلاثة أقرؤ",
+          "ajuz": "أو أشهر وكلاهما جسران"
+        },
+        {
+          "sadr": "وكذاك عدة من توفي زوجها",
+          "ajuz": "سبعون يوما بعدها شهران"
+        },
+        {
+          "sadr": "عدد الحوامل من طلاق أو فنا",
+          "ajuz": "وضع الأجنة صارخا أو فاني"
+        },
+        {
+          "sadr": "وكذاك حكم السقط في إسقاطه",
+          "ajuz": "حكم التمام كلاهما وضعان"
+        },
+        {
+          "sadr": "من لم تحض أو من تقلص حيضها",
+          "ajuz": "قد صح في كلتيهما العددان"
+        },
+        {
+          "sadr": "كلتاهما تبقى ثلاثة أشهر",
+          "ajuz": "حكماهما في النص مستويان"
+        },
+        {
+          "sadr": "عدد الجوار من الطلاق بحيضة",
+          "ajuz": "ومن الوفاة الخمس والشهران"
+        },
+        {
+          "sadr": "فبطلقتين تبين من زوج لها",
+          "ajuz": "لا رد إلا بعد زوج ثاني"
+        },
+        {
+          "sadr": "وكذا الحرائر فالثلاث تبينها",
+          "ajuz": "فيحل تلك وهذه زوجان"
+        },
+        {
+          "sadr": "فلتنكحا زوجيهما عن غبطة",
+          "ajuz": "ورضا بلا دلس ولا عصيان"
+        },
+        {
+          "sadr": "حتى إذا امتزج النكاح بدلسة",
+          "ajuz": "فهما مع الزوجين زانيتان"
+        },
+        {
+          "sadr": "إياك والتيس المحلل إنه",
+          "ajuz": "والمستحل لردها تيسان"
+        },
+        {
+          "sadr": "لعن النبي محللا ومحللا",
+          "ajuz": "فكلاهما في الشرع ملعونان"
+        },
+        {
+          "sadr": "لا تضربن أمة ولا عبدا جنى",
+          "ajuz": "فكلاهما بيديك مأسوران"
+        },
+        {
+          "sadr": "اعرض عن النسوان جهدك وانتدب",
+          "ajuz": "لعناق خيرات هناك حسان"
+        },
+        {
+          "sadr": "في جنة طابت وطاب نعيمها",
+          "ajuz": "من كل فاكهة بها زوجان"
+        },
+        {
+          "sadr": "أنهارها تجري لهم من تحتهم",
+          "ajuz": "محفوفة بالنخل والرمان"
+        },
+        {
+          "sadr": "غرفاتها من لؤلؤ وزبرجد",
+          "ajuz": "وقصورها من خالص العقيان"
+        },
+        {
+          "sadr": "قصرت بها للمتقين كواعبا",
+          "ajuz": "شبهن بالياقوت والمرجان"
+        },
+        {
+          "sadr": "بيض الوجوه شعورهن حوالك",
+          "ajuz": "حمر الخدود عواتق الأجفان"
+        },
+        {
+          "sadr": "فلج الثغور إذا ابتسمن ضواحكا",
+          "ajuz": "هيف الخصور نواعم الأبدان"
+        },
+        {
+          "sadr": "خضر الثياب ثديهن نواهد",
+          "ajuz": "صفر الحلي عواطر الأردان"
+        },
+        {
+          "sadr": "طوبى لقوم هن أزواج لهم",
+          "ajuz": "في دار عدن في محل أمان"
+        },
+        {
+          "sadr": "يسقون من خمر لذيذ شربها",
+          "ajuz": "بأنامل الخدام والولدان"
+        },
+        {
+          "sadr": "لو تنظر الحوراء عند وليها",
+          "ajuz": "وهما فويق الفرش متكئان"
+        },
+        {
+          "sadr": "يتنازعان الكأس في أيديهما",
+          "ajuz": "وهما بلذة شربها فرحان"
+        },
+        {
+          "sadr": "ولربما تسقيه كأسا ثانيا",
+          "ajuz": "وكلاهما برضابها حلوان"
+        },
+        {
+          "sadr": "يتحدثان على الأرائك خلوة",
+          "ajuz": "وهما بثوب الوصل مشتملان"
+        },
+        {
+          "sadr": "أكرم بجنات النعيم وأهلها",
+          "ajuz": "إخوان صدق أيما إخوان"
+        },
+        {
+          "sadr": "جيران رب العالمين وحزبه",
+          "ajuz": "أكرم بهم في صفوة الجيران"
+        },
+        {
+          "sadr": "هم يسمعون كلامه ويرونه",
+          "ajuz": "والمقلتان إليه ناظرتان"
+        },
+        {
+          "sadr": "وعليهم فيهما ملابس سندس",
+          "ajuz": "وعلى المفارق أحسن التيجان"
+        },
+        {
+          "sadr": "تيجانهم من لؤلؤ وزبرجد",
+          "ajuz": "أو فضة من خالص العقيان"
+        },
+        {
+          "sadr": "وخواتم من عسجد وأساور",
+          "ajuz": "من فضة كسيت بها الزندان"
+        },
+        {
+          "sadr": "وطعامهم من لحم طير ناعم",
+          "ajuz": "كالبخت يطعم سائر الألوان"
+        },
+        {
+          "sadr": "وصحافهم ذهب ودر فائق",
+          "ajuz": "سبعون الفا فوق ألف خوان"
+        },
+        {
+          "sadr": "إن كنت مشتاقا لها كلفا بها",
+          "ajuz": "شوق الغريب لرؤية الأوطان"
+        },
+        {
+          "sadr": "كن محسنا فيما استطعت فربما",
+          "ajuz": "تجزى عن الإحسان بالإحسان"
+        },
+        {
+          "sadr": "واعمل لجنات النعيم وطيبها",
+          "ajuz": "فنعيمها يبقى وليس بفان"
+        },
+        {
+          "sadr": "آدم الصيام مع القيام تعبدا",
+          "ajuz": "فكلاهما عملان مقبولان"
+        },
+        {
+          "sadr": "قم في الدجى واتل الكتاب ولا تنم",
+          "ajuz": "إلا كنومة حائر ولهان"
+        },
+        {
+          "sadr": "فلربما تأتي المنية بغتة",
+          "ajuz": "فتساق من فرش إلى الأكفان"
+        },
+        {
+          "sadr": "يا حبذا عينان في غسق الدجى",
+          "ajuz": "من خشية الرحمن باكيتان"
+        },
+        {
+          "sadr": "لا تقذفن المحصنات ولا تقل",
+          "ajuz": "ما ليس تعلمه من البهتان"
+        },
+        {
+          "sadr": "لا تدخلن بيوت قوم حضر",
+          "ajuz": "إلا بنحنحة أو استئذان"
+        },
+        {
+          "sadr": "لا تجزعن إذا دهتك مصيبة",
+          "ajuz": "إن الصبور ثوابه ضعفان"
+        },
+        {
+          "sadr": "فإذا ابتليت بنكبة فاصبر لها",
+          "ajuz": "الله حسبي وحده وكفاني"
+        },
+        {
+          "sadr": "وعليك بالفقه المبين شرعنا",
+          "ajuz": "وفرائض الميراث والقرآن"
+        },
+        {
+          "sadr": "علم الحساب وعلم شرع محمد",
+          "ajuz": "علمان مطلوبان متبعان"
+        },
+        {
+          "sadr": "لولا الفرائض ضاع ميراث الورى",
+          "ajuz": "وجرى خصام الولد والشيبان"
+        },
+        {
+          "sadr": "لولا الحساب وضربه وكسوره",
+          "ajuz": "لم ينقسم سهم ولا سهمان"
+        },
+        {
+          "sadr": "لا تلتمس علم الكلام فإنه",
+          "ajuz": "يدعو إلى التعطيل والهيمان"
+        },
+        {
+          "sadr": "لا يصحب البدعي إلا مثله",
+          "ajuz": "تحت الدخان تأجج النيران"
+        },
+        {
+          "sadr": "علم الكلام وعلم شرع محمد",
+          "ajuz": "يتغايران وليس يشتبهان"
+        },
+        {
+          "sadr": "اخذوا الكلام عن الفلاسفة الأولى",
+          "ajuz": "جحدوا الشرائع غرة وأمان"
+        },
+        {
+          "sadr": "حملوا الأمور على قياس عقولهم",
+          "ajuz": "فتبلدوا كتبلد الحيران"
+        },
+        {
+          "sadr": "مرجيهم يزري على قدريهم",
+          "ajuz": "والفرقتان لدي كافرتان"
+        },
+        {
+          "sadr": "ويسب مختاريهم دوريهم",
+          "ajuz": "والقرمطي ملاعن الرفضان"
+        },
+        {
+          "sadr": "ويعيب كراميهم وهبيهم",
+          "ajuz": "وكلاهما يروي عن ابن أبان"
+        },
+        {
+          "sadr": "لحجاجهم شبه تخال ورونق",
+          "ajuz": "مثل السراب يلوح للظمآن"
+        },
+        {
+          "sadr": "دع أشعريهم ومعتزليهم",
+          "ajuz": "يتناقرون تناقر الغربان"
+        },
+        {
+          "sadr": "كل يقيس بعقله سبل الهدى",
+          "ajuz": "ويتيه تيه الواله الهيمان"
+        },
+        {
+          "sadr": "فالله يجزيهم بما هم أهله",
+          "ajuz": "وله الثنا من قولهم براني"
+        },
+        {
+          "sadr": "من قاس شرع محمد في عقله",
+          "ajuz": "قذفت به الأهواء في غدران"
+        },
+        {
+          "sadr": "لا تفتكر في ذات ربك واعتبر",
+          "ajuz": "فيما به يتصرف الملوان"
+        },
+        {
+          "sadr": "والله ربي ما تكيف ذاته",
+          "ajuz": "بخواطر الأوهام والأذهان"
+        },
+        {
+          "sadr": "أمرر أحاديث الصفات كما أتت",
+          "ajuz": "من غير تأويل ولا هذيان"
+        },
+        {
+          "sadr": "هو مذهب الزهري ووافق مالك",
+          "ajuz": "وكلاهما في شرعنا علمان"
+        },
+        {
+          "sadr": "لله وجه لا يحد بصورة",
+          "ajuz": "ولربنا عينان ناظرتان"
+        },
+        {
+          "sadr": "وله يدان كما يقول إلهنا",
+          "ajuz": "ويمينه جلت عن الإيمان"
+        },
+        {
+          "sadr": "كلتا يدي ربي يمين وصفها",
+          "ajuz": "وهما على الثقلين منفقتان"
+        },
+        {
+          "sadr": "كرسيه وسع السموات العلا",
+          "ajuz": "والأرض وهو يعمه القدمان"
+        },
+        {
+          "sadr": "والله يضحك لا كضحك عبيده",
+          "ajuz": "والكيف ممتنع على الرحمن"
+        },
+        {
+          "sadr": "والله ينزل كل آخر ليلة",
+          "ajuz": "لسمائه الدنيا بلا كتمان"
+        },
+        {
+          "sadr": "فيقول هل من سائل فأجيبه",
+          "ajuz": "فأنا القريب أجيب من ناداني"
+        },
+        {
+          "sadr": "حاشا الإله بأن تكيف ذاته",
+          "ajuz": "فالكيف والتمثيل منتفيان"
+        },
+        {
+          "sadr": "والأصل أن الله ليس كمثله",
+          "ajuz": "شيء تعالى الرب ذو الإحسان"
+        },
+        {
+          "sadr": "وحديثه القرآن وهو كلامه",
+          "ajuz": "صوت وحرف ليس يفترقان"
+        },
+        {
+          "sadr": "لسنا نشبه ربنا بعباده",
+          "ajuz": "رب وعبد كيف يشتبهان"
+        },
+        {
+          "sadr": "فالصوت ليس بموجب تجسيمه",
+          "ajuz": "إذ كانت الصفتان تختلفان"
+        },
+        {
+          "sadr": "حركات السننا وصوت حلوقنا",
+          "ajuz": "مخلوقة وجميع ذلك فإني"
+        },
+        {
+          "sadr": "وكما يقول الله ربي لم يزل حيا",
+          "ajuz": "وليس كسائر الحيوان"
+        },
+        {
+          "sadr": "وحياة ربي لم تزل صفة له",
+          "ajuz": "سبحانه من كامل ذي الشان"
+        },
+        {
+          "sadr": "وكذاك صوت الهنا ونداؤه",
+          "ajuz": "حقا أتى في محكم القرآن"
+        },
+        {
+          "sadr": "وحياتنا بحرارة وبرودة",
+          "ajuz": "والله لا يعزى له هذان"
+        },
+        {
+          "sadr": "وقوامها برطوبة ويبوسة",
+          "ajuz": "ضدان أزواج هما ضدان"
+        },
+        {
+          "sadr": "سبحان ربي عن صفات عباده",
+          "ajuz": "أو أن يكون مركبا جسداني"
+        },
+        {
+          "sadr": "أني أقول فأنصتوا لمقالتي",
+          "ajuz": "يا معشر الخلطاء والأخوان"
+        },
+        {
+          "sadr": "إن الذي هو في المصاحف مثبت",
+          "ajuz": "بأنامل الأشياخ والشبان"
+        },
+        {
+          "sadr": "هو قول ربي آية وحروفه",
+          "ajuz": "ومدادنا والرق مخلوقان"
+        },
+        {
+          "sadr": "من قال في القرآن ضد مقالتي",
+          "ajuz": "فالعنه كل إقامة وأذان"
+        },
+        {
+          "sadr": "هو في المصاحف والصدور حقيقة",
+          "ajuz": "ايقن بذلك أيما ايقان"
+        },
+        {
+          "sadr": "وكذا الحروف المستقر حسابها",
+          "ajuz": "عشرون حرفا بعدهن ثماني"
+        },
+        {
+          "sadr": "هي من كلام الله جل جلاله",
+          "ajuz": "حقا وهن أصول كل بيان"
+        },
+        {
+          "sadr": "حاء وميم قول ربي وحده",
+          "ajuz": "من غير أنصار ولا أعوان"
+        },
+        {
+          "sadr": "من قال في القران ما قد قاله",
+          "ajuz": "عبد الجليل وشيعة اللحيان"
+        },
+        {
+          "sadr": "فقد افترى كذبا وأثما واقتدى",
+          "ajuz": "بكلاب كلب معرة النعمان"
+        },
+        {
+          "sadr": "خالطتهم حينا فلو عاشرتهم",
+          "ajuz": "لضربتهم بصوارمي ولساني"
+        },
+        {
+          "sadr": "تعس العمي أبو العلاء فانه",
+          "ajuz": "قد كان مجموعا له العميان"
+        },
+        {
+          "sadr": "ولقد نظمت قصيدتين بهجوه",
+          "ajuz": "أبيات كل قصيدة مئتان"
+        },
+        {
+          "sadr": "والآن أهجو الاشعري وحزبه",
+          "ajuz": "وأذيع ما كتموا من البهتان"
+        },
+        {
+          "sadr": "يا معشر المتكلمين عدوتم",
+          "ajuz": "عدوان أهل السبت في الحيتان"
+        },
+        {
+          "sadr": "كفرتم أهل الشريعة والهدى",
+          "ajuz": "وطعنتم بالبغي والعدوان"
+        },
+        {
+          "sadr": "فلأنصرن الحق حتى أنني",
+          "ajuz": "آسطو على ساداتكم بطعاني"
+        },
+        {
+          "sadr": "الله صيرني عصا موسى لكم",
+          "ajuz": "حتى تلقف افككم ثعباني"
+        },
+        {
+          "sadr": "بأدلة القرآن ابطل سحركم",
+          "ajuz": "وبه ازلزل كل من لاقاني"
+        },
+        {
+          "sadr": "هو ملجئي هو مدرئي وهو منجني",
+          "ajuz": "من كيد كل منافق خوان"
+        },
+        {
+          "sadr": "إن حل مذهبكم بأرض أجدبت",
+          "ajuz": "أو أصبحت قفرا بلا عمران"
+        },
+        {
+          "sadr": "والله صيرني عليكم نقمة",
+          "ajuz": "ولهتك ستر جميعكم أبقاني"
+        },
+        {
+          "sadr": "أنا في حلوق جميعهم عود الحشا",
+          "ajuz": "اعيى أطبتكم غموض مكاني"
+        },
+        {
+          "sadr": "أنا حية الوادي أنا أسد الشرى",
+          "ajuz": "أنا مرهف ماضي الغرار يماني"
+        },
+        {
+          "sadr": "بين ابن حنبل وابن إسماعيلكم",
+          "ajuz": "سخط يذيقكم الحميم الآن"
+        },
+        {
+          "sadr": "داريتم علم الكلام تشزرا",
+          "ajuz": "والفقه ليس لكم عليه يدان"
+        },
+        {
+          "sadr": "الفقه مفتقر لخمس دعائم",
+          "ajuz": "لم يجتمع منها لكم ثنتان"
+        },
+        {
+          "sadr": "حلم وإتباع لسنة أحمد",
+          "ajuz": "وتقى وكف أذى وفهم معان"
+        },
+        {
+          "sadr": "أثرتم الدنيا على أديانكم",
+          "ajuz": "لا خير في دنيا بلا أديان"
+        },
+        {
+          "sadr": "وفتحتم أفواهكم وبطونكم",
+          "ajuz": "فبلغتم الدنيا بغير توان"
+        },
+        {
+          "sadr": "كذبتم أقوالكم بفعالكم",
+          "ajuz": "وحملتم الدنيا على الأديان"
+        },
+        {
+          "sadr": "قراؤكم قد أشبهوا فقهاءكم",
+          "ajuz": "فئتان للرحمن عاصيتان"
+        },
+        {
+          "sadr": "يتكالبان على الحرام وأهله",
+          "ajuz": "فعل الكلاب بجيفة اللحمان"
+        },
+        {
+          "sadr": "يا اشعرية هل شعرتم أنني",
+          "ajuz": "رمد العيون وحكة الأجفان"
+        },
+        {
+          "sadr": "أنا في كبود الأشعرية قرحة",
+          "ajuz": "أربو فأقتل كل من يشناني"
+        },
+        {
+          "sadr": "ولقد برزت إلى كبار شيوخكم",
+          "ajuz": "فصرفت منهم كل من ناواني"
+        },
+        {
+          "sadr": "وقلبت ارض حجاجهم ونثرتها",
+          "ajuz": "فوجدتها قولا بلا برهان"
+        },
+        {
+          "sadr": "والله أيدني وثبت حجتي",
+          "ajuz": "والله من شبهاتهم نجاني"
+        },
+        {
+          "sadr": "والحمد لله المهيمن دائما",
+          "ajuz": "حمدا يلقح فطنتي وجناني"
+        },
+        {
+          "sadr": "أحسبتم يا أشعرية إنني",
+          "ajuz": "ممن يقعقع خلفه بشنان"
+        },
+        {
+          "sadr": "أفتستر الشمس المضيئة بالسها",
+          "ajuz": "أم هل يقاس البحر بالخلجان"
+        },
+        {
+          "sadr": "عمري لقد فتشتكم فوجدتكم",
+          "ajuz": "حمرا بلا عن ولا أرسان"
+        },
+        {
+          "sadr": "أحضرتكم وحشرتكم وقصدتكم",
+          "ajuz": "وكسرتكم كسرا بلا جبران"
+        },
+        {
+          "sadr": "أزعمتم أن القرآن عبارة",
+          "ajuz": "فهما كما تحكون قرآنان"
+        },
+        {
+          "sadr": "إيمان جبريل وإيما الذي",
+          "ajuz": "ركب المعاصي عندكم سيان"
+        },
+        {
+          "sadr": "هذا الجويهر والعريض بزعمكم",
+          "ajuz": "أهما لمعرفة الهدى أصلان"
+        },
+        {
+          "sadr": "من عاش في الدنيا ولم يعرفهما",
+          "ajuz": "وأقر بالإسلام والفرقان"
+        },
+        {
+          "sadr": "أفمسلم هو عندكم أم كافر",
+          "ajuz": "أم عاقل أم جاهل أم واني"
+        },
+        {
+          "sadr": "عطلتم السبع السموات العلا",
+          "ajuz": "والعرش اخليتم من الرحمن"
+        },
+        {
+          "sadr": "وزعمتم أن البلاغ لأحمد",
+          "ajuz": "في آية من جملة القرآن"
+        },
+        {
+          "sadr": "هذي الشقاسق والمخارف والهوى",
+          "ajuz": "والمذهب المستحدث الشيطاني"
+        },
+        {
+          "sadr": "سميتم علم الأصول ضلالة",
+          "ajuz": "كاسم النبيذ لخمرة الأدنان"
+        },
+        {
+          "sadr": "ونعت محارمكم على أمثالكم",
+          "ajuz": "والله عنها صانني وحماني"
+        },
+        {
+          "sadr": "أني اعتصمت بجبل شرع محمد",
+          "ajuz": "وعضضته بنواجذ الأسنان"
+        },
+        {
+          "sadr": "اشعرتم يا اشعرية أنني",
+          "ajuz": "طوفان بحر أيما طوفان"
+        },
+        {
+          "sadr": "أنا همكم أنا غمكم أنا سقمكم",
+          "ajuz": "أنا سمكم في السر والإعلان"
+        },
+        {
+          "sadr": "أذهبتم نور القرآن وحسنه",
+          "ajuz": "من كل قلب واله لهفان"
+        },
+        {
+          "sadr": "فوحق جبار على العرش استوى",
+          "ajuz": "من غير تمثيل كقول الجاني"
+        },
+        {
+          "sadr": "ووحق من ختم الرسالة والهدى",
+          "ajuz": "بمحمد فزها به الحرمان"
+        },
+        {
+          "sadr": "لأقطعن بمعولي أعراضكم",
+          "ajuz": "ما دام يصحب مهجتي جثماني"
+        },
+        {
+          "sadr": "ولأهجونكم واثلب حزبكم",
+          "ajuz": "حتى تغيب جثتي أكفاني"
+        },
+        {
+          "sadr": "ولأهتكن بمنطقي أستاركم",
+          "ajuz": "حتى أبلغ قاصيا أو داني"
+        },
+        {
+          "sadr": "ولأهجون صغيركم وكبيركم",
+          "ajuz": "غيظا لمن قد سبني وهجاني"
+        },
+        {
+          "sadr": "ولأنزلن إليكم بصواعقي",
+          "ajuz": "ولتحرقن كبودكم نيراني"
+        },
+        {
+          "sadr": "ولأقطعن بسيف حقي زوركم",
+          "ajuz": "وليخمدن شواظكم طوفاني"
+        },
+        {
+          "sadr": "ولأقصدن الله في خذلانكم",
+          "ajuz": "وليمنعن جميعكم خذلاني"
+        },
+        {
+          "sadr": "ولأحملن على عتاة طغاتكم",
+          "ajuz": "حمل الأسود على قطيع الضان"
+        },
+        {
+          "sadr": "ولأرمينكم بصخر مجانقي",
+          "ajuz": "حتى يهد عتوكم سلطاني"
+        },
+        {
+          "sadr": "ولأكبتن إلى البلاد بسبكم",
+          "ajuz": "فيسير سير البزل بالركبان"
+        },
+        {
+          "sadr": "ولأدحضن بحجتي شبهاتكم",
+          "ajuz": "حتى يغطي جهلكم عرفاني"
+        },
+        {
+          "sadr": "ولأغضبن لقول ربي فيكم",
+          "ajuz": "غضب النمور وجملة العقبان"
+        },
+        {
+          "sadr": "ولأضربنكم بصارم مقولي",
+          "ajuz": "ضربا يزعزع أنفس الشجعان"
+        },
+        {
+          "sadr": "ولأسعطن من الفضول أنوفكم",
+          "ajuz": "سعطا يعطس منه كل جبان"
+        },
+        {
+          "sadr": "إني بحمد الله عند قتالكم",
+          "ajuz": "لمحكم في الحرب ثبت جنان"
+        },
+        {
+          "sadr": "وإذا ضربت فلا تخيب مضاربي",
+          "ajuz": "وإذا طعنت فلا يروغ طعاني"
+        },
+        {
+          "sadr": "وإذا حملت على الكتيبة منكم",
+          "ajuz": "مزقتها بلوامع البرهان"
+        },
+        {
+          "sadr": "الشرع والقرآن أكبر عدتي",
+          "ajuz": "فهما لقطع حجاجكم سيفان"
+        },
+        {
+          "sadr": "ثقلا على أبدانكم ورؤوسكم",
+          "ajuz": "فهما لكسر رؤوسكم حجران"
+        },
+        {
+          "sadr": "إن أنتم سالمتم سولمتم",
+          "ajuz": "وسلمتم من حيرة الخذلان"
+        },
+        {
+          "sadr": "ولئن ابيتم واعتديتم في الهوى",
+          "ajuz": "فنضالكم في ذمتي وضماني"
+        },
+        {
+          "sadr": "يا اشعرية يا اسافلة الورى",
+          "ajuz": "يا عمي يا صم بلا آذان"
+        },
+        {
+          "sadr": "أني لأبغضنكم وأبغض حزبكم",
+          "ajuz": "بغضا أقل قليله أضغاني"
+        },
+        {
+          "sadr": "لو كنت أعمى المقتلتين لسرني",
+          "ajuz": "كيلا يرى إنسانكم إنساني"
+        },
+        {
+          "sadr": "تغلي قلوبكم علي بحرها",
+          "ajuz": "حنقا وغيظا أيما غليان"
+        },
+        {
+          "sadr": "موتوا بغيضكم وموتوا حسرة",
+          "ajuz": "وأسا علي وعضوا كل بنان"
+        },
+        {
+          "sadr": "قد عشت مسرورا ومت مخفرا",
+          "ajuz": "ولقيت ربي سرني ورعاني"
+        },
+        {
+          "sadr": "وأباحني جنات عدن آمنا",
+          "ajuz": "ومن الجحيم بفضله عافاني"
+        },
+        {
+          "sadr": "ولقيت أحمد في الجنان وصحبه",
+          "ajuz": "والكل عند لقائهم أدناني"
+        },
+        {
+          "sadr": "لم أدخر عملا لربي صالحا",
+          "ajuz": "لكن بإسخاطي لكم أرضاني"
+        },
+        {
+          "sadr": "أنا تمرة الأحباب حنظلة العدا",
+          "ajuz": "أنا غصة في حلق من عاداني"
+        },
+        {
+          "sadr": "وأنا المحب لأهل سنة أحمد",
+          "ajuz": "وأنا الأديب الشاعر القحطاني"
+        },
+        {
+          "sadr": "سل عن بني قحطان كيف فعالهم",
+          "ajuz": "يوم الهياج إذا التقى الزحفان"
+        },
+        {
+          "sadr": "سل كيف نثرهم الكلام ونظمهم",
+          "ajuz": "وها لهم سيفان مسلولان"
+        },
+        {
+          "sadr": "نصروا بألسنة حداد سلق",
+          "ajuz": "مثل الأسنة شرعت لطعان"
+        },
+        {
+          "sadr": "سل عنهم عند الجدال إذا التقى",
+          "ajuz": "منهم ومن أضدادهم خصمان"
+        },
+        {
+          "sadr": "نحن الملوك بنو الملوك وراثة",
+          "ajuz": "أسد الحروب ولا النسا بزوان"
+        },
+        {
+          "sadr": "يا أشعرية يا جميع من أدعى",
+          "ajuz": "بدعا وأهواء بلا برهان"
+        },
+        {
+          "sadr": "جاءتكم سنية مأمونة",
+          "ajuz": "من شاعر ذرب اللسان معان"
+        },
+        {
+          "sadr": "خرز القوافي بالمدائح والهجا",
+          "ajuz": "فكأن جملتها لدي عواني"
+        },
+        {
+          "sadr": "يهوي فصيح القول من لهواته",
+          "ajuz": "كالصخر يهبط من ذرى كهلان"
+        },
+        {
+          "sadr": "إني قصدت جميعكم بقصيدة",
+          "ajuz": "هتكت ستوركم على البلدان"
+        },
+        {
+          "sadr": "هي للروافض درة عمرية",
+          "ajuz": "تركت رؤوسهم بلا آذان"
+        },
+        {
+          "sadr": "هي للمنجم والطبيب منية",
+          "ajuz": "فكلاهما ملقان مختلفان"
+        },
+        {
+          "sadr": "هي في رؤوس المارقين شقيقة",
+          "ajuz": "ضربت لفرط صداعها الصدغان"
+        },
+        {
+          "sadr": "هي في قلوب الأشعرية كلهم",
+          "ajuz": "صاب وفي الأجساد كالسعدان"
+        },
+        {
+          "sadr": "لكن لأهل الحق شهد صافيا",
+          "ajuz": "أو تمر يثرب ذلك الصيحاني"
+        },
+        {
+          "sadr": "وأنا الذي حبرتها وجعلتها",
+          "ajuz": "منظومة كقلائد المرجان"
+        },
+        {
+          "sadr": "ونصرت أهل الحق مبلغ طاقتي",
+          "ajuz": "وصفعت كل مخالف صفعان"
+        },
+        {
+          "sadr": "مع أنها جمعت علوما جمة",
+          "ajuz": "مما يضيق لشرحها ديواني"
+        },
+        {
+          "sadr": "أبياتها مثل الحدائق تجتنى",
+          "ajuz": "سمعا وليس يملهن الجاني"
+        },
+        {
+          "sadr": "وكأن رسم سطورها في طرسها",
+          "ajuz": "وشي تنمقه أكف غواني"
+        },
+        {
+          "sadr": "والله أسأله قبول قصيدتي",
+          "ajuz": "مني وأشكره لما أولاني"
+        },
+        {
+          "sadr": "صلى الإله على النبي محمد",
+          "ajuz": "ما ناح قمري على الأغصان"
+        },
+        {
+          "sadr": "وعلى جميع بناته ونسائه",
+          "ajuz": "وعلى جميع الصحب والإخوان"
+        },
+        {
+          "sadr": "بالله قولوا كلما أنشدتم",
+          "ajuz": "رحم الإله صداك يا قحطاني"
+        }
+      ]
+    },
+    {
+      "key": "hassan-bin-thabit-muhammad-al-mabuth",
+      "poet": "hassan-bin-thabit",
+      "titleAr": "محمد المبعوث للناس رحمة",
+      "form": "classical",
+      "meter": "tawil",
+      "rhymeLetter": "ح",
+      "completeness": "complete",
+      "source": "katara-muhammad-al-mabuth",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poem is centuries old; the work is in the public domain.",
+      "attributionConfidence": "disputed",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-11",
+        "note": "Wording checked against the cited reference; every correction is listed in the editorial note. Diacritics follow the reference. Attribution is not confirmed (see the note)."
+      },
+      "editorialNote": "أُضيفت في 2026-12-11 بطلب. تتداولها المواقع منسوبةً إلى حسان بن ثابت، ولم نتحقق من ورودها في ديوانه المطبوع؛ فالنسبة موضع نظر. النص كما في المصدر بلا تشكيل، وكُتبت «باللوا» «باللِّوا» (اللواء مقصورًا للوزن).",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "محمد المبعوث للناس رحمة",
+          "ajuz": "يشيد ما أوهى الضلال ويصلح"
+        },
+        {
+          "sadr": "لأن سبحت صم الجبال مجيبة",
+          "ajuz": "لداوود أو لان الحديد المصفح"
+        },
+        {
+          "sadr": "فإن الصخور الصم لانت بكفه",
+          "ajuz": "وإن الحصى في كفه ليسبح"
+        },
+        {
+          "sadr": "وإن كان موسى أنبع الماء بالعصا",
+          "ajuz": "فمن كفه قد أصبح الماء يطفح"
+        },
+        {
+          "sadr": "وإن كانت الريح الرخاء مطيعة",
+          "ajuz": "سليمان لا تألو تروح وتسرح"
+        },
+        {
+          "sadr": "فإن الصبا كانت لنصر نبينا",
+          "ajuz": "ورعب على شهر به الخصم يكلح"
+        },
+        {
+          "sadr": "وإن أوتي الملك العظيم وسخرت",
+          "ajuz": "له الجن تسعى في رضاه وتكدح"
+        },
+        {
+          "sadr": "فإن مفاتيح الكنوز بأسرها",
+          "ajuz": "أتته فرد الزاهد المترجح"
+        },
+        {
+          "sadr": "وإن كان إبراهيم أعطي خلة",
+          "ajuz": "وموسى بتكليم على الطور يمنح"
+        },
+        {
+          "sadr": "فهذا حبيب بل خليل مكلم",
+          "ajuz": "وخصص بالرؤيا وبالحق أشرح"
+        },
+        {
+          "sadr": "وخصص بالحوض الرواء وباللِّوا",
+          "ajuz": "ويشفع للعاصين والنار تلفح"
+        },
+        {
+          "sadr": "وبالمقعد الأعلى المقرب ناله",
+          "ajuz": "عطاء لعينيه أقر وأفرح"
+        },
+        {
+          "sadr": "وبالرتبة العليا الوسيلة دونها",
+          "ajuz": "مراتب أرباب المواهب تلمح"
+        },
+        {
+          "sadr": "ولهو إلى الجنان أول داخل",
+          "ajuz": "له بابها قبل الخلائق يفتح"
+        }
+      ]
+    },
+    {
+      "key": "abu-al-hasan-al-anbari-uluwwun-fi-al-hayat",
+      "poet": "ibn-al-anbari-abu-al-hasan",
+      "titleAr": "علوٌّ في الحياة وفي الممات",
+      "form": "classical",
+      "meter": "wafir",
+      "rhymeLetter": "ت",
+      "completeness": "complete",
+      "source": "diwanalarab-uluww-fi-al-mamat",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died after 390 AH / 1000 CE; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-11",
+        "note": "Wording checked against the cited reference; every correction is listed in the editorial note. Diacritics follow the reference."
+      },
+      "editorialNote": "رثاء الوزير ابن بقية، أُضيفت في 2026-12-11. صُحّحت أخطاء الكتابة في المرجع: «علوَّ» ← «علوٌّ»، «الاحسانَ» ← «الإحسانَ»، «الى النوائب» ← «إلى النوائب»، «اليهم» ← «إليهم»، «فاستثارث» ← «فاستثارت».",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "علوٌّ في الحياة وفي الممات",
+          "ajuz": "لحقٌّ أنت إحدى المعجزات"
+        },
+        {
+          "sadr": "كأن الناس حولك حين قاموا",
+          "ajuz": "وفودُ نَداك أيام الصِّلات"
+        },
+        {
+          "sadr": "كأنك قائم فيهم خطيبًا",
+          "ajuz": "وكلهم قيام للصلاة"
+        },
+        {
+          "sadr": "مددت يديك نحوهم احتفاءً",
+          "ajuz": "كمدِّهما إليهم بالهِبات"
+        },
+        {
+          "sadr": "ولما ضاق بطن الأرض عن أن",
+          "ajuz": "يضم علاك من بعد الوفاة"
+        },
+        {
+          "sadr": "أصاروا الجو قبرك واستعاضوا",
+          "ajuz": "عن الأكفان ثوبَ السافيات"
+        },
+        {
+          "sadr": "لعُظْمك في النفوس تبيت تُرعى",
+          "ajuz": "بحرّاس وحفّاظ ثِقات"
+        },
+        {
+          "sadr": "وتوقَد حولك النيرانُ ليلا",
+          "ajuz": "كذلك كنت أيام الحياة"
+        },
+        {
+          "sadr": "ركبتَ مطيةً من قبلُ زيدٌ",
+          "ajuz": "علاها في السنين الماضيات"
+        },
+        {
+          "sadr": "وتلك قضية فيها تأسٍّ",
+          "ajuz": "تباعد عنك تعيير العداة"
+        },
+        {
+          "sadr": "ولم أرَ قبل جِذعك قطُّ جِذعًا",
+          "ajuz": "تمكّن من عناق المَكرُمات"
+        },
+        {
+          "sadr": "أسأتَ إلى النوائب فاستثارت",
+          "ajuz": "فأنت قتيل ثأر النائبات"
+        },
+        {
+          "sadr": "وكنتَ تُجيرُنا من صَرْف دهر",
+          "ajuz": "فعاد مطالبًا لك بالتِّرات"
+        },
+        {
+          "sadr": "وصيَّر دهرك الإحسانَ فيه",
+          "ajuz": "إلينا من عظيم السيئات"
+        },
+        {
+          "sadr": "وكنتَ لمعشر سعدًا فلما",
+          "ajuz": "مضيتَ تفرقوا بالمنحِسات"
+        },
+        {
+          "sadr": "غليلٌ باطنٌ لك في فؤادي",
+          "ajuz": "يُخفَّف بالدموع الجاريات"
+        },
+        {
+          "sadr": "ولو أني قدَرتُ على قيام",
+          "ajuz": "بفرضك والحقوق الواجبات"
+        },
+        {
+          "sadr": "ملأتُ الأرض من نظم القوافي",
+          "ajuz": "ونحت بها خِلافَ النائحات"
+        },
+        {
+          "sadr": "ولكني أصَّبر عنك نفسي",
+          "ajuz": "مخافة أن أُعَد من الجناة"
+        },
+        {
+          "sadr": "وما لك تربة فأقول تُسقى",
+          "ajuz": "لأنك نُصبُ هطْل الهاطلات"
+        },
+        {
+          "sadr": "عليك تحيةُ الرحمن تَترى",
+          "ajuz": "برَحماتٍ غوادٍ رائحاتِ"
+        }
+      ]
+    },
+    {
+      "key": "ibn-al-nahwi-al-munfarija",
+      "poet": "ibn-al-nahwi",
+      "titleAr": "اشتَدّي أزمَةُ تَنفَرِجي",
+      "form": "classical",
+      "meter": "mutadarak",
+      "rhymeLetter": "ج",
+      "completeness": "complete",
+      "source": "wp-al-munfarija",
+      "textOrigin": "editorial_transcription",
+      "rightsStatus": "public_domain",
+      "rightsNote": "The poet died in 513 AH / 1119 CE; the work is in the public domain.",
+      "attributionConfidence": "established",
+      "verification": {
+        "status": "verified",
+        "date": "2026-12-11",
+        "note": "Wording checked against the cited reference; every correction is listed in the editorial note. Diacritics follow the reference."
+      },
+      "editorialNote": "«المنفرجة» (أم الفرج)، أربعون بيتًا على الخبب، أُضيفت في 2026-12-11. حُذفت الأبيات الثمانية التي تلحق بها في بعض النسخ («وعلى السبطين…» إلى آخرها) لأن الراجح أنها من زيادات النساخ، كما ينبّه المرجع. صُحّح ما في المرجع من أخطاء الضبط والكتابة: «إِلي النَّهَجِ» ← «إِلى النَّهَجِ»، «اشتَدَّي» ← «اشتَدّي»، «الحَسنا ضاحِكَةٌ» ← «الحُسنى ضاحِكَةٌ»، «السُتَحيي» ← «المُستَحيي»، «اللَّيل ِ» ← «اللَّيلِ»، «المِقدَامُ» ← «المِقدامَ»، «انتَسَجَتُ» ← «انتَسَجَت»، «بِسُرُوحِ» ← «لِسُرُوحِ»، «تحَّتَ» ← «تَحتَ»، «حَتّي» ← «حَتّى»، «شَهِدتَ بِعَجائِبَها» ← «شَهِدَت بِعَجائِبِها»، «فَلَرُبَّتَّمَا» ← «فَلَرُبَّتَما»، «مَفُجَّرِها» ← «مُفَجَّرِها»، «مَنَار َهُدىً» ← «مَنارَ هُدىً»، «هُدِّى» ← «هُدىً»، «وَأَبي عَمرٍ وَذِي النُّورَينِ» ← «وَأَبي عَمرٍو ذِي النُّورَينِ».",
+      "publish": true,
+      "verses": [
+        {
+          "sadr": "اشتَدّي أزمَةُ تَنفَرِجي",
+          "ajuz": "قَد آذَنَ لَيلُكِ بِالبَلَجِ"
+        },
+        {
+          "sadr": "وَظَلامُ اللَّيلِ لَهُ سُرُجٌ",
+          "ajuz": "حَتّى يَغشَاهُ أبُو السُرُجِ"
+        },
+        {
+          "sadr": "وَسَحَابُ الخَيرِ لَهَا مَطَرٌ",
+          "ajuz": "فَإِذَا جَاءَ الإِبّانُ تَجي"
+        },
+        {
+          "sadr": "وَفَوائِدُ مَولانا جُمَلٌ",
+          "ajuz": "لِسُرُوحِ الأَنفُسِ والمُهَجِ"
+        },
+        {
+          "sadr": "وَلَها أَرَجٌ مُحْيى أَبَدا",
+          "ajuz": "فَاقصُد مَحيَا ذاكَ الأَرجِ"
+        },
+        {
+          "sadr": "فَلَرُبَّتَما فاضَ المحيَا",
+          "ajuz": "بِبِحُورِ المَوجِ مِنَ اللُّجَجِ"
+        },
+        {
+          "sadr": "وَالخَلقُ جَميعاً في يَدِهِ",
+          "ajuz": "فَذَوُو سِعَةٍ وَذَوُو حَرَج"
+        },
+        {
+          "sadr": "وَنَزُولهُمُ وَطُلوعُهُمُ",
+          "ajuz": "فَعَلى دَرَكٍ وَعَلَى دَرَجِ"
+        },
+        {
+          "sadr": "وَمَعائِشُهُم وَعَواقِبُهُم",
+          "ajuz": "لَيسَت في المَشيِ عَلى عِوَجِ"
+        },
+        {
+          "sadr": "حِكَمٌ نُسِجَت بِيَدٍ حَكَمَت",
+          "ajuz": "ثُمَّ انتَسَجَت بِالمُنتَسجِ"
+        },
+        {
+          "sadr": "فَإِذا اقتَصَدت ثُم انعَرَجَت",
+          "ajuz": "فَبِمقتَصِدٍ وبِمُنعَرِجِ"
+        },
+        {
+          "sadr": "شَهِدَت بِعَجائِبِها حُجَجٌ",
+          "ajuz": "قامَت بِالأَمرِ عَلى الحِجَجِ"
+        },
+        {
+          "sadr": "وَرِضاً بِقَضَاءِ اللهِ حَجىً",
+          "ajuz": "فَعَلَى مَركُوزَتِهِ فَعُجِ"
+        },
+        {
+          "sadr": "وَإِذا انفَتَحَت أَبوَابُ هُدىً",
+          "ajuz": "فاعجِل لِخَزائِنِهَا وَلِجِ"
+        },
+        {
+          "sadr": "وَإِذا حاوَلتَ نِهايَتَها",
+          "ajuz": "فاحذَر إِذ ذاكَ مِنَ العَرَجِ"
+        },
+        {
+          "sadr": "لِتَكُونَ مِنَ السُبَاقِ إِذا",
+          "ajuz": "ما جِئتَ إِلى تِلكَ الفُرَجِ"
+        },
+        {
+          "sadr": "فَهُنَاكَ العَيشُ وَبَهجَتُهُ",
+          "ajuz": "فَلِمُبتَهِجٍ وَلِمُنتَهِجِ"
+        },
+        {
+          "sadr": "فَهِجِ الأَعمَالَ إِذا رَكَدَت",
+          "ajuz": "فَإِذا ما هِجتَ إِذاً تَهِجِ"
+        },
+        {
+          "sadr": "وَمَعاصِي اللَهِ سَماجَتُها",
+          "ajuz": "تَزدَانُ لِذِي الخُلُقِ السَمِجِ"
+        },
+        {
+          "sadr": "وَلِطَاعَتِهِ وَصَباحَتِها",
+          "ajuz": "أنوَارُ صَبَاحٍ مُنبَلِجِ"
+        },
+        {
+          "sadr": "مَن يَخطِب حُورَ الخُلدِ بِها",
+          "ajuz": "يَظفَر بِالحُور وَبالغُنجِ"
+        },
+        {
+          "sadr": "فَكُنِ المَرضِيَّ لَهَا بِتُقىً",
+          "ajuz": "تَرضَاهُ غَداً وَتَكُونُ نَجِى"
+        },
+        {
+          "sadr": "واتلُ القُرآنَ بِقَلبٍ ذِي",
+          "ajuz": "حَزَنٍ وَبِصَوتٍ فيهِ شَجِي"
+        },
+        {
+          "sadr": "وَصَلاةُ اللَّيلِ مَسافَتُها",
+          "ajuz": "فاذهَب فِيهَا بِالفَهمِ وَجِي"
+        },
+        {
+          "sadr": "وَتَأَمَّلها وَمَعانِيهَا",
+          "ajuz": "تأتِ الفَردَوسَ وَتَنفَرجِ"
+        },
+        {
+          "sadr": "وَاشرَب تَسنيمَ مُفَجَّرِها",
+          "ajuz": "لا مُمتزِجاً وَبممتزِجِ"
+        },
+        {
+          "sadr": "مُدِحَ العَقلُ الآتِيهِ هُدىً",
+          "ajuz": "وهَوىً مُتَوَلٍّ عَنهُ هُجى"
+        },
+        {
+          "sadr": "وَكِتَابُ اللَهِ رِياضَتُهُ",
+          "ajuz": "لِعقُول الخلقِ بِمُندَرِجِ"
+        },
+        {
+          "sadr": "وَخِيارُ الخَلقِ هُداتُهُمُ",
+          "ajuz": "وَسِوَاهُم مِن هَمَجِ الهَمَجِ"
+        },
+        {
+          "sadr": "وإذا كُنتَ المِقدامَ فَلا",
+          "ajuz": "تجزَع في الحَربِ مِنَ الرَّهَج"
+        },
+        {
+          "sadr": "وَإِذا أَبصَرت مَنارَ هُدىً",
+          "ajuz": "فاظهَر فَرداً فَوقَ الثَّبَجِ"
+        },
+        {
+          "sadr": "وَإِذا اشتاقَت نَفسٌ وَجَدَت",
+          "ajuz": "ألَماً بالشَّوقِ المُعتَلِجِ"
+        },
+        {
+          "sadr": "وَثَنايا الحُسنى ضاحِكَةٌ",
+          "ajuz": "وَتَمامُ الضِّحكِ عَلى الفَلَجِ"
+        },
+        {
+          "sadr": "وَعِيابُ الأَسرَارِ قَدِ اجتَمَعَت",
+          "ajuz": "بأَمانَتِها تَحتَ الشَّرَجِ"
+        },
+        {
+          "sadr": "والرِّفقُ يَدُومُ لِصَاحِبِهِ",
+          "ajuz": "وَالخَرقُ يَصيرُ إِلى الهَرَجِ"
+        },
+        {
+          "sadr": "صَلوَاتُ اللَهِ عَلى المَهدِيِّ",
+          "ajuz": "الهادِي الناسِ إِلى النَّهَجِ"
+        },
+        {
+          "sadr": "وَأَبي بكرٍ في سِيرَتِهِ",
+          "ajuz": "وَلِسَانِ مَقَالَتِهِ اللَّهِجِ"
+        },
+        {
+          "sadr": "وَأَبي حَفصٍ وَكَرَامَتِهِ",
+          "ajuz": "في قِصةِ سارِيَةِ الخُلُجِ"
+        },
+        {
+          "sadr": "وَأَبي عَمرٍو ذِي النُّورَينِ",
+          "ajuz": "المُستَحيي المستَحيَا البَهِجِ"
+        },
+        {
+          "sadr": "وَأَبي حَسَنٍ في العِلمِ إذا",
+          "ajuz": "وافى بِسَحائِبِهِ الخُلُجِ"
+        }
+      ]
+    }
+  ]
+}

@@ -30,7 +30,7 @@ test.describe('library', () => {
     await page.getByRole('link', { name: /على قدر أهل العزم/u }).click();
     await expect(page).toHaveURL(/\/poems\/mutanabbi-ala-qadr$/u);
     await expect(page.getByText('موثّق').first()).toBeVisible();
-    await expect(page.getByRole('list', { name: 'الأبيات' }).locator('.verse')).toHaveCount(13);
+    await expect(page.getByRole('list', { name: 'الأبيات' }).locator('.verse')).toHaveCount(46);
     await expectNoHorizontalOverflow(page);
 
     await page.getByRole('link', { name: 'افتح البيت ١', exact: true }).click();
@@ -52,6 +52,19 @@ test.describe('library', () => {
     await expect(resultsHeading(page)).toHaveText('نتيجة واحدة');
     await expect(page.locator('ol .verse-sadr').first()).toContainText('الشَّعْبُ');
     await expectNoHorizontalOverflow(page);
+  });
+
+  test('finds a famous poem by the name it is known by', async ({ page }) => {
+    await page.goto('/library');
+    await page.getByRole('searchbox', { name: 'ابحث في المكتبة' }).fill('لامية الطغرائي');
+    await page.getByRole('button', { name: 'ابحث', exact: true }).click();
+    // Scope to the results region: while the page streams, a hidden buffer holds a second copy.
+    const named = page.getByRole('region', { name: /نتيج/u }).getByTestId('named-poems');
+    await expect(named.getByRole('link')).toHaveCount(1);
+    await expect(named).toContainText('لامية الطغرائي');
+    await expectNoHorizontalOverflow(page);
+    await named.getByRole('link').click();
+    await expect(page).toHaveURL(/\/poems\/tughrai-lamiyyat-al-ajam$/u);
   });
 
   test('matches poet names and filters by meter', async ({ page }) => {

@@ -6,6 +6,7 @@ import { getDb } from './db';
 import { CURATED_HERO_VERSE_REFS } from './hero-verses';
 import { citeSource, profileFromRecord, type PoetProfile } from '@workspace/db/poet-profile';
 import { LIBRARY_PAGE_SIZE, type LibraryQuery } from './library-params';
+import { POEM_NAMES, poemSlugsNamed } from './poem-names';
 
 const { verses, poems, poets, sources, meters, eras, posts, savedItems } = schema;
 
@@ -182,9 +183,14 @@ export async function searchVerses(query: LibraryQuery): Promise<VerseSearchResu
   if (query.start) verseOnlyFilters.push(eq(verses.firstLetter, query.start));
   const exactCandLimit = Math.max(need * 4, 2000);
 
+  const namedSlugs = poemSlugsNamed(q);
   const poemConditions: SQL[] = [
     visiblePoem!,
-    or(sql`${poets.nameNorm} LIKE ${pattern}`, sql`${poems.titleNorm} LIKE ${pattern}`)!,
+    or(
+      sql`${poets.nameNorm} LIKE ${pattern}`,
+      sql`${poems.titleNorm} LIKE ${pattern}`,
+      ...(namedSlugs.length > 0 ? [inArray(poems.slug, namedSlugs)] : []),
+    )!,
   ];
   if (query.era) poemConditions.push(eq(poets.eraSlug, query.era));
   if (query.meter) poemConditions.push(eq(poems.meterSlug, query.meter));
@@ -564,6 +570,44 @@ export async function searchPoets(qNorm: string): Promise<PoetSummary[]> {
     }
   }
   return withBlurbs(found);
+}
+
+export interface NamedPoem {
+  slug: string;
+  /** The name the poem is known by, as the reader would say it. */
+  name: string;
+  titleAr: string | null;
+  poetName: string | null;
+  verseCount: number;
+}
+
+/**
+ * Poems known by a name the query matches («لامية العرب», «البردة», «نونية القحطاني»), in the
+ * order of the names list. For the top of search results.
+ */
+export async function searchPoemsByName(qNorm: string): Promise<NamedPoem[]> {
+  const slugs = poemSlugsNamed(qNorm);
+  if (slugs.length === 0) return [];
+  const rows = await getDb()
+    .select({
+      slug: poems.slug,
+      titleAr: poems.titleAr,
+      poetName: poets.nameAr,
+      verseCount: count(verses.id),
+    })
+    .from(poems)
+    .leftJoin(poets, eq(poets.id, poems.poetId))
+    .leftJoin(verses, eq(verses.poemId, poems.id))
+    .where(and(visiblePoem, inArray(poems.slug, slugs)))
+    .groupBy(poems.id, poets.id);
+  const bySlug = new Map(rows.map((row) => [row.slug, row]));
+  return slugs.flatMap((slug) => {
+    const row = bySlug.get(slug);
+    if (!row) return [];
+    const names = POEM_NAMES[slug] ?? [];
+    const name = names.find((n) => normalizeForSearch(n).includes(qNorm)) ?? names[0] ?? slug;
+    return [{ ...row, name }];
+  });
 }
 
 /** All poets with published work, in era order. */

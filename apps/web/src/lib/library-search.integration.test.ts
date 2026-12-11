@@ -11,6 +11,7 @@ const baseUrl = process.env.TEST_DATABASE_URL;
 describe.skipIf(!baseUrl)('searchVerses (integration)', () => {
   let handle: DatabaseHandle;
   let searchVerses: typeof Library.searchVerses;
+  let searchPoemsByName: typeof Library.searchPoemsByName;
 
   beforeAll(async () => {
     process.env.DATABASE_URL = baseUrl!;
@@ -24,6 +25,7 @@ describe.skipIf(!baseUrl)('searchVerses (integration)', () => {
 
     const mod = await import('./library');
     searchVerses = mod.searchVerses;
+    searchPoemsByName = mod.searchPoemsByName;
   }, 60_000);
 
   afterAll(async () => {
@@ -153,5 +155,27 @@ describe.skipIf(!baseUrl)('searchVerses (integration)', () => {
     const batch3Title = await searchVerses(parseLibraryQuery({ q: 'لم أر كالفتيان' }));
     expect(batch3Title.total).toBeGreaterThanOrEqual(1);
     expect(batch3Title.hits.some((h) => h.poemSlug === 'adi-bin-zayd-158-5')).toBe(true);
+  });
+
+  it('finds famous poems by the names they are known by', async () => {
+    const lamiyyat = await searchPoemsByName(normalizeForSearch('لامية'));
+    expect(lamiyyat.map((p) => p.slug)).toEqual([
+      'shanfara-lamiyyat-al-arab',
+      'tughrai-lamiyyat-al-ajam',
+      'ibn-al-wardi-lamiyya',
+      'kab-banat-suad',
+    ]);
+    expect(lamiyyat[1]).toMatchObject({ name: 'لامية العجم', poetName: 'الطغرائي' });
+    expect(lamiyyat[1]!.verseCount).toBeGreaterThan(50);
+
+    const qahtani = await searchPoemsByName(normalizeForSearch('نونية القحطاني'));
+    expect(qahtani.map((p) => p.slug)).toEqual(['al-qahtani-nuniyya']);
+
+    // The verses of a named poem are in the results too, though none contains the name.
+    const tughrai = await searchVerses(parseLibraryQuery({ q: 'لامية الطغرائي' }));
+    expect(tughrai.hits.length).toBeGreaterThan(0);
+    expect(tughrai.hits.every((h) => h.poemSlug === 'tughrai-lamiyyat-al-ajam')).toBe(true);
+
+    expect(await searchPoemsByName(normalizeForSearch('قفا نبك'))).toEqual([]);
   });
 });
