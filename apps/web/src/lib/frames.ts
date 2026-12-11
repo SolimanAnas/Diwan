@@ -25,12 +25,20 @@ export interface FrameDef {
 
 export const FRAMES: readonly FrameDef[] = [
   {
+    key: 'vip',
+    titleAr: 'عضو VIP',
+    titleEn: 'VIP Member',
+    ruleAr: 'لأعضاء ديوان المميّزين.',
+    award: 'granted',
+    circle: { cx: 0.4988, cy: 0.6552, r: 0.2657 },
+  },
+  {
     key: 'crown',
     titleAr: 'تاج ديوان',
     titleEn: 'Diwan Crown',
     ruleAr: 'تصدُّر ترتيب موسم من مواسم السجال.',
     award: 'granted',
-    circle: { cx: 0.5, cy: 0.6997, r: 0.2324 },
+    circle: { cx: 0.5016, cy: 0.6222, r: 0.2906 },
   },
   {
     key: 'poetry-lover',
@@ -39,7 +47,7 @@ export const FRAMES: readonly FrameDef[] = [
     ruleAr: 'حفظ ٣٠ بيتًا أو قصيدة أو شاعرًا أو منشورًا.',
     award: 'earned',
     target: 30,
-    circle: { cx: 0.5, cy: 0.675, r: 0.2696 },
+    circle: { cx: 0.5006, cy: 0.6334, r: 0.3133 },
   },
   {
     key: 'night-reader',
@@ -48,7 +56,7 @@ export const FRAMES: readonly FrameDef[] = [
     ruleAr: 'النشر أو السجال في ٧ ليالٍ مختلفة، بين العاشرة مساءً والرابعة فجرًا.',
     award: 'earned',
     target: 7,
-    circle: { cx: 0.5, cy: 0.6781, r: 0.2689 },
+    circle: { cx: 0.4993, cy: 0.6379, r: 0.3092 },
   },
   {
     key: 'avid-reader',
@@ -56,7 +64,7 @@ export const FRAMES: readonly FrameDef[] = [
     titleEn: 'Avid Reader',
     ruleAr: 'لقرّاء المكتبة المداومين. يُفتح قريبًا.',
     award: 'soon',
-    circle: { cx: 0.5, cy: 0.676, r: 0.2709 },
+    circle: { cx: 0.4994, cy: 0.6246, r: 0.322 },
   },
   {
     key: 'creative-spark',
@@ -65,7 +73,7 @@ export const FRAMES: readonly FrameDef[] = [
     ruleAr: 'جمع ٢٥ إعجابًا من القرّاء على شعرك وخواطرك.',
     award: 'earned',
     target: 25,
-    circle: { cx: 0.5, cy: 0.6875, r: 0.2601 },
+    circle: { cx: 0.4984, cy: 0.6432, r: 0.3049 },
   },
   {
     key: 'challenge-champion',
@@ -74,7 +82,7 @@ export const FRAMES: readonly FrameDef[] = [
     ruleAr: 'الفوز في ٢٥ سجالًا.',
     award: 'earned',
     target: 25,
-    circle: { cx: 0.4991, cy: 0.6595, r: 0.2705 },
+    circle: { cx: 0.4987, cy: 0.6303, r: 0.3165 },
   },
   {
     key: 'high-achiever',
@@ -83,16 +91,25 @@ export const FRAMES: readonly FrameDef[] = [
     ruleAr: 'النشر أو السجال ٧ أيام متتالية.',
     award: 'earned',
     target: 7,
-    circle: { cx: 0.5, cy: 0.6646, r: 0.2719 },
+    circle: { cx: 0.501, cy: 0.6316, r: 0.3149 },
   },
   {
     key: 'verse-contributor',
     titleAr: 'راوي القصيد',
-    titleEn: 'Verse Contributor',
+    titleEn: 'Verse Reciter',
     ruleAr: 'نشر ١٠ تسجيلات إلقاء.',
     award: 'earned',
     target: 10,
-    circle: { cx: 0.5009, cy: 0.6691, r: 0.271 },
+    circle: { cx: 0.498, cy: 0.6333, r: 0.3115 },
+  },
+  {
+    key: 'host',
+    titleAr: 'أهل الكرم',
+    titleEn: 'Generous Host',
+    ruleAr: 'استضافة ١٠ سجالات ينضمّ إليها خصوم.',
+    award: 'earned',
+    target: 10,
+    circle: { cx: 0.5003, cy: 0.6328, r: 0.3111 },
   },
   {
     key: 'majlis-member',
@@ -101,7 +118,23 @@ export const FRAMES: readonly FrameDef[] = [
     ruleAr: 'المشاركة في المجلس بمنشور أو ردّ في ١٥ يومًا مختلفًا.',
     award: 'earned',
     target: 15,
-    circle: { cx: 0.4991, cy: 0.6646, r: 0.2688 },
+    circle: { cx: 0.5012, cy: 0.6205, r: 0.3247 },
+  },
+  {
+    key: 'gem',
+    titleAr: 'جوهرة ديوان',
+    titleEn: 'Diwan Gem',
+    ruleAr: 'يهديه فريق ديوان لمن أثرى المجتمع.',
+    award: 'granted',
+    circle: { cx: 0.4979, cy: 0.6319, r: 0.3162 },
+  },
+  {
+    key: 'founder',
+    titleAr: 'مؤسس ديوان',
+    titleEn: 'Diwan Founder',
+    ruleAr: 'لمؤسس ديوان وحده.',
+    award: 'granted',
+    circle: { cx: 0.4987, cy: 0.6426, r: 0.3091 },
   },
   {
     key: 'ambassador',
@@ -110,23 +143,7 @@ export const FRAMES: readonly FrameDef[] = [
     ruleAr: 'دعوة ٣ أصدقاء ينضمون إلى ديوان ويقرؤون فيه.',
     award: 'earned',
     target: 3,
-    circle: { cx: 0.5, cy: 0.6646, r: 0.2731 },
-  },
-  {
-    key: 'gem',
-    titleAr: 'جوهرة ديوان',
-    titleEn: 'Diwan Gem',
-    ruleAr: 'يهديه فريق ديوان لمن أثرى المجتمع.',
-    award: 'granted',
-    circle: { cx: 0.5, cy: 0.6798, r: 0.2635 },
-  },
-  {
-    key: 'founder',
-    titleAr: 'مؤسس ديوان',
-    titleEn: 'Diwan Founder',
-    ruleAr: 'لمؤسس ديوان وحده.',
-    award: 'granted',
-    circle: { cx: 0.5009, cy: 0.7041, r: 0.2284 },
+    circle: { cx: 0.4989, cy: 0.6377, r: 0.3105 },
   },
 ];
 

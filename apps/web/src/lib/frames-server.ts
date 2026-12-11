@@ -27,6 +27,7 @@ export async function frameProgress(
     wins: number;
     recitations: number;
     majlis_days: number;
+    hosted: number;
   }>(sql`
     WITH activity AS (
       SELECT created_at AS at FROM posts WHERE author_id = ${userId} AND deleted_at IS NULL
@@ -46,6 +47,10 @@ export async function frameProgress(
       (SELECT count(*)::int FROM posts
          WHERE author_id = ${userId} AND kind = 'recitation' AND deleted_at IS NULL
            AND moderation_state = 'visible') AS recitations,
+      (SELECT count(*)::int FROM duels d
+         WHERE d.created_by = ${userId}
+           AND EXISTS (SELECT 1 FROM duel_participants p
+                       WHERE p.duel_id = d.id AND p.user_id IS NOT NULL AND p.user_id <> ${userId})) AS hosted,
       (SELECT count(DISTINCT (created_at AT TIME ZONE ${ZONE})::date)::int FROM posts
          WHERE author_id = ${userId} AND deleted_at IS NULL) AS majlis_days
   `);
@@ -67,6 +72,7 @@ export async function frameProgress(
     'challenge-champion': counts?.wins ?? 0,
     'high-achiever': longestDailyRun(days.map((row) => row.day)),
     'verse-contributor': counts?.recitations ?? 0,
+    host: counts?.hosted ?? 0,
     'majlis-member': counts?.majlis_days ?? 0,
     ambassador: friends,
   };
@@ -88,8 +94,9 @@ export async function syncFrames(db: Db | Tx, userId: string): Promise<FrameKey[
       frame.target !== undefined &&
       (progress[frame.key] ?? 0) >= frame.target,
   ).map((frame) => frame.key);
-  const founder = await isFounder(db, userId);
+  const { founder, vip } = await reservedFrames(db, userId);
   if (founder) due.push('founder');
+  if (vip) due.push('vip');
   if (due.length === 0) return [];
 
   const added = await db
@@ -117,16 +124,26 @@ export async function syncFrames(db: Db | Tx, userId: string): Promise<FrameKey[
   return keys;
 }
 
-/** Whether the account signs in with one of the configured founder emails. */
-async function isFounder(db: Db | Tx, userId: string): Promise<boolean> {
-  const founders = serverEnv().FOUNDER_EMAILS;
-  if (founders.length === 0) return false;
+/**
+ * Whether the account signs in with a configured founder or VIP email. Those two frames are
+ * reserved: nobody else can have them, and they cannot be granted by hand.
+ */
+async function reservedFrames(
+  db: Db | Tx,
+  userId: string,
+): Promise<{ founder: boolean; vip: boolean }> {
+  const { FOUNDER_EMAILS: founders, VIP_EMAILS: vips } = serverEnv();
+  if (founders.length === 0 && vips.length === 0) return { founder: false, vip: false };
   const [user] = await db
     .select({ email: users.email })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
-  return Boolean(user && founders.includes(user.email.trim().toLowerCase()));
+  const email = user?.email.trim().toLowerCase();
+  return {
+    founder: Boolean(email && founders.includes(email)),
+    vip: Boolean(email && vips.includes(email)),
+  };
 }
 
 /** Best effort, after an action: a failure never fails the action. */

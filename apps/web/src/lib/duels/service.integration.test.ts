@@ -122,6 +122,7 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
       BETTER_AUTH_SECRET: 'integration-test-secret-integration-test-secret',
       SPEECH_PROVIDER: 'mock',
       FOUNDER_EMAILS: ' Founder@Example.test , second-founder@example.test',
+      VIP_EMAILS: ' VIP@Example.test ',
     });
     career = await import('./career');
     service = await import('./service');
@@ -1341,5 +1342,81 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     await expect(
       groupsLib.createGroup(founder, { name: 'الرابعة', description: null }),
     ).rejects.toMatchObject({ code: 'limit' });
+  });
+
+  it('gives the reserved VIP frame only to the VIP emails, without putting it on', async () => {
+    const vipId = randomUUID();
+    await handle.db
+      .insert(schema.users)
+      .values({ id: vipId, name: 'عضو مميّز', email: 'vip@example.test' });
+    await handle.db
+      .insert(schema.profiles)
+      .values({ userId: vipId, handle: `v${vipId.slice(0, 8)}`, displayName: 'عضو مميّز' });
+    const someone = await user('قارئ عادي');
+
+    expect(await frames.syncFrames(handle.db, vipId)).toEqual(['vip']);
+    expect(await frames.syncFrames(handle.db, vipId)).toEqual([]);
+    expect(await frames.syncFrames(handle.db, someone)).toEqual([]);
+    const [profile] = await handle.db
+      .select({ frameKey: schema.profiles.frameKey })
+      .from(schema.profiles)
+      .where(eq(schema.profiles.userId, vipId));
+    expect(profile?.frameKey).toBeNull();
+    expect(await frames.setWornFrame(vipId, 'vip')).toBe(true);
+    expect(await frames.setWornFrame(someone, 'vip')).toBe(false);
+  });
+
+  it('earns the host frame from duels others join, not from empty or bot-only ones', async () => {
+    const { host } = await friendDuel();
+    expect((await frames.frameProgress(handle.db, host)).host).toBe(1);
+
+    // A duel nobody joined, and one with only the library bot, do not count.
+    const empty = await handle.db
+      .insert(schema.duels)
+      .values({
+        mode: 'last_letter',
+        engineVersion: 'test',
+        createdBy: host,
+        inviteCode: randomUUID(),
+      })
+      .returning({ id: schema.duels.id });
+    await handle.db
+      .insert(schema.duelParticipants)
+      .values({ duelId: empty[0]!.id, userId: host, kind: 'human', seat: 0 });
+    const botDuel = await handle.db
+      .insert(schema.duels)
+      .values({
+        mode: 'last_letter',
+        engineVersion: 'test',
+        createdBy: host,
+        inviteCode: randomUUID(),
+      })
+      .returning({ id: schema.duels.id });
+    await handle.db.insert(schema.duelParticipants).values([
+      { duelId: botDuel[0]!.id, userId: host, kind: 'human', seat: 0 },
+      { duelId: botDuel[0]!.id, userId: null, kind: 'library_bot', seat: 1 },
+    ]);
+    expect((await frames.frameProgress(handle.db, host)).host).toBe(1);
+    expect(await frames.syncFrames(handle.db, host)).toEqual([]);
+
+    // Nine more duels that guests joined make ten: the frame is earned.
+    for (let i = 0; i < 9; i += 1) {
+      const guest = await user(`ضيف ${i}`);
+      const [duel] = await handle.db
+        .insert(schema.duels)
+        .values({
+          mode: 'last_letter',
+          engineVersion: 'test',
+          createdBy: host,
+          inviteCode: randomUUID(),
+        })
+        .returning({ id: schema.duels.id });
+      await handle.db.insert(schema.duelParticipants).values([
+        { duelId: duel!.id, userId: host, kind: 'human', seat: 0 },
+        { duelId: duel!.id, userId: guest, kind: 'human', seat: 1 },
+      ]);
+    }
+    expect((await frames.frameProgress(handle.db, host)).host).toBe(10);
+    expect(await frames.syncFrames(handle.db, host)).toContain('host');
   });
 });

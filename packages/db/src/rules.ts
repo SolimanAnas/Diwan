@@ -14,6 +14,7 @@ export const POST_BODY_MAX = 4000;
  * wears at most one. The application validates keys against this list.
  */
 export const FRAME_KEYS = [
+  'vip',
   'crown',
   'poetry-lover',
   'night-reader',
@@ -22,10 +23,11 @@ export const FRAME_KEYS = [
   'challenge-champion',
   'high-achiever',
   'verse-contributor',
+  'host',
   'majlis-member',
-  'ambassador',
   'gem',
   'founder',
+  'ambassador',
 ] as const;
 export type FrameKey = (typeof FRAME_KEYS)[number];
 
