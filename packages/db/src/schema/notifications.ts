@@ -13,6 +13,8 @@ export interface NotificationData {
   achievementKey?: string;
   /** frame: the avatar frame earned. */
   frameKey?: string;
+  /** duel_invite: when the challenge lapses (ISO time). */
+  expiresAt?: string;
 }
 
 /**

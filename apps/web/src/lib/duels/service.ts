@@ -44,6 +44,7 @@ import { notifyInTransaction } from '../notifications';
 import { ensureActiveSeasonId, settleFinishedDuel } from './settlement';
 import {
   BOT_LEVELS,
+  INVITE_TTL_MINUTES,
   MAX_VERSE_CHARS,
   type VersePreview,
   STRIKE_OPTIONS,
@@ -73,6 +74,9 @@ export type DuelErrorCode =
   | 'stale_turn'
   | 'invalid_rules'
   | 'duel_full'
+  | 'not_invited'
+  | 'invite_expired'
+  | 'invitee_not_found'
   | 'own_duel'
   | 'blocked'
   | 'consent_required'
@@ -97,6 +101,9 @@ export const DUEL_ERROR_MESSAGES: Record<DuelErrorCode, string> = {
   invalid_rules: 'إعدادات السجال غير صالحة.',
   duel_full: 'اكتمل هذا السجال بلاعبَين، أو لم يعد ينتظر أحدًا.',
   own_duel: 'لا يمكنك الانضمام إلى سجالك. أرسل الرابط إلى صديق.',
+  not_invited: 'هذا التحدي موجَّه إلى قارئ آخر.',
+  invite_expired: 'انتهت مهلة هذا التحدي.',
+  invitee_not_found: 'لم نجد هذا القارئ.',
   blocked: 'لا يمكنك مساجلة هذا الحساب.',
   consent_required: 'وافق على شروط التسجيل الصوتي أولًا.',
   rate_limited: 'محاولات كثيرة في وقت قصير. انتظر قليلًا ثم أعد المحاولة.',
@@ -434,6 +441,7 @@ export async function sweepExpiredDuels(
     .orderBy(asc(duels.deadlineAt))
     .limit(limit);
 
+  await expireInvites(now);
   let errors = 0;
   for (const row of rows) {
     try {
@@ -486,7 +494,17 @@ export interface NewDuelInput {
 
 const DUELS_PER_HOUR = 20;
 
-export async function createDuel(userId: string, input: NewDuelInput): Promise<string> {
+/** Send a duel to one reader (instead of a link anyone can open). */
+export interface DuelInvite {
+  inviteeHandle: string;
+  ttlMinutes: number;
+}
+
+export async function createDuel(
+  userId: string,
+  input: NewDuelInput,
+  invite?: DuelInvite,
+): Promise<string> {
   const rules = {
     ...DEFAULT_RULES,
     mode: input.mode,
@@ -511,6 +529,41 @@ export async function createDuel(userId: string, input: NewDuelInput): Promise<s
 
   const now = new Date();
   const isRanked = input.opponent === 'friend' && Boolean(input.isRanked);
+
+  let invitee: { userId: string } | null = null;
+  if (invite) {
+    if (
+      input.opponent !== 'friend' ||
+      !(INVITE_TTL_MINUTES as readonly number[]).includes(invite.ttlMinutes)
+    ) {
+      throw new DuelError('invalid_rules');
+    }
+    [invitee = null] = await db
+      .select({ userId: schema.profiles.userId })
+      .from(schema.profiles)
+      .where(eq(schema.profiles.handle, invite.inviteeHandle.toLowerCase()))
+      .limit(1);
+    if (!invitee) throw new DuelError('invitee_not_found');
+    if (invitee.userId === userId) throw new DuelError('own_duel');
+    if (await isBlockedEitherWay(userId, invitee.userId)) throw new DuelError('blocked');
+    // One open challenge per pair: sending again reopens the one already waiting.
+    const [open] = await db
+      .select({ id: duels.id })
+      .from(duels)
+      .where(
+        and(
+          eq(duels.createdBy, userId),
+          eq(duels.invitedUserId, invitee.userId),
+          eq(duels.status, 'lobby'),
+          gt(duels.inviteExpiresAt, now),
+        ),
+      )
+      .limit(1);
+    if (open) return open.id;
+  }
+  const inviteExpiresAt =
+    invite && invitee ? new Date(now.getTime() + invite.ttlMinutes * 60_000) : null;
+
   return db.transaction(async (tx) => {
     const seasonId = isRanked ? await ensureActiveSeasonId(tx, now) : null;
     const [duel] = await tx
@@ -522,6 +575,8 @@ export async function createDuel(userId: string, input: NewDuelInput): Promise<s
         isRanked,
         seasonId,
         inviteCode: randomBytes(9).toString('base64url'),
+        invitedUserId: invitee?.userId ?? null,
+        inviteExpiresAt,
         status: input.opponent === 'library' ? 'active' : 'lobby',
         createdBy: userId,
         engineVersion: ENGINE_VERSION,
@@ -531,6 +586,17 @@ export async function createDuel(userId: string, input: NewDuelInput): Promise<s
     const human = { duelId: duel!.id, userId, kind: 'human' as const, seat: 0 };
     if (input.opponent === 'friend') {
       await tx.insert(duelParticipants).values(human);
+      if (invitee && inviteExpiresAt) {
+        await notifyInTransaction(tx, [
+          {
+            recipientId: invitee.userId,
+            actorId: userId,
+            kind: 'duel_invite',
+            duelId: duel!.id,
+            data: { expiresAt: inviteExpiresAt.toISOString() },
+          },
+        ]);
+      }
       return duel!.id;
     }
     const participants = await tx
@@ -556,12 +622,25 @@ export async function createDuel(userId: string, input: NewDuelInput): Promise<s
 /** Join a friend's duel from its invite link. Returns the duel id. */
 export async function joinDuel(userId: string, inviteCode: string): Promise<string> {
   const [found] = await getDb()
-    .select({ id: duels.id, createdBy: duels.createdBy })
+    .select({
+      id: duels.id,
+      createdBy: duels.createdBy,
+      status: duels.status,
+      invitedUserId: duels.invitedUserId,
+      inviteExpiresAt: duels.inviteExpiresAt,
+    })
     .from(duels)
     .where(eq(duels.inviteCode, inviteCode))
     .limit(1);
   if (!found) throw new DuelError('not_found');
   if (await isBlockedEitherWay(userId, found.createdBy)) throw new DuelError('blocked');
+  if (found.invitedUserId && userId !== found.invitedUserId && userId !== found.createdBy) {
+    throw new DuelError('not_invited');
+  }
+  if (found.status === 'lobby' && found.inviteExpiresAt && found.inviteExpiresAt <= new Date()) {
+    await expireInvites();
+    throw new DuelError('invite_expired');
+  }
 
   return withLockedDuel(found.id, async (ctx) => {
     if (ctx.participants.some((row) => row.userId === userId)) {
@@ -600,6 +679,34 @@ export async function joinDuel(userId: string, inviteCode: string): Promise<stri
       },
     ]);
     return ctx.duel.id;
+  });
+}
+
+/** Close every challenge whose time ran out without an answer. */
+export async function expireInvites(now: Date = new Date()): Promise<number> {
+  const closed = await getDb()
+    .update(duels)
+    .set({ status: 'cancelled', endedAt: now })
+    .where(
+      and(
+        eq(duels.status, 'lobby'),
+        isNotNull(duels.invitedUserId),
+        lte(duels.inviteExpiresAt, now),
+      ),
+    )
+    .returning({ id: duels.id });
+  return closed.length;
+}
+
+/** The invited reader turns a challenge down. */
+export async function declineDuelInvite(userId: string, duelId: string): Promise<void> {
+  await withLockedDuel(duelId, async (ctx) => {
+    if (ctx.duel.invitedUserId !== userId) throw new DuelError('not_found');
+    if (ctx.duel.status !== 'lobby') throw new DuelError('not_active');
+    await ctx.tx
+      .update(duels)
+      .set({ status: 'cancelled', endedAt: new Date() })
+      .where(eq(duels.id, duelId));
   });
 }
 

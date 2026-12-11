@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { OfflineSnapshot } from '@/components/offline-snapshot';
-import { tickDuel } from '@/lib/duels/service';
-import { getDuelView } from '@/lib/duels/view';
+import { expireInvites, tickDuel } from '@/lib/duels/service';
+import { getDuelView, pendingInviteFor } from '@/lib/duels/view';
 import { serverEnv } from '@/lib/env';
 import { UUID_RE } from '@/lib/http';
 import { requireProfile } from '@/lib/viewer';
@@ -16,7 +16,20 @@ export default async function DuelPage({ params }: PageProps<'/duels/[id]'>) {
   const viewer = await requireProfile(`/duels/${id}`);
 
   let view = await getDuelView(id, viewer.user.id);
-  if (!view) notFound();
+  if (!view) {
+    // A challenge sent to this reader: they answer it on the invitation page.
+    const code = await pendingInviteFor(id, viewer.user.id);
+    if (code) redirect(`/duels/join/${code}`);
+    notFound();
+  }
+  if (
+    view.status === 'lobby' &&
+    view.invite &&
+    Date.parse(view.invite.expiresAt) <= Date.parse(view.serverNow)
+  ) {
+    await expireInvites();
+    view = (await getDuelView(id, viewer.user.id)) ?? view;
+  }
   if (view.status === 'active') {
     // Settle anything that expired while nobody was watching.
     await tickDuel(id);

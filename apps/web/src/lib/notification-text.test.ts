@@ -42,4 +42,19 @@ describe('notification sentences agree in gender', () => {
     expect(text(frame, 'female')).toBe('نلت وسامًا جديدًا: رفيق الليل — ارتديه ليزيّن صورتك');
     expect(text(frame, 'male')).toBe('نلت وسامًا جديدًا: رفيق الليل — ارتدِه ليزيّن صورتك');
   });
+
+  it("words a challenge with its deadline, in the challenger's gender", () => {
+    const now = new Date('2026-12-11T10:00:00.000Z');
+    const open = { kind: 'duel_invite' as const, data: { expiresAt: '2026-12-11T16:00:00.000Z' } };
+    const line = (item: Partial<NotificationView>) =>
+      describeNotification({ ...base, ...item }, { handle: 'me', gender: null }, now)!
+        .parts.map((part) => part.text)
+        .join('');
+    expect(line(open)).toMatch(/^تحدّتك ليلى في مساجلة — تنتهي المهلة /u);
+    expect(line({ ...open, data: { expiresAt: '2026-12-11T09:00:00.000Z' } })).toBe(
+      'تحدّتك ليلى في مساجلة — انتهت المهلة',
+    );
+    const qays = { handle: 'qays', displayName: 'قيس', avatarUrl: null, gender: 'male' as const };
+    expect(line({ ...open, actor: qays })).toMatch(/^تحداك قيس في مساجلة/u);
+  });
 });

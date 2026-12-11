@@ -11,7 +11,9 @@ import { unlockDuelSound } from '@/lib/duels/duel-sound-unlock';
 import {
   BOT_LEVELS,
   BOT_PROFILES,
+  DEFAULT_INVITE_TTL_MINUTES,
   DUEL_LETTERS,
+  INVITE_TTL_MINUTES,
   MODE_LABELS,
   STRIKE_OPTIONS,
   TURN_SECONDS_OPTIONS,
@@ -43,12 +45,28 @@ function strikesLabel(strikes: number): string {
 
 export type DuelOpponent = 'friend' | 'library';
 
+const INVITE_TTL_LABELS: Record<number, string> = {
+  60: 'ساعة',
+  360: '٦ ساعات',
+  1440: 'يوم',
+  4320: '٣ أيام',
+};
+
+/** A duel sent to one reader, who has until the chosen time to answer. */
+export interface DuelChallenge {
+  handle: string;
+  displayName: string;
+}
+
 export function NewDuelForm({
   opponent,
   onOpponentChange,
+  challenge,
 }: {
   opponent: DuelOpponent;
   onOpponentChange: (value: DuelOpponent) => void;
+  /** Send the duel to this reader instead of making a link. */
+  challenge?: DuelChallenge;
 }) {
   const [state, action, pending] = useActionState<NewDuelState, FormData>(createDuelAction, {});
   const [mode, setMode] = useState<DuelMode>('last_letter');
@@ -64,7 +82,13 @@ export function NewDuelForm({
       className="space-y-3"
       noValidate
     >
-      <fieldset>
+      {challenge ? (
+        <>
+          <input type="hidden" name="opponent" value="friend" />
+          <input type="hidden" name="inviteeHandle" value={challenge.handle} />
+        </>
+      ) : null}
+      <fieldset hidden={Boolean(challenge)}>
         <legend className="mb-1.5 text-sm font-medium">الخصم</legend>
         <div className="grid grid-cols-2 gap-2">
           <DuelChoice
@@ -184,6 +208,29 @@ export function NewDuelForm({
         </fieldset>
       ) : null}
 
+      {challenge ? (
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-medium">مهلة الردّ على التحدي</legend>
+          <div className="grid grid-cols-4 gap-2">
+            {INVITE_TTL_MINUTES.map((minutes) => (
+              <label key={minutes} className={chip}>
+                <input
+                  type="radio"
+                  name="inviteTtl"
+                  value={minutes}
+                  defaultChecked={minutes === DEFAULT_INVITE_TTL_MINUTES}
+                  className="sr-only"
+                />
+                {INVITE_TTL_LABELS[minutes]}
+              </label>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-ink-soft">
+            إن لم يقبل {challenge.displayName} خلالها، يُغلق التحدي وحده.
+          </p>
+        </fieldset>
+      ) : null}
+
       <details className="group rounded-(--radius-control) border border-line bg-paper/60 [&_summary::-webkit-details-marker]:hidden">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 text-sm">
           <span className="font-medium text-ink">إعدادات الدور والأخطاء</span>
@@ -254,7 +301,13 @@ export function NewDuelForm({
 
       {state.message ? <FormMessage tone="error">{state.message}</FormMessage> : null}
       <Button id="duel-start" type="submit" disabled={pending} className="min-h-12 w-full">
-        {pending ? 'ننشئ السجال…' : 'ابدأ السجال'}
+        {pending
+          ? challenge
+            ? 'نرسل التحدي…'
+            : 'ننشئ السجال…'
+          : challenge
+            ? 'أرسل التحدي'
+            : 'ابدأ السجال'}
       </Button>
     </form>
   );

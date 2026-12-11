@@ -1,5 +1,5 @@
 import { ACHIEVEMENT_MAP } from './duels/achievements';
-import { formatInteger } from './format';
+import { formatInteger, formatRelativeTime } from './format';
 import { FRAME_MAP } from './frames';
 
 export type Gender = 'male' | 'female' | null;
@@ -36,7 +36,7 @@ export interface NotificationView {
   postExcerpt: string | null;
   likeCount: number;
   duelId: string | null;
-  data: { result?: string; achievementKey?: string; frameKey?: string } | null;
+  data: { result?: string; achievementKey?: string; frameKey?: string; expiresAt?: string } | null;
 }
 
 /** A run of text: plain, the actor's name (bold), or a quote / aside (muted). */
@@ -57,6 +57,7 @@ export interface NotificationLine {
 export function describeNotification(
   item: NotificationView,
   reader: NotificationReader,
+  now: Date = new Date(),
 ): NotificationLine | null {
   const ownHandle = reader.handle;
   const g = item.actor?.gender ?? null;
@@ -93,6 +94,25 @@ export function describeNotification(
         href: `/u/${item.actor.handle}`,
         parts: [{ text: byGender(g, 'بدأ ', 'بدأت ') }, who, { text: ' متابعتك' }],
       };
+    case 'duel_invite': {
+      if (!who || !item.duelId) return null;
+      const expires = item.data?.expiresAt ? new Date(item.data.expiresAt) : null;
+      const left =
+        expires === null
+          ? []
+          : expires.getTime() <= now.getTime()
+            ? [{ text: ' — انتهت المهلة', tone: 'soft' as const }]
+            : [
+                {
+                  text: ` — تنتهي المهلة ${formatRelativeTime(expires, now)}`,
+                  tone: 'soft' as const,
+                },
+              ];
+      return {
+        href: `/duels/${item.duelId}`,
+        parts: [{ text: byGender(g, 'تحداك ', 'تحدّتك ') }, who, { text: ' في مساجلة' }, ...left],
+      };
+    }
     case 'duel_joined':
       if (!who || !item.duelId) return null;
       return {

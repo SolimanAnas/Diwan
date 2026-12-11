@@ -1002,4 +1002,90 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     expect(profile?.frameKey).toBe('founder');
     expect(await frames.setWornFrame(someone, 'founder')).toBe(false);
   });
+
+  it('sends a challenge to one reader: notified, theirs alone, expiring, declinable', async () => {
+    const rules = {
+      opponent: 'friend' as const,
+      mode: 'last_letter' as const,
+      letter: null,
+      turnSeconds: 60,
+      strikesToLose: 3,
+    };
+    const host = await user('المتحدّي');
+    const target = await user('المدعو');
+    const stranger = await user('غريب');
+    const targetHandle = (
+      await handle.db
+        .select({ h: schema.profiles.handle })
+        .from(schema.profiles)
+        .where(eq(schema.profiles.userId, target))
+    )[0]!.h;
+
+    await expectCode(
+      service.createDuel(host, rules, { inviteeHandle: 'nobody_here', ttlMinutes: 60 }),
+      'invitee_not_found',
+    );
+    await expectCode(
+      service.createDuel(host, rules, { inviteeHandle: targetHandle, ttlMinutes: 7 }),
+      'invalid_rules',
+    );
+
+    const duelId = await service.createDuel(host, rules, {
+      inviteeHandle: targetHandle,
+      ttlMinutes: 60,
+    });
+    // Sending again reopens the same challenge instead of piling up another.
+    expect(
+      await service.createDuel(host, rules, { inviteeHandle: targetHandle, ttlMinutes: 60 }),
+    ).toBe(duelId);
+
+    const inbox = await notifications.listNotifications(target);
+    expect(inbox.map((n) => [n.kind, n.duelId])).toEqual([['duel_invite', duelId]]);
+    expect(inbox[0]!.data?.expiresAt).toBeTruthy();
+    const hostView = await views.getDuelView(duelId, host);
+    expect(hostView?.invite).toMatchObject({ handle: targetHandle, displayName: 'المدعو' });
+    const code = hostView!.inviteCode!;
+    // The invitee, not yet a player, is sent to the invitation.
+    expect(await views.pendingInviteFor(duelId, target)).toBe(code);
+    expect(await views.pendingInviteFor(duelId, stranger)).toBeNull();
+
+    // Only the invited reader may accept.
+    await expectCode(service.joinDuel(stranger, code), 'not_invited');
+    expect(await service.joinDuel(target, code)).toBe(duelId);
+    expect((await views.getDuelView(duelId, host))?.status).toBe('active');
+
+    // A challenge that lapses can no longer be accepted, and is closed.
+    const late = await service.createDuel(host, rules, {
+      inviteeHandle: targetHandle,
+      ttlMinutes: 60,
+    });
+    await handle.db
+      .update(schema.duels)
+      .set({ inviteExpiresAt: new Date(Date.now() - 1000) })
+      .where(eq(schema.duels.id, late));
+    const lateCode = (await views.getDuelView(late, host))!.inviteCode!;
+    await expectCode(service.joinDuel(target, lateCode), 'invite_expired');
+    expect((await views.getDuelView(late, host))?.status).toBe('cancelled');
+
+    // The sweeper closes challenges nobody opened.
+    const idle = await service.createDuel(host, rules, {
+      inviteeHandle: targetHandle,
+      ttlMinutes: 60,
+    });
+    await handle.db
+      .update(schema.duels)
+      .set({ inviteExpiresAt: new Date(Date.now() - 1000) })
+      .where(eq(schema.duels.id, idle));
+    await service.sweepExpiredDuels();
+    expect((await views.getDuelView(idle, host))?.status).toBe('cancelled');
+
+    // Declining closes it; only the invited reader can.
+    const declined = await service.createDuel(host, rules, {
+      inviteeHandle: targetHandle,
+      ttlMinutes: 1440,
+    });
+    await expectCode(service.declineDuelInvite(stranger, declined), 'not_found');
+    await service.declineDuelInvite(target, declined);
+    expect((await views.getDuelView(declined, host))?.status).toBe('cancelled');
+  });
 });

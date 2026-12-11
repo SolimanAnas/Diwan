@@ -127,6 +127,13 @@
       "when": 1797008531616,
       "tag": "0017_profile_gender",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797010849462,
+      "tag": "0018_duel_invites",
+      "breakpoints": true
     }
   ]
 }

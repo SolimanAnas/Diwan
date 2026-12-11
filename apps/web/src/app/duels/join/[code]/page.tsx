@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { Avatar } from '@/components/avatar';
-import { formatInteger } from '@/lib/format';
+import { formatInteger, formatRelativeTime } from '@/lib/format';
 import { MODE_DESCRIPTIONS, MODE_LABELS } from '@/lib/duels/shared';
 import { getInvite } from '@/lib/duels/view';
 import { requireProfile } from '@/lib/viewer';
+import { DeclineButton } from './decline-button';
 import { JoinForm } from './join-form';
 
 export const metadata: Metadata = { title: 'دعوة إلى سجال', robots: { index: false } };
@@ -17,10 +18,15 @@ export default async function JoinDuelPage({ params }: PageProps<'/duels/join/[c
   if (!invite) notFound();
   if (invite.hostId === viewer.user.id) redirect(`/duels/${invite.id}`);
 
-  const open = invite.status === 'lobby';
+  // A challenge sent to one reader is theirs alone, and lapses on its own.
+  const expired = invite.expired;
+  const forSomeoneElse = invite.invitedUserId !== null && invite.invitedUserId !== viewer.user.id;
+  const open = invite.status === 'lobby' && !expired && !forSomeoneElse;
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-12 sm:px-6">
-      <p className="text-sm text-ink-soft">دعوة إلى سجال</p>
+      <p className="text-sm text-ink-soft">
+        {invite.invitedUserId ? 'تحدٍّ في مساجلة' : 'دعوة إلى سجال'}
+      </p>
       <div className="mt-3 flex items-center gap-4">
         <Avatar
           displayName={invite.hostName}
@@ -28,7 +34,11 @@ export default async function JoinDuelPage({ params }: PageProps<'/duels/join/[c
           sizeClass="size-16 text-2xl"
           label={`صورة ${invite.hostName}`}
         />
-        <h1 className="font-verse text-3xl font-bold">{invite.hostName} يدعوك إلى المساجلة</h1>
+        <h1 className="font-verse text-3xl font-bold">
+          {invite.invitedUserId
+            ? `${invite.hostName} يتحدّاك في مساجلة`
+            : `${invite.hostName} يدعوك إلى المساجلة`}
+        </h1>
       </div>
       <dl className="mt-6 space-y-3 rounded-(--radius-sheet) border border-line bg-surface p-5">
         <div>
@@ -58,12 +68,24 @@ export default async function JoinDuelPage({ params }: PageProps<'/duels/join/[c
       {open ? (
         <>
           <p className="mt-6 text-ink-soft">حين تنضم يبدأ السجال، وتبدأ أنت بالبيت الأول.</p>
-          <div className="mt-4">
+          {invite.expiresAt ? (
+            <p className="mt-1 text-sm text-ink-soft" data-testid="invite-expiry">
+              تنتهي مهلة التحدي {formatRelativeTime(new Date(invite.expiresAt))}.
+            </p>
+          ) : null}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
             <JoinForm code={code} />
+            {invite.invitedUserId ? <DeclineButton duelId={invite.id} /> : null}
           </div>
         </>
       ) : (
-        <p className="mt-6 font-medium">لم تعد هذه الدعوة متاحة: بدأ السجال أو أُلغي.</p>
+        <p className="mt-6 font-medium">
+          {forSomeoneElse
+            ? 'هذا التحدي موجَّه إلى قارئ آخر.'
+            : expired && invite.status === 'lobby'
+              ? 'انتهت مهلة هذا التحدي.'
+              : 'لم تعد هذه الدعوة متاحة: بدأ السجال أو أُلغي.'}
+        </p>
       )}
     </div>
   );
