@@ -72,6 +72,23 @@ export async function setRole(email: string, role: 'user' | 'moderator' | 'admin
   }
 }
 
+/** Set (or clear) the date a reader's VIP membership runs until, as the team's vip command does. */
+export async function setVipUntil(profileHandle: string, until: Date | null): Promise<void> {
+  const { createDatabase, schema } = await import('@workspace/db');
+  const { eq } = await import('drizzle-orm');
+  const url =
+    process.env.TEST_DATABASE_URL ?? 'postgres://poetry:poetry@localhost:5432/poetry_test';
+  const handle = createDatabase(url, { max: 1 });
+  try {
+    await handle.db
+      .update(schema.profiles)
+      .set({ vipUntil: until })
+      .where(eq(schema.profiles.handle, profileHandle));
+  } finally {
+    await handle.close();
+  }
+}
+
 /** Give a reader an avatar frame directly, as the team's grant command does. */
 export async function grantFrame(profileHandle: string, frameKey: string): Promise<void> {
   const { createDatabase, schema } = await import('@workspace/db');

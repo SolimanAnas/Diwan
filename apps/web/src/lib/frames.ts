@@ -158,6 +158,18 @@ export function frameImage(key: FrameKey, displayPx: number): string {
   return `/badges/${key}-${displayPx > 80 ? 512 : 160}.webp`;
 }
 
+/**
+ * Whether a reader is a VIP right now: their email is on the permanent VIP list, or their
+ * membership runs until a time that has not passed.
+ */
+export function isVipActive(
+  vipUntil: Date | null | undefined,
+  emailListed: boolean,
+  now: Date = new Date(),
+): boolean {
+  return emailListed || (vipUntil != null && vipUntil.getTime() > now.getTime());
+}
+
 /** Longest run of consecutive dates in a sorted list of `YYYY-MM-DD` strings. */
 export function longestDailyRun(sortedDays: readonly string[]): number {
   let best = 0;

@@ -1366,6 +1366,87 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     expect(await frames.setWornFrame(someone, 'vip')).toBe(false);
   });
 
+  it('gives VIP for a period and takes the frame back when it lapses', async () => {
+    const reader = await user('عضو لفترة');
+    const setUntil = (vipUntil: Date | null) =>
+      handle.db.update(schema.profiles).set({ vipUntil }).where(eq(schema.profiles.userId, reader));
+    const frameKeys = async () =>
+      (
+        await handle.db
+          .select({ key: schema.userFrames.frameKey })
+          .from(schema.userFrames)
+          .where(eq(schema.userFrames.userId, reader))
+      ).map((row) => row.key);
+    const worn = async () =>
+      (
+        await handle.db
+          .select({ frameKey: schema.profiles.frameKey })
+          .from(schema.profiles)
+          .where(eq(schema.profiles.userId, reader))
+      )[0]?.frameKey;
+
+    expect(await frames.syncFrames(handle.db, reader)).toEqual([]);
+    await setUntil(new Date(Date.now() + 3_600_000));
+    expect(await frames.syncFrames(handle.db, reader)).toEqual(['vip']);
+    expect(await frames.setWornFrame(reader, 'vip')).toBe(true);
+    expect(await worn()).toBe('vip');
+
+    // The date passes: the next visit takes the frame back and off the picture.
+    await setUntil(new Date(Date.now() - 1000));
+    expect(await frames.syncFrames(handle.db, reader)).toEqual([]);
+    expect(await frameKeys()).not.toContain('vip');
+    expect(await worn()).toBeNull();
+    expect(await frames.setWornFrame(reader, 'vip')).toBe(false);
+
+    // Renewed: it comes back.
+    await setUntil(new Date(Date.now() + 3_600_000));
+    expect(await frames.syncFrames(handle.db, reader)).toEqual(['vip']);
+  });
+
+  it('sweeps lapsed VIP frames for readers who do not come back, and spares the active', async () => {
+    const lapsed = await user('انتهت عضويته');
+    const active = await user('عضويته سارية');
+    // The account on the permanent email list (made by the earlier VIP test) is never swept.
+    const [listedUser] = await handle.db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(eq(schema.users.email, 'vip@example.test'));
+    const listed = listedUser!.id;
+    for (const [id, until] of [
+      [lapsed, new Date(Date.now() + 3_600_000)],
+      [active, new Date(Date.now() + 86_400_000)],
+      [listed, null],
+    ] as const) {
+      await handle.db
+        .update(schema.profiles)
+        .set({ vipUntil: until })
+        .where(eq(schema.profiles.userId, id));
+      await frames.syncFrames(handle.db, id);
+    }
+    await frames.setWornFrame(lapsed, 'vip');
+    await handle.db
+      .update(schema.profiles)
+      .set({ vipUntil: new Date(Date.now() - 1000) })
+      .where(eq(schema.profiles.userId, lapsed));
+
+    expect(await frames.lapseExpiredVip(handle.db)).toBe(1);
+    const holders = (
+      await handle.db
+        .select({ userId: schema.userFrames.userId })
+        .from(schema.userFrames)
+        .where(eq(schema.userFrames.frameKey, 'vip'))
+    ).map((row) => row.userId);
+    expect(holders).toContain(active);
+    expect(holders).toContain(listed); // on the permanent email list
+    expect(holders).not.toContain(lapsed);
+    const [profile] = await handle.db
+      .select({ frameKey: schema.profiles.frameKey })
+      .from(schema.profiles)
+      .where(eq(schema.profiles.userId, lapsed));
+    expect(profile?.frameKey).toBeNull();
+    expect(await frames.lapseExpiredVip(handle.db)).toBe(0);
+  });
+
   it('earns the host frame from duels others join, not from empty or bot-only ones', async () => {
     const { host } = await friendDuel();
     expect((await frames.frameProgress(handle.db, host)).host).toBe(1);

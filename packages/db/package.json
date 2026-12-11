@@ -30,6 +30,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "role": "tsx src/scripts/set-role.ts",
     "frame:grant": "tsx src/scripts/grant-frame.ts",
+    "vip": "tsx src/scripts/vip.ts",
     "import:scrapper2": "tsx src/scripts/import-scrapper2.ts",
     "import:corpus": "tsx src/scripts/import-corpus-files.ts",
     "import:poet-bios": "tsx src/scripts/import-poet-bios.ts",

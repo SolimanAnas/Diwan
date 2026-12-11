@@ -6,7 +6,7 @@ import { Avatar } from '@/components/avatar';
 import { AvatarFrame, FrameBadge } from '@/components/avatar-frame';
 import { avatarUrlFor } from '@/lib/avatar';
 import { getDb } from '@/lib/db';
-import { formatInteger } from '@/lib/format';
+import { formatDate, formatInteger } from '@/lib/format';
 import { FRAMES, isFrameKey, type FrameDef } from '@/lib/frames';
 import { frameProgress, getEarnedFrames, syncFrames } from '@/lib/frames-server';
 import { getViewer } from '@/lib/viewer';
@@ -32,6 +32,7 @@ export default async function BadgesPage() {
   let earned = new Map<string, Date>();
   let worn: string | null = null;
   let feminine = false;
+  let vipUntil: Date | null = null;
   if (userId) {
     const db = getDb();
     await syncFrames(db, userId).catch((error: unknown) => console.error('syncFrames', error));
@@ -39,7 +40,11 @@ export default async function BadgesPage() {
       getEarnedFrames(userId),
       frameProgress(db, userId),
       db
-        .select({ frameKey: schema.profiles.frameKey, gender: schema.profiles.gender })
+        .select({
+          frameKey: schema.profiles.frameKey,
+          gender: schema.profiles.gender,
+          vipUntil: schema.profiles.vipUntil,
+        })
         .from(schema.profiles)
         .where(eq(schema.profiles.userId, userId))
         .limit(1),
@@ -48,6 +53,7 @@ export default async function BadgesPage() {
     progress = current;
     worn = isFrameKey(profile?.frameKey) && earned.has(profile.frameKey) ? profile.frameKey : null;
     feminine = profile?.gender === 'female';
+    vipUntil = profile?.vipUntil ?? null;
   }
   const avatarUrl = viewer?.profile
     ? avatarUrlFor(viewer.user.id, viewer.profile.avatarUpdatedAt)
@@ -135,6 +141,11 @@ export default async function BadgesPage() {
               {!has && AWARD_NOTE[frame.award] ? (
                 <p className="mt-3 rounded-full border border-line px-3 py-0.5 text-xs text-ink-soft">
                   {AWARD_NOTE[frame.award]}
+                </p>
+              ) : null}
+              {frame.key === 'vip' && has && vipUntil && vipUntil > new Date() ? (
+                <p className="mt-3 rounded-full border border-line px-3 py-0.5 text-xs text-ink-soft">
+                  عضويتك سارية حتى {formatDate(vipUntil)}
                 </p>
               ) : null}
               {frame.key === 'ambassador' && !has ? (
