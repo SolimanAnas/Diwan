@@ -192,3 +192,6 @@ apps/web/public/asr/ort
 # Local-only dashboard (do not publish)
 Diwan_Control_Panel.html
 scripts/dashboard-stats.mjs
+
+# Local helper that migrates the production database (reads .env.neon; never commit)
+diwan-migrate-production.bat
