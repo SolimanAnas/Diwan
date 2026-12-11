@@ -167,3 +167,13 @@ export const takedownStatus = pgEnum('takedown_status', [
   'rejected',
   'counter_noticed',
 ]);
+
+/** What a notification is about. */
+export const notificationKind = pgEnum('notification_kind', [
+  'reply',
+  'like',
+  'follow',
+  'duel_joined',
+  'duel_result',
+  'achievement',
+]);

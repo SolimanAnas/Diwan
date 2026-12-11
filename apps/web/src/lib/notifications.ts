@@ -1,0 +1,219 @@
+import 'server-only';
+import { schema } from '@workspace/db';
+import { and, count, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import { avatarUrlFor } from './avatar';
+import { getDb } from './db';
+
+const { notifications, profiles, posts, blocks, postReactions } = schema;
+
+type Db = ReturnType<typeof getDb>;
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+type NotificationData = NonNullable<(typeof schema.notifications.$inferSelect)['data']>;
+export type NotificationKind = (typeof schema.notificationKind.enumValues)[number];
+
+export interface NewNotification {
+  recipientId: string;
+  actorId: string | null;
+  kind: NotificationKind;
+  postId?: string | null;
+  duelId?: string | null;
+  data?: NotificationData | null;
+  /**
+   * While an unread notification with the same key exists, refresh it instead of adding
+   * another (likes on one post, a reader who follows, unfollows and follows again).
+   */
+  groupKey?: string | null;
+}
+
+/** Notifications shown per page, and how long read ones are kept. */
+export const NOTIFICATIONS_PAGE_SIZE = 40;
+const READ_RETENTION_MS = 90 * 86_400_000;
+
+async function insertNotifications(db: Db | Tx, items: readonly NewNotification[]): Promise<void> {
+  // Nobody is told about their own actions.
+  const rows = items.filter((n) => n.recipientId !== n.actorId);
+  for (const n of rows) {
+    const values = {
+      recipientId: n.recipientId,
+      actorId: n.actorId,
+      kind: n.kind,
+      postId: n.postId ?? null,
+      duelId: n.duelId ?? null,
+      data: n.data ?? null,
+      groupKey: n.groupKey ?? null,
+    };
+    if (values.groupKey) {
+      await db
+        .insert(notifications)
+        .values(values)
+        .onConflictDoUpdate({
+          target: [notifications.recipientId, notifications.groupKey],
+          targetWhere: sql`${notifications.readAt} IS NULL AND ${notifications.groupKey} IS NOT NULL`,
+          set: { actorId: values.actorId, data: values.data, createdAt: sql`now()` },
+        });
+    } else {
+      await db.insert(notifications).values(values);
+    }
+  }
+}
+
+/**
+ * Record notifications inside a caller's transaction: they commit or roll back with the
+ * event they describe (a settled duel, an unlocked achievement).
+ */
+export async function notifyInTransaction(
+  tx: Tx,
+  items: readonly NewNotification[],
+): Promise<void> {
+  await insertNotifications(tx, items);
+}
+
+/**
+ * Record notifications after an action has succeeded. Best effort: a failure here is logged
+ * and never undoes or fails the like, reply or follow that caused it.
+ */
+export async function notify(...items: NewNotification[]): Promise<void> {
+  try {
+    await insertNotifications(getDb(), items);
+  } catch (error) {
+    console.error('notify failed', error);
+  }
+}
+
+/**
+ * A notification is visible while what it points at still is: its post not deleted or
+ * hidden, and no block between the recipient and the actor in either direction.
+ */
+function visibleTo(userId: string) {
+  return and(
+    eq(notifications.recipientId, userId),
+    or(
+      isNull(notifications.postId),
+      sql`EXISTS (SELECT 1 FROM ${posts} WHERE ${posts.id} = ${notifications.postId}
+        AND ${posts.deletedAt} IS NULL AND ${posts.moderationState} = 'visible')`,
+    ),
+    or(
+      isNull(notifications.actorId),
+      sql`NOT EXISTS (SELECT 1 FROM ${blocks} WHERE
+        (${blocks.blockerId} = ${userId} AND ${blocks.blockedId} = ${notifications.actorId}) OR
+        (${blocks.blockerId} = ${notifications.actorId} AND ${blocks.blockedId} = ${userId}))`,
+    ),
+  );
+}
+
+/** How many unread notifications the reader has (for the bell). */
+export async function unreadNotificationCount(userId: string): Promise<number> {
+  const [row] = await getDb()
+    .select({ value: count() })
+    .from(notifications)
+    .where(and(visibleTo(userId), isNull(notifications.readAt)));
+  return row?.value ?? 0;
+}
+
+export interface NotificationItem {
+  id: string;
+  kind: NotificationKind;
+  unread: boolean;
+  createdAt: Date;
+  actor: { handle: string; displayName: string; avatarUrl: string | null } | null;
+  postId: string | null;
+  /** Thread the post belongs to, for links to a reply in context. */
+  threadRootId: string | null;
+  /** Opening of the post, to say which one («منشورك: …»). */
+  postExcerpt: string | null;
+  /** like: everyone who likes the post now, the actor included. */
+  likeCount: number;
+  duelId: string | null;
+  data: NotificationData | null;
+}
+
+const EXCERPT_LENGTH = 60;
+
+function excerpt(
+  body: string | null,
+  lines: { sadr: string; ajuz?: string | null }[] | null,
+): string | null {
+  const text = body?.trim() || lines?.[0]?.sadr?.trim() || null;
+  if (!text) return null;
+  return text.length > EXCERPT_LENGTH ? `${text.slice(0, EXCERPT_LENGTH).trimEnd()}…` : text;
+}
+
+/** The reader's notifications, newest first. */
+export async function listNotifications(userId: string): Promise<NotificationItem[]> {
+  const db = getDb();
+  const actor = alias(profiles, 'actor');
+  const rows = await db
+    .select({
+      id: notifications.id,
+      kind: notifications.kind,
+      readAt: notifications.readAt,
+      createdAt: notifications.createdAt,
+      actorId: notifications.actorId,
+      actorHandle: actor.handle,
+      actorName: actor.displayName,
+      actorAvatarAt: actor.avatarUpdatedAt,
+      postId: notifications.postId,
+      threadRootId: posts.threadRootId,
+      postBody: posts.body,
+      postLines: posts.poetryLines,
+      duelId: notifications.duelId,
+      data: notifications.data,
+    })
+    .from(notifications)
+    .leftJoin(actor, eq(actor.userId, notifications.actorId))
+    .leftJoin(posts, eq(posts.id, notifications.postId))
+    .where(visibleTo(userId))
+    .orderBy(desc(notifications.createdAt))
+    .limit(NOTIFICATIONS_PAGE_SIZE);
+
+  const likedPostIds = rows.filter((r) => r.kind === 'like' && r.postId).map((r) => r.postId!);
+  const likeCounts = new Map<string, number>();
+  if (likedPostIds.length > 0) {
+    const counts = await db
+      .select({ postId: postReactions.postId, value: count() })
+      .from(postReactions)
+      .where(inArray(postReactions.postId, likedPostIds))
+      .groupBy(postReactions.postId);
+    for (const c of counts) likeCounts.set(c.postId, c.value);
+  }
+
+  return rows.map((r) => ({
+    id: r.id,
+    kind: r.kind,
+    unread: r.readAt === null,
+    createdAt: r.createdAt,
+    actor:
+      r.actorId && r.actorHandle && r.actorName
+        ? {
+            handle: r.actorHandle,
+            displayName: r.actorName,
+            avatarUrl: avatarUrlFor(r.actorId, r.actorAvatarAt),
+          }
+        : null,
+    postId: r.postId,
+    threadRootId: r.threadRootId,
+    postExcerpt: excerpt(r.postBody, r.postLines),
+    likeCount: r.postId ? (likeCounts.get(r.postId) ?? 0) : 0,
+    duelId: r.duelId,
+    data: r.data,
+  }));
+}
+
+/** Mark everything read, and prune read notifications past the retention period. */
+export async function markAllNotificationsRead(userId: string): Promise<void> {
+  const db = getDb();
+  await db
+    .update(notifications)
+    .set({ readAt: new Date() })
+    .where(and(eq(notifications.recipientId, userId), isNull(notifications.readAt)));
+  await db
+    .delete(notifications)
+    .where(
+      and(
+        eq(notifications.recipientId, userId),
+        isNotNull(notifications.readAt),
+        lt(notifications.readAt, new Date(Date.now() - READ_RETENTION_MS)),
+      ),
+    );
+}

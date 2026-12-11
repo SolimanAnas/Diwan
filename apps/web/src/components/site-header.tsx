@@ -8,6 +8,8 @@ import { useViewer } from '@/lib/use-viewer';
 import { AccountMenu } from './account-menu';
 import { HeaderNav, MobileTabBar } from './site-nav';
 import { buttonClass } from './ui/button';
+import { UiIcon } from './ui-icon';
+import { formatInteger } from '@/lib/format';
 
 function AccountSkeleton() {
   return (
@@ -15,6 +17,29 @@ function AccountSkeleton() {
       aria-hidden="true"
       className="block h-9 w-24 animate-pulse rounded-full border border-line bg-surface/70"
     />
+  );
+}
+
+function NotificationBell({ unread }: { unread: number }) {
+  const label = unread > 0 ? `الإشعارات: ${formatInteger(unread)} جديدة` : 'الإشعارات';
+  return (
+    <Link
+      href="/notifications"
+      aria-label={label}
+      title={label}
+      data-testid="notification-bell"
+      className="relative grid size-9 place-items-center rounded-full transition-colors hover:bg-surface"
+    >
+      <UiIcon name={unread > 0 ? 'bell-dot' : 'bell'} />
+      {unread > 0 ? (
+        <span
+          aria-hidden="true"
+          className="absolute -top-0.5 -end-0.5 grid min-w-4.5 place-items-center rounded-full bg-accent px-1 text-[0.7rem] font-bold leading-[1.15rem] text-paper"
+        >
+          {unread > 9 ? '+٩' : formatInteger(unread)}
+        </span>
+      ) : null}
+    </Link>
   );
 }
 
@@ -81,12 +106,15 @@ export function SiteHeader() {
             {loading ? (
               <AccountSkeleton />
             ) : viewer?.profile ? (
-              <AccountMenu
-                displayName={viewer.profile.displayName}
-                handle={viewer.profile.handle}
-                avatarUrl={viewer.profile.avatarUrl}
-                canModerate={viewer.user.role !== 'user'}
-              />
+              <>
+                <NotificationBell unread={viewer.unreadNotifications} />
+                <AccountMenu
+                  displayName={viewer.profile.displayName}
+                  handle={viewer.profile.handle}
+                  avatarUrl={viewer.profile.avatarUrl}
+                  canModerate={viewer.user.role !== 'user'}
+                />
+              </>
             ) : viewer ? (
               <Link href="/onboarding" className={buttonClass('secondary', 'min-h-9 px-3 text-sm')}>
                 أكمل ملفك
