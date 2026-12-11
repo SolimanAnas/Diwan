@@ -2,6 +2,7 @@ import 'server-only';
 import { schema } from '@workspace/db';
 import type { PoetryLine } from '@workspace/db/rules';
 import { avatarUrlFor } from './avatar';
+import { isFrameKey, type FrameKey } from './frames';
 import { and, asc, count, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { columns, sharesPublicly } from './audio-access';
@@ -29,7 +30,14 @@ export interface PostView {
   /** A picture the author attached. */
   image: { url: string; width: number; height: number } | null;
   threadRootId: string | null;
-  author: { userId: string; handle: string; displayName: string; avatarUrl: string | null };
+  author: {
+    userId: string;
+    handle: string;
+    displayName: string;
+    avatarUrl: string | null;
+    /** The frame (وسام) the author wears around their picture. */
+    frameKey: FrameKey | null;
+  };
   /** The library poem a recording is of (a poem recitation has no single verse). */
   poem: {
     slug: string;
@@ -99,6 +107,7 @@ function postSelect(viewerId: string | null) {
       authorHandle: profiles.handle,
       authorName: profiles.displayName,
       authorAvatarAt: profiles.avatarUpdatedAt,
+      authorFrame: profiles.frameKey,
       poemRefId: posts.poemId,
       verseId: verses.id,
       verseSadr: verses.sadr,
@@ -173,6 +182,7 @@ function toView(row: PostRow, viewerId: string | null): PostView {
       handle: row.authorHandle,
       displayName: row.authorName,
       avatarUrl: avatarUrlFor(row.authorId, row.authorAvatarAt),
+      frameKey: isFrameKey(row.authorFrame) ? row.authorFrame : null,
     },
     poem:
       row.poemRefId && row.poemSlug

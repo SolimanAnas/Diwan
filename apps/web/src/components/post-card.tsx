@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { formatRelativeTime } from '@/lib/format';
 import type { PostView } from '@/lib/posts';
 import { Avatar } from './avatar';
+import { AvatarFrame } from './avatar-frame';
 import { Poetry } from './poetry';
 import { PostActions } from './post-actions';
 import { PostAttribution } from './post-attribution';
@@ -50,9 +51,11 @@ export function PostCard({ post, signedIn, linkToPost = true, framed = false }: 
           href={`/u/${post.author.handle}`}
           aria-hidden="true"
           tabIndex={-1}
-          className="shrink-0"
+          className="shrink-0 [--avatar-size:2.5rem]"
         >
-          <Avatar displayName={post.author.displayName} avatarUrl={post.author.avatarUrl} />
+          <AvatarFrame frame={post.author.frameKey} avatarPx={40} reserve>
+            <Avatar displayName={post.author.displayName} avatarUrl={post.author.avatarUrl} />
+          </AvatarFrame>
         </Link>
         <div className="min-w-0 flex-1 text-sm leading-snug">
           <p className="flex flex-wrap items-baseline gap-x-1.5">
