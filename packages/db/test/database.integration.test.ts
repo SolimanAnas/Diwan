@@ -151,7 +151,12 @@ describe.skipIf(!url)('database (integration)', () => {
     }
 
     it('cannot publish a poem with unknown rights', async () => {
-      const [poem] = await handle.db.select().from(poems).limit(1);
+      // A published poem: an earlier test imports an unpublished one, which the rule allows.
+      const [poem] = await handle.db
+        .select()
+        .from(poems)
+        .where(eq(poems.isPublished, true))
+        .limit(1);
       await rejects(
         handle.db.update(poems).set({ rightsStatus: 'unknown' }).where(eq(poems.id, poem!.id)),
         'poems_published_rights',
