@@ -25,12 +25,15 @@ import {
   POEM_FORMS,
   POET_FORMS,
   RESULT_FORMS,
+  VERSE_FORMS,
 } from '@/lib/format';
 import {
   getLibraryFacets,
   listPoets,
+  searchPoemsByName,
   searchPoets,
   searchVerses,
+  type NamedPoem,
   type PoetSummary,
   type VerseHit,
 } from '@/lib/library';
@@ -212,12 +215,45 @@ function PoetLine({ poet }: { poet: PoetSummary }) {
   );
 }
 
+function NamedPoemLine({ poem }: { poem: NamedPoem }) {
+  return (
+    <li>
+      <Link
+        href={`/poems/${poem.slug}`}
+        className="block min-h-11 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-surface hover:text-ink"
+      >
+        <span className="font-verse text-xl font-bold">{poem.name}</span>
+        <span className="block text-sm text-ink-soft">
+          {poem.poetName ? `${poem.poetName}، ` : ''}
+          {poem.titleAr && poem.titleAr !== poem.name ? `«${poem.titleAr}»، ` : ''}
+          {formatCount(poem.verseCount, VERSE_FORMS)}
+        </span>
+      </Link>
+    </li>
+  );
+}
+
 async function Results({ query }: { query: LibraryQuery }) {
-  const [result, poets] = await Promise.all([searchVerses(query), searchPoets(query.qNorm)]);
+  const [result, poets, namedPoems] = await Promise.all([
+    searchVerses(query),
+    searchPoets(query.qNorm),
+    query.page === 1 ? searchPoemsByName(query.qNorm) : Promise.resolve([]),
+  ]);
   const filtered = Boolean(query.era || query.meter || query.rhyme || query.start || query.poet);
 
   return (
     <section aria-labelledby="results-heading" className="mt-10">
+      {namedPoems.length > 0 ? (
+        <div className="mb-8">
+          <h2 className="mb-2 text-sm font-medium text-ink-soft">قصائد</h2>
+          <ul className="divide-y divide-line border-y border-line" data-testid="named-poems">
+            {namedPoems.map((poem) => (
+              <NamedPoemLine key={poem.slug} poem={poem} />
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       {poets.length > 0 && query.page === 1 ? (
         <div className="mb-8">
           <h2 className="mb-2 text-sm font-medium text-ink-soft">شعراء</h2>
