@@ -34,7 +34,8 @@ export default async function HomePage() {
       title: 'انشر وألقِ',
       lines: ['شارك بيتًا من نظمك أو اختيارك', 'وأرفق إلقاءك الصوتي بالمجلس'],
       icon: { src: '/brand/door-majlis-v2.webp', width: 360, height: 355 },
-      href: signedIn ? '/feed' : '/sign-in?next=%2Ffeed',
+      // The majlis is open to read; posting asks guests to sign in there.
+      href: '/feed',
     },
     {
       title: 'ميدانُ السجال',
