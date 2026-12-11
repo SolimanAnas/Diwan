@@ -49,8 +49,24 @@ test.describe('account: sign in, onboarding, profile, settings', () => {
 
     await page.locator('#settings-profile summary').click();
     await page.getByLabel('نبذة').fill('أحب المتنبي وأبا تمام.');
+    // Gender (to be addressed correctly) and whom to meet in ranked duels.
+    await page.getByRole('group', { name: 'الجنس' }).getByRole('button', { name: 'أنثى' }).click();
+    await page
+      .getByRole('group', { name: 'خصومك في السجال المصنّف' })
+      .getByRole('button', { name: 'الإناث فقط' })
+      .click();
     await page.getByRole('button', { name: 'احفظ التعديلات' }).click();
     await expect(page.getByText('حُفظت التعديلات.')).toBeVisible();
+    await page.reload();
+    await page.locator('#settings-profile summary').click();
+    await expect(
+      page.getByRole('group', { name: 'الجنس' }).getByRole('button', { name: 'أنثى' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      page
+        .getByRole('group', { name: 'خصومك في السجال المصنّف' })
+        .getByRole('button', { name: 'الإناث فقط' }),
+    ).toHaveAttribute('aria-pressed', 'true');
 
     await page.getByText('داكن', { exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');

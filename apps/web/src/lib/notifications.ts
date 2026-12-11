@@ -4,7 +4,7 @@ import { and, count, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'd
 import { alias } from 'drizzle-orm/pg-core';
 import { avatarUrlFor } from './avatar';
 import { getDb } from './db';
-import type { NotificationView } from './notification-text';
+import type { NotificationReader, NotificationView } from './notification-text';
 
 const { notifications, profiles, posts, blocks, postReactions } = schema;
 
@@ -117,7 +117,12 @@ export interface NotificationItem {
   kind: NotificationKind;
   unread: boolean;
   createdAt: Date;
-  actor: { handle: string; displayName: string; avatarUrl: string | null } | null;
+  actor: {
+    handle: string;
+    displayName: string;
+    avatarUrl: string | null;
+    gender: 'male' | 'female' | null;
+  } | null;
   postId: string | null;
   /** Thread the post belongs to, for links to a reply in context. */
   threadRootId: string | null;
@@ -154,6 +159,7 @@ export async function listNotifications(userId: string): Promise<NotificationIte
       actorHandle: actor.handle,
       actorName: actor.displayName,
       actorAvatarAt: actor.avatarUpdatedAt,
+      actorGender: actor.gender,
       postId: notifications.postId,
       threadRootId: posts.threadRootId,
       postBody: posts.body,
@@ -190,6 +196,7 @@ export async function listNotifications(userId: string): Promise<NotificationIte
             handle: r.actorHandle,
             displayName: r.actorName,
             avatarUrl: avatarUrlFor(r.actorId, r.actorAvatarAt),
+            gender: r.actorGender,
           }
         : null,
     postId: r.postId,
@@ -199,6 +206,19 @@ export async function listNotifications(userId: string): Promise<NotificationIte
     duelId: r.duelId,
     data: r.data,
   }));
+}
+
+/** The reader as the notification sentences address them. */
+export async function notificationReader(
+  userId: string,
+  handle: string,
+): Promise<NotificationReader> {
+  const [row] = await getDb()
+    .select({ gender: profiles.gender })
+    .from(profiles)
+    .where(eq(profiles.userId, userId))
+    .limit(1);
+  return { handle, gender: row?.gender ?? null };
 }
 
 /** The notifications as sent to the browser (dates as ISO strings). */

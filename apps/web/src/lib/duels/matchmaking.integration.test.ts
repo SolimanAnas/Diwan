@@ -178,4 +178,32 @@ describe.skipIf(!baseUrl)('ranked matchmaking queue (integration)', () => {
     const tEnd = new Date(t0.getTime() + 95_000);
     expect((await matchmaking.pollRankedQueue(timedOut, tEnd)).status).toBe('expired');
   });
+
+  it("pairs only readers who accept each other's gender", async () => {
+    // Ratings far from the other tests' players, so only these three can meet.
+    const setGender = (
+      userId: string,
+      gender: 'male' | 'female' | null,
+      duelOpponentGender: 'any' | 'male' | 'female',
+    ) =>
+      handle.db
+        .update(schema.profiles)
+        .set({ gender, duelOpponentGender })
+        .where(eq(schema.profiles.userId, userId));
+    const woman = await makeUser('قارئة', 2600);
+    const man = await makeUser('قارئ', 2610);
+    const other = await makeUser('قارئة ثانية', 2620);
+    await setGender(woman, 'female', 'female');
+    await setGender(man, 'male', 'any');
+    await setGender(other, 'female', 'any');
+
+    expect((await matchmaking.enqueueRankedMatch(woman, 'last_letter')).status).toBe('waiting');
+    // She accepts women only: the man waits instead of being paired with her.
+    expect((await matchmaking.enqueueRankedMatch(man, 'last_letter')).status).toBe('waiting');
+    await matchmaking.cancelRankedQueue(man);
+
+    const paired = await matchmaking.enqueueRankedMatch(other, 'last_letter');
+    expect(paired.status).toBe('matched');
+    expect(await matchmaking.pollRankedQueue(woman)).toMatchObject({ status: 'matched' });
+  });
 });

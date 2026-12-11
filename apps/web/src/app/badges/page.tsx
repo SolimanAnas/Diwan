@@ -14,7 +14,7 @@ import { WearButton } from './wear-button';
 
 export const metadata: Metadata = {
   title: 'الأوسمة',
-  description: 'أوسمة ديوان: أطر تزيّن صورتك، تنالها بالقراءة والسجال والمشاركة.',
+  description: 'أوسمة ديوان: أطر تزيّن صورة القارئ، تُنال بالقراءة والسجال والمشاركة.',
 };
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +31,7 @@ export default async function BadgesPage() {
   let progress: Awaited<ReturnType<typeof frameProgress>> = {};
   let earned = new Map<string, Date>();
   let worn: string | null = null;
+  let feminine = false;
   if (userId) {
     const db = getDb();
     await syncFrames(db, userId).catch((error: unknown) => console.error('syncFrames', error));
@@ -38,7 +39,7 @@ export default async function BadgesPage() {
       getEarnedFrames(userId),
       frameProgress(db, userId),
       db
-        .select({ frameKey: schema.profiles.frameKey })
+        .select({ frameKey: schema.profiles.frameKey, gender: schema.profiles.gender })
         .from(schema.profiles)
         .where(eq(schema.profiles.userId, userId))
         .limit(1),
@@ -46,6 +47,7 @@ export default async function BadgesPage() {
     earned = new Map(frames.map((frame) => [frame.key, frame.earnedAt]));
     progress = current;
     worn = isFrameKey(profile?.frameKey) && earned.has(profile.frameKey) ? profile.frameKey : null;
+    feminine = profile?.gender === 'female';
   }
   const avatarUrl = viewer?.profile
     ? avatarUrlFor(viewer.user.id, viewer.profile.avatarUpdatedAt)
@@ -56,8 +58,8 @@ export default async function BadgesPage() {
     <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
       <h1 className="font-verse text-3xl font-bold">الأوسمة</h1>
       <p className="mt-2 max-w-[60ch] text-ink-soft">
-        أطر تزيّن صورتك في ملفك، تنالها بالقراءة والسجال والمشاركة في المجلس. ترتدي منها واحدًا، ويرى
-        زوّار ملفك كل ما نلت.
+        أطر تزيّن صورتك في ملفك، تُنال بالقراءة والسجال والمشاركة في المجلس. يُرتدى منها واحد، ويرى
+        زوّار ملفك كل أوسمتك.
       </p>
       {!userId ? (
         <p className="mt-4">
@@ -137,7 +139,7 @@ export default async function BadgesPage() {
               ) : null}
               {has ? (
                 <div className="mt-4">
-                  <WearButton frameKey={frame.key} worn={worn === frame.key} />
+                  <WearButton frameKey={frame.key} worn={worn === frame.key} feminine={feminine} />
                 </div>
               ) : null}
             </li>

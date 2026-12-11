@@ -7,6 +7,7 @@ import { isFrameKey } from '@/lib/frames';
 import {
   describeNotification,
   type NotificationLine,
+  type NotificationReader,
   type NotificationView,
 } from '@/lib/notification-text';
 
@@ -33,19 +34,19 @@ function Parts({ line }: { line: NotificationLine }) {
 /** The notifications, one row each: who, what, when; unread ones highlighted. */
 export function NotificationList({
   items,
-  ownHandle,
+  reader,
   now,
   compact = false,
   onNavigate,
 }: {
   items: readonly NotificationView[];
-  ownHandle: string;
+  reader: NotificationReader;
   now: Date;
   compact?: boolean;
   onNavigate?: () => void;
 }) {
   const rows = items
-    .map((item) => ({ item, line: describeNotification(item, ownHandle) }))
+    .map((item) => ({ item, line: describeNotification(item, reader) }))
     .filter((row): row is { item: NotificationView; line: NotificationLine } => row.line !== null);
   if (rows.length === 0) return null;
   return (

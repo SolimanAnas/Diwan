@@ -18,7 +18,7 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
 import { users } from './auth';
 import { poets, themes } from './corpus';
 import { BIO_MAX, DISPLAY_NAME_MAX, HANDLE_PATTERN } from '../rules';
-import { consentKind } from './enums';
+import { consentKind, duelOpponentGender, gender } from './enums';
 
 /**
  * Public literary identity. Created during onboarding, one per user.
@@ -38,6 +38,10 @@ export const profiles = pgTable(
     avatarUpdatedAt: timestamp({ withTimezone: true }),
     /** The avatar frame the reader wears: one they have earned (checked by the app). */
     frameKey: text(),
+    /** Optional. Arabic agrees with it (أعجبتْ / أعجبَ); unset reads as masculine. */
+    gender: gender(),
+    /** Whom ranked matchmaking may pair this reader with; both sides must accept. */
+    duelOpponentGender: duelOpponentGender().notNull().default('any'),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()

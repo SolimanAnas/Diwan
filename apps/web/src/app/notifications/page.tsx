@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { NotificationList } from '@/components/notification-list';
 import { UiIcon } from '@/components/ui-icon';
-import { listNotificationViews } from '@/lib/notifications';
+import { listNotificationViews, notificationReader } from '@/lib/notifications';
 import { describeNotification } from '@/lib/notification-text';
 import { getViewer } from '@/lib/viewer';
 import { MarkRead } from './mark-read';
@@ -15,9 +15,9 @@ export default async function NotificationsPage() {
   if (!viewer) redirect('/sign-in?next=/notifications');
   if (!viewer.profile) redirect('/onboarding');
 
-  const handle = viewer.profile.handle;
+  const reader = await notificationReader(viewer.user.id, viewer.profile.handle);
   const items = (await listNotificationViews(viewer.user.id)).filter(
-    (item) => describeNotification(item, handle) !== null,
+    (item) => describeNotification(item, reader) !== null,
   );
   const fresh = items.filter((item) => item.unread);
   const earlier = items.filter((item) => !item.unread);
@@ -44,7 +44,7 @@ export default async function NotificationsPage() {
                 الجديدة
               </h2>
               <div className="overflow-hidden rounded-2xl border border-line bg-paper">
-                <NotificationList items={fresh} ownHandle={handle} now={now} />
+                <NotificationList items={fresh} reader={reader} now={now} />
               </div>
             </section>
           ) : null}
@@ -54,7 +54,7 @@ export default async function NotificationsPage() {
                 السابقة
               </h2>
               <div className="overflow-hidden rounded-2xl border border-line bg-paper">
-                <NotificationList items={earlier} ownHandle={handle} now={now} />
+                <NotificationList items={earlier} reader={reader} now={now} />
               </div>
             </section>
           ) : null}

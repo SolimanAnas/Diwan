@@ -6,7 +6,16 @@ import { wearFrame } from '@/app/actions/frames';
 import { buttonClass } from '@/components/ui/button';
 import { refreshViewer } from '@/lib/use-viewer';
 
-export function WearButton({ frameKey, worn }: { frameKey: string; worn: boolean }) {
+export function WearButton({
+  frameKey,
+  worn,
+  feminine = false,
+}: {
+  frameKey: string;
+  worn: boolean;
+  /** Address a woman: «ارتديه» / «اخلعيه». */
+  feminine?: boolean;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
@@ -25,7 +34,7 @@ export function WearButton({ frameKey, worn }: { frameKey: string; worn: boolean
       }
       className={buttonClass(worn ? 'secondary' : 'primary', 'min-h-9 px-4 text-sm')}
     >
-      {worn ? 'اخلعه' : 'ارتدِه'}
+      {worn ? (feminine ? 'اخلعيه' : 'اخلعه') : feminine ? 'ارتديه' : 'ارتدِه'}
     </button>
   );
 }

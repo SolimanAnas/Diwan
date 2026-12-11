@@ -41,6 +41,7 @@ const getProfile = cache(async (rawHandle: string) => {
       bio: schema.profiles.bio,
       avatarUpdatedAt: schema.profiles.avatarUpdatedAt,
       frameKey: schema.profiles.frameKey,
+      gender: schema.profiles.gender,
       createdAt: schema.profiles.createdAt,
     })
     .from(schema.profiles)
@@ -157,6 +158,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
                       <FollowButton
                         userId={profile.userId}
                         initiallyFollowing={relationship.viewerFollows}
+                        feminine={profile.gender === 'female'}
                       />
                     ) : null}
                     <ProfileMenu userId={profile.userId} blocked={relationship.viewerBlocked} />
@@ -266,7 +268,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
                 ))}
               </ul>
             ) : (
-              <span className="text-xs text-ink-soft sm:text-sm">لم تنل وسامًا بعد.</span>
+              <span className="text-xs text-ink-soft sm:text-sm">لا أوسمة بعد.</span>
             )}
             {isOwner ? (
               <Link

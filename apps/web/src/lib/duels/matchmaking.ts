@@ -161,6 +161,14 @@ async function tryMatchWaitingRow(
           WHERE (b.blocker_id = ${myRow.userId} AND b.blocked_id = ${duelQueue.userId})
              OR (b.blocker_id = ${duelQueue.userId} AND b.blocked_id = ${myRow.userId})
         )`,
+        // Each side must accept the other's gender (profile setting «خصومك في السجال»).
+        // A preference other than «any» needs the other reader to have said their gender.
+        sql`EXISTS (
+          SELECT 1 FROM profiles me, profiles op
+          WHERE me.user_id = ${myRow.userId} AND op.user_id = ${duelQueue.userId}
+            AND (me.duel_opponent_gender = 'any' OR me.duel_opponent_gender::text = op.gender::text)
+            AND (op.duel_opponent_gender = 'any' OR op.duel_opponent_gender::text = me.gender::text)
+        )`,
       ),
     )
     .orderBy(sql`ABS(${duelQueue.rating} - ${myRow.rating})`, asc(duelQueue.joinedAt))

@@ -14,7 +14,12 @@ export interface ProfileSettingsState {
   fieldErrors?: { displayName?: string; bio?: string };
   formError?: string;
   saved?: boolean;
-  values?: { displayName: string; bio: string };
+  values?: {
+    displayName: string;
+    bio: string;
+    gender: string;
+    duelOpponentGender: string;
+  };
 }
 
 export async function updateProfile(
@@ -28,6 +33,8 @@ export async function updateProfile(
   const values = {
     displayName: String(formData.get('displayName') ?? ''),
     bio: String(formData.get('bio') ?? ''),
+    gender: String(formData.get('gender') ?? ''),
+    duelOpponentGender: String(formData.get('duelOpponentGender') ?? 'any'),
   };
   const parsed = updateProfileSchema.safeParse(values);
   if (!parsed.success) {
@@ -38,13 +45,21 @@ export async function updateProfile(
         fieldErrors[field] = issue.message;
       }
     }
+    if (Object.keys(fieldErrors).length === 0) {
+      return { formError: 'اختيار غير صالح. حاول مرة أخرى.', values };
+    }
     return { fieldErrors, values };
   }
 
   try {
     await getDb()
       .update(schema.profiles)
-      .set({ displayName: parsed.data.displayName, bio: parsed.data.bio })
+      .set({
+        displayName: parsed.data.displayName,
+        bio: parsed.data.bio,
+        gender: parsed.data.gender,
+        duelOpponentGender: parsed.data.duelOpponentGender,
+      })
       .where(eq(schema.profiles.userId, viewer.user.id));
   } catch (error) {
     console.error('updateProfile failed', error);
@@ -55,7 +70,12 @@ export async function updateProfile(
   revalidatePath('/', 'layout');
   return {
     saved: true,
-    values: { displayName: parsed.data.displayName, bio: parsed.data.bio ?? '' },
+    values: {
+      displayName: parsed.data.displayName,
+      bio: parsed.data.bio ?? '',
+      gender: parsed.data.gender ?? '',
+      duelOpponentGender: parsed.data.duelOpponentGender,
+    },
   };
 }
 

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { markNotificationsRead } from '@/app/actions/notifications';
 import { formatInteger } from '@/lib/format';
-import type { NotificationView } from '@/lib/notification-text';
+import type { NotificationReader, NotificationView } from '@/lib/notification-text';
 import { refreshViewer } from '@/lib/use-viewer';
 import { NotificationList } from './notification-list';
 import { UiIcon } from './ui-icon';
@@ -30,7 +30,7 @@ export function notificationsLabel(unread: number): string {
 
 type PanelState =
   | { status: 'idle' | 'loading' | 'error' }
-  | { status: 'ready'; items: NotificationView[]; ownHandle: string };
+  | { status: 'ready'; items: NotificationView[]; reader: NotificationReader };
 
 /**
  * The notification center on wider screens: the bell opens a panel with the latest
@@ -55,8 +55,11 @@ export function NotificationCenter({ unread }: { unread: number }) {
     try {
       const response = await fetch('/api/notifications', { cache: 'no-store' });
       if (!response.ok) throw new Error(String(response.status));
-      const data = (await response.json()) as { items: NotificationView[]; ownHandle: string };
-      setState({ status: 'ready', items: data.items, ownHandle: data.ownHandle });
+      const data = (await response.json()) as {
+        items: NotificationView[];
+        reader: NotificationReader;
+      };
+      setState({ status: 'ready', items: data.items, reader: data.reader });
       if (data.items.some((item) => item.unread)) {
         await markNotificationsRead();
         refreshViewer();
@@ -146,7 +149,7 @@ export function NotificationCenter({ unread }: { unread: number }) {
                   state.items.length > 0 ? (
                     <NotificationList
                       items={state.items.slice(0, 20)}
-                      ownHandle={state.ownHandle}
+                      reader={state.reader}
                       now={new Date()}
                       compact
                       onNavigate={close}

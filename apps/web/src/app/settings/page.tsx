@@ -50,7 +50,20 @@ export default async function SettingsPage() {
           getTaste(viewer.user.id),
           getTasteOptions(),
           getVoiceStatus(viewer.user.id),
-        ]).then(([taste, options, voice]) => ({ taste, options, voice }))),
+          getDb()
+            .select({
+              gender: schema.profiles.gender,
+              duelOpponentGender: schema.profiles.duelOpponentGender,
+            })
+            .from(schema.profiles)
+            .where(eq(schema.profiles.userId, viewer.user.id))
+            .limit(1),
+        ]).then(([taste, options, voice, [prefs]]) => ({
+          taste,
+          options,
+          voice,
+          prefs: prefs ?? { gender: null, duelOpponentGender: 'any' as const },
+        }))),
       }
     : null;
 
@@ -82,6 +95,8 @@ export default async function SettingsPage() {
             <ProfileForm
               displayName={account.profile.displayName}
               bio={account.profile.bio ?? ''}
+              gender={account.prefs.gender}
+              duelOpponentGender={account.prefs.duelOpponentGender}
               avatarUrl={
                 account.profile.avatarUpdatedAt
                   ? `/api/avatars/${account.user.id}?v=${account.profile.avatarUpdatedAt.getTime()}`
