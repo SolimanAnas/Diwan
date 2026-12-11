@@ -42,6 +42,8 @@ export const profiles = pgTable(
     gender: gender(),
     /** Whom ranked matchmaking may pair this reader with; both sides must accept. */
     duelOpponentGender: duelOpponentGender().notNull().default('any'),
+    /** The reader's invite link code (/r/<code>); made the first time they open /invite. */
+    referralCode: text().unique(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
@@ -78,6 +80,25 @@ export const userFrames = pgTable(
     earnedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.frameKey] })],
+);
+
+/**
+ * A friend who joined through someone's invite link. It counts (`qualifiedAt`) once the
+ * friend is genuinely active, so empty accounts earn the inviter nothing.
+ */
+export const referrals = pgTable(
+  'referrals',
+  {
+    referredId: text()
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    referrerId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    qualifiedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [index('referrals_referrer_idx').on(t.referrerId, t.qualifiedAt)],
 );
 
 export const profileAvatars = pgTable('profile_avatars', {

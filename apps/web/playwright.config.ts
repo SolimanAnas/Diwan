@@ -53,7 +53,7 @@ export default defineConfig({
       APP_URL: baseURL,
       SMTP_URL: process.env.SMTP_URL ?? 'smtp://localhost:1025',
       // Every test signs in from 127.0.0.1; allow more code requests than real users get.
-      AUTH_CODE_REQUESTS_PER_MINUTE: '100',
+      AUTH_CODE_REQUESTS_PER_MINUTE: '1000',
       // Some test accounts sign in from both device projects within the hour.
       AUTH_CODE_REQUESTS_PER_EMAIL_PER_HOUR: '100',
       // Duel recordings from the tests stay outside the repository.

@@ -57,4 +57,14 @@ describe('notification sentences agree in gender', () => {
     const qays = { handle: 'qays', displayName: 'قيس', avatarUrl: null, gender: 'male' as const };
     expect(line({ ...open, actor: qays })).toMatch(/^تحداك قيس في مساجلة/u);
   });
+
+  it("announces the invitation reward, agreeing with the friend's gender", () => {
+    expect(text({ kind: 'referral' })).toBe(
+      'استحققت مكافأة دعوة صديق: ليلى انضمّت إلى ديوان وصارت من قرّائه',
+    );
+    const qays = { handle: 'qays', displayName: 'قيس', avatarUrl: null, gender: 'male' as const };
+    expect(text({ kind: 'referral', actor: qays })).toBe(
+      'استحققت مكافأة دعوة صديق: قيس انضم إلى ديوان وصار من قرّائه',
+    );
+  });
 });

@@ -2,9 +2,11 @@
 
 import { schema } from '@workspace/db';
 import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getDb } from '@/lib/db';
 import { createProfileSchema } from '@/lib/profile-rules';
+import { recordReferral, REFERRAL_COOKIE } from '@/lib/referrals';
 import { getViewer, safeNextPath } from '@/lib/viewer';
 
 export interface OnboardingState {
@@ -57,6 +59,18 @@ export async function createProfile(
     }
     console.error('createProfile failed', error);
     return { formError: 'تعذّر حفظ الملف. حاول مرة أخرى.', values };
+  }
+
+  // Arrived through a friend's invite link: remember who invited them (best effort).
+  try {
+    const jar = await cookies();
+    const code = jar.get(REFERRAL_COOKIE)?.value;
+    if (code) {
+      await recordReferral(viewer.user.id, code);
+      jar.delete(REFERRAL_COOKIE);
+    }
+  } catch (error) {
+    console.error('recordReferral failed', error);
   }
 
   // The header (in the root layout) must now show the profile, not «أكمل ملفك».
