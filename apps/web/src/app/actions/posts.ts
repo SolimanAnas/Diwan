@@ -9,6 +9,7 @@ import { deleteAudio } from '@workspace/recognition/retention';
 import { suggestAttribution, type AttributionSuggestion } from '@/lib/attribution';
 import { unattachedRecording } from '@/lib/audio-access';
 import { getDb } from '@/lib/db';
+import { notify } from '@/lib/notifications';
 import { poetryLinesSchema, POSTS_PER_HOUR, postInputSchema } from '@/lib/post-rules';
 import { isBlockedEitherWay } from '@/lib/posts';
 import { RECORDING_XP, RECORDING_XP_DAILY_LIMIT } from '@/lib/recording-points';
@@ -119,6 +120,7 @@ export async function publishPost(
   // Replies: the parent must be visible, and neither reader may have blocked the other.
   let replyToId: string | null = null;
   let threadRootId: string | null = null;
+  let parentAuthorId: string | null = null;
   if (input.replyToId) {
     const [parentPost] = await db
       .select({ id: posts.id, authorId: posts.authorId, threadRootId: posts.threadRootId })
@@ -137,6 +139,7 @@ export async function publishPost(
     }
     replyToId = parentPost.id;
     threadRootId = parentPost.threadRootId ?? parentPost.id;
+    parentAuthorId = parentPost.authorId;
   }
 
   const base = { authorId: viewer.user.id, replyToId, threadRootId };
@@ -298,6 +301,14 @@ export async function publishPost(
   revalidatePath('/feed');
   revalidatePath('/duels');
   if (threadRootId) revalidatePath(`/posts/${threadRootId}`);
+  if (parentAuthorId) {
+    await notify({
+      recipientId: parentAuthorId,
+      actorId: viewer.user.id,
+      kind: 'reply',
+      postId: created!.id,
+    });
+  }
   return { status: 'published', postId: created!.id, xpEarned };
 }
 

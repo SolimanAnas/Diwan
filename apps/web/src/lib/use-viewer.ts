@@ -14,6 +14,8 @@ export interface ViewerSummary {
     displayName: string;
     avatarUrl: string | null;
   } | null;
+  /** Unread notifications, for the bell. */
+  readonly unreadNotifications: number;
 }
 
 interface ViewerState {
@@ -44,8 +46,18 @@ export function useViewer(): ViewerState {
 
   useEffect(() => {
     const onRefresh = () => setRevision((value) => value + 1);
+    // Keep the bell current: re-read when the tab comes back, and every minute while it is open.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') onRefresh();
+    };
+    const timer = window.setInterval(onVisible, 60_000);
     window.addEventListener(VIEWER_REFRESH_EVENT, onRefresh);
-    return () => window.removeEventListener(VIEWER_REFRESH_EVENT, onRefresh);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener(VIEWER_REFRESH_EVENT, onRefresh);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, []);
 
   useEffect(() => {

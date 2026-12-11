@@ -5,6 +5,7 @@ import { dropEverything, seedAll } from '@workspace/db/seed';
 import type { DuelState } from '@workspace/duel-engine';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type * as Notifications from '../notifications';
 import type * as Voice from '../voice';
 import type * as Career from './career';
 import type * as Service from './service';
@@ -41,6 +42,7 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
   let settlement: typeof Settlement;
   let views: typeof Views;
   let voice: typeof Voice;
+  let notifications: typeof Notifications;
 
   async function user(name: string) {
     const id = randomUUID();
@@ -113,6 +115,7 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     settlement = await import('./settlement');
     views = await import('./view');
     voice = await import('../voice');
+    notifications = await import('../notifications');
   }, 90_000);
 
   afterAll(async () => {
@@ -788,6 +791,79 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     const board = await career.getLeaderboard('season', 20);
     expect(board.season).not.toBeNull();
     expect(board.entries.some((entry) => entry.userId === winner)).toBe(true);
+  });
+
+  it('notifies the host when a friend joins, and both players of the result and achievements', async () => {
+    const { host, guest, duelId } = await friendDuel();
+    const hostInbox = await notifications.listNotifications(host);
+    expect(hostInbox.map((n) => [n.kind, n.duelId])).toEqual([['duel_joined', duelId]]);
+    expect(await notifications.listNotifications(guest)).toEqual([]);
+
+    await service.submitText(guest, duelId, 1, CORPUS.qifa);
+    await service.confirmVerse(guest, duelId, 1);
+    await service.reviewVerse(host, duelId, 1, true);
+    await service.forfeitDuel(guest, duelId);
+
+    const hostKinds = (await notifications.listNotifications(host)).map((n) => [n.kind, n.data]);
+    expect(hostKinds).toContainEqual(['duel_result', { result: 'won' }]);
+    expect(hostKinds).toContainEqual(['achievement', { achievementKey: 'first_win' }]);
+    const guestKinds = (await notifications.listNotifications(guest)).map((n) => [n.kind, n.data]);
+    expect(guestKinds).toEqual([['duel_result', { result: 'lost' }]]);
+    expect(await notifications.unreadNotificationCount(host)).toBe(3);
+
+    await notifications.markAllNotificationsRead(host);
+    expect(await notifications.unreadNotificationCount(host)).toBe(0);
+    expect((await notifications.listNotifications(host)).every((n) => !n.unread)).toBe(true);
+  });
+
+  it('groups likes, skips self-notifications, and hides what the reader can no longer see', async () => {
+    const author = await user('كاتب');
+    const fans = [await user('معجب١'), await user('معجب٢'), await user('معجب٣')];
+    const [post] = await handle.db
+      .insert(schema.posts)
+      .values({
+        authorId: author,
+        kind: 'thought',
+        body: 'خاطرة عن الليل',
+        attribution: 'original',
+      })
+      .returning({ id: schema.posts.id });
+    const like = (actorId: string) =>
+      notifications.notify({
+        recipientId: author,
+        actorId,
+        kind: 'like',
+        postId: post!.id,
+        groupKey: `like:${post!.id}`,
+      });
+
+    await like(author); // one's own like is never a notification
+    for (const fan of fans) {
+      await handle.db.insert(schema.postReactions).values({ postId: post!.id, userId: fan });
+      await like(fan);
+    }
+    let inbox = await notifications.listNotifications(author);
+    expect(inbox).toHaveLength(1);
+    expect(inbox[0]).toMatchObject({ kind: 'like', likeCount: 3, postExcerpt: 'خاطرة عن الليل' });
+    expect(inbox[0]!.actor?.displayName).toBe('معجب٣');
+
+    // Once read, a new like starts a fresh notification.
+    await notifications.markAllNotificationsRead(author);
+    await like(fans[0]!);
+    expect(await notifications.listNotifications(author)).toHaveLength(2);
+    expect(await notifications.unreadNotificationCount(author)).toBe(1);
+
+    // A block hides the blocked reader's notifications; a deleted post hides its own.
+    await notifications.notify({ recipientId: author, actorId: fans[1]!, kind: 'follow' });
+    await handle.db.insert(schema.blocks).values({ blockerId: author, blockedId: fans[1]! });
+    inbox = await notifications.listNotifications(author);
+    expect(inbox.some((n) => n.kind === 'follow')).toBe(false);
+    await handle.db
+      .update(schema.posts)
+      .set({ deletedAt: new Date() })
+      .where(eq(schema.posts.id, post!.id));
+    expect(await notifications.listNotifications(author)).toEqual([]);
+    expect(await notifications.unreadNotificationCount(author)).toBe(0);
   });
 
   it('rolls over the active season, soft-resets seasonal rating, and preserves lifetime stats', async () => {

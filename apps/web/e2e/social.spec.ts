@@ -117,6 +117,27 @@ test.describe('social: publishing, following, replies and moderation', () => {
     await page.context().close();
   });
 
+  test('the poet is notified of the follow, the like and the reply', async ({ page }) => {
+    await signInWithProfile(page, poet.email, poet.handle, 'شاعر الاختبار');
+    await page.goto('/');
+    const bell = page.getByTestId('notification-bell');
+    await expect(bell).toHaveAccessibleName('الإشعارات: ٣ جديدة');
+    await bell.click();
+
+    await expect(page).toHaveURL(/\/notifications$/u);
+    const list = page.getByTestId('notifications');
+    await expect(list.getByRole('listitem')).toHaveCount(3);
+    await expect(list).toContainText('ردّ قارئ ثان عليك: «أبدأ بقفا نبك.»');
+    await expect(list).toContainText('أُعجب قارئ ثان بمنشورك «أي بيت تبدأ به يومك؟»');
+    await expect(list).toContainText('بدأ قارئ ثان متابعتك');
+    await expectNoHorizontalOverflow(page);
+
+    // Opening the page reads them: the bell clears.
+    await expect(bell).toHaveAccessibleName('الإشعارات');
+    await list.getByRole('link', { name: /ردّ قارئ ثان/u }).click();
+    await expect(page.getByText('أبدأ بقفا نبك.')).toBeVisible();
+  });
+
   test('a reported post is hidden by a moderator and leaves the feed', async ({
     browser,
   }, testInfo) => {

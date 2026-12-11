@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { avatarUrlFor } from '@/lib/avatar';
+import { unreadNotificationCount } from '@/lib/notifications';
 import { getViewer } from '@/lib/viewer';
 
 const headers = { 'Cache-Control': 'no-store' };
@@ -25,6 +26,7 @@ export async function GET() {
                   avatarUrl: avatarUrlFor(viewer.user.id, viewer.profile.avatarUpdatedAt),
                 }
               : null,
+            unreadNotifications: viewer.profile ? await unreadNotificationCount(viewer.user.id) : 0,
           }
         : null,
     },

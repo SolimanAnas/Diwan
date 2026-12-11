@@ -5,6 +5,7 @@ import { and, count, eq, gt, isNull, or } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getDb } from '@/lib/db';
+import { notify } from '@/lib/notifications';
 import { FOLLOWS_PER_DAY } from '@/lib/post-rules';
 import { isBlockedEitherWay } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
@@ -37,6 +38,14 @@ export async function toggleLike(
     .returning({ postId: postReactions.postId });
   if (removed.length === 0) {
     await db.insert(postReactions).values({ postId, userId: viewer.user.id }).onConflictDoNothing();
+    // Likes on one post gather into a single unread notification.
+    await notify({
+      recipientId: post.authorId,
+      actorId: viewer.user.id,
+      kind: 'like',
+      postId,
+      groupKey: `like:${postId}`,
+    });
   }
   const [total] = await db
     .select({ value: count() })
@@ -170,6 +179,13 @@ export async function toggleFollow(targetUserId: string): Promise<FollowResult |
     .insert(follows)
     .values({ followerId: viewer.user.id, followeeId: targetUserId })
     .onConflictDoNothing();
+  // Keyed by follower: unfollowing and following again does not notify twice.
+  await notify({
+    recipientId: targetUserId,
+    actorId: viewer.user.id,
+    kind: 'follow',
+    groupKey: `follow:${viewer.user.id}`,
+  });
   revalidatePath('/feed');
   return { following: true };
 }
