@@ -58,10 +58,13 @@ export async function recite(
     keys.add(`text:${normalizeForSearch(best.sadr)}`);
   }
 
+  // A verse found in the library is shown as the library has it: fully voweled, split into
+  // its hemistichs, whatever was heard or typed.
+  const fromLibrary = suggestion.decision === 'verified' && best !== null;
   return {
     verse: {
-      sadr,
-      ajuz,
+      sadr: fromLibrary ? best.sadr : sadr,
+      ajuz: fromLibrary ? best.ajuz : ajuz,
       verseId: best?.verseId ?? null,
       recognition: suggestion.decision,
       score: best?.score ?? 0,

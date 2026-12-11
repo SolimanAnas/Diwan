@@ -119,9 +119,10 @@ test('practice duel: speech recognition in the browser fills in the recited vers
   page,
 }) => {
   // Stand-in for the browser's recogniser (Chrome's needs Google's speech service): while the
-  // fake microphone records, it "hears" the verse as speech comes out: one line, no ***.
-  const spoken = QIFA.replace(' *** ', ' ');
-  await page.addInitScript((text) => {
+  // fake microphone records, it "hears" the verse as two phrases (a pause between the
+  // hemistichs), unvoweled and with no ***.
+  const spoken = QIFA.split(' *** ');
+  await page.addInitScript((phrases) => {
     class FakeRecognition {
       lang = '';
       continuous = false;
@@ -131,7 +132,10 @@ test('practice duel: speech recognition in the browser fills in the recited vers
       onerror: ((event: unknown) => void) | null = null;
       onend: (() => void) | null = null;
       start() {
-        setTimeout(() => this.onresult?.({ results: [[{ transcript: text }]] }), 300);
+        setTimeout(
+          () => this.onresult?.({ results: phrases.map((transcript) => [{ transcript }]) }),
+          300,
+        );
       }
       stop() {
         setTimeout(() => this.onend?.(), 50);
@@ -154,22 +158,27 @@ test('practice duel: speech recognition in the browser fills in the recited vers
   await expect(setting).toContainText('نحوّل إلقاءك إلى نص في متصفحك.');
   await expect(page.getByTestId('mock-notice')).toContainText('راجِع النص قبل إرساله');
 
-  await page.getByRole('button', { name: 'سجّل بيتك' }).click();
+  // The record button sits within thumb reach: in the lower part of the screen.
+  const record = page.getByTestId('hold-to-record');
+  const box = await record.boundingBox();
+  const height = page.viewportSize()!.height;
+  expect(box!.y + box!.height).toBeLessThanOrEqual(height);
+  expect(box!.y).toBeGreaterThan(height * 0.6);
+
+  // Press and hold, recite, let go.
+  await record.hover();
+  await page.mouse.down();
   await page.getByRole('button', { name: 'أوقف التسجيل' }).waitFor();
   await page.waitForTimeout(1_500);
-  await page.getByRole('button', { name: 'أوقف التسجيل' }).click();
+  await page.mouse.up();
   await page.getByRole('button', { name: 'أرسل البيت' }).click();
 
-  // No typing: the library identifies what was heard. It is still the player's own text
-  // (heard on their device), so it goes to the opponent for review.
-  const pending = page.getByTestId('pending-verse');
-  await expect(pending).toContainText('قفا نبك من ذكرى حبيب ومنزل');
-  await expect(pending).toContainText('النص موثّق');
-  await expect(page.getByTestId('typed-review-notice')).toBeVisible();
-  await page.getByRole('button', { name: 'أرسله إلى خصمك' }).click();
+  // No typing and no second tap: the library knows the verse, so it goes to the opponent at
+  // once, in the library's voweled text. (The bot reviews and answers.)
   const turns = page.getByTestId('duel-turn');
   await expect(turns).toHaveCount(2);
   await expect(turns.nth(1)).toContainText('امرؤ القيس');
+  await expect(turns.nth(1)).toContainText('قِفا نَبْكِ مِنْ ذِكْرى حَبيبٍ وَمَنْزِلِ');
 
   // The choice is remembered for the next duel.
   await startDuel(page, 'خصم افتراضي');

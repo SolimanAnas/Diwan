@@ -10,6 +10,7 @@ import {
   type RecognitionLike,
   type TasmeeEngine,
 } from './use-tasmee';
+import { findPause, withHemistichBreak } from './pause';
 
 /** The reader's choice for turning a duel recording into text: an engine, or `off` (type it). */
 export type DictationChoice = TasmeeEngine | 'off';
@@ -43,10 +44,10 @@ function readChoice(): DictationChoice | null {
 interface BrowserSession {
   recognition: RecognitionLike;
   active: boolean;
-  /** Text of sessions Chrome already ended (it stops after a pause; we restart). */
+  /** Phrases of sessions Chrome already ended (it stops after a pause; we restart). */
   done: string[];
-  /** Latest text of the running session, interim words included. */
-  current: string;
+  /** Latest phrases of the running session, interim words included. */
+  current: string[];
   ended: Promise<void>;
   markEnded: () => void;
 }
@@ -160,22 +161,21 @@ export function useDictation() {
       recognition,
       active: true,
       done: [],
-      current: '',
+      current: [],
       ended,
       markEnded,
     };
     recognition.onresult = (event) => {
-      session.current = Array.from(event.results, (result) => result[0]?.transcript ?? '')
-        .join(' ')
-        .trim();
+      // Each result is a phrase: the recogniser starts a new one after a pause.
+      session.current = Array.from(event.results, (result) => result[0]?.transcript ?? '');
     };
     recognition.onerror = () => {
       // No microphone for the recogniser, no network, or nothing heard: the player types.
       session.active = false;
     };
     recognition.onend = () => {
-      if (session.current) session.done.push(session.current);
-      session.current = '';
+      session.done.push(...session.current);
+      session.current = [];
       if (session.active) {
         try {
           recognition.start();
@@ -206,9 +206,38 @@ export function useDictation() {
     }
   }, []);
 
-  /** The text of a finished recording, or '' when nothing was recognised. */
+  /** One stretch of 16 kHz audio through the on-device model ('' on failure or timeout). */
+  const runModel = useCallback(async (audio: Float32Array): Promise<string> => {
+    const node = worker.current;
+    if (!node || audio.length < SAMPLE_RATE / 2) return '';
+    seq.current += 1;
+    const id = seq.current;
+    const text = new Promise<string>((resolve) => waiting.current.set(id, resolve));
+    node.postMessage({ type: 'transcribe', audio, seq: id }, [audio.buffer]);
+    return Promise.race([
+      text,
+      new Promise<string>((resolve) => setTimeout(() => resolve(''), OFFLINE_TIMEOUT_MS)),
+    ]);
+  }, []);
+
+  /**
+   * The text of a finished recording, or '' when nothing was recognised. A pause between the
+   * hemistichs becomes a line break (صدر, then عجز on the next line).
+   */
   const transcribe = useCallback(
     async (clip: Blob): Promise<string> => {
+      if (choice !== 'browser' && (choice !== 'offline' || modelStatus !== 'ready')) return '';
+      let audio: Float32Array | null = null;
+      try {
+        const context = new AudioContext();
+        const decoded = await context.decodeAudioData(await clip.arrayBuffer());
+        void context.close();
+        audio = resample(decoded.getChannelData(0), decoded.sampleRate);
+      } catch {
+        // Undecodable here: the browser engine still has its text; the model has nothing.
+      }
+      const pause = audio ? findPause(audio, SAMPLE_RATE) : null;
+
       if (choice === 'browser') {
         const session = browser.current;
         if (!session) return '';
@@ -218,28 +247,23 @@ export function useDictation() {
           new Promise((resolve) => setTimeout(resolve, BROWSER_SETTLE_MS)),
         ]);
         browser.current = null;
-        return [...session.done, session.current].join(' ').replace(/\s+/g, ' ').trim();
+        return withHemistichBreak([...session.done, ...session.current], pause?.fraction ?? null);
       }
-      if (choice !== 'offline' || !worker.current || modelStatus !== 'ready') return '';
+      if (!audio) return '';
       try {
-        const context = new AudioContext();
-        const decoded = await context.decodeAudioData(await clip.arrayBuffer());
-        void context.close();
-        const audio = resample(decoded.getChannelData(0), decoded.sampleRate);
-        if (audio.length < SAMPLE_RATE / 2) return '';
-        seq.current += 1;
-        const id = seq.current;
-        const text = new Promise<string>((resolve) => waiting.current.set(id, resolve));
-        worker.current.postMessage({ type: 'transcribe', audio, seq: id }, [audio.buffer]);
-        return await Promise.race([
-          text,
-          new Promise<string>((resolve) => setTimeout(() => resolve(''), OFFLINE_TIMEOUT_MS)),
-        ]);
+        if (!pause) return withHemistichBreak([await runModel(audio)], null);
+        // Each hemistich on its own, so the break falls exactly at the pause.
+        const sadr = await runModel(audio.slice(0, pause.sample));
+        const ajuz = await runModel(audio.slice(pause.sample));
+        return [sadr, ajuz]
+          .map((part) => part.replace(/\s+/gu, ' ').trim())
+          .filter(Boolean)
+          .join('\n');
       } catch {
         return '';
       }
     },
-    [choice, end, modelStatus],
+    [choice, end, modelStatus, runModel],
   );
 
   useEffect(

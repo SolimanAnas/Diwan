@@ -37,6 +37,7 @@ import {
 } from '@/lib/duels/shared';
 import { DuelHistory, VerseAudio, VerseSource } from './duel-history';
 import { Recorder } from '@/components/recorder';
+import { ThumbDock } from '@/components/thumb-dock';
 import { TASMEE_MODEL_MB } from '@/lib/tasmee/config';
 import { useDictation, type Dictation, type DictationChoice } from '@/lib/tasmee/use-dictation';
 import { useHydrated } from '@/lib/use-hydrated';
@@ -58,6 +59,29 @@ interface Listening {
 const ARABIC_WORD = /[\u0600-\u06FF]{2,}/gu;
 /** Fewer words than half a verse is noise the recogniser made up (a cough, a tone), not a verse. */
 const MIN_HEARD_WORDS = 3;
+
+/**
+ * Send the text heard in a recording, with as few taps as possible. A verse the library
+ * knows for sure is sent on to the opponent at once (they still review it); a likely match is
+ * replaced by the library's voweled text and waits for the player's one tap; anything else
+ * waits for the player to check it.
+ */
+async function sendHeard(duelId: string, turn: number, text: string): Promise<DuelActionResult> {
+  const result = await submitVerseTextAction(duelId, turn, text);
+  if (!result.ok) return result;
+  const verse = result.view.turn?.number === turn ? result.view.turn.pending : null;
+  if (!verse) return result;
+  if (verse.recognition === 'likely' && verse.corpus) {
+    const library = [verse.corpus.sadr, verse.corpus.ajuz].filter(Boolean).join('\n');
+    return submitVerseTextAction(duelId, turn, library);
+  }
+  if (verse.recognition === 'verified' && !verse.problem) {
+    const sent = await confirmVerseAction(duelId, turn);
+    // Sending can fail (the clock ran out, say); the checked verse then stays on screen.
+    return sent.ok ? sent : { ...sent, view: sent.view ?? result.view };
+  }
+  return result;
+}
 
 function looksLikeVerse(text: string): boolean {
   return (text.match(ARABIC_WORD)?.length ?? 0) >= MIN_HEARD_WORDS;
@@ -90,7 +114,7 @@ export function DuelRoom({ initial, inviteUrl }: { initial: DuelView; inviteUrl:
   const bot = view.players.find((player) => player?.kind === 'library_bot') ?? null;
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 pt-3 pb-5 sm:px-6 sm:py-10">
+    <div className="mx-auto w-full max-w-2xl px-4 pt-3 pb-24 sm:px-6 sm:py-10">
       <div className="flex items-start justify-between gap-3">
         <p className="min-w-0 text-sm text-ink-soft">
           <Link href="/duels" className="underline underline-offset-4">
@@ -718,7 +742,7 @@ function RecitePanel({
     setTranscribing(true);
     void text.then((value) => {
       setTranscribing(false);
-      if (looksLikeVerse(value)) run(() => submitVerseTextAction(view.id, turn.number, value));
+      if (looksLikeVerse(value)) run(() => sendHeard(view.id, turn.number, value));
     });
   };
   // The reader's preferred way to answer, kept on this device: «record» (the default) or «type».
@@ -770,6 +794,7 @@ function RecitePanel({
       ) : null}
       {consented ? (
         <Recorder<DuelActionResult>
+          hold
           endpoint={`/api/duels/${view.id}/recitation`}
           fields={{ turn: String(turn.number) }}
           maxSeconds={MAX_RECORDING_SECONDS}
@@ -897,21 +922,25 @@ function ConfirmPanel({
         pending={pending}
         onSubmit={(value) => run(() => submitVerseTextAction(view.id, turn.number, value))}
       />
-      <div className="flex flex-wrap gap-3 border-t border-line pt-4">
-        <Button
-          disabled={pending || empty}
-          onClick={() => run(() => confirmVerseAction(view.id, turn.number))}
-        >
-          {verse?.problem ? 'أرسله رغم ذلك' : 'أرسله إلى خصمك'}
-        </Button>
-        <Button
-          variant="quiet"
-          disabled={pending}
-          onClick={() => run(() => passTurnAction(view.id, turn.number))}
-        >
-          تخطَّ الدور (يُحتسب خطأ)
-        </Button>
-      </div>
+      <ThumbDock>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            disabled={pending || empty}
+            onClick={() => run(() => confirmVerseAction(view.id, turn.number))}
+            className="min-h-12 flex-1 sm:flex-none"
+          >
+            {verse?.problem ? 'أرسله رغم ذلك' : 'أرسله إلى خصمك'}
+          </Button>
+          <Button
+            variant="quiet"
+            disabled={pending}
+            onClick={() => run(() => passTurnAction(view.id, turn.number))}
+            className="min-h-12"
+          >
+            تخطَّ الدور
+          </Button>
+        </div>
+      </ThumbDock>
     </div>
   );
 }
@@ -946,21 +975,25 @@ function ReviewPanel({
             الاعتراض يُسقط البيت دون أن يُحتسب على صاحبه خطأ، ويبقى الحرف كما كان. إن لم تراجعه قبل
             انتهاء الوقت يُقبل.
           </p>
-          <div className="flex flex-wrap gap-3">
-            <Button
-              disabled={pending}
-              onClick={() => run(() => reviewVerseAction(view.id, turn.number, true))}
-            >
-              اقبله
-            </Button>
-            <Button
-              variant="danger"
-              disabled={pending}
-              onClick={() => run(() => reviewVerseAction(view.id, turn.number, false))}
-            >
-              اعترض
-            </Button>
-          </div>
+          <ThumbDock>
+            <div className="flex gap-3">
+              <Button
+                disabled={pending}
+                onClick={() => run(() => reviewVerseAction(view.id, turn.number, true))}
+                className="min-h-12 flex-1 sm:flex-none"
+              >
+                اقبله
+              </Button>
+              <Button
+                variant="danger"
+                disabled={pending}
+                onClick={() => run(() => reviewVerseAction(view.id, turn.number, false))}
+                className="min-h-12 flex-1 sm:flex-none"
+              >
+                اعترض
+              </Button>
+            </div>
+          </ThumbDock>
         </>
       )}
     </div>
