@@ -19,6 +19,7 @@
   "scripts": {
     "generate": "drizzle-kit generate",
     "migrate": "tsx src/scripts/migrate.ts",
+    "migration-status": "tsx src/scripts/migration-status.ts",
     "seed": "tsx src/scripts/seed.ts",
     "seed:demo": "tsx src/scripts/seed-demo-posts.ts",
     "reset": "tsx src/scripts/reset.ts",
