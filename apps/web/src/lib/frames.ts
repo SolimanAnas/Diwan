@@ -104,8 +104,8 @@ export const FRAMES: readonly FrameDef[] = [
   },
   {
     key: 'host',
-    titleAr: 'المضياف',
-    titleEn: 'The Generous Host',
+    titleAr: 'مضياف المجلس',
+    titleEn: 'Majlis Host',
     ruleAr: 'استضافة ١٠ سجالات ينضمّ إليها خصوم.',
     award: 'earned',
     target: 10,
