@@ -87,7 +87,8 @@ test.describe('social: publishing, following, replies and moderation', () => {
     await signInWithProfile(page, reader.email, reader.handle, 'قارئ ثان');
 
     await page.goto('/feed');
-    await expect(page.getByText('لا منشورات ممن تتابعهم بعد.')).toBeVisible();
+    // Scoped to the page body: the dev server can stream a second, hidden copy.
+    await expect(page.locator('#content').getByText('لا منشورات ممن تتابعهم بعد.')).toBeVisible();
 
     await page.goto(`/u/${poet.handle}`);
     await page.getByRole('button', { name: 'تابِع' }).click();
@@ -117,7 +118,7 @@ test.describe('social: publishing, following, replies and moderation', () => {
     await page.context().close();
   });
 
-  test('the poet is notified of the follow, the like and the reply', async ({ page }, testInfo) => {
+  test('the poet is notified of the follow, the like and the reply', async ({ page }) => {
     await signInWithProfile(page, poet.email, poet.handle, 'شاعر الاختبار');
     await page.goto('/');
     const expected = [
@@ -126,42 +127,28 @@ test.describe('social: publishing, following, replies and moderation', () => {
       'بدأ قارئ ثان متابعتك',
     ];
 
-    if (testInfo.project.name === 'phone') {
-      // Phones: a dedicated tab in the bottom bar, with the unread count.
-      const tab = page.getByTestId('notifications-tab');
-      await expect(tab).toHaveAccessibleName('الإشعارات: ٣ جديدة');
-      await tab.click();
-      await expect(page).toHaveURL(/\/notifications$/u);
-      const list = page.getByTestId('notifications');
-      await expect(list.getByRole('heading', { name: 'الجديدة' })).toBeVisible();
-      await expect(list.getByRole('listitem')).toHaveCount(3);
-      for (const text of expected) await expect(list).toContainText(text);
-      await expectNoHorizontalOverflow(page);
-      // Opening the page reads them: the count clears.
-      await expect(tab).toHaveAccessibleName('الإشعارات');
-      await list.getByRole('link', { name: /ردّ قارئ ثان/u }).click();
-    } else {
-      // Wider screens: the bell opens the notification center panel.
-      const bell = page.getByTestId('notification-bell');
-      await expect(bell).toHaveAccessibleName('الإشعارات: ٣ جديدة');
-      await bell.click();
-      const panel = page.getByTestId('notification-panel');
-      await expect(panel.getByRole('listitem')).toHaveCount(3);
-      for (const text of expected) await expect(panel).toContainText(text);
-      await expect(bell).toHaveAccessibleName('الإشعارات');
-      await page.keyboard.press('Escape');
-      await expect(panel).toBeHidden();
-      await bell.click();
-      await panel.getByRole('link', { name: 'عرض الكل' }).click();
-      await expect(page).toHaveURL(/\/notifications$/u);
-      await expect(
-        page.getByTestId('notifications').getByRole('heading', { name: 'السابقة' }),
-      ).toBeVisible();
-      await page
-        .getByTestId('notifications')
-        .getByRole('link', { name: /ردّ قارئ ثان/u })
-        .click();
-    }
+    // The header bell, on every screen: a red dot and a ring while unseen, then the panel.
+    const bell = page.getByTestId('notification-bell');
+    await expect(bell).toHaveAccessibleName('الإشعارات: ٣ جديدة');
+    await expect(bell).toHaveAttribute('data-unseen', 'true');
+    await bell.click();
+    const panel = page.getByTestId('notification-panel');
+    await expect(panel.getByRole('listitem')).toHaveCount(3);
+    for (const text of expected) await expect(panel).toContainText(text);
+    await expect(bell).toHaveAccessibleName('الإشعارات');
+    await expect(bell).not.toHaveAttribute('data-unseen');
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await bell.click();
+    await panel.getByRole('link', { name: 'عرض الكل' }).click();
+    await expect(page).toHaveURL(/\/notifications$/u);
+    await expect(
+      page.getByTestId('notifications').getByRole('heading', { name: 'السابقة' }),
+    ).toBeVisible();
+    await page
+      .getByTestId('notifications')
+      .getByRole('link', { name: /ردّ قارئ ثان/u })
+      .click();
     await expect(page.getByText('أبدأ بقفا نبك.')).toBeVisible();
   });
 

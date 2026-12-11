@@ -118,11 +118,7 @@ export function SiteHeader() {
           </nav>
         </div>
       </header>
-      <MobileTabBar
-        account={account}
-        accountPending={loading}
-        unreadNotifications={viewer?.profile ? viewer.unreadNotifications : null}
-      />
+      <MobileTabBar account={account} accountPending={loading} />
     </>
   );
 }

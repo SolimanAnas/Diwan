@@ -1315,6 +1315,42 @@ body:has(.site-header[data-hidden='true']) .turn-bar {
   }
 }
 
+/* The header bell rings now and then while a notification is unseen. */
+.bell-ringing {
+  transform-origin: 50% 8%;
+  animation: bell-ring 3.2s ease-in-out infinite;
+}
+@keyframes bell-ring {
+  0%,
+  22%,
+  100% {
+    rotate: 0deg;
+  }
+  3% {
+    rotate: 16deg;
+  }
+  6% {
+    rotate: -14deg;
+  }
+  9% {
+    rotate: 11deg;
+  }
+  12% {
+    rotate: -8deg;
+  }
+  15% {
+    rotate: 5deg;
+  }
+  18% {
+    rotate: -2deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bell-ringing {
+    animation: none;
+  }
+}
+
 /* The duel watch pulses in its last ten seconds. */
 @keyframes clock-urgent {
   0%,

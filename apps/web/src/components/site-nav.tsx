@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { notificationsLabel, UnreadCount } from './notification-center';
 
 interface NavItem {
   href: string;
@@ -11,9 +10,6 @@ interface NavItem {
   icon: ReactNode;
   isActive: (path: string) => boolean;
   isAccount?: boolean;
-  /** Unread count shown on the tab (notifications). */
-  badge?: number;
-  ariaLabel?: string;
 }
 
 const iconProps = {
@@ -132,37 +128,16 @@ export function HeaderNav() {
   );
 }
 
-/** Bottom tab bar on phones, within thumb reach. */
-const BELL_ICON = (
-  <svg {...iconProps}>
-    <path d="M6 9.5a6 6 0 0 1 12 0c0 4.5 1.6 6 2.2 6.6H3.8C4.4 15.5 6 14 6 9.5Z" />
-    <path d="M10 19.5a2.2 2.2 0 0 0 4 0" />
-  </svg>
-);
-
-/** Bottom tab bar on phones, within thumb reach. Signed-in readers get a notifications tab. */
+/** Bottom tab bar on phones, within thumb reach. Notifications live in the header's bell. */
 export function MobileTabBar({
   account,
   accountPending = false,
-  unreadNotifications = null,
 }: {
   account: { href: string; label: string };
   accountPending?: boolean;
-  /** Unread notifications; null hides the tab (guests, accounts without a profile). */
-  unreadNotifications?: number | null;
 }) {
   const path = usePathname();
   const tabs = items(account);
-  if (unreadNotifications !== null) {
-    tabs.splice(tabs.length - 1, 0, {
-      href: '/notifications',
-      label: 'الإشعارات',
-      ariaLabel: notificationsLabel(unreadNotifications),
-      badge: unreadNotifications,
-      isActive: (p) => p.startsWith('/notifications'),
-      icon: BELL_ICON,
-    });
-  }
   return (
     <>
       {/* A soft fade under the floating dock so cards never meet its rounded edge. */}
@@ -174,7 +149,7 @@ export function MobileTabBar({
         aria-label="التنقل الرئيسي"
         className="fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-30 overflow-hidden rounded-[1.75rem] border border-line/80 bg-paper/90 shadow-[0_12px_32px_-12px_color-mix(in_srgb,var(--color-ink)_40%,transparent)] backdrop-blur-2xl backdrop-saturate-150 sm:hidden"
       >
-        <ul className={`grid ${tabs.length > 5 ? 'grid-cols-6' : 'grid-cols-5'}`}>
+        <ul className="grid grid-cols-5">
           {tabs.map((item) => {
             if (item.isAccount && accountPending) {
               return (
@@ -195,11 +170,9 @@ export function MobileTabBar({
                 <Link
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  aria-label={item.ariaLabel}
-                  data-testid={item.badge !== undefined ? 'notifications-tab' : undefined}
-                  className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 transition-all duration-150 motion-safe:active:scale-95 ${
-                    tabs.length > 5 ? 'text-[0.75rem]' : 'text-[0.8125rem]'
-                  } ${active ? 'font-semibold text-ink' : 'text-ink-soft hover:text-ink'}`}
+                  className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-[0.8125rem] transition-all duration-150 motion-safe:active:scale-95 ${
+                    active ? 'font-semibold text-ink' : 'text-ink-soft hover:text-ink'
+                  }`}
                 >
                   <span
                     className={`relative grid place-items-center rounded-full px-3 py-0.5 transition-colors duration-150 ${
@@ -207,9 +180,6 @@ export function MobileTabBar({
                     }`}
                   >
                     {item.icon}
-                    {item.badge ? (
-                      <UnreadCount unread={item.badge} className="absolute -top-1 end-0.5" />
-                    ) : null}
                   </span>
                   {item.label}
                 </Link>
