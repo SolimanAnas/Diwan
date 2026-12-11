@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { authClient } from './auth-client';
+import type { FrameKey } from './frames';
 
 export interface ViewerSummary {
   readonly user: {
@@ -13,6 +14,8 @@ export interface ViewerSummary {
     handle: string;
     displayName: string;
     avatarUrl: string | null;
+    /** The avatar frame worn, if any. */
+    frameKey: FrameKey | null;
   } | null;
   /** Unread notifications, for the bell. */
   readonly unreadNotifications: number;

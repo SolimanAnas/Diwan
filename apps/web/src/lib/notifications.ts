@@ -4,6 +4,7 @@ import { and, count, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'd
 import { alias } from 'drizzle-orm/pg-core';
 import { avatarUrlFor } from './avatar';
 import { getDb } from './db';
+import type { NotificationView } from './notification-text';
 
 const { notifications, profiles, posts, blocks, postReactions } = schema;
 
@@ -197,6 +198,15 @@ export async function listNotifications(userId: string): Promise<NotificationIte
     likeCount: r.postId ? (likeCounts.get(r.postId) ?? 0) : 0,
     duelId: r.duelId,
     data: r.data,
+  }));
+}
+
+/** The notifications as sent to the browser (dates as ISO strings). */
+export async function listNotificationViews(userId: string): Promise<NotificationView[]> {
+  return (await listNotifications(userId)).map((item) => ({
+    ...item,
+    createdAt: item.createdAt.toISOString(),
+    data: item.data ?? null,
   }));
 }
 

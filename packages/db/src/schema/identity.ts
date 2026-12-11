@@ -36,6 +36,8 @@ export const profiles = pgTable(
     displayName: text().notNull(),
     bio: text(),
     avatarUpdatedAt: timestamp({ withTimezone: true }),
+    /** The avatar frame the reader wears: one they have earned (checked by the app). */
+    frameKey: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
@@ -57,6 +59,23 @@ export const profiles = pgTable(
 );
 
 /** Optional square profile picture, stored small after browser-side resize. */
+/**
+ * Avatar frames a reader has earned (see FRAME_KEYS). Most are earned automatically from
+ * activity; some are granted by the team (`grantedBy` set). Never removed by the app.
+ */
+export const userFrames = pgTable(
+  'user_frames',
+  {
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    frameKey: text().notNull(),
+    grantedBy: text().references(() => users.id, { onDelete: 'set null' }),
+    earnedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.frameKey] })],
+);
+
 export const profileAvatars = pgTable('profile_avatars', {
   userId: text()
     .primaryKey()

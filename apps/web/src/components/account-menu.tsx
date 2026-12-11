@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { DropdownMenu } from 'radix-ui';
 import { useState } from 'react';
 import { Avatar } from '@/components/avatar';
+import { AvatarFrame } from '@/components/avatar-frame';
+import type { FrameKey } from '@/lib/frames';
 import { authClient } from '@/lib/auth-client';
 import { clearOfflinePages } from '@/lib/offline-pages';
 
@@ -16,11 +18,14 @@ export function AccountMenu({
   displayName,
   handle,
   avatarUrl = null,
+  frameKey = null,
   canModerate = false,
 }: {
   displayName: string;
   handle: string;
   avatarUrl?: string | null;
+  /** The frame the reader wears, drawn around the picture. */
+  frameKey?: FrameKey | null;
   canModerate?: boolean;
 }) {
   const router = useRouter();
@@ -37,11 +42,24 @@ export function AccountMenu({
   return (
     <DropdownMenu.Root dir="rtl">
       <DropdownMenu.Trigger
-        className="flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface/85 ps-1 pe-2.5 text-sm text-ink backdrop-blur-sm transition-colors duration-150 hover:border-ink-soft"
+        // The reader's picture, in their frame if they wear one (no name: the picture is enough).
+        className="grid min-h-11 min-w-11 place-items-center rounded-full transition-opacity duration-150 hover:opacity-85 [--avatar-size:1.625rem]"
         aria-label={`حساب ${displayName}`}
+        title={displayName}
+        data-testid="account-avatar"
       >
-        <Avatar displayName={displayName} avatarUrl={avatarUrl} sizeClass="size-7 text-base" />
-        <span className="max-w-24 truncate sm:max-w-36">{displayName}</span>
+        {frameKey ? (
+          <AvatarFrame frame={frameKey} avatarPx={26} reserve>
+            <Avatar displayName={displayName} avatarUrl={avatarUrl} sizeClass="size-6.5 text-sm" />
+          </AvatarFrame>
+        ) : (
+          <Avatar
+            displayName={displayName}
+            avatarUrl={avatarUrl}
+            sizeClass="size-9 text-base"
+            className="ring-2 ring-line"
+          />
+        )}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content

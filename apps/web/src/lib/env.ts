@@ -43,6 +43,19 @@ const schema = z
     AUDIO_S3_REGION: optional,
     /** Bearer token for POST /api/duels/sweep; the endpoint is off when unset. */
     CRON_SECRET: optional,
+    /**
+     * Comma-separated sign-in emails of Diwan's founder. Accounts using them receive the
+     * reserved «مؤسس ديوان» frame; nobody else can have it.
+     */
+    FOUNDER_EMAILS: z
+      .string()
+      .optional()
+      .transform((value) =>
+        (value ?? '')
+          .split(',')
+          .map((email) => email.trim().toLowerCase())
+          .filter(Boolean),
+      ),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && (!env.SMTP_URL || !env.EMAIL_FROM_ADDRESS)) {

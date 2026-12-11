@@ -117,24 +117,51 @@ test.describe('social: publishing, following, replies and moderation', () => {
     await page.context().close();
   });
 
-  test('the poet is notified of the follow, the like and the reply', async ({ page }) => {
+  test('the poet is notified of the follow, the like and the reply', async ({ page }, testInfo) => {
     await signInWithProfile(page, poet.email, poet.handle, 'شاعر الاختبار');
     await page.goto('/');
-    const bell = page.getByTestId('notification-bell');
-    await expect(bell).toHaveAccessibleName('الإشعارات: ٣ جديدة');
-    await bell.click();
+    const expected = [
+      'ردّ قارئ ثان عليك: «أبدأ بقفا نبك.»',
+      'أُعجب قارئ ثان بمنشورك «أي بيت تبدأ به يومك؟»',
+      'بدأ قارئ ثان متابعتك',
+    ];
 
-    await expect(page).toHaveURL(/\/notifications$/u);
-    const list = page.getByTestId('notifications');
-    await expect(list.getByRole('listitem')).toHaveCount(3);
-    await expect(list).toContainText('ردّ قارئ ثان عليك: «أبدأ بقفا نبك.»');
-    await expect(list).toContainText('أُعجب قارئ ثان بمنشورك «أي بيت تبدأ به يومك؟»');
-    await expect(list).toContainText('بدأ قارئ ثان متابعتك');
-    await expectNoHorizontalOverflow(page);
-
-    // Opening the page reads them: the bell clears.
-    await expect(bell).toHaveAccessibleName('الإشعارات');
-    await list.getByRole('link', { name: /ردّ قارئ ثان/u }).click();
+    if (testInfo.project.name === 'phone') {
+      // Phones: a dedicated tab in the bottom bar, with the unread count.
+      const tab = page.getByTestId('notifications-tab');
+      await expect(tab).toHaveAccessibleName('الإشعارات: ٣ جديدة');
+      await tab.click();
+      await expect(page).toHaveURL(/\/notifications$/u);
+      const list = page.getByTestId('notifications');
+      await expect(list.getByRole('heading', { name: 'الجديدة' })).toBeVisible();
+      await expect(list.getByRole('listitem')).toHaveCount(3);
+      for (const text of expected) await expect(list).toContainText(text);
+      await expectNoHorizontalOverflow(page);
+      // Opening the page reads them: the count clears.
+      await expect(tab).toHaveAccessibleName('الإشعارات');
+      await list.getByRole('link', { name: /ردّ قارئ ثان/u }).click();
+    } else {
+      // Wider screens: the bell opens the notification center panel.
+      const bell = page.getByTestId('notification-bell');
+      await expect(bell).toHaveAccessibleName('الإشعارات: ٣ جديدة');
+      await bell.click();
+      const panel = page.getByTestId('notification-panel');
+      await expect(panel.getByRole('listitem')).toHaveCount(3);
+      for (const text of expected) await expect(panel).toContainText(text);
+      await expect(bell).toHaveAccessibleName('الإشعارات');
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+      await bell.click();
+      await panel.getByRole('link', { name: 'عرض الكل' }).click();
+      await expect(page).toHaveURL(/\/notifications$/u);
+      await expect(
+        page.getByTestId('notifications').getByRole('heading', { name: 'السابقة' }),
+      ).toBeVisible();
+      await page
+        .getByTestId('notifications')
+        .getByRole('link', { name: /ردّ قارئ ثان/u })
+        .click();
+    }
     await expect(page.getByText('أبدأ بقفا نبك.')).toBeVisible();
   });
 

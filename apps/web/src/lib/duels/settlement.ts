@@ -7,6 +7,7 @@ import {
 } from '@workspace/duel-engine';
 import { and, count, eq, gte, isNotNull, ne, sql } from 'drizzle-orm';
 import type { getDb } from '../db';
+import { grantFrame, syncFrames } from '../frames-server';
 import { notifyInTransaction, type NewNotification } from '../notifications';
 import { unlockedAchievementKeys } from './achievements';
 
@@ -303,6 +304,13 @@ export async function settleFinishedDuel(
     }
   }
   await notifyInTransaction(tx, notices);
+  // Wins and active days count toward avatar frames.
+  // In a savepoint: a failure here is logged and never undoes the duel's result.
+  for (const uid of orderedUserIds) {
+    await tx
+      .transaction((savepoint) => syncFrames(savepoint, uid))
+      .catch((error: unknown) => console.error('syncFrames failed', error));
+  }
 }
 
 const SEASON_THEMES = [
@@ -357,6 +365,11 @@ export async function rolloverSeason(
         .select()
         .from(seasonStandings)
         .where(eq(seasonStandings.seasonId, active.id));
+      // The season's champion, by the leaderboard's order, wears the crown.
+      const champion = prevRows
+        .filter((row) => row.rankedPlayed > 0)
+        .sort((a, b) => b.rating - a.rating || b.wins - a.wins)[0];
+      if (champion) await grantFrame(tx, champion.userId, 'crown', null);
       if (prevRows.length > 0) {
         await tx.insert(seasonStandings).values(
           prevRows.map((row) => {
