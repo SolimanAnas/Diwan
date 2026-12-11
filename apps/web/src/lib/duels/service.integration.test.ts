@@ -3,12 +3,13 @@ import { createDatabase, schema, type DatabaseHandle } from '@workspace/db';
 import { runMigrations } from '@workspace/db/migrate';
 import { dropEverything, seedAll } from '@workspace/db/seed';
 import type { DuelState } from '@workspace/duel-engine';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type * as Frames from '../frames-server';
 import type * as Notifications from '../notifications';
 import type * as Polls from '../polls';
 import type * as Posts from '../posts';
+import type * as Suspensions from '../suspensions';
 import type * as Referrals from '../referrals';
 import type * as Voice from '../voice';
 import type * as Career from './career';
@@ -51,6 +52,7 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
   let referrals: typeof Referrals;
   let polls: typeof Polls;
   let postsLib: typeof Posts;
+  let suspensions: typeof Suspensions;
 
   async function user(name: string) {
     const id = randomUUID();
@@ -129,6 +131,7 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     referrals = await import('../referrals');
     polls = await import('../polls');
     postsLib = await import('../posts');
+    suspensions = await import('../suspensions');
   }, 90_000);
 
   afterAll(async () => {
@@ -1204,5 +1207,79 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     // Polls per day are limited.
     for (let i = 0; i < 4; i += 1) await polls.createPoll(author, input);
     await expect(polls.createPoll(author, input)).rejects.toMatchObject({ code: 'rate_limited' });
+  });
+
+  it('warns and suspends a reader: publishing stops, reading does not, and the team stays out of reach', async () => {
+    const moderator = await user('مراجع');
+    const reader = await user('قارئ');
+    await handle.db
+      .update(schema.users)
+      .set({ role: 'moderator' })
+      .where(eq(schema.users.id, moderator));
+    const note = 'ألفاظ نابية في الردود';
+
+    // A warning is recorded and sent, with no restriction.
+    await suspensions.warnUser({ moderatorId: moderator, userId: reader, note });
+    expect(await suspensions.activeSuspension(reader)).toBeNull();
+    const [warned] = await handle.db
+      .select({
+        kind: schema.notifications.kind,
+        actorId: schema.notifications.actorId,
+        data: schema.notifications.data,
+      })
+      .from(schema.notifications)
+      .where(eq(schema.notifications.recipientId, reader));
+    expect(warned).toMatchObject({ kind: 'moderation', actorId: null });
+    expect(warned?.data?.moderation).toMatchObject({ action: 'warn', note });
+
+    // A suspension lasts the chosen days, and a poll cannot be made meanwhile by the action layer;
+    // here the rule itself: it is in force now and not after it ends.
+    const now = new Date('2026-01-01T10:00:00Z');
+    const until = await suspensions.suspendUser(
+      { moderatorId: moderator, userId: reader, note, days: 3 },
+      now,
+    );
+    expect(until.toISOString()).toBe('2026-01-04T10:00:00.000Z');
+    expect(await suspensions.activeSuspension(reader, now)).toMatchObject({ reason: note });
+    expect(await suspensions.activeSuspension(reader, new Date('2026-01-04T10:00:01Z'))).toBeNull();
+
+    // A new suspension replaces the old one; lifting ends it early; lifting twice is refused.
+    await suspensions.suspendUser({ moderatorId: moderator, userId: reader, note, days: 30 });
+    const open = await handle.db
+      .select({ id: schema.userSuspensions.id })
+      .from(schema.userSuspensions)
+      .where(
+        and(
+          eq(schema.userSuspensions.userId, reader),
+          isNull(schema.userSuspensions.liftedAt),
+          gt(schema.userSuspensions.until, new Date()),
+        ),
+      );
+    expect(open).toHaveLength(1);
+    await suspensions.liftSuspension({ moderatorId: moderator, userId: reader, note: 'اعتذر' });
+    expect(await suspensions.activeSuspension(reader)).toBeNull();
+    await expect(
+      suspensions.liftSuspension({ moderatorId: moderator, userId: reader, note: 'x' }),
+    ).rejects.toMatchObject({ code: 'not_suspended' });
+
+    // The team cannot be warned or suspended, and an unknown reader is not found.
+    await expect(
+      suspensions.warnUser({ moderatorId: moderator, userId: moderator, note }),
+    ).rejects.toMatchObject({ code: 'protected' });
+    await expect(
+      suspensions.suspendUser({ moderatorId: moderator, userId: randomUUID(), note, days: 1 }),
+    ).rejects.toMatchObject({ code: 'not_found' });
+
+    // Everything is in the audit log.
+    const logged = await handle.db
+      .select({ action: schema.auditEvents.action })
+      .from(schema.auditEvents)
+      .where(eq(schema.auditEvents.targetId, reader));
+    expect(logged.map((l) => l.action).sort()).toEqual([
+      'user.suspend',
+      'user.suspend',
+      'user.unsuspend',
+      'user.warn',
+    ]);
   });
 });

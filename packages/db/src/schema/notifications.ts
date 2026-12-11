@@ -15,6 +15,8 @@ export interface NotificationData {
   frameKey?: string;
   /** duel_invite: when the challenge lapses (ISO time). */
   expiresAt?: string;
+  /** moderation: what the team did to this reader's account, and until when. */
+  moderation?: { action: 'warn' | 'suspend' | 'unsuspend'; until?: string; note?: string };
 }
 
 /**

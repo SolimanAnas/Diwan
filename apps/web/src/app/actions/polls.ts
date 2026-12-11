@@ -6,6 +6,8 @@ import { z } from 'zod';
 import { getPost } from '@/lib/posts';
 import { newPollSchema, type PollView } from '@/lib/poll-rules';
 import { createPoll, PollError, POLL_ERROR_MESSAGES, votePoll } from '@/lib/polls';
+import { suspendedMessage } from '@/lib/suspension-rules';
+import { activeSuspension } from '@/lib/suspensions';
 import { getViewer } from '@/lib/viewer';
 
 export interface NewPollState {
@@ -19,6 +21,8 @@ export async function createPollAction(
 ): Promise<NewPollState> {
   const viewer = await getViewer();
   if (!viewer?.profile) return { message: 'سجّل الدخول وأكمل ملفك لتنشر.' };
+  const suspension = await activeSuspension(viewer.user.id);
+  if (suspension) return { message: suspendedMessage(suspension.until) };
   const parsed = newPollSchema.safeParse({
     question: String(formData.get('question') ?? ''),
     // Blank option fields are simply left out.

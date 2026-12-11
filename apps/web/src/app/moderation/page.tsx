@@ -1,5 +1,5 @@
 import { schema } from '@workspace/db';
-import { desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull } from 'drizzle-orm';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Poetry } from '@/components/poetry';
@@ -8,6 +8,7 @@ import { getDb } from '@/lib/db';
 import { formatCount, formatDate, REPORT_FORMS } from '@/lib/format';
 import { CORPUS_REPORT_REASONS, SOCIAL_REPORT_REASONS } from '@/lib/report-rules';
 import { requireModerator } from '@/lib/viewer';
+import { ReaderActions } from './reader-actions';
 import { ReviewActions } from './review-actions';
 
 export const metadata: Metadata = { title: 'المراجعة', robots: { index: false } };
@@ -62,6 +63,7 @@ async function loadQueue() {
             poetryLines: schema.posts.poetryLines,
             moderationState: schema.posts.moderationState,
             deletedAt: schema.posts.deletedAt,
+            authorId: schema.posts.authorId,
             authorHandle: profiles.handle,
           })
           .from(schema.posts)
@@ -102,6 +104,32 @@ async function loadQueue() {
       : Promise.resolve([]),
   ]);
 
+  // Who can be warned or suspended: ordinary readers behind a post or profile report, and
+  // whether they are already suspended.
+  const readerIds = [
+    ...new Set([...postRows.map((p) => p.authorId), ...profileRows.map((p) => p.userId)]),
+  ];
+  const [readerRoles, suspensions] = readerIds.length
+    ? await Promise.all([
+        db
+          .select({ id: schema.users.id, role: schema.users.role })
+          .from(schema.users)
+          .where(inArray(schema.users.id, readerIds)),
+        db
+          .select({ userId: schema.userSuspensions.userId, until: schema.userSuspensions.until })
+          .from(schema.userSuspensions)
+          .where(
+            and(
+              inArray(schema.userSuspensions.userId, readerIds),
+              gt(schema.userSuspensions.until, new Date()),
+              isNull(schema.userSuspensions.liftedAt),
+            ),
+          ),
+      ])
+    : [[], []];
+  const ordinary = new Set(readerRoles.filter((r) => r.role === 'user').map((r) => r.id));
+  const suspendedUntil = new Map(suspensions.map((x) => [x.userId, x.until.toISOString()]));
+
   const takedowns = await db
     .select()
     .from(takedownRequests)
@@ -116,6 +144,8 @@ async function loadQueue() {
     posts: new Map(postRows.map((p) => [p.id, p])),
     profiles: new Map(profileRows.map((p) => [p.userId, p])),
     takedowns,
+    ordinary,
+    suspendedUntil,
   };
 }
 
@@ -154,6 +184,7 @@ export default async function ModerationPage() {
                 report.targetType === 'post' ? queue.posts.get(report.targetId) : undefined;
               const profile =
                 report.targetType === 'profile' ? queue.profiles.get(report.targetId) : undefined;
+              const readerId = post?.authorId ?? profile?.userId ?? null;
               return (
                 <li key={report.id} className="py-6">
                   <p className="flex flex-wrap gap-x-3 text-sm">
@@ -254,6 +285,13 @@ export default async function ModerationPage() {
                     status={report.status}
                     postState={post && !post.deletedAt ? post.moderationState : undefined}
                   />
+                  {readerId && queue.ordinary.has(readerId) ? (
+                    <ReaderActions
+                      userId={readerId}
+                      reportId={report.id}
+                      suspendedUntil={queue.suspendedUntil.get(readerId) ?? null}
+                    />
+                  ) : null}
                 </li>
               );
             })}

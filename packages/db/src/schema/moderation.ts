@@ -73,6 +73,27 @@ export const moderationActions = pgTable(
 );
 
 /**
+ * A reader barred from publishing (posts, replies, polls) until `until`. Reading and
+ * everything else keeps working. A moderator can lift it early (`liftedAt`).
+ */
+export const userSuspensions = pgTable(
+  'user_suspensions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    moderatorId: text().references(() => users.id, { onDelete: 'set null' }),
+    reason: text().notNull(),
+    reportId: uuid().references(() => reports.id, { onDelete: 'set null' }),
+    until: timestamp({ withTimezone: true }).notNull(),
+    liftedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('user_suspensions_user_idx').on(t.userId, t.until)],
+);
+
+/**
  * Copyright takedown requests. Claimants need not have an account. Contact
  * details are personal data: visible to moderators only, and purged according
  * to the retention policy.
