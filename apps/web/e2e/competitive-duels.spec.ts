@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseCard, signInWithProfile, uniqueEmail } from './helpers';
+import { chooseCard, signInWithProfile, typeVerse, uniqueEmail } from './helpers';
 
 const QIFA = 'قفا نبك من ذكرى حبيب ومنزل *** بسقط اللوى بين الدخول فحومل';
 
@@ -49,10 +49,7 @@ test('ranked invite duel: progression summary, career profile, leaderboard, and 
     await guest.waitForURL(/\/duels\/[0-9a-f-]{36}$/u);
 
     // Play 1 accepted turn so the ranked duel qualifies for ELO settlement.
-    await guest.getByRole('button', { name: 'اكتب البيت بدلًا من التسجيل' }).click();
-    await guest.getByLabel('البيت مكتوبًا').fill(QIFA);
-    await guest.getByRole('button', { name: 'تحقّق من النص' }).click();
-    await guest.getByRole('button', { name: 'أرسله إلى خصمك' }).click();
+    await typeVerse(guest, QIFA);
     await expect(host.getByTestId('review-panel')).toBeVisible();
     await host.getByRole('button', { name: 'اقبله' }).click();
     await expect(guest.getByTestId('duel-turn').first()).toContainText('قبله الخصم');

@@ -14,6 +14,7 @@ import {
   advance,
   apply,
   checkRules,
+  ruleProblem,
   startDuel,
   type Command,
   type DuelEvent,
@@ -28,6 +29,7 @@ import { deleteAudio, retentionDeadline } from '@workspace/recognition/retention
 import { and, asc, count, desc, eq, gt, isNotNull, lte, notInArray, sql } from 'drizzle-orm';
 import type { AttributionSuggestion } from '../attribution';
 import { getDb } from '../db';
+import { hitFixedWindow } from '../fixed-window';
 import { isBlockedEitherWay } from '../posts';
 import {
   recordingRateLimited,
@@ -42,6 +44,7 @@ import { ensureActiveSeasonId, settleFinishedDuel } from './settlement';
 import {
   BOT_LEVELS,
   MAX_VERSE_CHARS,
+  type VersePreview,
   STRIKE_OPTIONS,
   TURN_SECONDS_OPTIONS,
   type BotLevel,
@@ -735,6 +738,60 @@ export async function submitRecording(
  * transcript of this turn's recording. Corrections are stored as such, next
  * to what the provider heard.
  */
+/** Library checks allowed per player per minute (each is a corpus search). */
+const PREVIEWS_PER_MINUTE = 40;
+
+/**
+ * Check a verse against the library and the duel's rules without sending it: nothing about
+ * the duel changes. For the player whose turn it is, while they recite.
+ */
+export async function previewText(
+  userId: string,
+  duelId: string,
+  turnNumber: number,
+  text: string,
+): Promise<VersePreview> {
+  const trimmed = text.trim();
+  if (trimmed.length > MAX_VERSE_CHARS || !containsArabic(trimmed) || !firstLetter(trimmed)) {
+    throw new DuelError('bad_text');
+  }
+  const db = getDb();
+  const [duel] = await db
+    .select({ status: duels.status, state: duels.state })
+    .from(duels)
+    .where(eq(duels.id, duelId))
+    .limit(1);
+  if (!duel) throw new DuelError('not_found');
+  const [me] = await db
+    .select({ seat: duelParticipants.seat })
+    .from(duelParticipants)
+    .where(and(eq(duelParticipants.duelId, duelId), eq(duelParticipants.userId, userId)))
+    .limit(1);
+  if (!me) throw new DuelError('not_found');
+  const state = duel.state as DuelState | null;
+  if (duel.status !== 'active' || !state?.turn) throw new DuelError('not_active');
+  if (state.turn.number !== turnNumber) throw new DuelError('stale_turn');
+  if (state.turn.seat !== me.seat) throw new DuelError('not_your_turn');
+  if (!(await hitFixedWindow(`duel-preview:${userId}`, PREVIEWS_PER_MINUTE, 60_000))) {
+    throw new DuelError('rate_limited');
+  }
+
+  const { verse, suggestion } = await recite(trimmed, { source: 'corrected', audioAssetId: null });
+  const best =
+    suggestion && (suggestion.decision === 'verified' || suggestion.decision === 'likely')
+      ? suggestion.best
+      : null;
+  return {
+    sadr: verse.sadr,
+    ajuz: verse.ajuz,
+    recognition: verse.recognition,
+    library: best
+      ? { sadr: best.sadr, ajuz: best.ajuz, poetName: best.poetName, poemTitle: best.poemTitle }
+      : null,
+    problem: verse.firstLetter ? ruleProblem(state, verse) : null,
+  };
+}
+
 export async function submitText(
   userId: string,
   duelId: string,

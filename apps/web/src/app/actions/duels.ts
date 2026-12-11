@@ -12,6 +12,7 @@ import {
   forfeitDuel,
   joinDuel,
   passTurn,
+  previewText,
   reviewVerse,
   submitText,
 } from '@/lib/duels/service';
@@ -22,6 +23,7 @@ import {
   STRIKE_OPTIONS,
   TURN_SECONDS_OPTIONS,
   type DuelActionResult,
+  type VersePreviewResult,
 } from '@/lib/duels/shared';
 import { RECAP_ERROR_MESSAGES, RecapFailure, setRecapSharing } from '@/lib/duels/recap';
 import { getDuelView } from '@/lib/duels/view';
@@ -153,6 +155,28 @@ export async function submitVerseTextAction(
     return { ok: false, message: DUEL_ERROR_MESSAGES.bad_text };
   }
   return command(id, (userId) => submitText(userId, id, turn, text));
+}
+
+/** Check a verse against the library and the rules, without sending it (see `previewText`). */
+export async function checkVerseAction(
+  id: string,
+  turn: number,
+  text: string,
+): Promise<VersePreviewResult> {
+  if (!turnNumber.safeParse(turn).success) return { ok: false, message: 'دور غير صالح.' };
+  if (typeof text !== 'string' || text.length > MAX_VERSE_CHARS * 2) {
+    return { ok: false, message: DUEL_ERROR_MESSAGES.bad_text };
+  }
+  const viewer = await getViewer();
+  if (!viewer?.profile || !duelId.safeParse(id).success) {
+    return { ok: false, message: 'سجّل الدخول أولًا.' };
+  }
+  try {
+    return { ok: true, preview: await previewText(viewer.user.id, id, turn, text) };
+  } catch (error) {
+    if (!(error instanceof DuelError)) throw error;
+    return { ok: false, message: DUEL_ERROR_MESSAGES[error.code], code: error.code };
+  }
 }
 
 export async function confirmVerseAction(id: string, turn: number): Promise<DuelActionResult> {

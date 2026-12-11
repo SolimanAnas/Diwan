@@ -94,3 +94,15 @@ export async function signInWithProfile(page: Page, email: string, handle: strin
 export function resultsHeading(page: Page) {
   return page.locator('main#content #results-heading');
 }
+
+/**
+ * A duel turn by text: open the text box from the bar, type the verse, check it against the
+ * library (the preview card shows), and optionally send it.
+ */
+export async function typeVerse(page: Page, text: string, { send = true } = {}) {
+  await page.getByRole('button', { name: 'اكتب بدلًا' }).click();
+  await page.getByLabel('نص البيت').fill(text);
+  await page.getByRole('button', { name: 'تحقّق من النص' }).click();
+  await expect(page.getByTestId('verse-preview')).toBeVisible();
+  if (send) await page.getByTestId('voice-send').click();
+}

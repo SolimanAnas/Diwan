@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { AudioPlayer } from '@/components/audio-player';
-import { ThumbDock } from '@/components/thumb-dock';
 import { Button } from '@/components/ui/button';
 import { formatInteger } from '@/lib/format';
 
@@ -28,15 +27,38 @@ interface RecorderProps<T extends UploadAnswer> {
   onActiveChange?: (active: boolean, recorded: boolean) => void;
   /** A clip was recorded and kept (before it is sent), e.g. to transcribe it on the device. */
   onClip?: (clip: Blob) => void;
-  /**
-   * Press and hold to record, release to stop (a quick tap starts, a second tap stops), with
-   * the buttons docked within thumb reach on phones.
-   */
-  hold?: boolean;
 }
 
-/** A press shorter than this is a tap (start, then tap again to stop), not a hold. */
-const HOLD_MS = 600;
+/** A recorded clip, ready to listen back to or send. */
+export interface RecordedClip {
+  blob: Blob;
+  url: string;
+  durationMs: number;
+}
+
+/** Upload one clip (multipart: `audio`, `durationMs`, plus `fields`) and read the answer. */
+export async function uploadRecording<T extends UploadAnswer>(
+  endpoint: string,
+  clip: Pick<RecordedClip, 'blob' | 'durationMs'>,
+  fields: Record<string, string> = {},
+): Promise<T> {
+  const body = new FormData();
+  const extension = clip.blob.type.includes('mp4')
+    ? 'm4a'
+    : clip.blob.type.includes('ogg')
+      ? 'ogg'
+      : 'webm';
+  body.append('audio', clip.blob, `recitation.${extension}`);
+  body.append('durationMs', String(clip.durationMs));
+  for (const [name, value] of Object.entries(fields)) body.append(name, value);
+  const response = await fetch(endpoint, { method: 'POST', body });
+  return (await response.json()) as T;
+}
+
+/** MediaRecorder and a microphone are available. */
+export function recordingSupported() {
+  return supported();
+}
 
 function supported() {
   return (
@@ -60,15 +82,8 @@ export function Recorder<T extends UploadAnswer>({
   beforeStart,
   onActiveChange,
   onClip,
-  hold = false,
 }: RecorderProps<T>) {
   const [status, setStatus] = useState<Status>('idle');
-  // The latest status, for pointer handlers that fire between renders.
-  const statusNow = useRef<Status>('idle');
-  useEffect(() => {
-    statusNow.current = status;
-  }, [status]);
-  const pressed = useRef(false);
   const wasRecording = useRef(false);
   const activeChange = useRef(onActiveChange);
   const clipReady = useRef(onClip);
@@ -125,7 +140,6 @@ export function Recorder<T extends UploadAnswer>({
   async function start() {
     setProblem(null);
     if (!supported()) {
-      statusNow.current = 'idle';
       setProblem('متصفحك لا يدعم التسجيل. اكتب البيت بدلًا من ذلك.');
       return;
     }
@@ -193,18 +207,8 @@ export function Recorder<T extends UploadAnswer>({
     if (!clip) return;
     setStatus('sending');
     setProblem(null);
-    const body = new FormData();
-    const extension = clip.blob.type.includes('mp4')
-      ? 'm4a'
-      : clip.blob.type.includes('ogg')
-        ? 'ogg'
-        : 'webm';
-    body.append('audio', clip.blob, `recitation.${extension}`);
-    body.append('durationMs', String(clip.durationMs));
-    for (const [name, value] of Object.entries(fields)) body.append(name, value);
     try {
-      const response = await fetch(endpoint, { method: 'POST', body });
-      const result = (await response.json()) as T;
+      const result = await uploadRecording<T>(endpoint, clip, fields);
       if (!result.ok) {
         setStatus('recorded');
         setProblem(result.message ?? 'تعذّر الإرسال.');
@@ -219,130 +223,6 @@ export function Recorder<T extends UploadAnswer>({
     }
   }
 
-  // Hold to record: press starts, release stops (if it was held); a quick tap starts, and the
-  // next press stops. Keyboard: Enter or Space toggles.
-  function press(event: React.PointerEvent<HTMLButtonElement>) {
-    if (event.button !== 0) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    if (statusNow.current === 'idle') {
-      pressed.current = true;
-      statusNow.current = 'starting'; // no second start before the next render
-      void start();
-    } else if (statusNow.current === 'recording') {
-      stop();
-    }
-  }
-  function letGo() {
-    if (!pressed.current) return;
-    pressed.current = false;
-    if (statusNow.current === 'recording' && Date.now() - startedAt.current >= HOLD_MS) stop();
-  }
-  function toggleByKey(event: React.MouseEvent<HTMLButtonElement>) {
-    if (event.detail !== 0) return; // pointer presses are handled above
-    if (statusNow.current === 'idle') void start();
-    else if (statusNow.current === 'recording') stop();
-  }
-
-  const timer = (
-    <span className="tabular-nums text-ink-soft" aria-live="off">
-      {formatInteger(Math.floor(elapsed))} / {formatInteger(maxSeconds)} ث
-    </span>
-  );
-  const micIcon = (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5">
-      <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
-      <path
-        d="M6 11a6 6 0 0 0 12 0M12 17v4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-  const recordedButtons = (
-    <div className="flex flex-wrap gap-3">
-      <Button
-        onClick={send}
-        disabled={status === 'sending'}
-        className={hold ? 'min-h-12 flex-1' : undefined}
-      >
-        {status === 'sending' ? 'نرسل ونتعرّف…' : sendLabel}
-      </Button>
-      <Button
-        variant="secondary"
-        onClick={discard}
-        disabled={status === 'sending'}
-        className={hold ? 'min-h-12' : undefined}
-      >
-        أعد التسجيل
-      </Button>
-    </div>
-  );
-  const problemLine = problem ? (
-    <p role="alert" className="text-sm font-medium text-danger">
-      {problem}
-    </p>
-  ) : null;
-
-  if (hold) {
-    const recording = status === 'recording';
-    const recorded = status === 'recorded' || status === 'sending';
-    return (
-      <div className="space-y-3">
-        {recorded && clip ? (
-          <AudioPlayer src={clip.url} label="استمع إلى تسجيلك" preload="metadata" />
-        ) : null}
-        {problemLine}
-        <ThumbDock>
-          {recorded ? (
-            recordedButtons
-          ) : (
-            <div className="space-y-1.5">
-              <Button
-                onPointerDown={press}
-                onPointerUp={letGo}
-                onPointerCancel={letGo}
-                onClick={toggleByKey}
-                onContextMenu={(event) => event.preventDefault()}
-                disabled={status === 'starting'}
-                data-testid="hold-to-record"
-                className="min-h-14 w-full touch-none select-none text-base [-webkit-touch-callout:none]"
-              >
-                {recording ? (
-                  <span
-                    aria-hidden="true"
-                    className="size-3 animate-pulse rounded-full bg-on-action"
-                  />
-                ) : (
-                  micIcon
-                )}
-                {recording
-                  ? 'أوقف التسجيل'
-                  : status === 'starting'
-                    ? 'نفتح الميكروفون…'
-                    : 'سجّل بيتك'}
-              </Button>
-              <p className="flex items-center justify-center gap-2 text-center text-xs text-ink-soft">
-                {recording ? (
-                  <>
-                    {timer}
-                    <span>· أفلِت أو انقر لتنهي. توقّف بين الشطرين.</span>
-                    <span role="status" className="sr-only">
-                      يجري التسجيل
-                    </span>
-                  </>
-                ) : (
-                  'اضغط مطوّلًا وأنشِد، ثم أفلِت. أو انقر مرة للبدء ومرة للإيقاف.'
-                )}
-              </p>
-            </div>
-          )}
-        </ThumbDock>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-3">
       {status === 'recording' ? (
@@ -351,7 +231,9 @@ export function Recorder<T extends UploadAnswer>({
             <span aria-hidden="true" className="size-3 animate-pulse rounded-full bg-on-action" />
             أوقف التسجيل
           </Button>
-          {timer}
+          <span className="tabular-nums text-ink-soft" aria-live="off">
+            {formatInteger(Math.floor(elapsed))} / {formatInteger(maxSeconds)} ث
+          </span>
           <span role="status" className="sr-only">
             يجري التسجيل
           </span>
@@ -359,15 +241,35 @@ export function Recorder<T extends UploadAnswer>({
       ) : status === 'recorded' || status === 'sending' ? (
         <div className="space-y-3">
           {clip ? <AudioPlayer src={clip.url} label="استمع إلى تسجيلك" preload="metadata" /> : null}
-          {recordedButtons}
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={send} disabled={status === 'sending'}>
+              {status === 'sending' ? 'نرسل ونتعرّف…' : sendLabel}
+            </Button>
+            <Button variant="secondary" onClick={discard} disabled={status === 'sending'}>
+              أعد التسجيل
+            </Button>
+          </div>
         </div>
       ) : (
         <Button onClick={start} disabled={status === 'starting'} className="min-w-40">
-          {micIcon}
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5">
+            <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
+            <path
+              d="M6 11a6 6 0 0 0 12 0M12 17v4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+          </svg>
           {status === 'starting' ? 'نفتح الميكروفون…' : 'سجّل بيتك'}
         </Button>
       )}
-      {problemLine}
+      {problem ? (
+        <p role="alert" className="text-sm font-medium text-danger">
+          {problem}
+        </p>
+      ) : null}
     </div>
   );
 }

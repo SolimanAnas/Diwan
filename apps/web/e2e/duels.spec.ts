@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseCard, expectNoHorizontalOverflow, signInWithProfile, uniqueEmail } from './helpers';
+import {
+  chooseCard,
+  expectNoHorizontalOverflow,
+  signInWithProfile,
+  typeVerse,
+  uniqueEmail,
+} from './helpers';
 
 const QIFA = 'قفا نبك من ذكرى حبيب ومنزل *** بسقط اللوى بين الدخول فحومل';
 const ALA = 'على قدر أهل العزم تأتي العزائم *** وتأتي على قدر الكرام المكارم';
@@ -37,33 +43,34 @@ test('practice duel: record, type what was recited, the library answers, recordi
   await expect(page.getByTestId('countdown')).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
-  // Consent comes first, then the microphone (Chromium's fake device).
-  await expect(page.getByRole('button', { name: 'سجّل بيتك' })).toHaveCount(0);
+  // The microphone asks for consent first (typing does not).
+  await expect(page.getByRole('button', { name: 'أوافق، لنسجّل' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'سجّل بيتك' }).click();
   await expect(page.getByText('لا نرسل صوتك إلى خدمة خارجية')).toBeVisible();
   await page.getByRole('button', { name: 'أوافق، لنسجّل' }).click();
   // Before a choice, only the speech-to-text picker shows (no «write it yourself» notice).
   await expect(page.getByTestId('dictation-setting')).toBeVisible();
   await expect(page.getByTestId('mock-notice')).toHaveCount(0);
-  await page.getByRole('button', { name: 'سجّل بيتك' }).click();
-  await page.getByRole('button', { name: 'أوقف التسجيل' }).waitFor();
-  await page.waitForTimeout(1_500);
-  await page.getByRole('button', { name: 'أوقف التسجيل' }).click();
-  await expect(page.getByLabel('استمع إلى تسجيلك')).toBeVisible();
-  await page.getByRole('button', { name: 'أرسل البيت' }).click();
 
-  // The mock hears nothing, so the player types the verse.
-  await expect(page.getByText('وصل تسجيلك. اكتب نص البيت الذي أنشدته')).toBeVisible();
-  await expect(page.getByLabel('تسجيلك')).toBeVisible();
+  // A tap records hands-free (Chromium's fake microphone), with a timer, waveform and controls.
+  await page.getByRole('button', { name: 'سجّل بيتك' }).click();
+  await expect(page.getByTestId('recording-meter')).toBeVisible();
+  await page.waitForTimeout(1_500);
+  await page.getByRole('button', { name: 'أنهِ التسجيل' }).click();
+  await expect(page.getByLabel('استمع إلى تسجيلك')).toBeVisible();
+
+  // No speech-to-text chosen: the text box opens, and the player types the verse. Checking it
+  // shows it as the library has it; nothing is sent yet.
+  await expect(page.getByTestId('voice-send')).toBeDisabled();
   await page.getByLabel('نص البيت').fill(QIFA);
   await page.getByRole('button', { name: 'تحقّق من النص' }).click();
-
-  // The text is a verified corpus verse, but the player typed it, so it is not
-  // accepted on its own: it is confirmed, then reviewed (the bot accepts).
-  await expect(page.getByTestId('pending-verse')).toContainText('النص موثّق');
-  await expect(page.getByTestId('pending-verse')).toContainText('نصّ صحّحه المنشد');
-  await expect(page.getByTestId('typed-review-notice')).toBeVisible();
+  await expect(page.getByTestId('verse-preview')).toContainText('قِفا نَبْكِ مِنْ ذِكْرى');
+  await expect(page.getByTestId('library-badge')).toContainText('النص من المكتبة');
   await expect(page.getByTestId('duel-turn')).toHaveCount(0);
-  await page.getByRole('button', { name: 'أرسله إلى خصمك' }).click();
+
+  // One tap sends the recording and the text; the player typed it, so the opponent reviews it
+  // (the bot accepts).
+  await page.getByTestId('voice-send').click();
 
   // The bot answers with a corpus verse starting with ل.
   const turns = page.getByTestId('duel-turn');
@@ -111,13 +118,14 @@ test('practice duel: record, type what was recited, the library answers, recordi
 
   // Withdrawn consent: the next recording asks again.
   await startDuel(page, 'خصم افتراضي');
+  await page.getByRole('button', { name: 'سجّل بيتك' }).click();
   await expect(page.getByRole('button', { name: 'أوافق، لنسجّل' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'سجّل بيتك' })).toHaveCount(0);
+  await expect(page.getByTestId('recording-meter')).toHaveCount(0);
 });
 
 test('practice duel: speech recognition in the browser fills in the recited verse', async ({
   page,
-}) => {
+}, testInfo) => {
   // Stand-in for the browser's recogniser (Chrome's needs Google's speech service): while the
   // fake microphone records, it "hears" the verse as two phrases (a pause between the
   // hemistichs), unvoweled and with no ***.
@@ -149,6 +157,7 @@ test('practice duel: speech recognition in the browser fills in the recited vers
 
   await signInWithProfile(page, uniqueEmail('duel-dictation'), handleFor('dd'), 'منشد الصوت');
   await startDuel(page, 'خصم افتراضي', 'الجهبذ');
+  await page.getByRole('button', { name: 'سجّل بيتك' }).click();
   await page.getByRole('button', { name: 'أوافق، لنسجّل' }).click();
 
   // Asked once, with what each choice means; kept on this device.
@@ -156,25 +165,38 @@ test('practice duel: speech recognition in the browser fills in the recited vers
   await expect(setting).toContainText('قد يرسل متصفحك الصوت إلى خدمة الكلام عنده');
   await setting.getByRole('button', { name: /في المتصفح/u }).click();
   await expect(setting).toContainText('نحوّل إلقاءك إلى نص في متصفحك.');
-  await expect(page.getByTestId('mock-notice')).toContainText('راجِع النص قبل إرساله');
+  await expect(page.getByTestId('mock-notice')).toContainText('يُعرض بيتك على خصمك');
 
-  // The record button sits within thumb reach: in the lower part of the screen.
+  // On a phone the record button sits within thumb reach: in the lower part of the screen,
+  // above the tab bar. (Wider screens keep it in place, under the turn.)
   const record = page.getByTestId('hold-to-record');
   const box = await record.boundingBox();
   const height = page.viewportSize()!.height;
   expect(box!.y + box!.height).toBeLessThanOrEqual(height);
-  expect(box!.y).toBeGreaterThan(height * 0.6);
+  if (testInfo.project.name === 'phone') expect(box!.y).toBeGreaterThan(height * 0.6);
 
-  // Press and hold, recite, let go.
+  // Press and hold, recite, let go: the verse appears as the library has it (voweled, the
+  // عجز on its own line), with the recording to listen back to. Nothing is sent yet.
   await record.hover();
   await page.mouse.down();
-  await page.getByRole('button', { name: 'أوقف التسجيل' }).waitFor();
+  await expect(page.getByTestId('recording-meter')).toBeVisible();
   await page.waitForTimeout(1_500);
   await page.mouse.up();
-  await page.getByRole('button', { name: 'أرسل البيت' }).click();
+  const preview = page.getByTestId('verse-preview');
+  await expect(preview).toContainText('قِفا نَبْكِ مِنْ ذِكْرى حَبيبٍ وَمَنْزِلِ');
+  await expect(preview).toContainText('بِسِقْطِ اللِّوى بَيْنَ الدَّخولِ فَحَوْمَلِ');
+  await expect(page.getByTestId('library-badge')).toContainText('امرؤ القيس');
+  await expect(page.getByLabel('استمع إلى تسجيلك')).toBeVisible();
+  await expect(page.getByTestId('duel-turn')).toHaveCount(0);
 
-  // No typing and no second tap: the library knows the verse, so it goes to the opponent at
-  // once, in the library's voweled text. (The bot reviews and answers.)
+  // The whole turn fits on the screen: the verse is not hidden behind the bar.
+  const card = await preview.boundingBox();
+  const dock = await page.getByTestId('thumb-dock').boundingBox();
+  expect(card!.y).toBeGreaterThanOrEqual(0);
+  expect(card!.y + card!.height).toBeLessThanOrEqual(dock!.y);
+
+  // One tap sends it (the opponent still reviews it; the bot accepts).
+  await page.getByTestId('voice-send').click();
   const turns = page.getByTestId('duel-turn');
   await expect(turns).toHaveCount(2);
   await expect(turns.nth(1)).toContainText('امرؤ القيس');
@@ -185,6 +207,78 @@ test('practice duel: speech recognition in the browser fills in the recited vers
   await expect(page.getByTestId('dictation-setting')).toContainText(
     'نحوّل إلقاءك إلى نص في متصفحك.',
   );
+});
+
+test('voice bar: slide left cancels, slide up locks, pause and resume, record again before sending', async ({
+  page,
+}) => {
+  await signInWithProfile(page, uniqueEmail('duel-voice'), handleFor('dv'), 'منشد الأزرار');
+  await startDuel(page, 'خصم افتراضي');
+  const record = page.getByTestId('hold-to-record');
+  await record.click();
+  await page.getByRole('button', { name: 'أوافق، لنسجّل' }).click();
+  await page
+    .getByTestId('dictation-setting')
+    .getByRole('button', { name: /لا، سأكتب/u })
+    .click();
+  const meter = page.getByTestId('recording-meter');
+  const box = async () => (await record.boundingBox())!;
+
+  // Hold, then slide left: cancelled, nothing kept.
+  let at = await box();
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await expect(meter).toBeVisible();
+  await page.mouse.move(at.x + at.width / 2 - 200, at.y + at.height / 2, { steps: 8 });
+  await expect(meter).toHaveCount(0);
+  await page.mouse.up();
+  await expect(page.getByLabel('استمع إلى تسجيلك')).toHaveCount(0);
+
+  // Hold, then slide up: locked, so letting go keeps recording.
+  at = await box();
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await expect(meter).toBeVisible();
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2 - 120, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByRole('button', { name: 'أنهِ التسجيل' })).toBeVisible();
+  await page.waitForTimeout(1_200);
+  await expect(meter).toBeVisible();
+
+  // Pause: the clock stops; resume, then finish.
+  await page.getByRole('button', { name: 'أوقف مؤقتًا' }).click();
+  await expect(meter).toContainText('التسجيل متوقف مؤقتًا');
+  const paused = await meter.textContent();
+  await page.waitForTimeout(1_300);
+  await expect(meter).toHaveText(paused!);
+  await page.getByRole('button', { name: 'تابِع التسجيل' }).click();
+  await expect(meter).toContainText('يجري التسجيل');
+  await page.waitForTimeout(800);
+  await page.getByRole('button', { name: 'أنهِ التسجيل' }).click();
+  await expect(page.getByLabel('استمع إلى تسجيلك')).toBeVisible();
+
+  // Not happy with it: record again (a tap records hands-free). Still one recording to send.
+  await page.getByRole('button', { name: 'سجّل بيتك' }).click();
+  await page.waitForTimeout(1_000);
+  await page.getByRole('button', { name: 'أنهِ التسجيل' }).click();
+  await expect(page.getByLabel('استمع إلى تسجيلك')).toHaveCount(1);
+
+  // Typed with the عجز on a new line (the ↵ button splits where the cursor is).
+  const field = page.getByLabel('نص البيت');
+  await field.fill(ALA.replace(' *** ', ' '));
+  await field.evaluate((element: HTMLTextAreaElement) => {
+    const at = element.value.indexOf('وتأتي');
+    element.setSelectionRange(at, at);
+  });
+  await page.getByRole('button', { name: '↵ عجز' }).click();
+  await expect(field).toHaveValue(ALA.replace(' *** ', '\n'));
+  await page.getByRole('button', { name: 'تحقّق من النص' }).click();
+  await expect(page.getByTestId('library-badge')).toBeVisible();
+  await page.getByTestId('voice-send').click();
+  const turns = page.getByTestId('duel-turn');
+  await expect(turns).toHaveCount(2);
+  await expect(turns.nth(1)).toContainText('المتنبي');
+  await expect(turns.nth(1).locator('audio')).toHaveCount(1);
 });
 
 test('friend duel over an invite link: live turns, an unverified verse is challenged', async ({
@@ -214,11 +308,9 @@ test('friend duel over an invite link: live turns, an unverified verse is challe
     await expect(host.getByTestId('turn-status')).toHaveText('دور الضيف: ينشد الآن.');
 
     // The guest types an original verse: not in the library, so it goes to review.
-    await guest.getByRole('button', { name: 'اكتب البيت بدلًا من التسجيل' }).click();
-    await guest.getByLabel('البيت مكتوبًا').fill(ORIGINAL);
-    await guest.getByRole('button', { name: 'تحقّق من النص' }).click();
-    await expect(guest.getByTestId('pending-verse')).toContainText('غير موثّق');
-    await guest.getByRole('button', { name: 'أرسله إلى خصمك' }).click();
+    await typeVerse(guest, ORIGINAL, { send: false });
+    await expect(guest.getByTestId('verse-preview')).toContainText('لم نجده في المكتبة');
+    await guest.getByTestId('voice-send').click();
     await expect(guest.getByTestId('turn-status')).toHaveText('يراجع المضيف بيتك.');
 
     const review = host.getByTestId('review-panel');
@@ -230,13 +322,10 @@ test('friend duel over an invite link: live turns, an unverified verse is challe
     await expect(guest.getByTestId('turn-status')).toHaveText('دور المضيف: ينشد الآن.');
     await expect(host.getByTestId('required-letter')).toContainText('البيت الأول حرّ');
 
-    await host.getByRole('button', { name: 'اكتب البيت بدلًا من التسجيل' }).click();
-    await host.getByLabel('البيت مكتوبًا').fill(ALA);
-    await host.getByRole('button', { name: 'تحقّق من النص' }).click();
     // A typed verse goes to the opponent even when the library verifies its text.
-    await expect(host.getByTestId('pending-verse')).toContainText('النص موثّق');
-    await expect(host.getByTestId('pending-verse')).toContainText('مكتوب');
-    await host.getByRole('button', { name: 'أرسله إلى خصمك' }).click();
+    await typeVerse(host, ALA, { send: false });
+    await expect(host.getByTestId('library-badge')).toBeVisible();
+    await host.getByTestId('voice-send').click();
     await expect(guest.getByTestId('review-panel')).toContainText('لكن خصمك كتبه بنفسه');
     await guest.getByRole('button', { name: 'اقبله' }).click();
     await expect(host.getByTestId('duel-turn').first()).toContainText('قبله الخصم');

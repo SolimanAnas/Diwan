@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
+import { useEffect, useState, useSyncExternalStore, useTransition } from 'react';
 import {
   cancelDuelAction,
   setRecapSharingAction,
@@ -25,8 +25,6 @@ import { RECOGNITION_SECONDS } from '@workspace/duel-engine';
 import { AUDIO_RETENTION_DAYS } from '@workspace/recognition/policy';
 import {
   BOT_NOTE,
-  MAX_RECORDING_BYTES,
-  MAX_RECORDING_SECONDS,
   MAX_VERSE_CHARS,
   MODE_LABELS,
   REASON_LABELS,
@@ -36,7 +34,7 @@ import {
   type DuelView,
 } from '@/lib/duels/shared';
 import { DuelHistory, VerseAudio, VerseSource } from './duel-history';
-import { Recorder } from '@/components/recorder';
+import { VoiceTurn } from './voice-turn';
 import { ThumbDock } from '@/components/thumb-dock';
 import { TASMEE_MODEL_MB } from '@/lib/tasmee/config';
 import { useDictation, type Dictation, type DictationChoice } from '@/lib/tasmee/use-dictation';
@@ -44,7 +42,6 @@ import { useHydrated } from '@/lib/use-hydrated';
 import { useDuel, useRemaining } from './use-duel';
 import { useDuelSounds } from './use-duel-sounds';
 import { DuelSoundToggle } from '@/components/duel-sound-toggle';
-import { duelSound } from '@/lib/duels/duel-sound';
 
 type Run = (action: () => Promise<DuelActionResult | void>) => void;
 
@@ -54,37 +51,6 @@ interface Listening {
   /** A recording is being turned into text. */
   transcribing: boolean;
   setTranscribing: (value: boolean) => void;
-}
-
-const ARABIC_WORD = /[\u0600-\u06FF]{2,}/gu;
-/** Fewer words than half a verse is noise the recogniser made up (a cough, a tone), not a verse. */
-const MIN_HEARD_WORDS = 3;
-
-/**
- * Send the text heard in a recording, with as few taps as possible. A verse the library
- * knows for sure is sent on to the opponent at once (they still review it); a likely match is
- * replaced by the library's voweled text and waits for the player's one tap; anything else
- * waits for the player to check it.
- */
-async function sendHeard(duelId: string, turn: number, text: string): Promise<DuelActionResult> {
-  const result = await submitVerseTextAction(duelId, turn, text);
-  if (!result.ok) return result;
-  const verse = result.view.turn?.number === turn ? result.view.turn.pending : null;
-  if (!verse) return result;
-  if (verse.recognition === 'likely' && verse.corpus) {
-    const library = [verse.corpus.sadr, verse.corpus.ajuz].filter(Boolean).join('\n');
-    return submitVerseTextAction(duelId, turn, library);
-  }
-  if (verse.recognition === 'verified' && !verse.problem) {
-    const sent = await confirmVerseAction(duelId, turn);
-    // Sending can fail (the clock ran out, say); the checked verse then stays on screen.
-    return sent.ok ? sent : { ...sent, view: sent.view ?? result.view };
-  }
-  return result;
-}
-
-function looksLikeVerse(text: string): boolean {
-  return (text.match(ARABIC_WORD)?.length ?? 0) >= MIN_HEARD_WORDS;
 }
 
 export function DuelRoom({ initial, inviteUrl }: { initial: DuelView; inviteUrl: string | null }) {
@@ -106,10 +72,6 @@ export function DuelRoom({ initial, inviteUrl }: { initial: DuelView; inviteUrl:
       if (result.view) accept(result.view);
       if (!result.ok) setMessage(result.message);
     });
-  };
-  const onResult = (result: DuelActionResult) => {
-    if (result.view) accept(result.view);
-    setMessage(result.ok ? null : result.message);
   };
   const bot = view.players.find((player) => player?.kind === 'library_bot') ?? null;
 
@@ -150,7 +112,6 @@ export function DuelRoom({ initial, inviteUrl }: { initial: DuelView; inviteUrl:
             turn={view.turn}
             run={run}
             pending={pending}
-            onResult={onResult}
             listening={listening}
           />
         ) : view.status === 'cancelled' ? (
@@ -460,14 +421,12 @@ function ActiveTurn({
   turn,
   run,
   pending,
-  onResult,
   listening,
 }: {
   view: DuelView;
   turn: CurrentTurnView;
   run: Run;
   pending: boolean;
-  onResult: (result: DuelActionResult) => void;
   listening: Listening;
 }) {
   const mine = turn.seat === view.viewerSeat;
@@ -512,14 +471,7 @@ function ActiveTurn({
       </p>
 
       {mine && turn.phase === 'reciting' ? (
-        <RecitePanel
-          view={view}
-          turn={turn}
-          run={run}
-          pending={pending}
-          onResult={onResult}
-          listening={listening}
-        />
+        <RecitePanel view={view} turn={turn} run={run} pending={pending} listening={listening} />
       ) : null}
       {mine && turn.phase === 'confirming' ? (
         <ConfirmPanel
@@ -715,47 +667,26 @@ function RecitePanel({
   turn,
   run,
   pending,
-  onResult,
   listening,
 }: {
   view: DuelView;
   turn: CurrentTurnView;
   run: Run;
   pending: boolean;
-  onResult: (result: DuelActionResult) => void;
   listening: Listening;
 }) {
-  const { dictation, setTranscribing } = listening;
-  // The text of the clip about to be sent, while the speech provider is the mock (it hears
-  // nothing). It goes in as the player's own correction, so the opponent still reviews it.
-  const heard = useRef<Promise<string> | null>(null);
+  const { dictation } = listening;
   // Consent given in this room, until the server says it is no longer there
   // (withdrawn in Settings, or the terms or speech provider changed).
   const [grantedHere, setGrantedHere] = useState(false);
   const consented = view.canRecord || grantedHere;
-  const onRecorded = (result: DuelActionResult) => {
-    if (!result.ok && result.code === 'consent_required') setGrantedHere(false);
-    onResult(result);
-    const text = heard.current;
-    heard.current = null;
-    if (!result.ok || !view.mockRecognizer || !text) return;
-    setTranscribing(true);
-    void text.then((value) => {
-      setTranscribing(false);
-      if (looksLikeVerse(value)) run(() => sendHeard(view.id, turn.number, value));
-    });
-  };
+  // Asked when the player first reaches for the microphone (typing needs no consent).
+  const [askConsent, setAskConsent] = useState(false);
   // The reader's preferred way to answer, kept on this device: «record» (the default) or «type».
   const defaultMode = useSyncExternalStore(subscribeInputMode, readInputMode, () => 'record');
-  const [typingChoice, setTypingChoice] = useState<boolean | null>(null);
-  const typing = typingChoice ?? defaultMode === 'type';
-  const setTyping = (update: (value: boolean) => boolean) => setTypingChoice(update(typing));
-  const currentMode = typing ? 'type' : 'record';
-  function changeDefault(makeDefault: boolean) {
-    setTypingChoice(typing);
-    const next = makeDefault ? currentMode : 'record';
+  function changeDefault(type: boolean) {
     try {
-      if (next === 'type') window.localStorage.setItem(INPUT_MODE_KEY, 'type');
+      if (type) window.localStorage.setItem(INPUT_MODE_KEY, 'type');
       else window.localStorage.removeItem(INPUT_MODE_KEY);
     } catch {
       // Storage can be blocked; the choice then lasts until the page is closed.
@@ -766,90 +697,77 @@ function RecitePanel({
   const dictating = dictation.choice === 'browser' || dictation.choice === 'offline';
   return (
     <div className="mt-3 space-y-3">
-      {/* Until the player picks how to turn speech into text, the picker below says it all. */}
-      {view.mockRecognizer && consented && !(canDictate && dictation.choice === null) ? (
-        <p className="text-sm text-ink-soft" data-testid="mock-notice">
-          {dictating ? (
-            <>
-              <DictationStatus dictation={dictation} /> راجِع النص قبل إرساله؛ يُعرض على خصمك ليقبله
-              أو يعترض.
-            </>
-          ) : (
-            <>
-              {canDictate
-                ? 'التحويل إلى نص متوقف: نحفظ تسجيلك ليسمعه خصمك، واكتب نصه بعد التسجيل.'
-                : 'متصفحك لا يحوّل الكلام إلى نص: نحفظ تسجيلك ليسمعه خصمك، واكتب نصه بعد التسجيل.'}
-              {canDictate && dictation.choice === 'off' ? (
-                <>
-                  {' '}
-                  <DictationStatus dictation={dictation} />
-                </>
-              ) : null}
-            </>
-          )}
-        </p>
-      ) : null}
-      {view.mockRecognizer && consented && canDictate && dictation.choice === null ? (
-        <DictationPicker dictation={dictation} />
-      ) : null}
-      {consented ? (
-        <Recorder<DuelActionResult>
-          hold
-          endpoint={`/api/duels/${view.id}/recitation`}
-          fields={{ turn: String(turn.number) }}
-          maxSeconds={MAX_RECORDING_SECONDS}
-          maxBytes={MAX_RECORDING_BYTES}
-          onResult={onRecorded}
-          beforeStart={() => duelSound.whenIdle(130)}
-          onActiveChange={(active, recorded) => {
-            duelSound.setMicActive(active);
-            if (!active && recorded) duelSound.play('micStop');
-            if (active) dictation.begin();
-            else dictation.end();
-          }}
-          onClip={(clip) => {
-            heard.current = dictation.active ? dictation.transcribe(clip) : null;
+      {!consented && askConsent ? (
+        <ConsentPanel
+          mock={view.mockRecognizer}
+          onGranted={() => {
+            setGrantedHere(true);
+            setAskConsent(false);
           }}
         />
-      ) : (
-        <ConsentPanel mock={view.mockRecognizer} onGranted={() => setGrantedHere(true)} />
-      )}
-      <div className="flex flex-wrap gap-3">
-        <Button variant="quiet" onClick={() => setTyping((value) => !value)} aria-expanded={typing}>
-          {typing ? 'أخفِ الكتابة' : 'اكتب البيت بدلًا من التسجيل'}
-        </Button>
-        <Button
-          variant="quiet"
-          disabled={pending}
-          onClick={() => run(() => passTurnAction(view.id, turn.number))}
-        >
-          تخطَّ الدور (يُحتسب خطأ)
-        </Button>
-      </div>
-      {/* Recording is the default already: the switch only matters once typing is in play. */}
-      {typing || defaultMode === 'type' ? (
-        <label className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm text-ink-soft">
+      ) : null}
+      <VoiceTurn
+        view={view}
+        turn={turn}
+        run={run}
+        pending={pending}
+        dictation={dictation}
+        canRecord={consented}
+        onNeedConsent={() => setAskConsent(true)}
+        startTyping={defaultMode === 'type'}
+        onConsentLost={() => {
+          setGrantedHere(false);
+          setAskConsent(true);
+        }}
+        intro={
+          // Until the player picks how to turn speech into text, the picker says it all.
+          <>
+            {view.mockRecognizer && consented && !(canDictate && dictation.choice === null) ? (
+              <p className="text-sm text-ink-soft" data-testid="mock-notice">
+                {dictating ? (
+                  <>
+                    <DictationStatus dictation={dictation} /> يُعرض بيتك على خصمك ليقبله أو يعترض.
+                  </>
+                ) : (
+                  <>
+                    {canDictate
+                      ? 'التحويل إلى نص متوقف: نحفظ تسجيلك ليسمعه خصمك، واكتب نصه.'
+                      : 'متصفحك لا يحوّل الكلام إلى نص: نحفظ تسجيلك ليسمعه خصمك، واكتب نصه.'}
+                    {canDictate && dictation.choice === 'off' ? (
+                      <>
+                        {' '}
+                        <DictationStatus dictation={dictation} />
+                      </>
+                    ) : null}
+                  </>
+                )}
+              </p>
+            ) : null}
+            {view.mockRecognizer && consented && canDictate && dictation.choice === null ? (
+              <DictationPicker dictation={dictation} />
+            ) : null}
+          </>
+        }
+      />
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
+        <label className="flex min-h-10 cursor-pointer items-center gap-2 text-ink-soft">
           <input
             type="checkbox"
-            checked={defaultMode === currentMode}
+            checked={defaultMode === 'type'}
             onChange={(event) => changeDefault(event.target.checked)}
-            className="size-5 shrink-0 cursor-pointer accent-ink"
+            className="size-4 shrink-0 cursor-pointer accent-ink"
           />
-          <span>
-            {typing ? 'اجعل الكتابة هي الوضع الافتراضي' : 'اجعل التسجيل هو الوضع الافتراضي'}
-          </span>
+          <span>ابدأ بالكتابة دائمًا</span>
         </label>
-      ) : null}
-      {typing ? (
-        <VerseTextForm
-          label="البيت مكتوبًا"
-          hint="افصل الشطرين بـ *** أو بسطر جديد. يظهر لخصمك أنه مكتوب، ويُعرض عليه ليقبله أو يعترض."
-          initialText=""
-          submitLabel="تحقّق من النص"
-          pending={pending}
-          onSubmit={(text) => run(() => submitVerseTextAction(view.id, turn.number, text))}
-        />
-      ) : null}
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => run(() => passTurnAction(view.id, turn.number))}
+          className="min-h-10 text-ink-soft underline underline-offset-4 disabled:opacity-50"
+        >
+          تخطَّ الدور (يُحتسب خطأ)
+        </button>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,11 @@
 import { expect, test, type BrowserContextOptions, type Page } from '@playwright/test';
-import { chooseCard, expectNoHorizontalOverflow, signInWithProfile, uniqueEmail } from './helpers';
+import {
+  chooseCard,
+  expectNoHorizontalOverflow,
+  signInWithProfile,
+  typeVerse,
+  uniqueEmail,
+} from './helpers';
 
 const QIFA_SADR = 'قفا نبك من ذكرى حبيب ومنزل';
 const QIFA_AJUZ = 'بسقط اللوى بين الدخول فحومل';
@@ -106,10 +112,7 @@ test('a practice duel recap is shared publicly, then withdrawn', async ({ page, 
   await page.waitForURL(/\/duels\/[0-9a-f-]{36}$/u);
   const duelUrl = page.url();
 
-  await page.getByRole('button', { name: 'اكتب البيت بدلًا من التسجيل' }).click();
-  await page.getByLabel('البيت مكتوبًا').fill(`${QIFA_SADR} *** ${QIFA_AJUZ}`);
-  await page.getByRole('button', { name: 'تحقّق من النص' }).click();
-  await page.getByRole('button', { name: 'أرسله إلى خصمك' }).click();
+  await typeVerse(page, `${QIFA_SADR} *** ${QIFA_AJUZ}`);
   await expect(page.getByTestId('duel-turn')).toHaveCount(2);
   await page.getByRole('button', { name: 'انسحب من السجال' }).click();
   await page.getByRole('button', { name: 'نعم، انسحب' }).click();

@@ -44,6 +44,8 @@ function readChoice(): DictationChoice | null {
 interface BrowserSession {
   recognition: RecognitionLike;
   active: boolean;
+  /** The recording is paused: the recogniser stopped, and restarts on resume. */
+  paused: boolean;
   /** Phrases of sessions Chrome already ended (it stops after a pause; we restart). */
   done: string[];
   /** Latest phrases of the running session, interim words included. */
@@ -160,6 +162,7 @@ export function useDictation() {
     const session: BrowserSession = {
       recognition,
       active: true,
+      paused: false,
       done: [],
       current: [],
       ended,
@@ -176,6 +179,7 @@ export function useDictation() {
     recognition.onend = () => {
       session.done.push(...session.current);
       session.current = [];
+      if (session.paused) return;
       if (session.active) {
         try {
           recognition.start();
@@ -199,12 +203,48 @@ export function useDictation() {
     const session = browser.current;
     if (!session?.active) return;
     session.active = false;
+    if (session.paused) {
+      session.paused = false;
+      session.markEnded();
+      return;
+    }
     try {
       session.recognition.stop();
     } catch {
       session.markEnded();
     }
   }, []);
+
+  /** The recording paused: stop listening, keeping what was heard so far. */
+  const pause = useCallback(() => {
+    const session = browser.current;
+    if (!session?.active || session.paused) return;
+    session.paused = true;
+    try {
+      session.recognition.stop();
+    } catch {
+      // Already stopped.
+    }
+  }, []);
+
+  /** The recording resumed: listen again (a new phrase begins, as after any pause). */
+  const resume = useCallback(() => {
+    const session = browser.current;
+    if (!session?.active || !session.paused) return;
+    session.paused = false;
+    try {
+      session.recognition.start();
+    } catch {
+      session.active = false;
+      session.markEnded();
+    }
+  }, []);
+
+  /** The recording was cancelled: stop listening and forget it. */
+  const discard = useCallback(() => {
+    end();
+    browser.current = null;
+  }, [end]);
 
   /** One stretch of 16 kHz audio through the on-device model ('' on failure or timeout). */
   const runModel = useCallback(async (audio: Float32Array): Promise<string> => {
@@ -294,6 +334,9 @@ export function useDictation() {
     prepare,
     begin,
     end,
+    pause,
+    resume,
+    discard,
     transcribe,
     /** Dictation will run for the next recording. */
     active: choice === 'browser' || (choice === 'offline' && modelStatus === 'ready'),
