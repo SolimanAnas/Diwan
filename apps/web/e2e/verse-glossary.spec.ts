@@ -51,3 +51,18 @@ test('a multi-word expression opens as one gloss without changing the verse', as
   );
   await expect(half).toHaveText(original!);
 });
+
+for (const { slug, half, meaning } of [
+  { slug: 'zuhayr-muallaqa', half: 'sadr', meaning: 'آثار منزل أم أوفى' },
+  { slug: 'labid-muallaqa', half: 'sadr', meaning: 'اندثرت معالم المساكن' },
+  { slug: 'antara-muallaqa', half: 'sadr', meaning: 'هل ترك السابقون' },
+]) {
+  test(`shows a sourced opening-verse meaning in ${slug}`, async ({ page }) => {
+    await page.goto(`/poems/${slug}`);
+    const firstVerse = page.locator('#v1');
+    await firstVerse.locator(`.verse-${half}`).getByRole('button').first().click();
+    const gloss = firstVerse.getByRole('region', { name: 'المعنى في هذا البيت' });
+    await expect(gloss).toContainText(meaning);
+    await expect(gloss.getByRole('link')).toHaveAttribute('href', /^https:\/\/islamport\.com\//);
+  });
+}

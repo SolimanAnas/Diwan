@@ -6,6 +6,12 @@ export interface VerseGloss {
   source: { label: string; href: string };
 }
 
+export interface GlossedVerse {
+  sadr: string;
+  ajuz: string;
+  glosses: VerseGloss[];
+}
+
 export function glossKey(text: string) {
   // Vocalization is ignored for matching only. The displayed text stays untouched.
   return text.normalize('NFC').replace(/[\p{M}\u0640]/gu, '');
