@@ -73,3 +73,27 @@ for (const [poem, verses] of [...muallaqatGlosses, ...recurringGlosses]) {
     }
   });
 }
+
+it('covers all 77 verses in Diwan’s Imru’ al-Qays edition with visible notes', async () => {
+  const { readFileSync } = await import('node:fs');
+  const corpus = JSON.parse(
+    readFileSync(
+      new URL('../../../../packages/db/seed/corpus/classical-seed.json', import.meta.url),
+      'utf8',
+    ),
+  ) as { poems: { key: string; verses: { sadr: string; ajuz: string }[] }[] };
+  const poem = corpus.poems.find(({ key }) => key === 'imru-al-qays-muallaqa');
+  expect(poem?.verses).toHaveLength(77);
+  let count = 0;
+  for (const { sadr, ajuz } of poem!.verses) {
+    const glosses = getVerseGlosses(poem!.key, sadr, ajuz) ?? [];
+    expect(glosses.length).toBeGreaterThan(0);
+    const segments = [
+      ...verseGlossSegments(sadr, glosses, 'sadr'),
+      ...verseGlossSegments(ajuz, glosses, 'ajuz'),
+    ];
+    expect(segments.filter(({ gloss }) => gloss)).toHaveLength(glosses.length);
+    count += glosses.length;
+  }
+  expect(count).toBe(114);
+});

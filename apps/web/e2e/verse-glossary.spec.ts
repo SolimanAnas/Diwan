@@ -76,3 +76,12 @@ test('opens a phrase meaning on a poem added by the editorial batch', async ({ p
   await expect(gloss).toContainText('صباح الفراق');
   await expect(gloss.getByRole('link', { name: /شرح المعلّقات/ })).toBeVisible();
 });
+
+test('opens a contextual note in the final verse of the Imru’ al-Qays reader', async ({ page }) => {
+  await page.goto('/poems/imru-al-qays-muallaqa#v77');
+  const verse = page.locator('#v77');
+  await verse.getByRole('button', { name: /^معنى / }).click();
+  const gloss = verse.getByRole('region', { name: 'المعنى في هذا البيت' });
+  await expect(gloss).toContainText('الأوعال');
+  await expect(gloss.getByRole('link', { name: /الزوزني/ })).toBeVisible();
+});

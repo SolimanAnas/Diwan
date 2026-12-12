@@ -31,3 +31,5 @@ Despite the workspace package used to run `tsx`, this command does not import a 
 Use up to four examples from different poems to decide whether a meaning can be reused. Check a classical reference and the exact verse before adding an entry. This step saves locating passages and finding earlier notes. It does **not** generate definitions, guess the sense, write production files, publish, or access the database. Do not populate the term list from a site that has not granted the necessary permission.
 
 The first queue-driven batch includes 35 notes in 34 poems. It deliberately excludes homographs that use a different sense, such as «سارية» used as a personal name, and «العجّاج» used as a poet’s name.
+
+Imru’ al-Qays’s Mu‘allaqa is the first full-poem batch: at least one sourced word or phrase in all 77 verses of the Diwan edition (114 notes total). The expanded notes are in `apps/web/src/lib/verse-glossary-imru.ts`. Verse context is keyed to the Diwan edition; citation page numbers refer to the commentary, whose verse order and readings can differ.
