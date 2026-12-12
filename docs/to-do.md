@@ -24,6 +24,7 @@
 
 ### Before and after the import
 
+- Use the [scoped importer in PR #80](https://github.com/SolimanAnas/Diwan/pull/80) rather than re-importing an entire seed file. It rejects empty, unknown, and ambiguous poem selections before opening a database connection. Its dry run compares verse counts only; matching counts do not verify text or metadata. PR #80 does not publish the poems.
 - [ ] From a verified production connection, run a read-only preflight for the 25 poem keys and their source and poet references. Check for duplicates, existing records, and changes since PR #25.
 - [ ] Review the exact writes, verify a backup and recovery path, and get explicit approval before any production write. Use a scoped input rather than reimporting the two full seed files. Preserve existing verse IDs and references, and stop if the plan would delete a verse or overwrite a later edit.
 - [ ] After the approved import, verify all 25 public poem pages and their verse counts. Confirm that نونية القحطاني is discoverable by both its title and opening line in the main library.

@@ -196,3 +196,6 @@ scripts/dashboard-stats.mjs
 
 # Local helper that migrates the production database (reads .env.neon; never commit)
 diwan-migrate-production.bat
+
+# Local helper that imports the PR #25 poems into production (reads .env.neon; never commit)
+diwan-import-pr25-production.bat
