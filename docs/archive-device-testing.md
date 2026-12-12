@@ -4,6 +4,26 @@ Applies to the live web app (`apps/web`) once deployed. Automated tests cover de
 Pixel 7 emulation only; **iOS Safari and real Android Chrome have not been tested by automation.**
 Record the device, OS and browser version with every result.
 
+## Automated worker checks (web and GitHub Pages)
+
+Both editions now build from the same [archive worker](../packages/archive-client/assets/diwan-sqlite-worker.js).
+GitHub Pages keeps its full poet list; the web reader still requests one page at a time.
+
+CI runs the same offline lifecycle scenarios at the root path and under `/Diwan`: reopen the
+installed archive with the network off, reject a bad checksum or incompatible archive without
+replacing the old copy, resume a short download with HTTP Range after a reload, and reopen and
+remove the new archive without clearing unrelated local storage. The tests use real browser
+workers, OPFS and gzip, with mock SQLite responses, two tiny synthetic releases and a test-only
+cached shell. They do not test the deployed service workers, actual SQLite exports, or full-size
+downloads on real phones. The physical-device checklist below still applies.
+
+Run just this suite without PostgreSQL, the app server, or the live archive host:
+
+```sh
+pnpm --filter web exec playwright install chromium
+pnpm --filter web exec playwright test --config=playwright.archive.config.ts --workers=1
+```
+
 ## Reported checks
 
 - **2026-12-12, Android Chromium:** The maintainer reported that the offline archive check worked. Device/browser versions and per-step A–F results were not recorded with that report.
