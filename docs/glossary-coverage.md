@@ -82,6 +82,17 @@ Rollout: [#66](https://github.com/SolimanAnas/Diwan/pull/66).
 
 Rollout: [#67](https://github.com/SolimanAnas/Diwan/pull/67).
 
-**Total: 30 readers, 1,263 verified live verses.**
+## لامية العرب وأبو نواس وأبو العتاهية
+
+| Poem                                                                    | Live verses |
+| ----------------------------------------------------------------------- | ----------: |
+| [لامية العرب](https://diwanlibrary.com/poems/shanfara-lamiyyat-al-arab) |          69 |
+| [دع عنك لومي](https://diwanlibrary.com/poems/abu-nuwas-da-anka-lawmi)   |          12 |
+| [الدهر ذو دول](https://diwanlibrary.com/poems/abu-al-atahiya-s2-23-437) |          24 |
+| **Subtotal**                                                            |     **105** |
+
+Rollout: [#69](https://github.com/SolimanAnas/Diwan/pull/69).
+
+**Total: 33 readers, 1,368 verified live verses.**
 
 After deploying a glossary batch, check each live reader and add it here only when every verse has a gloss button. The [editorial workflow](./verse-glosses.md) explains how to prepare and review new entries.
