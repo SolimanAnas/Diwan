@@ -347,3 +347,32 @@ it('binds all 84 language and teaching meanings without changing the text', asyn
     }
   }
 });
+
+it('renders 46 new contextual notes for Jarir, Ibn Khafaja and Ibn Nubata', async () => {
+  const { jarirFarewellGlosses } = await import('./verse-glossary-jarir-ban-al-khalit');
+  const { ibnKhafajaLongingGlosses } =
+    await import('./verse-glossary-ibn-khafaja-ajabtu-wa-qad-nada');
+  const { ibnNubataLoveGlosses } = await import('./verse-glossary-ibn-nubata-ajabtu-munadi');
+  const batches = [
+    ['jarir-ban-al-khalit', jarirFarewellGlosses],
+    ['ibn-khafaja-ajabtu-wa-qad-nada', ibnKhafajaLongingGlosses],
+    ['ibn-nubata-ajabtu-munadi', ibnNubataLoveGlosses],
+  ] as const;
+
+  expect(batches.map(([, verses]) => verses.length)).toEqual([8, 10, 28]);
+  for (const [slug, verses] of batches) {
+    for (const { sadr, ajuz, glosses } of verses) {
+      expect(glosses).toHaveLength(1);
+      expect(getVerseGlosses(slug, sadr, ajuz)).toEqual(glosses);
+      expect(getVerseGlosses(slug, sadr, 'رواية أخرى')).toBeUndefined();
+      for (const half of ['sadr', 'ajuz'] as const) {
+        const text = half === 'sadr' ? sadr : ajuz;
+        const rendered = verseGlossSegments(text, glosses, half);
+        expect(rendered.map(({ text }) => text).join('')).toBe(text);
+        expect(rendered.flatMap(({ gloss }) => (gloss ? [gloss] : []))).toEqual(
+          glosses.filter((gloss) => gloss.half === half),
+        );
+      }
+    }
+  }
+});

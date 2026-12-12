@@ -1,3 +1,6 @@
+import { jarirFarewellGlosses } from './verse-glossary-jarir-ban-al-khalit';
+import { ibnKhafajaLongingGlosses } from './verse-glossary-ibn-khafaja-ajabtu-wa-qad-nada';
+import { ibnNubataLoveGlosses } from './verse-glossary-ibn-nubata-ajabtu-munadi';
 import { hafizLanguageGlosses } from './verse-glossary-hafiz-ibrahim-s2-126-160';
 import { shawqiTeacherGlosses } from './verse-glossary-shawqi-qum-lil-muallim';
 import { ibnAlFaridGlosses } from './verse-glossary-ibn-al-farid-qalbi-yuhaddithuni';
@@ -490,6 +493,9 @@ const poemData: [string, GlossedVerse[]][] = [
   ['shafii-walamma-qasa-qalbi', shafiiQasaGlosses],
   ['hafiz-ibrahim-s2-126-160', hafizLanguageGlosses],
   ['shawqi-qum-lil-muallim', shawqiTeacherGlosses],
+  ['jarir-ban-al-khalit', jarirFarewellGlosses],
+  ['ibn-khafaja-ajabtu-wa-qad-nada', ibnKhafajaLongingGlosses],
+  ['ibn-nubata-ajabtu-munadi', ibnNubataLoveGlosses],
 ];
 
 const byPoem = new Map<string, Map<string, VerseGloss[]>>();
