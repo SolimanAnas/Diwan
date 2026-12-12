@@ -156,3 +156,22 @@ it('attaches all 60 notes in the three additional al-Mutanabbi readers', async (
     }
   }
 });
+
+it('attaches all 31 notes in the three classical excerpts', async () => {
+  const { classicExcerptGlosses } = await import('./verse-glossary-classics');
+  expect(classicExcerptGlosses.map(([, verses]) => verses.length)).toEqual([13, 9, 9]);
+  for (const [slug, verses] of classicExcerptGlosses) {
+    for (const { sadr, ajuz, glosses } of verses) {
+      expect(getVerseGlosses(slug, sadr, ajuz)).toEqual(glosses);
+      expect(getVerseGlosses(slug, sadr, 'شطر من رواية أخرى')).toBeUndefined();
+      for (const half of ['sadr', 'ajuz'] as const) {
+        const text = half === 'sadr' ? sadr : ajuz;
+        const segments = verseGlossSegments(text, glosses, half);
+        expect(segments.map((segment) => segment.text).join('')).toBe(text);
+        expect(new Set(segments.flatMap(({ gloss }) => (gloss ? [gloss] : [])))).toEqual(
+          new Set(glosses.filter((gloss) => gloss.half === half)),
+        );
+      }
+    }
+  }
+});
