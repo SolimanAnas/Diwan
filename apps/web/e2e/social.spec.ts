@@ -16,7 +16,7 @@ async function secondReader(browser: Browser, options: BrowserContextOptions): P
   return context.newPage();
 }
 
-/** Wait for the mutation, not just the optimistic button label, before leaving the page. */
+/** Wait for the action response headers instead of the RSC streamed body to close. */
 async function clickAndWaitForPostAction(page: Page, button: Locator) {
   const postUrl = page.url();
   const [response] = await Promise.all([
@@ -29,7 +29,6 @@ async function clickAndWaitForPostAction(page: Page, button: Locator) {
     button.click(),
   ]);
   expect(response.ok()).toBe(true);
-  expect(await response.finished()).toBeNull();
 }
 
 async function publishVerse(page: Page, sadr: string, ajuz: string) {
@@ -121,6 +120,21 @@ test.describe('social: publishing, following, replies and moderation', () => {
     await expect(page.getByRole('button', { name: 'ألغِ الإعجاب' })).toContainText('١');
     await clickAndWaitForPostAction(page, page.getByRole('button', { name: 'احفظ' }));
     await expect(page.getByRole('button', { name: 'ألغِ الحفظ' })).toBeVisible();
+    // A fresh reader page proves persistence without canceling an in-flight action.
+    const persisted = await page.context().newPage();
+    try {
+      await expect(async () => {
+        await persisted.goto(thoughtUrl, { waitUntil: 'domcontentloaded', timeout: 5000 });
+        await expect(persisted.getByRole('button', { name: 'ألغِ الإعجاب' })).toContainText('١', {
+          timeout: 1500,
+        });
+        await expect(persisted.getByRole('button', { name: 'ألغِ الحفظ' })).toBeVisible({
+          timeout: 1500,
+        });
+      }).toPass({ timeout: 15000, intervals: [150, 350, 700] });
+    } finally {
+      await persisted.close();
+    }
     await page.reload();
     await expect(page.getByRole('button', { name: 'ألغِ الإعجاب' })).toContainText('١');
     await expect(page.getByRole('button', { name: 'ألغِ الحفظ' })).toBeVisible();
