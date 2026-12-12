@@ -50,8 +50,8 @@ test.describe('home', () => {
     await page.goto('/compose');
     await expect(page).toHaveURL(/\/sign-in\?next=%2Fcompose/u);
     await expect(page.getByRole('heading', { name: 'الدخول إلى المجلس' })).toBeVisible();
-    await page.goto('/duels');
-    await expect(page).toHaveURL(/\/sign-in\?next=%2Fduels$/u);
+    await page.goto('/duels/join/guest-check');
+    await expect(page).toHaveURL(/\/sign-in\?next=%2Fduels%2Fjoin%2Fguest-check$/u);
   });
 
   test('a guest can continue without signing in, open settings and change the theme', async ({
@@ -59,7 +59,7 @@ test.describe('home', () => {
   }) => {
     await page.goto('/sign-in');
     const entry = page.getByTestId('guest-entry');
-    await expect(entry).toContainText('السجال فتحتاج إلى حساب');
+    await expect(entry).toContainText('السجال مع الآخرين فتحتاج إلى حساب');
     await entry.getByRole('link', { name: 'تابِع زائرًا' }).click();
     await expect(page).toHaveURL(/\/$/u);
 
