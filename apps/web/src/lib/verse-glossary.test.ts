@@ -100,7 +100,7 @@ it('covers all 77 verses in Diwan’s Imru’ al-Qays edition with visible notes
   expect(count).toBe(114);
 });
 
-it('covers every verse in the Diwan editions of Zuhayr and Tarafa', async () => {
+it('covers every verse in the other nine Mu’allaqat in Diwan’s editions', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   const dir = new URL('../../../../packages/db/seed/corpus/', import.meta.url);
   const poems = readdirSync(dir)
@@ -114,6 +114,13 @@ it('covers every verse in the Diwan editions of Zuhayr and Tarafa', async () => 
   for (const [slug, expectedVerses] of [
     ['tarafa-muallaqa', 120],
     ['zuhayr-muallaqa', 62],
+    ['antara-muallaqa', 75],
+    ['labid-muallaqa', 88],
+    ['nabigha-muallaqa', 50],
+    ['abid-muallaqa', 46],
+    ['amr-bin-kulthum-muallaqa', 103],
+    ['harith-muallaqa', 82],
+    ['al-asha-muallaqa', 66],
   ] as const) {
     const poem = poems.find(({ key }) => key === slug);
     expect(poem?.verses).toHaveLength(expectedVerses);

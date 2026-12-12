@@ -89,6 +89,13 @@ test('opens a contextual note in the final verse of the Imru’ al-Qays reader',
 for (const { slug, last, meaning } of [
   { slug: 'tarafa-muallaqa', last: 120, meaning: 'الوعيد بالشرّ' },
   { slug: 'zuhayr-muallaqa', last: 62, meaning: 'الإكثار من السؤال' },
+  { slug: 'antara-muallaqa', last: 75, meaning: 'مسنّ' },
+  { slug: 'labid-muallaqa', last: 88, meaning: 'الخصال الدنيئة' },
+  { slug: 'nabigha-muallaqa', last: 50, meaning: 'عذر واعتذار' },
+  { slug: 'abid-muallaqa', last: 46, meaning: 'صوتًا ضعيفًا' },
+  { slug: 'amr-bin-kulthum-muallaqa', last: 103, meaning: 'انقطاع الطفل' },
+  { slug: 'harith-muallaqa', last: 82, meaning: 'تُنسب إليه الوقعة' },
+  { slug: 'al-asha-muallaqa', last: 66, meaning: 'على الأقدام' },
 ]) {
   test(`shows a note at the end of ${slug}`, async ({ page }) => {
     await page.goto(`/poems/${slug}#v${last}`);

@@ -35,3 +35,7 @@ The first queue-driven batch includes 35 notes in 34 poems. It deliberately excl
 Imru’ al-Qays’s Mu‘allaqa is the first full-poem batch: at least one sourced word or phrase in all 77 verses of the Diwan edition (114 notes total). The expanded notes are in `apps/web/src/lib/verse-glossary-imru.ts`. Verse context is keyed to the Diwan edition; citation page numbers refer to the commentary, whose verse order and readings can differ.
 
 The next full-poem batch covers all 120 verses of Tarafa and all 62 verses of Zuhayr in Diwan’s editions. In addition to al-Zawzani, the Tarafa notes reference alternate classical commentaries for readings absent from his version. Both halves of every annotated verse were checked against the live edition and the checked-in corpus.
+
+The next batch covers all 75 verses of Antarah and all 88 verses of Labid in Diwan’s editions. The notes use the classical nine-poem commentary and glosses from al-Zawzani and al-Khalil where the readings differ.
+
+The ten-poem collection is covered with at least one source-linked word or phrase in each of its 769 verses in Diwan: Imru’ al-Qays (77), Tarafa (120), Zuhayr (62), Antarah (75), Labid (88), al-Nabigha (50), Abid (46), Amr ibn Kulthum (103), al-Harith (82), and al-A‘sha (66). The last five use the classical nine-poem commentary, al-Tibrizi, al-Zawzani, and Lisan al-Arab. The totals are for these editions and do not mean every difficult word is glossed. They do not count other poems or the archive.
