@@ -265,3 +265,31 @@ it('covers Hatim and Ka’b without replacing the earlier gloss in Banat Suad', 
     existing!.glosses,
   );
 });
+
+it('renders all 105 newly sourced annotations without changing any verse wording', async () => {
+  const { lamiyyaGlosses } = await import('./verse-glossary-shanfara-lamiyyat-al-arab');
+  const { abuNuwasGlosses } = await import('./verse-glossary-abu-nuwas-da-anka-lawmi');
+  const { abuAlAtahiyahGlosses } = await import('./verse-glossary-abu-al-atahiya-s2-23-437');
+  const batches = [
+    ['shanfara-lamiyyat-al-arab', lamiyyaGlosses],
+    ['abu-nuwas-da-anka-lawmi', abuNuwasGlosses],
+    ['abu-al-atahiya-s2-23-437', abuAlAtahiyahGlosses],
+  ] as const;
+
+  expect(batches.map(([, verses]) => verses.length)).toEqual([69, 12, 24]);
+  for (const [slug, verses] of batches) {
+    for (const { sadr, ajuz, glosses } of verses) {
+      expect(glosses).toHaveLength(1);
+      expect(getVerseGlosses(slug, sadr, ajuz)).toEqual(glosses);
+      expect(getVerseGlosses(slug, sadr, 'شطر مختلف')).toBeUndefined();
+      for (const half of ['sadr', 'ajuz'] as const) {
+        const text = half === 'sadr' ? sadr : ajuz;
+        const rendered = verseGlossSegments(text, glosses, half);
+        expect(rendered.map(({ text }) => text).join('')).toBe(text);
+        expect(rendered.flatMap(({ gloss }) => (gloss ? [gloss] : []))).toEqual(
+          glosses.filter((gloss) => gloss.half === half),
+        );
+      }
+    }
+  }
+});

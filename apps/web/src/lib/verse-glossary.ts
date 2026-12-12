@@ -1,3 +1,6 @@
+import { lamiyyaGlosses } from './verse-glossary-shanfara-lamiyyat-al-arab';
+import { abuNuwasGlosses } from './verse-glossary-abu-nuwas-da-anka-lawmi';
+import { abuAlAtahiyahGlosses } from './verse-glossary-abu-al-atahiya-s2-23-437';
 import { hatimGlosses } from './verse-glossary-hatim-amawi-qad-tala';
 import { kabFullGlosses } from './verse-glossary-kab-banat-suad';
 import { maarriElegyGlosses } from './verse-glossary-maarri-ghayr-mujdin';
@@ -474,6 +477,9 @@ const poemData: [string, GlossedVerse[]][] = [
   ['maarri-ghayr-mujdin', maarriElegyGlosses],
   ['hatim-amawi-qad-tala', hatimGlosses],
   ['kab-banat-suad', kabFullGlosses],
+  ['shanfara-lamiyyat-al-arab', lamiyyaGlosses],
+  ['abu-nuwas-da-anka-lawmi', abuNuwasGlosses],
+  ['abu-al-atahiya-s2-23-437', abuAlAtahiyahGlosses],
 ];
 
 const byPoem = new Map<string, Map<string, VerseGloss[]>>();
