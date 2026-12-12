@@ -8,6 +8,7 @@ import { TrustMarks } from '@/components/trust-marks';
 import { poemDisplayTitle } from '@/lib/poem-title';
 import { getPoemPage, getPoetProfileRecord } from '@/lib/library';
 import { getPoemRecordings } from '@/lib/posts';
+import { getVerseGlosses } from '@/lib/verse-glossary';
 import { getViewer } from '@/lib/viewer';
 import { PostCard } from '@/components/post-card';
 import { ReportButton } from '@/components/report-button';
@@ -64,7 +65,10 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
         meterName: poem.meterName,
         rhymeLetter: poem.rhymeLetter,
         completeness: poem.completeness,
-        verses: poem.verses,
+        verses: poem.verses.map((verse) => {
+          const glosses = getVerseGlosses(poem.slug, verse.sadr, verse.ajuz);
+          return glosses ? { ...verse, glosses } : verse;
+        }),
       }}
       trust={<TrustMarks provenance={poem.provenance} className="pt-1" />}
       previousPoem={poem.previousPoem}

@@ -14,6 +14,7 @@ import { Verse } from '@/components/verse';
 import { formatInteger } from '@/lib/format';
 import { getVersePage } from '@/lib/library';
 import { isVerseSaved } from '@/lib/posts';
+import { getVerseGlosses } from '@/lib/verse-glossary';
 import { getViewer } from '@/lib/viewer';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
@@ -34,6 +35,7 @@ export async function generateMetadata({ params }: PageProps<'/verses/[id]'>): P
 export default async function VersePage({ params }: PageProps<'/verses/[id]'>) {
   const verse = await loadVerse((await params).id);
   if (!verse) notFound();
+  const glosses = getVerseGlosses(verse.poem.slug, verse.sadr, verse.ajuz);
   const shareText = verse.ajuz ? `${verse.sadr} … ${verse.ajuz}` : verse.sadr;
   const viewer = await getViewer();
   const saved = viewer?.profile ? await isVerseSaved(viewer.user.id, verse.id) : false;
@@ -69,6 +71,7 @@ export default async function VersePage({ params }: PageProps<'/verses/[id]'>) {
             بيت {verse.poet ? `لـ${verse.poet.nameAr}` : 'مجهول القائل'}: {verse.sadr}
           </h1>
           <Verse
+            glosses={glosses}
             verseId={verse.id}
             sadr={verse.sadr}
             ajuz={verse.ajuz}
