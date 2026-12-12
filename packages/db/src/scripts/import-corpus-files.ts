@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { count, eq, inArray } from 'drizzle-orm';
 import { createDatabase, requireDatabaseUrl } from '../client';
-import { importCorpus, parseCorpusFile, selectPoems, validateCorpus } from '../corpus-import';
+import { importCorpus, parseCorpusFile, validateCorpus } from '../corpus-import';
 import { poems, verses } from '../schema';
 import { ERAS, METERS } from '../../seed/reference';
+import { parseImportArgs, planCorpusImport } from './corpus-import-plan';
 import { loadRootEnv } from './env';
 
 /**
@@ -16,43 +17,33 @@ import { loadRootEnv } from './env';
  *
  * `--only` imports just those poems (and the poets and sources they cite) from the named files,
  * so unrelated entries in a file are not re-upserted. Every key must be found in some file.
- * `--dry-run` writes nothing: it reports, per poem, the verses stored now against the verses the
- * import would leave, which also makes it the check to run after an import.
+ * `--dry-run` writes nothing: it compares stored verse counts with the incoming files.
+ * Matching counts do not verify verse text, poet records, or source metadata.
  *
  * Set DATABASE_URL in the environment to target a database other than the root .env one.
  */
-const args = process.argv.slice(2);
-const dryRun = args.includes('--dry-run');
-const only = args
-  .filter((a) => a.startsWith('--only='))
-  .flatMap((a) => a.slice('--only='.length).split(','))
-  .map((key) => key.trim())
-  .filter(Boolean);
-const files = args.filter((a) => !a.startsWith('--'));
-if (files.length === 0) throw new Error('Name at least one file from packages/db/seed/corpus.');
-
-loadRootEnv();
+const { files, only, dryRun } = parseImportArgs(process.argv.slice(2));
 const reference = {
   eras: new Set(ERAS.map((e) => e.slug)),
   meters: new Set(METERS.map((m) => m.slug)),
 };
-const handle = createDatabase(requireDatabaseUrl(), { max: 1, applicationName: 'import-corpus' });
+// Validate and resolve every input before a database client can be opened.
+const inputs = files.map((file) => {
+  const path = fileURLToPath(new URL(`../../seed/corpus/${file}`, import.meta.url));
+  const corpus = parseCorpusFile(JSON.parse(readFileSync(path, 'utf8')), file);
+  const problems = validateCorpus(corpus, reference);
+  if (problems.length > 0) throw new Error(`${file}:\n  - ${problems.join('\n  - ')}`);
+  return { file, corpus };
+});
+const plan = planCorpusImport(inputs, only);
+loadRootEnv();
+const databaseUrl = requireDatabaseUrl();
+const target = new URL(databaseUrl);
+const handle = createDatabase(databaseUrl, { max: 1, applicationName: 'import-corpus' });
 try {
-  const target = new URL(requireDatabaseUrl());
   console.log(`Database: ${target.hostname}${target.pathname}`);
-  const found = new Set<string>();
-  let behind = 0;
-  for (const file of files) {
-    const path = fileURLToPath(new URL(`../../seed/corpus/${file}`, import.meta.url));
-    let corpus = parseCorpusFile(JSON.parse(readFileSync(path, 'utf8')), file);
-    const problems = validateCorpus(corpus, reference);
-    if (problems.length > 0) throw new Error(`${file}:\n  - ${problems.join('\n  - ')}`);
-    if (only.length > 0) {
-      const here = only.filter((key) => corpus.poems.some((poem) => poem.key === key));
-      if (here.length === 0) continue;
-      here.forEach((key) => found.add(key));
-      corpus = selectPoems(corpus, here);
-    }
+  let countMismatches = 0;
+  for (const { file, corpus } of plan) {
     const keys = corpus.poems.map((p) => p.key);
     const existing = await handle.db
       .select({ key: poems.importKey, id: poems.id })
@@ -69,10 +60,11 @@ try {
           ? await handle.db.select({ n: count() }).from(verses).where(eq(verses.poemId, row.id))
           : [{ n: 0 }];
         const now = stored?.n ?? 0;
-        if (now !== poem.verses.length) behind += 1;
+        const countsMatch = row !== undefined && now === poem.verses.length;
+        if (!countsMatch) countMismatches += 1;
         console.log(
           `  ${poem.key}: ${row ? `${now} stored` : 'not stored'} -> ${poem.verses.length}` +
-            (now === poem.verses.length ? '  ok' : ''),
+            (countsMatch ? '  count matches' : ''),
         );
       }
       continue;
@@ -80,15 +72,11 @@ try {
     const summary = await importCorpus(handle.db, corpus);
     console.log(`  imported ${summary.poems} poems, ${summary.verses} verses`);
   }
-  const missing = only.filter((key) => !found.has(key));
-  if (only.length > 0 && missing.length > 0) {
-    throw new Error(`Poems not found in the named files: ${missing.join(', ')}`);
-  }
   if (dryRun) {
     console.log(
-      behind === 0
-        ? 'Dry run: nothing left to import.'
-        : `Dry run: ${behind} poem(s) would change.`,
+      countMismatches === 0
+        ? 'Dry run: verse counts match. Contents and metadata were not compared.'
+        : `Dry run: ${countMismatches} poem(s) missing or with different verse counts.`,
     );
   }
 } finally {
