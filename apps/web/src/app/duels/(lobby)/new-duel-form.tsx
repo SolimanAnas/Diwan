@@ -148,12 +148,10 @@ export function NewDuelForm({
                 value={level}
                 defaultChecked={level === 'medium'}
                 title={
-                  <>
+                  <span className="inline-flex items-center justify-center gap-0.5 text-[clamp(0.875rem,4.1vw,1.25rem)] leading-tight whitespace-nowrap">
                     <BotLevelDot level={level} />
-                    <span className="font-brand font-bold text-xl leading-tight">
-                      {BOT_PROFILES[level].name}
-                    </span>
-                  </>
+                    <span data-testid="duel-bot-name">{BOT_PROFILES[level].name}</span>
+                  </span>
                 }
               >
                 {BOT_PROFILES[level].blurb}

@@ -13,6 +13,7 @@ import { PoetSortNav } from '@/components/library-poet-sort';
 import { FilterChips } from '@/components/library-filter-chips';
 import { FilterGrid } from '@/components/library-filter-grid';
 import { MetersSection } from '@/components/library-meters';
+import { PoetRowMeta } from '@/components/library-poet-meta';
 import { LetterToggleIndexSection, RhymesIndexSection } from '@/components/rhymes-index-section';
 import { VerifiedSeal } from '@/components/trust-marks';
 import { buttonClass } from '@/components/ui/button';
@@ -22,9 +23,7 @@ import { Verse } from '@/components/verse';
 import {
   eraDisplayName,
   formatCount,
-  formatHijriGregorian,
   formatInteger,
-  POEM_FORMS,
   POET_FORMS,
   RESULT_FORMS,
   VERSE_FORMS,
@@ -197,21 +196,17 @@ function ResultItem({ hit, q }: { hit: VerseHit; q: string }) {
 }
 
 function PoetLine({ poet }: { poet: PoetSummary }) {
-  const years = formatHijriGregorian(poet.deathYearAh, poet.deathYearCe);
   return (
     <li className="flex items-center justify-between gap-2 py-1">
       <Link
         href={`/poets/${poet.slug}`}
-        className="block min-h-11 min-w-0 flex-1 rounded-lg px-2 py-1.5 wrap-anywhere transition-colors duration-150 hover:bg-surface hover:text-ink"
+        className="block min-h-11 min-w-0 flex-1 rounded-lg px-2 py-1.5 wrap-break-word transition-colors duration-150 hover:bg-surface hover:text-ink"
       >
         <span className="min-w-0 font-verse text-xl font-bold">{poet.nameAr}</span>
         {poet.epithet ? (
           <span className="block text-sm font-medium text-ink">{poet.epithet}</span>
         ) : null}
-        <span className="block text-sm text-ink-soft">
-          {years ? `ت ${years}، ` : ''}
-          {formatCount(poet.poemCount, POEM_FORMS)}
-        </span>
+        <PoetRowMeta poet={poet} />
       </Link>
       <FavoriteButton kind="poet" targetId={poet.id} label={poet.nameAr} variant="icon" />
     </li>
