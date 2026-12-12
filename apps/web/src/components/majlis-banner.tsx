@@ -33,10 +33,12 @@ export function MajlisBanner({
       />
       <div className="flex min-h-28 flex-col justify-center px-5 py-4 sm:min-h-32 sm:px-8">
         <div className="max-w-[62%] sm:max-w-[55%]">
-          <h1 className="font-brand text-2xl font-extrabold leading-tight text-[#F3EEE0] sm:text-3xl">
+          <h1 className="font-brand text-2xl font-extrabold leading-tight wrap-anywhere text-[#F3EEE0] sm:text-3xl">
             المجلس
           </h1>
-          <p className="mt-1 text-pretty text-sm leading-6 text-[#E4DDCB]">{subtitle}</p>
+          <p className="mt-1 text-pretty text-sm leading-6 wrap-anywhere text-[#E4DDCB]">
+            {subtitle}
+          </p>
           {composeHref ? (
             <Link
               href={composeHref}

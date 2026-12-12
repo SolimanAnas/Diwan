@@ -63,11 +63,11 @@ export function PostCard({ post, signedIn, linkToPost = true, framed = false }: 
             <Link
               id={`post-${post.id}-author`}
               href={`/u/${post.author.handle}`}
-              className="text-base font-semibold text-ink hover:underline"
+              className="text-base font-semibold wrap-anywhere text-ink hover:underline"
             >
-              {post.author.displayName}
+              <bdi>{post.author.displayName}</bdi>
             </Link>
-            <bdi dir="ltr" className="text-ink-soft">
+            <bdi dir="ltr" className="wrap-anywhere text-ink-soft">
               @{post.author.handle}
             </bdi>
           </p>
@@ -90,10 +90,10 @@ export function PostCard({ post, signedIn, linkToPost = true, framed = false }: 
             {post.group ? (
               <Link
                 href={`/groups/${post.group.id}`}
-                className="rounded-full border border-line/70 bg-paper/75 px-2 py-px text-xs hover:underline"
+                className="rounded-full border border-line/70 bg-paper/75 px-2 py-px text-xs wrap-anywhere hover:underline"
                 data-testid="post-group"
               >
-                في «{post.group.name}»
+                في «<bdi>{post.group.name}</bdi>»
               </Link>
             ) : null}
           </p>

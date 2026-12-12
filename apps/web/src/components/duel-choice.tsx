@@ -18,7 +18,7 @@ export function DuelChoice({
   children?: ReactNode;
 } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'title'>) {
   return (
-    <label className="duel-choice group relative flex cursor-pointer flex-col items-center gap-1 rounded-(--radius-sheet) border-[1.5px] border-line bg-surface px-2 pt-2 pb-2 text-center transition-[transform,border-color,box-shadow,background-color] duration-200 has-[:checked]:border-gilt has-[:checked]:bg-selected has-[:checked]:shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-gilt)_35%,transparent)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus active:scale-[0.98]">
+    <label className="duel-choice group relative flex min-w-0 cursor-pointer flex-col items-center gap-1 wrap-anywhere rounded-(--radius-sheet) border-[1.5px] border-line bg-surface px-2 pt-2 pb-2 text-center transition-[transform,border-color,box-shadow,background-color] duration-200 has-[:checked]:border-gilt has-[:checked]:bg-selected has-[:checked]:shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-gilt)_35%,transparent)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus active:scale-[0.98]">
       <input type="radio" {...input} className="sr-only" />
       <DuelIcon
         name={icon}

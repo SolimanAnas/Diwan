@@ -164,7 +164,7 @@ function TurnBar({ view, offset }: { view: DuelView; offset: number }) {
   const acting = turn ? (turn.phase === 'reviewing' ? 1 - turn.seat : turn.seat) : null;
   return (
     <div
-      className={`${turn ? 'turn-bar sticky top-[4.5rem] z-30 mb-9 mt-12' : 'relative mt-3'} rounded-(--radius-sheet) border border-line bg-surface/95 backdrop-blur-md`}
+      className={`${turn ? 'turn-bar sticky z-30 mb-9 mt-12' : 'relative mt-3'} rounded-(--radius-sheet) border border-line bg-surface/95 backdrop-blur-md`}
     >
       <div
         className="grid grid-cols-[minmax(0,1fr)_7.5rem_minmax(0,1fr)] items-center gap-3 px-3 pt-2.5 pb-3 sm:px-4"

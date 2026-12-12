@@ -90,9 +90,9 @@ export function RankLevelCard({
         </p>
       </div>
 
-      <div className="mt-2.5 flex flex-nowrap items-center gap-2">
+      <div className="mt-2.5 flex flex-wrap items-stretch gap-2">
         <Dialog.Root>
-          <Dialog.Trigger className="inline-flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-3 whitespace-nowrap text-sm font-medium text-ink transition-colors hover:border-accent">
+          <Dialog.Trigger className="inline-flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-3 text-center text-sm wrap-anywhere font-medium text-ink transition-colors hover:border-accent">
             المستوى التالي
             <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5">
               <path

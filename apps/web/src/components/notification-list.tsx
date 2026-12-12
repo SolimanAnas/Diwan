@@ -17,7 +17,7 @@ function Parts({ line }: { line: NotificationLine }) {
       {line.parts.map((part, index) =>
         part.tone === 'strong' ? (
           <strong key={index} className="font-bold">
-            {part.text}
+            <bdi>{part.text}</bdi>
           </strong>
         ) : part.tone === 'soft' ? (
           <span key={index} className="text-ink-soft">
@@ -80,12 +80,12 @@ export function NotificationList({
                 </span>
               )}
               <span className="min-w-0 flex-1">
-                <span className={`block leading-relaxed ${compact ? 'text-sm' : ''}`}>
+                <span className={`block leading-relaxed wrap-anywhere ${compact ? 'text-sm' : ''}`}>
                   <Parts line={line} />
                 </span>
                 <time
                   dateTime={item.createdAt}
-                  className={`mt-0.5 block text-xs ${item.unread ? 'font-semibold text-accent' : 'text-ink-soft'}`}
+                  className={`mt-0.5 block text-xs ${item.unread ? 'font-semibold text-rubric' : 'text-ink-soft'}`}
                 >
                   {formatRelativeTime(new Date(item.createdAt), now)}
                 </time>

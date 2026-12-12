@@ -2,6 +2,7 @@ import 'server-only';
 import { normalizeForSearch } from '@workspace/arabic';
 import { schema } from '@workspace/db';
 import { and, asc, count, desc, eq, inArray, isNotNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import { type CuratedVerseLookup, pairKey, type VersePair } from './curated-pairs';
 import { getDb } from './db';
 import { CURATED_HERO_VERSE_REFS } from './hero-verses';
 import { citeSource, profileFromRecord, type PoetProfile } from '@workspace/db/poet-profile';
@@ -1314,15 +1315,18 @@ export async function getRandomVerifiedVerse(excludeId?: string): Promise<Featur
 }
 
 /**
- * Which of these (poem slug, verse position) pairs exist in the curated library.
- * The offline archive uses this to tell which of its results are curated verses.
+ * Which pairs are published in the curated library, and the exact text of those actually verified.
  */
-export async function findCuratedVerses(
-  pairs: { slug: string; position: number }[],
-): Promise<Set<string>> {
-  if (pairs.length === 0) return new Set();
+export async function findCuratedVerses(pairs: VersePair[]): Promise<CuratedVerseLookup> {
+  if (pairs.length === 0) return { curated: [], verified: {} };
   const rows = await getDb()
-    .select({ slug: poems.slug, position: verses.position })
+    .select({
+      slug: poems.slug,
+      position: verses.position,
+      sadr: verses.sadr,
+      ajuz: verses.ajuz,
+      verificationStatus: poems.verificationStatus,
+    })
     .from(verses)
     .innerJoin(poems, and(eq(poems.id, verses.poemId), visiblePoem))
     .where(
@@ -1330,5 +1334,12 @@ export async function findCuratedVerses(
         ...pairs.map((pair) => and(eq(poems.slug, pair.slug), eq(verses.position, pair.position))),
       ),
     );
-  return new Set(rows.map((row) => `${row.slug}:${row.position}`));
+  return {
+    curated: rows.map((row) => pairKey(row.slug, row.position)),
+    verified: Object.fromEntries(
+      rows
+        .filter((row) => row.verificationStatus === 'verified')
+        .map((row) => [pairKey(row.slug, row.position), { sadr: row.sadr, ajuz: row.ajuz }]),
+    ),
+  };
 }

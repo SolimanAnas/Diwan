@@ -88,7 +88,10 @@ export function ArchiveBrowse({ poetSort }: { poetSort: PoetSort }) {
   const flat = poetSort === 'era' ? [] : sortPoets(facets.poets, poetSort);
 
   return (
-    <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_18rem]" data-testid="archive-browse">
+    <div
+      className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]"
+      data-testid="archive-browse"
+    >
       <section id="poets" aria-labelledby="poets-heading" className="scroll-mt-20">
         <div className="space-y-3">
           <h2 id="poets-heading" className="font-verse text-2xl font-bold">

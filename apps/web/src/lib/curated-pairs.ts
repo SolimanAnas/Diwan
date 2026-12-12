@@ -7,6 +7,26 @@ export interface VersePair {
   position: number;
 }
 
+export interface VerseText {
+  sadr: string;
+  ajuz: string | null;
+}
+
+export interface CuratedVerseLookup {
+  curated: string[];
+  verified: Record<string, VerseText>;
+}
+
+/** A live verification must cover the displayed wording, not just the same verse position. */
+export function isVerifiedArchiveHit(
+  hit: VerseText & { poemSlug: string; position: number; verificationStatus: string },
+  verified: Readonly<Record<string, VerseText>> | null,
+): boolean {
+  if (!verified) return hit.verificationStatus === 'verified';
+  const live = verified[pairKey(hit.poemSlug, hit.position)];
+  return live?.sadr === hit.sadr && live.ajuz === hit.ajuz;
+}
+
 export const MAX_CURATED_PAIRS = 40;
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 

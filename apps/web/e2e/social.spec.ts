@@ -120,6 +120,7 @@ test.describe('social: publishing, following, replies and moderation', () => {
 
   test('the poet is notified of the follow, the like and the reply', async ({ page }) => {
     await signInWithProfile(page, poet.email, poet.handle, 'شاعر الاختبار');
+    await page.setViewportSize({ width: 320, height: 280 });
     await page.goto('/');
     const expected = [
       'ردّ قارئ ثان عليك: «أبدأ بقفا نبك.»',
@@ -135,6 +136,10 @@ test.describe('social: publishing, following, replies and moderation', () => {
     const panel = page.getByTestId('notification-panel');
     await expect(panel.getByRole('listitem')).toHaveCount(3);
     for (const text of expected) await expect(panel).toContainText(text);
+    const bounds = (await panel.boundingBox())!;
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(280);
     await expect(bell).toHaveAccessibleName('الإشعارات');
     await expect(bell).not.toHaveAttribute('data-unseen');
     await page.keyboard.press('Escape');

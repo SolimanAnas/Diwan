@@ -13,7 +13,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { VerifiedSeal } from '@/components/trust-marks';
 import { Verse } from '@/components/verse';
-import { pairKey } from '@/lib/curated-pairs';
+import { type CuratedVerseLookup, isVerifiedArchiveHit, pairKey } from '@/lib/curated-pairs';
 import { buttonClass } from '@/components/ui/button';
 import { formatCount, formatInteger, POEM_FORMS, VERSE_FORMS } from '@/lib/format';
 import { poemDisplayTitle } from '@/lib/poem-title';
@@ -99,23 +99,28 @@ export function ArchiveResults({ query }: { query: LibraryQuery }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gate.state, key]);
 
-  // Which hits are also curated verses, decided by the server from poem slug + position.
-  // When it cannot be reached (offline, error) the archive's own status is used instead.
-  const [curated, setCurated] = useState<{ key: string; keys: Set<string> | null } | null>(null);
+  // Verify the actual wording when online; when offline, use the installed edition's status.
+  const [liveVerification, setLiveVerification] = useState<{
+    key: string;
+    verified: CuratedVerseLookup['verified'] | null;
+  } | null>(null);
   const hitsSource = settled?.key === key ? settled.result : null;
   useEffect(() => {
     if (!hitsSource || hitsSource.hits.length === 0) return;
     let active = true;
     const pairs = hitsSource.hits.map((hit) => pairKey(hit.poemSlug, hit.position)).join(',');
     fetch(`/api/library/curated?pairs=${encodeURIComponent(pairs)}`)
-      .then((res) => (res.ok ? (res.json() as Promise<{ curated: string[] }>) : null))
-      .then((body) => active && setCurated({ key, keys: body ? new Set(body.curated) : null }))
-      .catch(() => active && setCurated({ key, keys: null }));
+      .then((res) => (res.ok ? (res.json() as Promise<CuratedVerseLookup>) : null))
+      .then(
+        (body) =>
+          active && setLiveVerification({ key, verified: body ? (body.verified ?? {}) : null }),
+      )
+      .catch(() => active && setLiveVerification({ key, verified: null }));
     return () => {
       active = false;
     };
   }, [hitsSource, key]);
-  const curatedKeys = curated?.key === key ? curated.keys : null;
+  const verifiedTexts = liveVerification?.key === key ? liveVerification.verified : null;
 
   const current = settled?.key === key ? settled : null;
   const result = current?.result ?? null;
@@ -150,9 +155,8 @@ export function ArchiveResults({ query }: { query: LibraryQuery }) {
       ) : (
         <ol className="divide-y divide-line">
           {result.hits.map((hit) => {
-            const verified = curatedKeys
-              ? curatedKeys.has(pairKey(hit.poemSlug, hit.position))
-              : hit.verificationStatus === 'verified';
+            const verified = isVerifiedArchiveHit(hit, verifiedTexts);
+            const verifiedLabel = verifiedTexts ? 'موثّق' : 'موثّق في نسخة الأرشيف';
             return (
               <li key={`${hit.poemSlug}-${hit.position}`} className="relative py-6">
                 <Link
@@ -172,9 +176,9 @@ export function ArchiveResults({ query }: { query: LibraryQuery }) {
                 </Link>
                 <p className="relative z-10 mt-3 flex w-fit flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
                   {verified ? (
-                    <span className="inline-flex items-center text-gilt" title="موثّق">
+                    <span className="inline-flex items-center text-gilt" title={verifiedLabel}>
                       <VerifiedSeal className="size-4" />
-                      <span className="sr-only">موثّق</span>
+                      <span className="sr-only">{verifiedLabel}</span>
                     </span>
                   ) : null}
                   {hit.poetSlug ? (

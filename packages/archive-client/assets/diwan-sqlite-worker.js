@@ -333,6 +333,9 @@ async function handleInstall({ manifest, archiveUrl }) {
     const existingSize = sah.getSize();
     if (
       partMeta?.version === manifest.version &&
+      partMeta.compressedBytes === manifest.compressedBytes &&
+      manifest.compressedSha256 &&
+      partMeta.compressedSha256 === manifest.compressedSha256 &&
       existingSize > 0 &&
       existingSize <= manifest.compressedBytes
     ) {
@@ -342,6 +345,7 @@ async function handleInstall({ manifest, archiveUrl }) {
       await writeJsonFile(dir, 'part-meta.json', {
         version: manifest.version,
         compressedBytes: manifest.compressedBytes,
+        compressedSha256: manifest.compressedSha256,
       });
     }
 
@@ -391,8 +395,13 @@ async function handleInstall({ manifest, archiveUrl }) {
       totalBytes: manifest.compressedBytes,
     });
 
-    const hasher = new StreamingSha256();
     const totalSize = sah.getSize();
+    if (totalSize !== manifest.compressedBytes) {
+      // Keep a short partial for the next resume; discard an oversized response.
+      if (totalSize > manifest.compressedBytes) sah.truncate(0);
+      throw new Error('حجم الملف المحمّل لا يطابق الحجم المتوقع.');
+    }
+    const hasher = new StreamingSha256();
     const readBuf = new Uint8Array(262144);
     for (let pos = 0; pos < totalSize;) {
       const n = sah.read(readBuf, { at: pos });

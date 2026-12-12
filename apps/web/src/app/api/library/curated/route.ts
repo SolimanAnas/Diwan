@@ -11,8 +11,5 @@ export async function GET(request: NextRequest) {
   const pairs = parseVersePairs(request.nextUrl.searchParams.get('pairs'));
   if (!pairs) return NextResponse.json({ error: 'invalid_pairs' }, { status: 400 });
   const found = await findCuratedVerses(pairs);
-  return NextResponse.json(
-    { curated: [...found] },
-    { headers: { 'Cache-Control': 'public, max-age=300' } },
-  );
+  return NextResponse.json(found, { headers: { 'Cache-Control': 'public, max-age=300' } });
 }

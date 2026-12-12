@@ -105,7 +105,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-4 sm:px-6 sm:py-8">
       <section className="manuscript-frame p-4 sm:p-6">
-        <div className="flex items-start gap-3.5 sm:gap-5">
+        <div className="flex flex-wrap items-start gap-3.5 sm:flex-nowrap sm:gap-5">
           {isOwner ? (
             <ProfileAvatarPicker
               displayName={profile.displayName}
@@ -126,19 +126,21 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
             </span>
           )}
 
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-40">
             <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-2.5">
               <div className="min-w-0 flex-1 basis-40">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="font-verse text-xl font-bold leading-snug sm:text-2xl">
-                    {profile.displayName}
+                  <h1 className="font-verse text-xl font-bold leading-snug wrap-anywhere sm:text-2xl">
+                    <bdi>{profile.displayName}</bdi>
                   </h1>
                   {!hidden && career.totalDuels > 0 ? (
                     <RankBadge rating={career.rating} showRating size="sm" />
                   ) : null}
                 </div>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-soft sm:text-sm">
-                  <bdi dir="ltr">@{profile.handle}</bdi>
+                  <bdi dir="ltr" className="min-w-0 wrap-anywhere">
+                    @{profile.handle}
+                  </bdi>
                   <span aria-hidden="true">·</span>
                   <span>منذ {formatMonthYear(profile.createdAt)}</span>
                 </p>
@@ -480,7 +482,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
                 <p className="mt-1 text-sm text-ink-soft">
                   أكمل حضورك في المجلس وشارك القراء ما تحب من الشعر:
                 </p>
-                <ul className="mt-4 grid gap-2.5 text-sm sm:grid-cols-2">
+                <ul className="mt-4 grid grid-cols-1 gap-2.5 text-sm wrap-anywhere sm:grid-cols-2">
                   {!avatarUrl ? (
                     <li>
                       <Link

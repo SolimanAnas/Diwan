@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   createReadStream,
   createWriteStream,
@@ -20,7 +20,6 @@ loadRootEnv();
 
 const OUT_DIR = join(process.cwd(), 'dist-sqlite');
 const DB_PATH = join(OUT_DIR, 'diwan.db');
-const GZ_PATH = join(OUT_DIR, 'diwan.db.gz');
 const MANIFEST_PATH = join(OUT_DIR, 'diwan-manifest.json');
 const SCHEMA_VERSION = 1;
 const POEM_BATCH = 500;
@@ -39,7 +38,6 @@ async function sha256File(filePath: string): Promise<string> {
 async function main() {
   mkdirSync(OUT_DIR, { recursive: true });
   rmSync(DB_PATH, { force: true });
-  rmSync(GZ_PATH, { force: true });
 
   const pg = createDatabase(requireDatabaseUrl(), { max: 2 });
   const sqlite = new DatabaseSync(DB_PATH);
@@ -351,7 +349,8 @@ async function main() {
     `);
 
     const generatedAt = new Date().toISOString();
-    const version = generatedAt.slice(0, 10).replace(/-/g, '') + `-${verseCount}`;
+    // Editing the wording or provenance can change the archive without changing the count.
+    const version = `${generatedAt.replace(/[^0-9]/gu, '')}-${randomUUID()}`;
     const insertMeta = sqlite.prepare('INSERT INTO meta (key, value) VALUES (?, ?)');
     insertMeta.run('schema_version', String(SCHEMA_VERSION));
     insertMeta.run('version', version);
@@ -363,19 +362,25 @@ async function main() {
     sqlite.exec('PRAGMA journal_mode = DELETE; VACUUM;');
     sqlite.close();
 
-    console.info('Compressing diwan.db -> diwan.db.gz...');
-    await pipeline(createReadStream(DB_PATH), createGzip({ level: 9 }), createWriteStream(GZ_PATH));
+    const compressedFile = `diwan-${version}.db.gz`;
+    const compressedPath = join(OUT_DIR, compressedFile);
+    console.info(`Compressing diwan.db -> ${compressedFile}...`);
+    await pipeline(
+      createReadStream(DB_PATH),
+      createGzip({ level: 9 }),
+      createWriteStream(compressedPath, { flags: 'wx' }),
+    );
 
-    const [dbSha, gzSha] = await Promise.all([sha256File(DB_PATH), sha256File(GZ_PATH)]);
+    const [dbSha, gzSha] = await Promise.all([sha256File(DB_PATH), sha256File(compressedPath)]);
     const uncompressedBytes = statSync(DB_PATH).size;
-    const compressedBytes = statSync(GZ_PATH).size;
+    const compressedBytes = statSync(compressedPath).size;
 
     const manifest = {
       schemaVersion: SCHEMA_VERSION,
       version,
       generatedAt,
       dbFile: 'diwan.db',
-      compressedFile: 'diwan.db.gz',
+      compressedFile,
       sha256: dbSha,
       compressedSha256: gzSha,
       uncompressedBytes,
