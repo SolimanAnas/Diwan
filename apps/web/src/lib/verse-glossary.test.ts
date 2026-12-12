@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { verseGlossSegments } from './verse-gloss-segments';
 import { getVerseGlosses } from './verse-glossary';
 import { muallaqatGlosses } from './verse-glossary-muallaqat';
+import { mutanabbiGlosses } from './verse-glossary-mutanabbi';
 import { recurringGlosses } from './verse-glossary-recurring';
 
 const slug = 'antara-bin-shaddad-s2-42-113';
@@ -50,7 +51,7 @@ it('chooses the longest phrase and never joins words across punctuation', () => 
   ]);
 });
 
-for (const [poem, verses] of [...muallaqatGlosses, ...recurringGlosses]) {
+for (const [poem, verses] of [...muallaqatGlosses, ...mutanabbiGlosses, ...recurringGlosses]) {
   it(`attaches every new note to its complete verse in ${poem}`, () => {
     const contexts = new Set<string>();
     for (const { sadr, ajuz, glosses } of verses) {
