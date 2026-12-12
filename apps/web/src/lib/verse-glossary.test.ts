@@ -232,3 +232,36 @@ it('renders a single tappable note per verse in the three elegies without changi
     }
   }
 });
+
+it('covers Hatim and Ka’b without replacing the earlier gloss in Banat Suad', async () => {
+  const { hatimGlosses } = await import('./verse-glossary-hatim-amawi-qad-tala');
+  const { kabFullGlosses } = await import('./verse-glossary-kab-banat-suad');
+  const batches = [
+    ['hatim-amawi-qad-tala', hatimGlosses],
+    ['kab-banat-suad', kabFullGlosses],
+  ] as const;
+  expect(batches.map(([, verses]) => verses.length)).toEqual([20, 58]);
+  for (const [slug, verses] of batches) {
+    const keys = new Set<string>();
+    for (const { sadr, ajuz, glosses } of verses) {
+      const key = JSON.stringify([sadr, ajuz]);
+      expect(keys.has(key)).toBe(false);
+      keys.add(key);
+      expect(getVerseGlosses(slug, sadr, ajuz)).toEqual(glosses);
+      expect(getVerseGlosses(slug, sadr, 'شطر من رواية أخرى')).toBeUndefined();
+      for (const half of ['sadr', 'ajuz'] as const) {
+        const text = half === 'sadr' ? sadr : ajuz;
+        const rendered = verseGlossSegments(text, glosses, half);
+        expect(rendered.map(({ text }) => text).join('')).toBe(text);
+        expect(rendered.flatMap(({ gloss }) => (gloss ? [gloss] : []))).toEqual(
+          glosses.filter((gloss) => gloss.half === half),
+        );
+      }
+    }
+  }
+  const existing = recurringGlosses.find(([slug]) => slug === 'kab-banat-suad')?.[1][0];
+  expect(existing).toBeDefined();
+  expect(getVerseGlosses('kab-banat-suad', existing!.sadr, existing!.ajuz)).toEqual(
+    existing!.glosses,
+  );
+});
