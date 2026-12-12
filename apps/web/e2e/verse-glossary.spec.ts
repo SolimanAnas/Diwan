@@ -2,6 +2,18 @@ import { expect, test } from '@playwright/test';
 
 const pilot = '/poems/antara-bin-shaddad-s2-42-113';
 
+test('opens the sourced شرح for التنبال in the al-Mutanabbi reader', async ({ page }) => {
+  await page.goto('/poems/mutanabbi-la-khayla-indaka#v39');
+  const verse = page.locator('#v39');
+  await verse
+    .getByRole('button', { name: /^معنى / })
+    .first()
+    .click();
+  const note = verse.getByRole('region', { name: 'المعنى في هذا البيت' });
+  await expect(note).toContainText('القصير');
+  await expect(note.getByRole('link', { name: /المعري/ })).toBeVisible();
+});
+
 test('opens a difficult word meaning in context, with its reference', async ({ page }) => {
   await page.goto(pilot);
   const verse = page.locator('#v3');
