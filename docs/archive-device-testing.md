@@ -86,3 +86,7 @@ Needs a newer archive version published to R2 (a new file name; see
 
 For any failure: device model, OS version, browser version, the step number, whether the page was in the
 foreground, free storage, a screenshot, and (Android) the console output from `chrome://inspect`.
+
+## Low-storage recovery
+
+If storage runs out during an archive download or update, the web and static workers now return an Arabic message telling the reader to free space and try again. Recognized browser quota and SQLite disk-full errors are covered by automated worker tests. Checksum and network errors remain separate. The change does not alter the download, resume, or activation paths. A physical iPhone low-storage test is still pending.

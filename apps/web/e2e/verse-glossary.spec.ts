@@ -2,6 +2,18 @@ import { expect, test } from '@playwright/test';
 
 const pilot = '/poems/antara-bin-shaddad-s2-42-113';
 
+test('glosses the two senses of حد in the opening of Amuriyya', async ({ page }) => {
+  await page.goto('/poems/abu-tammam-amuriyya#v1');
+  const verse = page.locator('#v1');
+  await verse
+    .getByRole('button', { name: /^معنى / })
+    .first()
+    .click();
+  const note = verse.getByRole('region', { name: 'المعنى في هذا البيت' });
+  await expect(note).toContainText('الفصل بين الجدّ واللعب');
+  await expect(note.getByRole('link', { name: /أبو تمام/ })).toBeVisible();
+});
+
 test('opens the sourced شرح for التنبال in the al-Mutanabbi reader', async ({ page }) => {
   await page.goto('/poems/mutanabbi-la-khayla-indaka#v39');
   const verse = page.locator('#v39');

@@ -1,7 +1,10 @@
 packages:
-  - 'apps/*'
-  - 'packages/*'
+  - apps/*
+  - packages/*
 
 onlyBuiltDependencies:
   - esbuild
   - sharp
+
+patchedDependencies:
+  better-auth@1.7.29: patches/better-auth@1.7.29.patch

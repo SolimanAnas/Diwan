@@ -125,32 +125,38 @@ describe.skipIf(!baseUrl)('ranked matchmaking queue (integration)', () => {
     const u2 = await makeUser('متزامن٢', 1010);
     const u3 = await makeUser('متزامن٣', 1020);
 
-    const results = await Promise.all([
-      matchmaking.enqueueRankedMatch(u1, 'last_letter'),
-      matchmaking.enqueueRankedMatch(u2, 'last_letter'),
-      matchmaking.enqueueRankedMatch(u3, 'last_letter'),
-    ]);
+    try {
+      const joins = await Promise.all([
+        matchmaking.enqueueRankedMatch(u1, 'last_letter'),
+        matchmaking.enqueueRankedMatch(u2, 'last_letter'),
+        matchmaking.enqueueRankedMatch(u3, 'last_letter'),
+      ]);
 
-    const matchedDuels = new Set(
-      results.filter((r) => r.status === 'matched').map((r) => r.duelId),
-    );
-    expect(matchedDuels.size).toBe(1);
-
-    // After settling concurrent joins, exactly 2 players are matched to the 1 duel and 1 is waiting.
-    const polls = await Promise.all([
-      matchmaking.pollRankedQueue(u1),
-      matchmaking.pollRankedQueue(u2),
-      matchmaking.pollRankedQueue(u3),
-    ]);
-    expect(polls.filter((r) => r.status === 'matched')).toHaveLength(2);
-    expect(polls.filter((r) => r.status === 'waiting')).toHaveLength(1);
-
-    // Clean up waiting player
-    await Promise.all([
-      matchmaking.cancelRankedQueue(u1),
-      matchmaking.cancelRankedQueue(u2),
-      matchmaking.cancelRankedQueue(u3),
-    ]);
+      // A join can return waiting while another write is still in flight.
+      // Let the app's normal polling step settle the queue after all writes.
+      await matchmaking.pollRankedQueue(u1);
+      const polls = await Promise.all([
+        matchmaking.pollRankedQueue(u1),
+        matchmaking.pollRankedQueue(u2),
+        matchmaking.pollRankedQueue(u3),
+      ]);
+      const matched = polls.filter((result) => result.status === 'matched');
+      expect(matched).toHaveLength(2);
+      expect(polls.filter((result) => result.status === 'waiting')).toHaveLength(1);
+      const duelIds = new Set(
+        [...joins, ...matched]
+          .filter((result) => result.status === 'matched')
+          .map((result) => result.duelId),
+      );
+      expect(duelIds.size).toBe(1);
+    } finally {
+      // Even if an assertion fails, don't leave a waiting player for the next case.
+      await Promise.all([
+        matchmaking.cancelRankedQueue(u1),
+        matchmaking.cancelRankedQueue(u2),
+        matchmaking.cancelRankedQueue(u3),
+      ]);
+    }
   });
 
   it('handles cancellation, timeout, and stale disconnect cleanup', async () => {
