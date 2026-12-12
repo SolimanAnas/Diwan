@@ -201,7 +201,7 @@ function PoetLine({ poet }: { poet: PoetSummary }) {
     <li className="flex items-center justify-between gap-2 py-1">
       <Link
         href={`/poets/${poet.slug}`}
-        className="block min-h-11 min-w-0 flex-1 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-surface hover:text-ink"
+        className="block min-h-11 min-w-0 flex-1 rounded-lg px-2 py-1.5 wrap-anywhere transition-colors duration-150 hover:bg-surface hover:text-ink"
       >
         <span className="min-w-0 font-verse text-xl font-bold">{poet.nameAr}</span>
         {poet.epithet ? (
@@ -395,7 +395,7 @@ async function Browse({
 
         {muallaqatOrdered.length > 0 ? (
           <details className="group mt-4 rounded-2xl border border-line/80 bg-surface shadow-[0_6px_16px_-12px_rgb(80_55_10/0.3)] transition-colors hover:border-accent">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-1 text-sm font-semibold wrap-anywhere text-ink [&::-webkit-details-marker]:hidden">
               <span className="inline-flex items-center gap-2.5">
                 <span aria-hidden="true" className="size-1.5 rotate-45 bg-accent" />
                 <span>شعراء المعلّقات</span>
@@ -432,7 +432,7 @@ async function Browse({
                 key={slug}
                 className="group rounded-2xl border border-line/80 bg-surface shadow-[0_6px_16px_-12px_rgb(80_55_10/0.3)] transition-colors hover:border-accent"
               >
-                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-1 text-sm font-semibold wrap-anywhere text-ink [&::-webkit-details-marker]:hidden">
                   <span className="inline-flex items-center gap-2.5">
                     <span aria-hidden="true" className="size-1.5 rotate-45 bg-accent" />
                     <span>{eraDisplayName(group.name)}</span>
@@ -555,16 +555,16 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
 
   return (
     <>
-      <section className="library-hero relative mx-auto w-full max-w-[1400px]">
+      <section className="library-hero relative mx-auto grid w-full max-w-[1400px]">
         {/* The whole picture is shown (never cropped); its lower edge fades into the page. */}
         <BannerArt
           src="/brand/library-banner2.webp"
           darkSrc="/brand/library-banner-dark.webp"
           width={1200}
           height={298}
-          className="library-hero-art"
+          className="library-hero-art col-start-1 row-start-1 self-start"
         />
-        <div className="absolute inset-y-0 start-0 flex w-[52%] flex-col justify-center pb-1 pe-3 ps-6 sm:pe-10">
+        <div className="col-start-1 row-start-1 flex w-[52%] min-w-0 flex-col justify-center pt-1 pb-1 pe-3 ps-6 sm:pe-10">
           <h1 className="font-verse text-2xl font-bold leading-tight wrap-anywhere text-[#202B3D] sm:text-5xl dark:text-[#F3E2B3]">
             المكتبة
           </h1>
@@ -573,7 +573,7 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
             <span className="size-1.5 rotate-45 bg-[#A7803F]" />
             <span className="h-px flex-1 bg-[#A7803F]/70" />
           </span>
-          <p className="text-[0.75rem] leading-snug text-[#202B3D]/90 sm:text-lg dark:text-[#E6D5A8]">
+          <p className="text-[0.75rem] leading-snug wrap-anywhere text-[#202B3D]/90 sm:text-lg dark:text-[#E6D5A8]">
             شعر موثّق بنسبته ومرجعه، تبحث فيه وتتصفّحه.
           </p>
         </div>
