@@ -171,6 +171,7 @@ scrapper/
 apps/pages/out
 apps/pages/public/brand
 apps/pages/public/sqlite
+apps/pages/public/diwan-sqlite-worker.js
 apps/pages/public/favicon.ico
 
 # Code graph tooling output (generated, not source)
