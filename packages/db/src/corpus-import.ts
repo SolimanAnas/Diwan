@@ -112,6 +112,24 @@ export function parseCorpusFile(input: unknown, label = 'corpus file'): CorpusFi
   return result.data;
 }
 
+/**
+ * Narrow a corpus to the named poems and only the poets and sources they cite, so one batch can
+ * be imported without re-upserting the rest of its file. Throws for a key the corpus lacks.
+ */
+export function selectPoems(corpus: CorpusFile, poemKeys: readonly string[]): CorpusFile {
+  const wanted = new Set(poemKeys);
+  const poems = corpus.poems.filter((poem) => wanted.has(poem.key));
+  const missing = poemKeys.filter((key) => !poems.some((poem) => poem.key === key));
+  if (missing.length > 0) throw new Error(`Poems not in this corpus: ${missing.join(', ')}`);
+  const poetKeys = new Set(poems.flatMap((poem) => (poem.poet ? [poem.poet] : [])));
+  const sourceKeys = new Set(poems.map((poem) => poem.source));
+  return {
+    sources: corpus.sources.filter((source) => sourceKeys.has(source.key)),
+    poets: corpus.poets.filter((poet) => poetKeys.has(poet.key)),
+    poems,
+  };
+}
+
 function duplicates(values: readonly string[]): string[] {
   const seen = new Set<string>();
   const dupes = new Set<string>();
