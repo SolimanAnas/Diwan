@@ -234,8 +234,8 @@ function NamedPoemLine({ poem }: { poem: NamedPoem }) {
 async function Results({ query }: { query: LibraryQuery }) {
   const [result, poets, namedPoems] = await Promise.all([
     searchVerses(query),
-    searchPoets(query.qNorm),
-    query.page === 1 ? searchPoemsByName(query.qNorm) : Promise.resolve([]),
+    searchPoets(query.qNorm, query.era),
+    query.page === 1 ? searchPoemsByName(query.qNorm, query.era) : Promise.resolve([]),
   ]);
   const filtered = Boolean(query.era || query.meter || query.rhyme || query.start || query.poet);
 

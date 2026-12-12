@@ -52,6 +52,29 @@ test.describe('library', () => {
     await expect(page.locator('#poets summary', { hasText: 'شعراء المعلّقات' })).toHaveCount(0);
   });
 
+  test('keeps the corrected poet era in the index, profile, and search filters', async ({
+    page,
+  }) => {
+    await page.goto('/library');
+    const ayyubid = page.locator('#poets details').filter({
+      has: page.locator('summary', { hasText: 'العصر الأيوبي' }),
+    });
+    await ayyubid.locator('summary').click();
+    const poet = ayyubid.locator('a[href="/poets/ibn-al-farid"]');
+    await expect(poet).toBeVisible();
+    const abbasid = page.locator('#poets details').filter({
+      has: page.locator('summary', { hasText: 'العصر العباسي' }),
+    });
+    await expect(abbasid.locator('a[href="/poets/ibn-al-farid"]')).toHaveCount(0);
+    await poet.click();
+    await expect(page.getByText('العصر الأيوبي', { exact: true }).first()).toBeVisible();
+
+    await page.goto('/library?era=ayyubid&poet=ibn-al-farid');
+    expect(await resultCount(page)).toBeGreaterThan(0);
+    await page.goto('/library?era=abbasid&poet=ibn-al-farid');
+    await expect(resultsHeading(page)).toHaveText('لا نتائج');
+  });
+
   test('finds a verse typed without diacritics and with spelling variants', async ({ page }) => {
     await page.goto('/library');
     await page
