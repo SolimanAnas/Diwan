@@ -10,6 +10,7 @@ import { ReadingFontScope } from '@/components/reading-font-scope';
 import { ShareButton } from '@/components/share-button';
 import { Verse } from '@/components/verse';
 import { formatCount, formatInteger, VERSE_FORMS } from '@/lib/format';
+import type { VerseGloss } from '@/lib/verse-gloss-segments';
 import { poemDisplayTitle } from '@/lib/poem-title';
 
 export interface ReaderVerse {
@@ -18,6 +19,7 @@ export interface ReaderVerse {
   sourceLine: number | null;
   sadr: string;
   ajuz: string | null;
+  glosses?: VerseGloss[];
 }
 
 export interface ReaderPoemLink {
@@ -224,6 +226,11 @@ export function PoemReader({
 
           <p className="border-b border-line/50 pb-2 text-center text-xs text-ink-soft">
             اضغط مطوّلًا على أي بيت لحفظه أو مشاركته بطاقةً
+            {poem.verses.some((verse) => verse.glosses?.length) ? (
+              <span className="mt-1 block">
+                اضغط على الكلمة التي تحتها خط لقراءة معناها في البيت.
+              </span>
+            ) : null}
           </p>
 
           <ol className="divide-y divide-line/60" aria-label="الأبيات">
@@ -265,6 +272,7 @@ export function PoemReader({
                     )}
                     <Verse
                       verseId={curated ? verse.id : undefined}
+                      glosses={verse.glosses}
                       sadr={verse.sadr}
                       ajuz={verse.ajuz}
                       poetName={poem.poetName}

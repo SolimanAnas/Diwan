@@ -1,0 +1,53 @@
+import { expect, test } from '@playwright/test';
+
+const pilot = '/poems/antara-bin-shaddad-s2-42-113';
+
+test('opens a difficult word meaning in context, with its reference', async ({ page }) => {
+  await page.goto(pilot);
+  const verse = page.locator('#v3');
+  const first = verse.getByRole('button', { name: 'معنى يَومَ كَريهَةٍ' });
+  const next = verse.getByRole('button', { name: 'معنى الجَحفَلِ' });
+
+  await expect(first).toHaveAttribute('aria-expanded', 'false');
+  await first.click();
+  await expect(verse.getByRole('region', { name: 'المعنى في هذا البيت' })).toContainText(
+    'يوم قتال شديد',
+  );
+  await expect(first).toHaveAttribute('aria-expanded', 'true');
+  await next.focus();
+  await page.keyboard.press('Enter');
+  await expect(verse.getByRole('region', { name: 'المعنى في هذا البيت' })).toContainText(
+    'الجيش الكبير',
+  );
+  await expect(verse.getByRole('link', { name: 'لسان العرب، مادة جحفل' })).toBeVisible();
+  await expect(first).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('Escape');
+  await expect(next).toHaveAttribute('aria-expanded', 'false');
+
+  await verse.getByRole('link', { name: /افتح البيت/ }).click();
+  await expect(page).toHaveURL(/\/verses\//);
+  await page.getByRole('button', { name: 'معنى الجَحفَلِ' }).click();
+  await expect(page.getByRole('region', { name: 'المعنى في هذا البيت' })).toContainText(
+    'الجيش الكبير',
+  );
+});
+
+test('unannotated poems keep the plain reading experience', async ({ page }) => {
+  await page.goto('/poems/mutanabbi-ala-qadr');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^معنى / })).toHaveCount(0);
+});
+
+test('a multi-word expression opens as one gloss without changing the verse', async ({ page }) => {
+  await page.goto('/poems/imru-al-qays-muallaqa');
+  const verse = page.locator('#v1');
+  const half = verse.locator('.verse-ajuz');
+  const original = await half.textContent();
+  const phrase = half.getByRole('button');
+  await expect(phrase).toHaveCount(1);
+  await phrase.click();
+  await expect(verse.getByRole('region', { name: 'المعنى في هذا البيت' })).toContainText(
+    'طرف الرمل',
+  );
+  await expect(half).toHaveText(original!);
+});
