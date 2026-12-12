@@ -2,10 +2,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
-const workers = [
-  '../../../../packages/archive-client/assets/diwan-sqlite-worker.js',
-  '../../../pages/public/diwan-sqlite-worker.js',
-];
+const worker = '../../../../packages/archive-client/assets/diwan-sqlite-worker.js';
 
 async function failInstall(worker: string, error: Error) {
   const replies: unknown[] = [];
@@ -29,30 +26,28 @@ async function failInstall(worker: string, error: Error) {
   return replies;
 }
 
-for (const worker of workers) {
-  describe(worker, () => {
-    it.each([
-      Object.assign(new Error('An operation failed'), { name: 'QuotaExceededError' }),
-      Object.assign(new Error('Writing archive'), { code: 'ENOSPC' }),
-      Object.assign(new Error('SQLite write failed'), { resultCode: 13 }),
-      new Error('database or disk is full'),
-    ])('gives an Arabic recovery message when installation runs out of space', async (error) => {
-      expect(await failInstall(worker, error)).toEqual([
-        {
-          id: 1,
-          ok: false,
-          error:
-            'المساحة التخزينية غير كافية لإكمال تنزيل الأرشيف أو تحديثه. حرّر بعض المساحة ثم أعد المحاولة.',
-        },
-      ]);
-    });
-
-    it('does not label a checksum or network failure as low storage', async () => {
-      for (const message of ['فشل التحقق من سلامة الملف المحمّل (SHA-256).', 'Failed to fetch']) {
-        expect(await failInstall(worker, new Error(message))).toEqual([
-          { id: 1, ok: false, error: message },
-        ]);
-      }
-    });
+describe('shared archive worker', () => {
+  it.each([
+    Object.assign(new Error('An operation failed'), { name: 'QuotaExceededError' }),
+    Object.assign(new Error('Writing archive'), { code: 'ENOSPC' }),
+    Object.assign(new Error('SQLite write failed'), { resultCode: 13 }),
+    new Error('database or disk is full'),
+  ])('gives an Arabic recovery message when installation runs out of space', async (error) => {
+    expect(await failInstall(worker, error)).toEqual([
+      {
+        id: 1,
+        ok: false,
+        error:
+          'المساحة التخزينية غير كافية لإكمال تنزيل الأرشيف أو تحديثه. حرّر بعض المساحة ثم أعد المحاولة.',
+      },
+    ]);
   });
-}
+
+  it('does not label a checksum or network failure as low storage', async () => {
+    for (const message of ['فشل التحقق من سلامة الملف المحمّل (SHA-256).', 'Failed to fetch']) {
+      expect(await failInstall(worker, new Error(message))).toEqual([
+        { id: 1, ok: false, error: message },
+      ]);
+    }
+  });
+});

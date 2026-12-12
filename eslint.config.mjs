@@ -11,6 +11,7 @@ export default tseslint.config(
       '**/.next-e2e/**',
       'apps/pages/out/**',
       'apps/pages/public/sqlite/**',
+      'apps/pages/public/diwan-sqlite-worker.js',
       'apps/web/public/sqlite/**',
       'apps/web/public/diwan-sqlite-worker.js',
       'packages/archive-client/assets/**',

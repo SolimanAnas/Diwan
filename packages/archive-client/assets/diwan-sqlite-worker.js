@@ -697,15 +697,17 @@ function handleFacets() {
   return facetsCache;
 }
 
-function handleGetPoet(slug, page = 1, pageSize = 50) {
+function handleGetPoet(slug, page, pageSize = 50) {
   const poet = queryOne(
     `SELECT pt.*, e.name_ar AS eraName FROM poets pt LEFT JOIN eras e ON e.slug = pt.era_slug WHERE pt.slug = ?`,
     [slug],
   );
   if (!poet) return null;
   const total = queryOne('SELECT COUNT(*) AS n FROM poems WHERE poet_id = ?', [poet.id])?.n ?? 0;
-  const size = Math.min(Math.max(Number(pageSize) || 50, 1), 200);
-  const offset = (Math.max(Number(page) || 1, 1) - 1) * size;
+  // Pages sends only the slug and renders the full list. Keep that contract
+  // for cached static clients; the web client always requests a page.
+  const size = page === undefined ? -1 : Math.min(Math.max(Number(pageSize) || 50, 1), 200);
+  const offset = page === undefined ? 0 : (Math.max(Number(page) || 1, 1) - 1) * size;
   // The page is cut first, then the per-poem counts and first verses are read for those
   // rows only, so a poet with thousands of poems costs one page of work, not all of them.
   const poems = queryRows(
