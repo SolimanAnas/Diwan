@@ -6,12 +6,14 @@ import type { DuelView } from '@/lib/duels/shared';
 
 /**
  * Turns changes in the duel (as the server reports them) into foley cues. Nothing is played
- * for the state the page opens with, except the opening knock of a duel that has just begun.
+ * for the state the page opens with, except the opening announcement of a duel that has just begun.
  */
 export function useDuelSounds(view: DuelView, offset: number) {
   const prev = useRef<DuelView | null>(null);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const latest = useRef({ view, offset });
+  const opening = useRef(0);
+  const warnedTurn = useRef<string | null>(null);
   useEffect(() => {
     latest.current = { view, offset };
   });
@@ -32,6 +34,7 @@ export function useDuelSounds(view: DuelView, offset: number) {
       events.forEach((name) => document.removeEventListener(name, unlock));
       pending.forEach(clearTimeout);
       pending.clear();
+      opening.current += 1;
       duelSound.setMicActive(false);
       duelSound.stopAll();
     };
@@ -50,15 +53,31 @@ export function useDuelSounds(view: DuelView, offset: number) {
     const before = prev.current;
     prev.current = view;
     const mySeat = view.viewerSeat;
+    const playOpening = () => {
+      const request = ++opening.current;
+      void duelSound.preload().then(() => {
+        const current = latest.current.view;
+        if (
+          request === opening.current &&
+          current.id === view.id &&
+          current.status === 'active' &&
+          current.history.length === 0 &&
+          current.turn?.number === 1 &&
+          Date.parse(current.turn.deadline) - (Date.now() + latest.current.offset) >= 10_000
+        ) {
+          duelSound.play('matchStart');
+        }
+      });
+    };
 
     if (!before) {
       if (view.status === 'active' && view.history.length === 0 && view.turn?.number === 1) {
-        duelSound.play('matchStart');
+        playOpening();
       }
     } else {
       let turnSound = false;
       if (before.status === 'lobby' && view.status === 'active') {
-        duelSound.play('matchStart');
+        playOpening();
         turnSound = true;
       }
 
@@ -116,7 +135,22 @@ export function useDuelSounds(view: DuelView, offset: number) {
     if (!ticking || !deadline) return;
     let lastSecond = Infinity;
     const timer = setInterval(() => {
-      const left = Math.ceil((Date.parse(deadline) - (Date.now() + latest.current.offset)) / 1000);
+      const current = latest.current.view;
+      const remaining = Date.parse(deadline) - (Date.now() + latest.current.offset);
+      const warningKey = `${current.id}:${current.turn?.number}`;
+      if (
+        remaining > 0 &&
+        remaining < 10_000 &&
+        current.status === 'active' &&
+        current.turn?.deadline === deadline &&
+        current.turn.phase === 'reciting' &&
+        current.turn.seat === current.viewerSeat &&
+        warnedTurn.current !== warningKey
+      ) {
+        warnedTurn.current = warningKey;
+        duelSound.play('countdownWarning', { haptic: false });
+      }
+      const left = Math.ceil(remaining / 1000);
       if (left >= 1 && left <= 10 && left < lastSecond) {
         lastSecond = left;
         duelSound.play('countdownTick', { haptic: left <= 5 });

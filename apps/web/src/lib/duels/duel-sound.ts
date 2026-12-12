@@ -1,6 +1,6 @@
 /**
  * Tactile, strictly non-musical foley for the duel room (parchment, wood, quill, wax seal,
- * leather, hourglass sand). Real clips from `/sounds/duel/` are used when the manifest lists
+ * leather, hourglass sand), plus two spoken cues. Real clips from `/sounds/duel/` are used when the manifest lists
  * them; otherwise each cue is synthesised from filtered noise bursts only. There are no
  * oscillators anywhere in this file: nothing here can produce a pitched tone.
  */
@@ -13,6 +13,7 @@ export type DuelSoundEvent =
   | 'versePending'
   | 'opponentVerse'
   | 'mistake'
+  | 'countdownWarning'
   | 'countdownTick'
   | 'timeExpired'
   | 'win'
@@ -31,6 +32,7 @@ const DURATION: Record<DuelSoundEvent, number> = {
   versePending: 220,
   opponentVerse: 180,
   mistake: 200,
+  countdownWarning: 0,
   countdownTick: 75,
   timeExpired: 240,
   win: 650,
@@ -45,6 +47,7 @@ const HAPTIC: Record<DuelSoundEvent, number[]> = {
   versePending: [12, 30, 12],
   opponentVerse: [12],
   mistake: [35, 35, 35],
+  countdownWarning: [],
   countdownTick: [8],
   timeExpired: [50, 30, 50],
   win: [25, 45, 25, 45, 50],
@@ -146,6 +149,8 @@ const RECIPES: Record<DuelSoundEvent, Hit[]> = {
     { at: 0, dur: 0.19, filter: 'lowpass', f0: 260, q: 0.5, gain: 1 },
     { at: 0, dur: 0.05, filter: 'lowpass', f0: 900, q: 0.5, gain: 0.4 },
   ],
+  // Spoken only; do not synthesize a warning if the recording is unavailable.
+  countdownWarning: [],
   // A grain of sand, a dry wood tick.
   countdownTick: [
     { at: 0, dur: 0.03, filter: 'bandpass', f0: 3000, q: 0.9, gain: 0.26 },
@@ -193,6 +198,7 @@ class DuelSoundManager {
   private preloading: Promise<void> | null = null;
   private noise = new Map<'white' | 'pink', AudioBuffer>();
   private active = new Set<AudioScheduledSourceNode>();
+  private speaking: AudioBufferSourceNode | null = null;
   private waiters = new Set<() => void>();
   private lastPlayed = new Map<DuelSoundEvent, number>();
   private busyUntil = 0;
@@ -269,7 +275,7 @@ class DuelSoundManager {
       if (!ctx) return;
       let manifest: Manifest = {};
       try {
-        const response = await fetch(`${BASE}/manifest.json`, { cache: 'force-cache' });
+        const response = await fetch(`${BASE}/manifest.json`, { cache: 'no-cache' });
         if (response.ok) manifest = ((await response.json()) as { files?: Manifest }).files ?? {};
       } catch {
         return;
@@ -297,6 +303,14 @@ class DuelSoundManager {
     this.micActive = isActive;
   }
 
+  /** Give a player the microphone promptly, even in the middle of an announcement. */
+  prepareForRecording(): Promise<void> {
+    this.micActive = true;
+    if (!this.speaking) return this.whenIdle();
+    this.stopAll();
+    return new Promise((resolve) => setTimeout(resolve, 130));
+  }
+
   // ---- playback -----------------------------------------------------------
 
   /**
@@ -320,6 +334,10 @@ class DuelSoundManager {
 
     try {
       const buffer = this.buffers.get(event);
+      const spoken = event === 'matchStart' || event === 'countdownWarning';
+      if (event === 'countdownWarning' && !buffer) return;
+      // Preserve timer haptics, but keep ticks and another announcement out of the voice.
+      if (this.speaking && (event === 'countdownTick' || spoken)) return;
       const length = buffer ? buffer.duration * 1000 : DURATION[event];
       this.busyUntil = Math.max(this.busyUntil, time + length);
       if (buffer) {
@@ -328,6 +346,12 @@ class DuelSoundManager {
         source.connect(master);
         this.track(source);
         source.start();
+        if (spoken) {
+          this.speaking = source;
+          source.addEventListener('ended', () => {
+            if (this.speaking === source) this.speaking = null;
+          });
+        }
       } else {
         this.synthesize(ctx, master, event);
       }
@@ -367,6 +391,7 @@ class DuelSoundManager {
       }
     }
     this.active.clear();
+    this.speaking = null;
     this.busyUntil = 0;
     [...this.waiters].forEach((done) => done());
   }
