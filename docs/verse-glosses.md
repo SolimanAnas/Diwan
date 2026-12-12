@@ -2,6 +2,8 @@
 
 The Ma‘arri and al-Wahidi batch adds 60 notes across «لا خيل عندك تهديها» (46), «أريك الرضا» (10), and «إذا غامرت في شرف مروم» (4), preserving both halves of the live editions.
 
+The classical-excerpts batch covers the publicly visible versions of «عمورية» (13), «أراك عصي الدمع» (9), and «البردة» (9), with original Arabic glosses and links to verse and lexical references. It does not publish the longer corpus versions.
+
 Diwan marks selected difficult words and phrases in the curated poem and standalone verse readers. Activating a marked expression opens a short Arabic meaning in the same verse, with a reference. Unannotated verses, search previews, and the downloadable archive keep their existing rendering. This release adds no tables, migrations, external lookup, or writes at reading time.
 
 ## Adding an entry
