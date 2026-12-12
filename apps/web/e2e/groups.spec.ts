@@ -60,20 +60,24 @@ test.describe('open groups', () => {
     await page.getByRole('link', { name: 'انشر في المجموعة' }).click();
     await expect(page.getByTestId('composer-group')).toContainText(name);
     await page.getByText('خاطرة', { exact: true }).click();
-    await page.getByLabel('خاطرتك').fill('من يحفظ مطلع قصيدة الخيل والليل؟');
+    const thought = 'من يحفظ مطلع قصيدة الخيل والليل؟';
+    await page.getByLabel('خاطرتك').fill(thought);
     await page.getByRole('button', { name: 'انشر', exact: true }).click();
     await expect(page).toHaveURL(/\/posts\//u);
-    await expect(page.getByTestId('post-group').first()).toContainText(name);
+    const postPath = new URL(page.url()).pathname;
+    const groupPath = new URL(groupUrl).pathname;
+    const groupBadge = page.getByRole('link', { name: `في «${name}»`, exact: true });
+    await expect(groupBadge.and(page.getByTestId('post-group'))).toHaveAttribute('href', groupPath);
 
-    // The group's page lists it; so does the general majlis, with the group's name on it.
+    // Match the visible card for this post, not text that other runs also publish.
+    const post = page.getByRole('article').filter({
+      has: page.getByRole('link').and(page.locator(`a[href="${postPath}"]`)),
+    });
     await page.goto(groupUrl);
-    await expect(page.getByText('من يحفظ مطلع قصيدة الخيل والليل؟')).toBeVisible();
+    await expect(post.getByText(thought, { exact: true })).toBeVisible();
     await page.goto('/feed');
-    await expect(
-      page
-        .locator('article', { hasText: 'من يحفظ مطلع قصيدة الخيل والليل؟' })
-        .getByTestId('post-group'),
-    ).toContainText(name);
+    await expect(post.getByText(thought, { exact: true })).toBeVisible();
+    await expect(post.getByTestId('post-group').and(groupBadge)).toHaveAttribute('href', groupPath);
 
     // Leaving works.
     await page.goto(groupUrl);
