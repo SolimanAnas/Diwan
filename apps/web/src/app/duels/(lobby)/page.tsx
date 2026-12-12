@@ -11,8 +11,9 @@ import { getDb } from '@/lib/db';
 import { formatInteger, formatRelativeTime } from '@/lib/format';
 import { MODE_LABELS } from '@/lib/duels/shared';
 import { listMyDuels, type DuelListItem } from '@/lib/duels/view';
-import { requireProfile } from '@/lib/viewer';
+import { getViewer } from '@/lib/viewer';
 import { DuelHub } from './duel-hub';
+import { GuestDuel } from './guest-duel';
 
 export const metadata: Metadata = { title: 'السجال' };
 
@@ -79,8 +80,36 @@ const STEPS = [
   'ما لم نوثّقه يُعرض على خصمك ليقبله أو يعترض عليه، ولا يُحتسب عليك خطأً لمجرد أننا لم نتعرّف عليه.',
 ];
 
+function DuelBanner() {
+  return (
+    <PageHero
+      src="/brand/duels-banner-v2.webp"
+      darkSrc="/brand/duels-banner-dark.webp"
+      width={2000}
+      height={496}
+      quality={92}
+      title="السجال"
+      tagline="اختبر حصيلتك الشعرية"
+      centered
+      titleClassName="font-thuluth"
+    />
+  );
+}
+
 export default async function DuelsPage() {
-  const viewer = await requireProfile('/duels');
+  const viewer = await getViewer();
+  if (!viewer?.profile) {
+    return (
+      <>
+        <DuelBanner />
+        <div className="mx-auto w-full max-w-2xl px-4 pb-8 pt-2 sm:px-6">
+          <GuestDuel
+            continueHref={viewer ? '/onboarding?next=%2Fduels' : '/sign-in?next=%2Fduels'}
+          />
+        </div>
+      </>
+    );
+  }
   const [duels, [stats]] = await Promise.all([
     listMyDuels(viewer.user.id),
     getDb()
@@ -144,17 +173,7 @@ export default async function DuelsPage() {
           duels: duels.map((duel) => ({ ...duel, updatedAt: duel.updatedAt.toISOString() })),
         }}
       />
-      <PageHero
-        src="/brand/duels-banner-v2.webp"
-        darkSrc="/brand/duels-banner-dark.webp"
-        width={2000}
-        height={496}
-        quality={92}
-        title="السجال"
-        tagline="اختبر حصيلتك الشعرية"
-        centered
-        titleClassName="font-thuluth"
-      />
+      <DuelBanner />
       <div className="mx-auto w-full max-w-2xl px-4 pb-8 pt-2 sm:px-6">
         {nextTurn ? (
           <Link
