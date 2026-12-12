@@ -114,6 +114,17 @@ Rollout: [#70](https://github.com/SolimanAnas/Diwan/pull/70).
 
 Rollout: [#71](https://github.com/SolimanAnas/Diwan/pull/71).
 
-**Total: 38 readers, 1,542 verified live verses.**
+## جرير وابن خفاجة وابن نباتة
+
+| Poem                                                                                  | Live verses |
+| ------------------------------------------------------------------------------------- | ----------: |
+| [بان الخليط](https://diwanlibrary.com/poems/jarir-ban-al-khalit)                      |           8 |
+| [أجبت وقد نادى الغرام](https://diwanlibrary.com/poems/ibn-khafaja-ajabtu-wa-qad-nada) |          10 |
+| [أجبت منادي الحب](https://diwanlibrary.com/poems/ibn-nubata-ajabtu-munadi)            |          28 |
+| **Subtotal**                                                                          |      **46** |
+
+Rollout: [#72](https://github.com/SolimanAnas/Diwan/pull/72).
+
+**Total: 41 readers, 1,588 verified live verses.**
 
 After deploying a glossary batch, check each live reader and add it here only when every verse has a gloss button. The [editorial workflow](./verse-glosses.md) explains how to prepare and review new entries.
