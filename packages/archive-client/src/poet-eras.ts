@@ -44,6 +44,12 @@ export const POET_ERA_CORRECTIONS: Readonly<Record<string, keyof typeof POET_ERA
   's2-poet-1191': 'abbasid', // حماد عجرد
   's2-poet-10020': 'abbasid', // العماني الراجز
   's2-poet-75': 'early-islamic', // النابغة الجعدي
+  's2-poet-824': 'andalusian', // ابن الحداد الأندلسي
+  's2-poet-874': 'andalusian', // ابن حريق البلنسي
+  's2-poet-37': 'jahili', // دريد بن الصمة
+  's2-poet-50': 'jahili', // أمية بن أبي الصلت
+  's2-poet-400': 'jahili', // صيفي بن الأسلت
+  's2-poet-47': 'jahili', // الأعشى الكبير (the same poet as al-asha, already jahili)
   'baha-al-din-zuhayr': 'ayyubid',
   'ibn-al-farid': 'ayyubid',
 };
