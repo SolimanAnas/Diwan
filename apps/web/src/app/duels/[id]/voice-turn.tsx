@@ -128,7 +128,7 @@ export function VoiceTurn({
   const recorder = useVoiceRecorder({
     maxSeconds: MAX_RECORDING_SECONDS,
     maxBytes: MAX_RECORDING_BYTES,
-    beforeStart: () => duelSound.whenIdle(130),
+    beforeStart: () => duelSound.prepareForRecording(),
     onLiveChange: (live) => duelSound.setMicActive(live),
     onDone: (recorded) => {
       setLocked(false);
@@ -176,7 +176,12 @@ export function VoiceTurn({
 
   async function startRecording() {
     cancelOnStart.current = false;
-    const started = await recorder.start();
+    let started = false;
+    try {
+      started = await recorder.start();
+    } finally {
+      if (!started) duelSound.setMicActive(false);
+    }
     if (!started) {
       setLocked(false);
       return;

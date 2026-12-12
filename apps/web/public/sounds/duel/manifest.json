@@ -1,3 +1,6 @@
 {
-  "files": {}
+  "files": {
+    "matchStart": ["opus", "mp3"],
+    "countdownWarning": ["opus", "mp3"]
+  }
 }
