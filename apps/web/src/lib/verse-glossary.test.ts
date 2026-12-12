@@ -321,3 +321,29 @@ it('keeps both halves intact while rendering 90 new contextual meanings', async 
     }
   }
 });
+
+it('binds all 84 language and teaching meanings without changing the text', async () => {
+  const { hafizLanguageGlosses } = await import('./verse-glossary-hafiz-ibrahim-s2-126-160');
+  const { shawqiTeacherGlosses } = await import('./verse-glossary-shawqi-qum-lil-muallim');
+  const batches = [
+    ['hafiz-ibrahim-s2-126-160', hafizLanguageGlosses],
+    ['shawqi-qum-lil-muallim', shawqiTeacherGlosses],
+  ] as const;
+
+  expect(batches.map(([, verses]) => verses.length)).toEqual([18, 66]);
+  for (const [slug, verses] of batches) {
+    for (const { sadr, ajuz, glosses } of verses) {
+      expect(glosses).toHaveLength(1);
+      expect(getVerseGlosses(slug, sadr, ajuz)).toEqual(glosses);
+      expect(getVerseGlosses(slug, 'شطر آخر', ajuz)).toBeUndefined();
+      for (const half of ['sadr', 'ajuz'] as const) {
+        const text = half === 'sadr' ? sadr : ajuz;
+        const rendered = verseGlossSegments(text, glosses, half);
+        expect(rendered.map(({ text }) => text).join('')).toBe(text);
+        expect(rendered.flatMap(({ gloss }) => (gloss ? [gloss] : []))).toEqual(
+          glosses.filter((gloss) => gloss.half === half),
+        );
+      }
+    }
+  }
+});
