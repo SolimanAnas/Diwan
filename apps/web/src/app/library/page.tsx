@@ -564,7 +564,7 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
           height={298}
           className="library-hero-art col-start-1 row-start-1 self-start"
         />
-        <div className="col-start-1 row-start-1 flex w-[52%] min-w-0 flex-col justify-center pt-1 pb-1 pe-3 ps-6 sm:pe-10">
+        <div className="col-start-1 row-start-1 z-10 flex w-[52%] min-w-0 flex-col justify-center pt-1 pb-1 pe-3 ps-6 sm:pe-10">
           <h1 className="font-verse text-2xl font-bold leading-tight wrap-anywhere text-[#202B3D] sm:text-5xl dark:text-[#F3E2B3]">
             المكتبة
           </h1>
