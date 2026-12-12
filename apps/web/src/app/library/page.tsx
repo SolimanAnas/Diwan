@@ -70,7 +70,7 @@ function SearchForm({
 
   return (
     <form action="/library" method="get" role="search" className="relative">
-      <div className="flex items-center gap-2.5 pe-[3.5rem]">
+      <div className="flex items-center gap-2.5 pe-[min(3.5rem,64px)]">
         <label htmlFor="library-q" className="sr-only">
           ابحث في المكتبة
         </label>
@@ -83,12 +83,12 @@ function SearchForm({
             placeholder="ابحث عن بيت، شاعر، أو قصيدة"
             enterKeyHint="search"
             autoComplete="off"
-            className="min-h-12 w-full rounded-full border border-line bg-surface ps-11 pe-11 text-[0.9rem] text-ink shadow-[0_2px_8px_-4px_color-mix(in_srgb,var(--color-ink)_35%,transparent)] placeholder:text-ink-soft/80 hover:border-ink-soft focus:border-accent sm:text-lg"
+            className="min-h-12 w-full rounded-full border border-line bg-surface ps-[min(2.75rem,54px)] pe-[min(2.75rem,54px)] text-[0.9rem] text-ink shadow-[0_2px_8px_-4px_color-mix(in_srgb,var(--color-ink)_35%,transparent)] placeholder:text-ink-soft hover:border-ink-soft focus:border-accent sm:text-lg"
           />
           <button
             type="submit"
             aria-label="ابحث"
-            className="absolute start-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-ink hover:bg-selected"
+            className="absolute start-[min(0.25rem,4px)] top-1/2 grid size-[min(2.25rem,44px)] -translate-y-1/2 place-items-center rounded-full text-ink hover:bg-selected"
           >
             <svg
               viewBox="0 0 24 24"
@@ -108,7 +108,7 @@ function SearchForm({
       <details className="group" open={activeFilterCount > 0 || undefined}>
         <summary
           aria-label="خيارات التصفية"
-          className="absolute end-0 top-0 grid size-12 cursor-pointer list-none place-items-center rounded-2xl border border-line bg-surface text-ink shadow-[0_2px_8px_-4px_color-mix(in_srgb,var(--color-ink)_35%,transparent)] hover:border-accent group-open:bg-selected [&::-webkit-details-marker]:hidden"
+          className="absolute end-0 top-0 grid h-12 w-[min(3rem,56px)] cursor-pointer list-none place-items-center rounded-2xl border border-line bg-surface text-ink shadow-[0_2px_8px_-4px_color-mix(in_srgb,var(--color-ink)_35%,transparent)] hover:border-accent group-open:bg-selected [&::-webkit-details-marker]:hidden"
         >
           <svg
             viewBox="0 0 24 24"
@@ -384,7 +384,7 @@ async function Browse({
   const flatSorted = poetSort === 'era' ? [] : sortPoetsList(restPoets, poetSort);
 
   return (
-    <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_18rem]">
+    <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <section id="poets" aria-labelledby="poets-heading" className="scroll-mt-20">
         <div className="space-y-3">
           <h2 id="poets-heading" className="font-verse text-2xl font-bold">
@@ -565,7 +565,7 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
           className="library-hero-art"
         />
         <div className="absolute inset-y-0 start-0 flex w-[52%] flex-col justify-center pb-1 pe-3 ps-6 sm:pe-10">
-          <h1 className="font-verse text-2xl font-bold leading-tight text-[#202B3D] sm:text-5xl dark:text-[#F3E2B3]">
+          <h1 className="font-verse text-2xl font-bold leading-tight wrap-anywhere text-[#202B3D] sm:text-5xl dark:text-[#F3E2B3]">
             المكتبة
           </h1>
           <span aria-hidden="true" className="my-0.5 flex items-center gap-1.5 sm:my-2">

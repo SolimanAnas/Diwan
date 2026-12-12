@@ -11,9 +11,9 @@ import type { PoetRef, Provenance } from '@/lib/library';
 
 function Row({ term, children }: { term: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[5.75rem_1fr] gap-x-3 py-2.5 sm:grid-cols-[9rem_1fr] sm:gap-x-4">
-      <dt className="text-ink-soft">{term}</dt>
-      <dd className="min-w-0 text-ink">{children}</dd>
+    <div className="grid grid-cols-[min(5.75rem,42%)_minmax(0,1fr)] gap-x-3 py-2.5 sm:grid-cols-[min(9rem,42%)_minmax(0,1fr)] sm:gap-x-4">
+      <dt className="wrap-anywhere text-ink-soft">{term}</dt>
+      <dd className="min-w-0 wrap-anywhere text-ink">{children}</dd>
     </div>
   );
 }

@@ -320,12 +320,12 @@
     text-wrap: balance;
   }
 
-  /* Every subtitle line is exactly one line tall, so the titles of side-by-side cards line up. */
+  /* Keep the line rhythm without clipping subtitles when the reader enlarges text. */
   .door-sub > span {
     display: block;
-    height: 1.5em;
+    min-height: 1.5em;
     line-height: 1.5;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   .door-icon {
@@ -1268,10 +1268,11 @@ body:has(.home-hero) .site-header,
     transform: translateY(-100%);
   }
   .majlis-tabs {
+    top: calc(3.5rem + env(safe-area-inset-top));
     transition: top 0.25s ease;
   }
   body:has(.site-header[data-hidden='true']) .majlis-tabs {
-    top: 0;
+    top: env(safe-area-inset-top);
   }
 }
 
@@ -1302,10 +1303,11 @@ body:has(.home-hero) .site-header,
 
 /* The duel's score + timer bar stays pinned; when the site header slides away it moves up to the edge. */
 .turn-bar {
+  top: calc(4.5rem + env(safe-area-inset-top));
   transition: top 0.25s;
 }
 body:has(.site-header[data-hidden='true']) .turn-bar {
-  top: 0.5rem;
+  top: calc(0.5rem + env(safe-area-inset-top));
 }
 
 @keyframes toast-in {

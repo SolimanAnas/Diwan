@@ -1,7 +1,8 @@
 import { normalizeForSearch } from '@workspace/arabic';
-import { createDatabase, type DatabaseHandle } from '@workspace/db';
+import { createDatabase, type DatabaseHandle, schema } from '@workspace/db';
 import { runMigrations } from '@workspace/db/migrate';
 import { dropEverything, seedAll } from '@workspace/db/seed';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type * as Library from './library';
 import { LIBRARY_PAGE_SIZE, parseLibraryQuery } from './library-params';
@@ -30,6 +31,43 @@ describe.skipIf(!baseUrl)('searchVerses (integration)', () => {
 
   afterAll(async () => {
     await handle?.close();
+  });
+
+  it('does not verify a curated verse when its poem is published but unreviewed', async () => {
+    const { findCuratedVerses } = await import('./library');
+    const slug = 'mutanabbi-ala-qadr';
+    const [poem] = await handle.db
+      .select({ id: schema.poems.id, status: schema.poems.verificationStatus })
+      .from(schema.poems)
+      .where(eq(schema.poems.slug, slug));
+    const [verse] = await handle.db
+      .select({
+        position: schema.verses.position,
+        sadr: schema.verses.sadr,
+        ajuz: schema.verses.ajuz,
+      })
+      .from(schema.verses)
+      .where(eq(schema.verses.poemId, poem!.id))
+      .limit(1);
+    const pairs = [{ slug, position: verse!.position }];
+    const key = `${slug}:${verse!.position}`;
+    expect(await findCuratedVerses(pairs)).toEqual({
+      curated: [key],
+      verified: { [key]: { sadr: verse!.sadr, ajuz: verse!.ajuz } },
+    });
+
+    try {
+      await handle.db
+        .update(schema.poems)
+        .set({ verificationStatus: 'unreviewed' })
+        .where(eq(schema.poems.id, poem!.id));
+      expect(await findCuratedVerses(pairs)).toEqual({ curated: [key], verified: {} });
+    } finally {
+      await handle.db
+        .update(schema.poems)
+        .set({ verificationStatus: poem!.status })
+        .where(eq(schema.poems.id, poem!.id));
+    }
   });
 
   it('finds exact normalized verse substring matches', async () => {

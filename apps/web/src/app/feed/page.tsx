@@ -51,7 +51,7 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
       : null;
 
   const tabClass = (active: boolean) =>
-    `inline-flex min-h-11 items-center justify-center border-b-2 px-1 text-base transition-colors duration-150 ${
+    `inline-flex min-h-11 min-w-0 items-center justify-center border-b-2 px-1 text-center text-base wrap-anywhere transition-colors duration-150 ${
       active
         ? 'border-rubric font-semibold text-ink'
         : 'border-transparent text-ink-soft hover:text-ink'

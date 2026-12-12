@@ -17,18 +17,18 @@ interface CorpusStatsProps {
 
 /**
  * Manuscript-styled counter strip for the main screen showing the size of the
- * verified corpus: الأبيات، القصائد، الشعراء.
+ * curated collection: الأبيات، القصائد، الشعراء.
  */
 export function CorpusStats({ verses, poems, poets, trailingSlash = false }: CorpusStatsProps) {
   const suffix = trailingSlash ? '/' : '';
   const items: StatItem[] = [
-    { label: 'الأبيات', value: verses, href: `/library${suffix}` },
+    { label: 'أبيات مختارة', value: verses, href: `/library${suffix}` },
     { label: 'القصائد', value: poems, href: `/library${suffix}` },
     { label: 'الشعراء', value: poets, href: `/library${suffix}#poets` },
   ];
 
   return (
-    <section aria-label="إحصاءات الديوان" className="mx-auto max-w-2xl">
+    <section aria-label="إحصاءات مختارات الديوان" className="mx-auto max-w-2xl">
       <ul className="manuscript-frame grid grid-cols-3 divide-x divide-line/70 overflow-hidden text-center">
         {items.map((item) => (
           <li key={item.label} className="min-w-0">

@@ -195,6 +195,15 @@ function emitProgress(payload) {
   globalThis.postMessage({ type: 'progress', payload });
 }
 
+// The OPFS pool unlinks synchronously. Cleanup must not turn an activated update into an error.
+function safeUnlink(name) {
+  try {
+    poolUtil.unlink(name);
+  } catch {
+    // Best effort; an already-missing file needs no cleanup.
+  }
+}
+
 async function handleInstall({ manifest, archiveUrl }) {
   await ensureRuntime();
 
@@ -209,6 +218,9 @@ async function handleInstall({ manifest, archiveUrl }) {
     const existingSize = sah.getSize();
     if (
       partMeta?.version === manifest.version &&
+      partMeta.compressedBytes === manifest.compressedBytes &&
+      manifest.compressedSha256 &&
+      partMeta.compressedSha256 === manifest.compressedSha256 &&
       existingSize > 0 &&
       existingSize <= manifest.compressedBytes
     ) {
@@ -218,6 +230,7 @@ async function handleInstall({ manifest, archiveUrl }) {
       await writeJsonFile(dir, 'part-meta.json', {
         version: manifest.version,
         compressedBytes: manifest.compressedBytes,
+        compressedSha256: manifest.compressedSha256,
       });
     }
 
@@ -267,8 +280,13 @@ async function handleInstall({ manifest, archiveUrl }) {
       totalBytes: manifest.compressedBytes,
     });
 
-    const hasher = new StreamingSha256();
     const totalSize = sah.getSize();
+    if (totalSize !== manifest.compressedBytes) {
+      // Keep a short partial for the next resume; discard an oversized response.
+      if (totalSize > manifest.compressedBytes) sah.truncate(0);
+      throw new Error('حجم الملف المحمّل لا يطابق الحجم المتوقع.');
+    }
+    const hasher = new StreamingSha256();
     const readBuf = new Uint8Array(262144);
     for (let pos = 0; pos < totalSize;) {
       const n = sah.read(readBuf, { at: pos });
@@ -336,7 +354,7 @@ async function handleInstall({ manifest, archiveUrl }) {
     const verRow = testDb.selectObjects("SELECT value FROM meta WHERE key = 'version'")[0];
     if (!verRow || verRow.value !== manifest.version) {
       testDb.close();
-      await poolUtil.unlink(dbName).catch(() => {});
+      safeUnlink(dbName);
       throw new Error('بيانات قاعدة البيانات غير مطابقة للإصدار المتوقع.');
     }
 
@@ -354,7 +372,7 @@ async function handleInstall({ manifest, archiveUrl }) {
     };
     await writeJsonFile(dir, 'active.json', activeInfo);
     if (oldDbName && oldDbName !== dbName) {
-      await poolUtil.unlink(oldDbName).catch(() => {});
+      safeUnlink(oldDbName);
     }
     sah.truncate(0);
     await dir.removeEntry('diwan.db.gz.part').catch(() => {});
@@ -377,7 +395,7 @@ async function handleRemove() {
   }
   const dir = await getDownloadDir();
   if (activeInfo?.dbName && poolUtil) {
-    await poolUtil.unlink(activeInfo.dbName).catch(() => {});
+    safeUnlink(activeInfo.dbName);
   }
   activeInfo = null;
   await dir.removeEntry('active.json').catch(() => {});

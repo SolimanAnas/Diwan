@@ -221,7 +221,7 @@ export function VoiceSearchButton({ inputId }: { inputId: string }) {
         aria-pressed={listening}
         aria-busy={busy || undefined}
         data-testid="voice-search"
-        className={`absolute end-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full transition-colors ${
+        className={`absolute end-[min(0.25rem,4px)] top-1/2 grid size-[min(2.25rem,44px)] -translate-y-1/2 place-items-center rounded-full transition-colors ${
           listening ? 'bg-rubric/15 text-rubric' : 'text-ink hover:bg-selected'
         } ${busy ? 'opacity-60' : ''}`}
       >

@@ -54,7 +54,7 @@ export function SiteHeader() {
     <>
       <header
         ref={headerRef}
-        className="site-header sticky top-0 z-20 border-b border-line/80 bg-paper/80 backdrop-blur-xl backdrop-saturate-150"
+        className="site-header sticky top-0 z-20 border-b border-line/80 bg-paper/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150"
       >
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-5 sm:gap-6">
@@ -73,7 +73,7 @@ export function SiteHeader() {
               />
               <span className="font-brand text-2xl font-extrabold leading-none">{brand.name}</span>
             </Link>
-            <nav aria-label="الأقسام">
+            <nav aria-label="الأقسام" className="hidden sm:block">
               <HeaderNav />
             </nav>
           </div>

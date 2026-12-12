@@ -188,7 +188,7 @@ export default async function DuelsPage() {
           actions={
             <Link
               href="/duels/leaderboard"
-              className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-medium whitespace-nowrap text-ink transition-colors hover:border-accent"
+              className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-3 text-center text-sm font-medium wrap-anywhere text-ink transition-colors hover:border-accent"
             >
               <svg
                 viewBox="0 0 24 24"

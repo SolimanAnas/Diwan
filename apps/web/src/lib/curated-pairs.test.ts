@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_CURATED_PAIRS, pairKey, parseVersePairs } from './curated-pairs';
+import { isVerifiedArchiveHit, MAX_CURATED_PAIRS, pairKey, parseVersePairs } from './curated-pairs';
 
 describe('parseVersePairs', () => {
   it('parses slug:position pairs', () => {
@@ -32,5 +32,31 @@ describe('parseVersePairs', () => {
   });
   it('builds stable keys', () => {
     expect(pairKey('a-b', 4)).toBe('a-b:4');
+  });
+});
+
+describe('isVerifiedArchiveHit', () => {
+  const hit = {
+    poemSlug: 'a-b',
+    position: 4,
+    sadr: 'قِفا نَبكِ',
+    ajuz: null,
+    verificationStatus: 'unreviewed',
+  };
+
+  it('does not treat membership, or a different wording at the same position, as verification', () => {
+    expect(isVerifiedArchiveHit(hit, {})).toBe(false);
+    expect(isVerifiedArchiveHit(hit, { 'a-b:4': { sadr: 'قفا نبك', ajuz: null } })).toBe(false);
+    expect(isVerifiedArchiveHit(hit, { 'a-b:4': { sadr: hit.sadr, ajuz: 'عجز مصحح' } })).toBe(
+      false,
+    );
+    expect(isVerifiedArchiveHit(hit, { 'a-b:4': { sadr: hit.sadr, ajuz: null } })).toBe(true);
+  });
+
+  it('uses the installed edition status only when no live answer is available', () => {
+    expect(isVerifiedArchiveHit(hit, null)).toBe(false);
+    const verified = { ...hit, verificationStatus: 'verified' };
+    expect(isVerifiedArchiveHit(verified, null)).toBe(true);
+    expect(isVerifiedArchiveHit(verified, {})).toBe(false);
   });
 });

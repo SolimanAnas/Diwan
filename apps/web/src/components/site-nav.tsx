@@ -170,12 +170,12 @@ export function MobileTabBar({
                 <Link
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-[0.8125rem] transition-all duration-150 motion-safe:active:scale-95 ${
+                  className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-center text-[0.8125rem] wrap-anywhere transition-all duration-150 motion-safe:active:scale-95 ${
                     active ? 'font-semibold text-ink' : 'text-ink-soft hover:text-ink'
                   }`}
                 >
                   <span
-                    className={`relative grid place-items-center rounded-full px-3 py-0.5 transition-colors duration-150 ${
+                    className={`relative grid place-items-center rounded-full px-[min(0.75rem,18%)] py-0.5 transition-colors duration-150 ${
                       active ? 'bg-selected text-ink' : ''
                     }`}
                   >

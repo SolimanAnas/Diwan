@@ -232,7 +232,7 @@ export function NewDuelForm({
       ) : null}
 
       <details className="group rounded-(--radius-control) border border-line bg-paper/60 [&_summary::-webkit-details-marker]:hidden">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 text-sm">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 text-sm wrap-anywhere">
           <span className="font-medium text-ink">إعدادات الدور والأخطاء</span>
           <span className="inline-flex items-center gap-1.5 text-xs text-ink-soft tabular-nums">
             <span>

@@ -37,7 +37,7 @@ export function LetterToggleIndexSection({
 
   return (
     <section aria-labelledby={headingId}>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={headingId} className="font-verse text-2xl font-bold">
           {title}
         </h2>
@@ -46,7 +46,7 @@ export function LetterToggleIndexSection({
           <div
             role="group"
             aria-label={toggleAriaLabel}
-            className="relative grid shrink-0 grid-cols-2 rounded-full border border-line bg-paper/80 p-1 backdrop-blur-sm"
+            className="relative grid max-w-full grid-cols-2 rounded-full border border-line bg-paper/80 p-1 backdrop-blur-sm"
           >
             <span
               aria-hidden="true"
@@ -58,7 +58,7 @@ export function LetterToggleIndexSection({
               type="button"
               onClick={() => setMode('all')}
               aria-pressed={mode === 'all'}
-              className={`relative z-10 min-h-8 cursor-pointer whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors duration-200 ${
+              className={`relative z-10 min-h-8 cursor-pointer rounded-full px-3 text-xs wrap-anywhere font-medium transition-colors duration-200 ${
                 mode === 'all' ? 'text-on-action' : 'text-ink-soft hover:text-ink'
               }`}
             >
@@ -68,7 +68,7 @@ export function LetterToggleIndexSection({
               type="button"
               onClick={() => setMode('popular')}
               aria-pressed={mode === 'popular'}
-              className={`relative z-10 min-h-8 cursor-pointer whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors duration-200 ${
+              className={`relative z-10 min-h-8 cursor-pointer rounded-full px-3 text-xs wrap-anywhere font-medium transition-colors duration-200 ${
                 mode === 'popular' ? 'text-on-action' : 'text-ink-soft hover:text-ink'
               }`}
             >

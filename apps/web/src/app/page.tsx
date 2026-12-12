@@ -25,7 +25,7 @@ export default async function HomePage() {
       title: 'تصفّح الدواوين',
       lines: [
         `${formatInteger(stats.verses)} بيتًا لـ ${formatInteger(stats.poets)} شاعرًا`,
-        'من عيون الشعر العربي ومصادره',
+        'المختارات والأرشيف الكامل',
       ],
       icon: { src: '/brand/door-books-v2.webp', width: 360, height: 340 },
       href: '/library',

@@ -125,11 +125,15 @@ export function NotificationCenter({ unread }: { unread: number }) {
               ref={panel}
               id={panelId}
               dir="rtl"
-              style={{ top: anchor.top, left: anchor.left }}
+              style={{
+                top: anchor.top,
+                left: anchor.left,
+                maxHeight: `min(36rem, max(0px, calc(100dvh - ${anchor.top}px - max(0.5rem, env(safe-area-inset-bottom)))))`,
+              }}
               role="dialog"
               aria-label="الإشعارات"
               data-testid="notification-panel"
-              className="fixed z-50 flex max-h-[min(36rem,calc(100vh-6rem))] w-[min(26rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-[0_18px_48px_-16px_color-mix(in_srgb,var(--color-ink)_45%,transparent)]"
+              className="fixed z-50 flex w-[min(26rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-[0_18px_48px_-16px_color-mix(in_srgb,var(--color-ink)_45%,transparent)]"
             >
               <div className="flex items-center justify-between border-b border-line/70 px-4 py-3">
                 <h2 className="text-lg font-bold">الإشعارات</h2>
