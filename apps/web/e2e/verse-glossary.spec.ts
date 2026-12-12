@@ -167,3 +167,12 @@ test('opens al-Khansa’s sourced meaning without changing the verse text', asyn
   await expect(note.getByRole('link', { name: /إيضاح شواهد الإيضاح/ })).toBeVisible();
   expect(await verseLine.textContent()).toBe(original);
 });
+
+test('opens a new note alongside the previously annotated Banat Suad reader', async ({ page }) => {
+  await page.goto('/poems/kab-banat-suad#v1');
+  const verse = page.locator('#v1');
+  await verse.getByRole('button', { name: /^معنى / }).click();
+  const note = verse.getByRole('region', { name: 'المعنى في هذا البيت' });
+  await expect(note).toContainText('أضناه الهوى');
+  await expect(note.getByRole('link', { name: /ابن هشام/ })).toBeVisible();
+});

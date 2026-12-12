@@ -1,3 +1,5 @@
+import { hatimGlosses } from './verse-glossary-hatim-amawi-qad-tala';
+import { kabFullGlosses } from './verse-glossary-kab-banat-suad';
 import { maarriElegyGlosses } from './verse-glossary-maarri-ghayr-mujdin';
 import { khansaElegyGlosses } from './verse-glossary-al-khansa-s2-16-26';
 import { ibnAlRumiElegyGlosses } from './verse-glossary-ibn-al-rumi-bukaoukuma';
@@ -470,6 +472,8 @@ const poemData: [string, GlossedVerse[]][] = [
   ['ibn-al-rumi-bukaoukuma', ibnAlRumiElegyGlosses],
   ['al-khansa-s2-16-26', khansaElegyGlosses],
   ['maarri-ghayr-mujdin', maarriElegyGlosses],
+  ['hatim-amawi-qad-tala', hatimGlosses],
+  ['kab-banat-suad', kabFullGlosses],
 ];
 
 const byPoem = new Map<string, Map<string, VerseGloss[]>>();
