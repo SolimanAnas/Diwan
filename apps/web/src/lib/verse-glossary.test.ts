@@ -176,3 +176,31 @@ it('attaches all 31 notes in the three classical excerpts', async () => {
     }
   }
 });
+
+it('binds all 62 new meanings to exactly one expression in each verse', async () => {
+  const { buhturiExcerptGlosses } = await import('./verse-glossary-buhturi-suntu-nafsi');
+  const { ibnZaydunExcerptGlosses } = await import('./verse-glossary-ibn-zaydun-nuniyya');
+  const { shabbiExcerptGlosses } = await import('./verse-glossary-shabbi-iradat-al-hayat');
+  const batches = [
+    ['buhturi-suntu-nafsi', buhturiExcerptGlosses],
+    ['ibn-zaydun-nuniyya', ibnZaydunExcerptGlosses],
+    ['shabbi-iradat-al-hayat', shabbiExcerptGlosses],
+  ] as const;
+  expect(batches.map(([, verses]) => verses.length)).toEqual([43, 11, 8]);
+
+  for (const [slug, verses] of batches) {
+    for (const { sadr, ajuz, glosses } of verses) {
+      expect(glosses).toHaveLength(1);
+      expect(getVerseGlosses(slug, sadr, ajuz)).toEqual(glosses);
+      expect(getVerseGlosses(slug, sadr, 'شطر من رواية أخرى')).toBeUndefined();
+      for (const half of ['sadr', 'ajuz'] as const) {
+        const text = half === 'sadr' ? sadr : ajuz;
+        const segments = verseGlossSegments(text, glosses, half);
+        expect(segments.map((segment) => segment.text).join('')).toBe(text);
+        expect(segments.flatMap(({ gloss }) => (gloss ? [gloss] : []))).toEqual(
+          glosses.filter((gloss) => gloss.half === half),
+        );
+      }
+    }
+  }
+});

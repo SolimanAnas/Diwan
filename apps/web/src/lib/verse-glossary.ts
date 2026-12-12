@@ -1,3 +1,6 @@
+import { buhturiExcerptGlosses } from './verse-glossary-buhturi-suntu-nafsi';
+import { ibnZaydunExcerptGlosses } from './verse-glossary-ibn-zaydun-nuniyya';
+import { shabbiExcerptGlosses } from './verse-glossary-shabbi-iradat-al-hayat';
 import { classicExcerptGlosses } from './verse-glossary-classics';
 import { mutanabbiSecondGlosses } from './verse-glossary-mutanabbi-second';
 import { alAshaFullGlosses } from './verse-glossary-al-asha-full';
@@ -458,6 +461,9 @@ const poemData: [string, GlossedVerse[]][] = [
   ['nabigha-muallaqa', nabighaFullGlosses],
   ...mutanabbiSecondGlosses,
   ...classicExcerptGlosses,
+  ['buhturi-suntu-nafsi', buhturiExcerptGlosses],
+  ['ibn-zaydun-nuniyya', ibnZaydunExcerptGlosses],
+  ['shabbi-iradat-al-hayat', shabbiExcerptGlosses],
 ];
 
 const byPoem = new Map<string, Map<string, VerseGloss[]>>();
