@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cache } from 'react';
 import { firstLetter } from '@workspace/arabic';
+import { correctedPoetEraSlug, POET_ERAS } from '@workspace/archive-client/poet-eras';
 import { parseCorpusFile, validateCorpus, type CorpusFile } from '@workspace/db/corpus-import';
 import { parsePoetBios, validatePoetBios } from '@workspace/db/poet-bios';
 import { citeSource, type PoetProfile } from '@workspace/db/poet-profile';
@@ -114,7 +115,14 @@ export const getLibrary = cache((): Library => {
   );
 
   const toPoet = (raw: RawPoet): Poet => {
-    const era = ERAS.find((candidate) => candidate.slug === raw.era) ?? null;
+    const correction = correctedPoetEraSlug(raw.slug);
+    const era = correction
+      ? {
+          slug: correction,
+          nameAr: POET_ERAS[correction].nameAr,
+          sortOrder: POET_ERAS[correction].order,
+        }
+      : (ERAS.find((candidate) => candidate.slug === raw.era) ?? null);
     return {
       slug: raw.slug,
       nameAr: raw.nameAr,

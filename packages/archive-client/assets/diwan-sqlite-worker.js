@@ -583,8 +583,9 @@ function handleSearch(params) {
   const bind = [];
 
   if (era) {
-    where.push('pt.era_slug = ?');
-    bind.push(era);
+    const filter = archiveEraFilter(era);
+    where.push(filter.sql);
+    bind.push(...filter.bind);
   }
   if (meter) {
     where.push('pm.meter_slug = ?');
@@ -645,13 +646,41 @@ function handleSearch(params) {
   return { total, hits, hasMore: offset + hits.length < total };
 }
 
+// Editorial corrections are supplied by the app. The installed database stays read-only.
+let poetEraCorrections = new Map();
+let poetEraLabels = new Map();
+
+function effectivePoetEra(slug) {
+  const era = poetEraCorrections.get(slug);
+  const details = poetEraLabels.get(era);
+  return details ? { eraSlug: era, eraName: details.nameAr, eraOrder: details.order } : null;
+}
+
+function archiveEraFilter(era) {
+  const incoming = [];
+  const corrected = [];
+  for (const [slug, target] of poetEraCorrections) {
+    corrected.push(slug);
+    if (target === era) incoming.push(slug);
+  }
+  const placeholders = (values) => values.map(() => '?').join(', ');
+  const original = corrected.length
+    ? `(pt.era_slug = ? AND pt.slug NOT IN (${placeholders(corrected)}))`
+    : 'pt.era_slug = ?';
+  return incoming.length
+    ? {
+        sql: `(${original} OR pt.slug IN (${placeholders(incoming)}))`,
+        bind: [era, ...corrected, ...incoming],
+      }
+    : { sql: original, bind: [era, ...corrected] };
+}
+
 // Facet lists scan the whole archive (every verse for rhymes and first letters), so they
 // are computed once per installed database and kept until it changes.
 let facetsCache = null;
 
 function handleFacets() {
   if (facetsCache) return facetsCache;
-  const eras = queryRows('SELECT slug, name_ar AS nameAr FROM eras ORDER BY sort_order');
   const meters = queryRows(`
     SELECT m.slug, m.name_ar AS nameAr, COUNT(v.id) AS verseCount
     FROM meters m
@@ -693,7 +722,37 @@ function handleFacets() {
     GROUP BY pt.id
     ORDER BY pt.name_norm ASC
   `);
-  facetsCache = { eras, meters, rhymes, popularRhymes, starts, popularStarts, poets };
+  const effectivePoets = poets.map((poet) => {
+    const era = effectivePoetEra(poet.slug);
+    return era ? { ...poet, ...era } : poet;
+  });
+  const eras = [
+    ...new Map(
+      effectivePoets
+        .filter((poet) => poet.eraSlug)
+        .map((poet) => {
+          return [
+            poet.eraSlug,
+            {
+              slug: poet.eraSlug,
+              nameAr: poet.eraName,
+              order: poet.eraOrder ?? 999,
+            },
+          ];
+        }),
+    ).values(),
+  ]
+    .sort((a, b) => a.order - b.order)
+    .map(({ slug, nameAr }) => ({ slug, nameAr }));
+  facetsCache = {
+    eras,
+    meters,
+    rhymes,
+    popularRhymes,
+    starts,
+    popularStarts,
+    poets: effectivePoets,
+  };
   return facetsCache;
 }
 
@@ -722,6 +781,11 @@ function handleGetPoet(slug, page, pageSize = 50) {
      ORDER BY pm.title_norm ASC, pm.slug ASC`,
     [poet.id, size, offset],
   );
+  const era = effectivePoetEra(poet.slug);
+  if (era) {
+    poet.era_slug = era.eraSlug;
+    poet.eraName = era.eraName;
+  }
   return { poet, poems, total, hasMore: offset + poems.length < total };
 }
 
@@ -742,6 +806,8 @@ function handleGetPoem(slug) {
     `SELECT uuid AS id, position, source_line AS sourceLine, sadr, ajuz FROM verses WHERE poem_id = ? ORDER BY position ASC`,
     [poem.id],
   );
+  const era = effectivePoetEra(poem.poetSlug);
+  if (era) poem.eraName = era.eraName;
   return { poem, verses };
 }
 
@@ -768,6 +834,9 @@ globalThis.onmessage = async (event) => {
     let result;
     switch (method) {
       case 'init': {
+        poetEraCorrections = new Map(Object.entries(params?.poetEraCorrections ?? {}));
+        poetEraLabels = new Map(Object.entries(params?.poetEras ?? {}));
+        facetsCache = null;
         await ensureRuntime(params?.basePath ?? '');
         const active = await openActiveDbIfPresent();
         result = {

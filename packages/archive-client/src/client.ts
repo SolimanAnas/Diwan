@@ -9,6 +9,8 @@ import {
   type SqliteManifest,
 } from './config';
 
+import { POET_ERA_CORRECTIONS, POET_ERAS } from './poet-eras';
+
 const SQLITE_COUNTS_CACHE_KEY = 'diwan:sqlite-counts';
 
 export interface SqliteStatus {
@@ -199,6 +201,8 @@ export async function getSqliteStatus(): Promise<SqliteStatus> {
   }
   initPromise ??= callWorker<SqliteStatus>('init', {
     basePath: hosting.basePath,
+    poetEraCorrections: POET_ERA_CORRECTIONS,
+    poetEras: POET_ERAS,
   })
     .then((st) => {
       emitStatus(st);

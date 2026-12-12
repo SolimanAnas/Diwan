@@ -1,5 +1,6 @@
 'use client';
 
+import { POET_ERA_CORRECTIONS, POET_ERAS } from '@workspace/archive-client/poet-eras';
 import { useEffect, useState } from 'react';
 import { withBase } from '@/lib/paths';
 import { getSqliteArchiveUrl, getSqliteManifestUrl, type SqliteManifest } from './config';
@@ -160,6 +161,8 @@ export async function getSqliteStatus(): Promise<SqliteStatus> {
     };
   }
   initPromise ??= callWorker<SqliteStatus>('init', {
+    poetEraCorrections: POET_ERA_CORRECTIONS,
+    poetEras: POET_ERAS,
     basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? '',
   })
     .then((st) => {
