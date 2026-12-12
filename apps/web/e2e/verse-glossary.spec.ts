@@ -194,3 +194,12 @@ test('opens the sourced sense of Ibn al-Farid’s opening word', async ({ page }
   await expect(note).toContainText('يخبره قلبه');
   await expect(note.getByRole('link', { name: /شرح ديوان ابن الفارض/ })).toBeVisible();
 });
+
+test('opens Shawqi’s sourced phrase about honoring a teacher', async ({ page }) => {
+  await page.goto('/poems/shawqi-qum-lil-muallim#v1');
+  const verse = page.locator('#v1');
+  await verse.getByRole('button', { name: /^معنى / }).click();
+  const note = verse.getByRole('region', { name: 'المعنى في هذا البيت' });
+  await expect(note).toContainText('توقير');
+  await expect(note.getByRole('link', { name: /الشوقيات/ })).toBeVisible();
+});
