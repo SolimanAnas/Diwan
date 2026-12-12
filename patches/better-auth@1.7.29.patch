@@ -1,0 +1,50 @@
+diff --git a/dist/db/verification.mjs b/dist/db/verification.mjs
+index dfcbd4cb7359042d9ac7e60c3974e9001c2dcaa8..28d929fb135a7dd3311cb9d874336e202ad7c259 100644
+--- a/dist/db/verification.mjs
++++ b/dist/db/verification.mjs
+@@ -9,18 +9,24 @@ import { createHash } from "@better-auth/utils/hash";
+ * though the schema does not make `identifier` unique. Resolves to `null` when
+ * a `verification.create.before` hook vetoes the create.
+ */
+-async function createOrFindVerification(ctx, data) {
++async function createOrFindVerification(ctx, data, retryMissing = 0) {
+ 	const { internalAdapter } = ctx.context;
+ 	const id = await deriveVerificationId(ctx, data.identifier);
+-	return internalAdapter.createVerificationValue(id ? {
++	const input = id ? {
+ 		...data,
+ 		id
+-	} : data).catch(async (error) => {
+-		if (!isUniqueViolation(error)) throw error;
+-		const existing = await internalAdapter.findVerificationValue(data.identifier);
+-		if (!existing) throw error;
+-		return existing;
+-	});
++	} : data;
++	for (let attempt = 0; ; attempt++) {
++		try {
++			return await internalAdapter.createVerificationValue(input);
++		} catch (error) {
++			if (!isUniqueViolation(error)) throw error;
++			const existing = await internalAdapter.findVerificationValue(data.identifier);
++			if (existing) return existing;
++			// A concurrent issuance may have removed the conflicting row.
++			if (attempt >= retryMissing) throw error;
++		}
++	}
+ }
+ async function deriveVerificationId(ctx, identifier) {
+ 	const { options } = ctx.context;
+diff --git a/dist/plugins/email-otp/otp-token.mjs b/dist/plugins/email-otp/otp-token.mjs
+index 23b8a86f2c9a59c3e24f2977eb49bd917d0f65d5..b0f07bb2791c4a8d96195230229f5a9780f5340e 100644
+--- a/dist/plugins/email-otp/otp-token.mjs
++++ b/dist/plugins/email-otp/otp-token.mjs
+@@ -73,7 +73,7 @@ async function issueOTP(ctx, opts, identifier, data) {
+ 		expiresAt: getDate(opts.expiresIn, "sec")
+ 	};
+ 	await ctx.context.internalAdapter.deleteVerificationByIdentifier(identifier);
+-	const stored = await createOrFindVerification(ctx, verification);
++	const stored = await createOrFindVerification(ctx, verification, data.type === "sign-in" ? 4 : 0);
+ 	if (!stored) return null;
+ 	if (stored.value === verification.value) return otp;
+ 	const reused = await tryReuseOTP(ctx, opts, identifier);
