@@ -1,3 +1,4 @@
+import { mutanabbiSecondGlosses } from './verse-glossary-mutanabbi-second';
 import { alAshaFullGlosses } from './verse-glossary-al-asha-full';
 import { harithFullGlosses } from './verse-glossary-harith-full';
 import { amrBinKulthumFullGlosses } from './verse-glossary-amr-bin-kulthum-full';
@@ -452,6 +453,7 @@ const poemData: [string, GlossedVerse[]][] = [
   ['amr-bin-kulthum-muallaqa', amrBinKulthumFullGlosses],
   ['abid-muallaqa', abidFullGlosses],
   ['nabigha-muallaqa', nabighaFullGlosses],
+  ...mutanabbiSecondGlosses,
 ];
 
 const byPoem = new Map<string, Map<string, VerseGloss[]>>();

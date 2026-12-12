@@ -137,3 +137,22 @@ it('covers every verse in the other nine Mu’allaqat in Diwan’s editions', as
     }
   }
 });
+
+it('attaches all 60 notes in the three additional al-Mutanabbi readers', async () => {
+  const { mutanabbiSecondGlosses } = await import('./verse-glossary-mutanabbi-second');
+  expect(mutanabbiSecondGlosses.map(([, verses]) => verses.length)).toEqual([46, 10, 4]);
+  for (const [slug, verses] of mutanabbiSecondGlosses) {
+    for (const { sadr, ajuz, glosses } of verses) {
+      expect(getVerseGlosses(slug, sadr, ajuz)).toEqual(glosses);
+      expect(getVerseGlosses(slug, sadr, 'شطر من رواية أخرى')).toBeUndefined();
+      for (const half of ['sadr', 'ajuz'] as const) {
+        const text = half === 'sadr' ? sadr : ajuz;
+        const segments = verseGlossSegments(text, glosses, half);
+        expect(segments.map((segment) => segment.text).join('')).toBe(text);
+        expect(new Set(segments.flatMap(({ gloss }) => (gloss ? [gloss] : [])))).toEqual(
+          new Set(glosses.filter((gloss) => gloss.half === half)),
+        );
+      }
+    }
+  }
+});
