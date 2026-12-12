@@ -5,7 +5,10 @@
       "namespace": "android_app",
       "package_name": "com.diwanlibrary.twa",
       "sha256_cert_fingerprints": [
-        "0F:20:1A:22:A4:C3:7F:B8:99:2E:99:97:51:4C:03:57:AF:BF:2D:4C:52:6C:3F:76:8A:A9:E5:23:99:69:39:DD"
+        "0F:20:1A:22:A4:C3:7F:B8:99:2E:99:97:51:4C:03:57:AF:BF:2D:4C:52:6C:3F:76:8A:A9:E5:23:99:69:39:DD",
+        "88:F9:90:CA:30:78:69:BF:B1:C6:9F:B6:BB:51:1C:90:AE:4B:D4:28:96:BC:6E:21:29:66:59:1A:5B:F5:C8:61",
+        "55:8F:7E:8A:6C:49:79:B5:BB:F1:09:78:AC:0D:14:4E:CA:3E:3F:BC:54:CD:10:A1:43:D3:C9:A9:2C:55:61:A3",
+        "2C:26:6B:EA:11:A6:6F:E8:0B:8F:8A:3E:9C:F6:39:4B:8B:E8:7A:D1:2B:A8:C4:65:5E:AF:8D:94:90:BA:4C:56"
       ]
     }
   }
