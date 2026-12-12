@@ -42,6 +42,16 @@ test.describe('library', () => {
     await expect(page.getByRole('button', { name: 'شارك' })).toBeVisible();
   });
 
+  test('sorts poets by editorial fame with المتنبي first', async ({ page }) => {
+    await page.goto('/library');
+    await page.getByRole('link', { name: 'حسب الشهرة' }).click();
+    await expect(page).toHaveURL(/poetSort=popular/u);
+    const poets = page.getByTestId('library-poet-order');
+    await expect(poets.getByRole('link').first()).toHaveAttribute('href', '/poets/al-mutanabbi');
+    await expect(page.getByText('اختيار تحريري للأشهر، ثم بقية الشعراء أبجديًا.')).toBeVisible();
+    await expect(page.locator('#poets summary', { hasText: 'شعراء المعلّقات' })).toHaveCount(0);
+  });
+
   test('finds a verse typed without diacritics and with spelling variants', async ({ page }) => {
     await page.goto('/library');
     await page
