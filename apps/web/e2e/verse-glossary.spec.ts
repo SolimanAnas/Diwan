@@ -146,3 +146,12 @@ for (const { slug, position, meaning } of [
     await expect(note.getByRole('link', { name: /الواحدي/ })).toBeVisible();
   });
 }
+
+test('opens a source-linked meaning in al-Buhturi’s Iwan reader', async ({ page }) => {
+  await page.goto('/poems/buhturi-suntu-nafsi#v1');
+  const verse = page.locator('#v1');
+  await verse.getByRole('button', { name: /^معنى / }).click();
+  const note = verse.getByRole('region', { name: 'المعنى في هذا البيت' });
+  await expect(note).toContainText('عطاء اللئيم');
+  await expect(note.getByRole('link', { name: /لسان العرب/ })).toBeVisible();
+});

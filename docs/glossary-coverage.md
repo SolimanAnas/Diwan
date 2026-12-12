@@ -29,10 +29,27 @@ Rollout: [#54](https://github.com/SolimanAnas/Diwan/pull/54), [#55](https://gith
 | [لا خيل عندك تهديها](https://diwanlibrary.com/poems/mutanabbi-la-khayla-indaka) |          46 |
 | [أريك الرضا](https://diwanlibrary.com/poems/mutanabbi-urika-al-rida)            |          10 |
 | [إذا غامرت في شرف مروم](https://diwanlibrary.com/poems/mutanabbi-idha-ghamarta) |           4 |
-| **Subtotal**                                                                    |      **60** |
+| [واحرّ قلباه](https://diwanlibrary.com/poems/mutanabbi-wa-harra-qalbah)          |          18 |
+| [على قدر أهل العزم](https://diwanlibrary.com/poems/mutanabbi-ala-qadr)          |          13 |
+| [أرق على أرق](https://diwanlibrary.com/poems/mutanabbi-araqun-ala-araq)         |          25 |
+| [بم التعلل](https://diwanlibrary.com/poems/mutanabbi-bima-al-taallul)           |          25 |
+| [عيد بأية حال](https://diwanlibrary.com/poems/mutanabbi-idun-bi-ayyati-hal)     |          30 |
+| [صحب الناس قبلنا](https://diwanlibrary.com/poems/mutanabbi-sahiba-al-nas)       |          10 |
+| **Subtotal**                                                                    |     **181** |
 
-Rollout: [#59](https://github.com/SolimanAnas/Diwan/pull/59).
+Rollout: [#58](https://github.com/SolimanAnas/Diwan/pull/58) and [#59](https://github.com/SolimanAnas/Diwan/pull/59).
 
-**Total: 13 readers, 829 verified live verses.**
+## Other classical readers
+
+| Poem                                                             | Live verses |
+| ---------------------------------------------------------------- | ----------: |
+| [عمورية](https://diwanlibrary.com/poems/abu-tammam-amuriyya)     |          13 |
+| [أراك عصيّ الدمع](https://diwanlibrary.com/poems/abu-firas-araka) |           9 |
+| [البردة](https://diwanlibrary.com/poems/busiri-burda)            |           9 |
+| **Subtotal**                                                     |      **31** |
+
+Rollout: [#60](https://github.com/SolimanAnas/Diwan/pull/60).
+
+**Total: 22 readers, 981 verified live verses.**
 
 After deploying a glossary batch, check each live reader and add it here only when every verse has a gloss button. The [editorial workflow](./verse-glosses.md) explains how to prepare and review new entries.
