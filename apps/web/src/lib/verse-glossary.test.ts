@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { verseGlossSegments } from './verse-gloss-segments';
 import { getVerseGlosses } from './verse-glossary';
+import { muallaqatGlosses } from './verse-glossary-muallaqat';
 
 const slug = 'antara-bin-shaddad-s2-42-113';
 const sadr = 'وَإِذا الجَبانُ نَهاكَ يَومَ كَريهَةٍ';
@@ -47,3 +48,27 @@ it('chooses the longest phrase and never joins words across punctuation', () => 
     ['بِسِقْطِ', short],
   ]);
 });
+
+for (const [poem, verses] of muallaqatGlosses) {
+  it(`attaches every new note to its complete verse in ${poem}`, () => {
+    const contexts = new Set<string>();
+    for (const { sadr, ajuz, glosses } of verses) {
+      expect(contexts.has(sadr + '\n' + ajuz)).toBe(false);
+      contexts.add(sadr + '\n' + ajuz);
+      expect(getVerseGlosses(poem, sadr, ajuz)).toEqual(glosses);
+      expect(getVerseGlosses(poem, sadr, 'شطر من رواية أخرى')).toBeUndefined();
+      for (const half of ['sadr', 'ajuz'] as const) {
+        const text = half === 'sadr' ? sadr : ajuz;
+        const segments = verseGlossSegments(text, glosses, half);
+        expect(segments.map((segment) => segment.text).join('')).toBe(text);
+        const annotations = segments.flatMap(({ gloss }) => (gloss ? [gloss.surface] : []));
+        expect(annotations.sort()).toEqual(
+          glosses
+            .filter((gloss) => gloss.half === half)
+            .map((gloss) => gloss.surface)
+            .sort(),
+        );
+      }
+    }
+  });
+}

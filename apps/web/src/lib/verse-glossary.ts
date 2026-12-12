@@ -1,10 +1,5 @@
-import { glossKey, type VerseGloss } from './verse-gloss-segments';
-
-interface GlossedVerse {
-  sadr: string;
-  ajuz: string;
-  glosses: VerseGloss[];
-}
+import { glossKey, type GlossedVerse } from './verse-gloss-segments';
+import { muallaqatGlosses } from './verse-glossary-muallaqat';
 
 // Original contextual notes, with references to the relevant dictionary entries.
 // Bind each note to both hemistichs, not a position or a potentially ambiguous word.
@@ -435,6 +430,7 @@ function contextKey(sadr: string, ajuz: string) {
 const poemData: [string, GlossedVerse[]][] = [
   ['antara-bin-shaddad-s2-42-113', antara],
   ['imru-al-qays-muallaqa', imruAlQays],
+  ...muallaqatGlosses,
 ];
 
 const byPoem = new Map(
