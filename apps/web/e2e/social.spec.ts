@@ -3,6 +3,7 @@ import {
   test,
   type Browser,
   type BrowserContextOptions,
+  type Locator,
   type Page,
 } from '@playwright/test';
 import { expectNoHorizontalOverflow, setRole, signInWithProfile, uniqueEmail } from './helpers';
@@ -13,6 +14,22 @@ test.describe.configure({ mode: 'serial' });
 async function secondReader(browser: Browser, options: BrowserContextOptions): Promise<Page> {
   const context = await browser.newContext(options);
   return context.newPage();
+}
+
+/** Wait for the mutation, not just the optimistic button label, before leaving the page. */
+async function clickAndWaitForPostAction(page: Page, button: Locator) {
+  const postUrl = page.url();
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url() === postUrl &&
+        response.request().method() === 'POST' &&
+        Boolean(response.request().headers()['next-action']),
+    ),
+    button.click(),
+  ]);
+  expect(response.ok()).toBe(true);
+  expect(await response.finished()).toBeNull();
 }
 
 async function publishVerse(page: Page, sadr: string, ajuz: string) {
@@ -100,12 +117,13 @@ test.describe('social: publishing, following, replies and moderation', () => {
     ).toBeVisible();
 
     await page.goto(thoughtUrl);
-    await page.getByRole('button', { name: 'أعجبني' }).click();
+    await clickAndWaitForPostAction(page, page.getByRole('button', { name: 'أعجبني' }));
     await expect(page.getByRole('button', { name: 'ألغِ الإعجاب' })).toContainText('١');
-    await page.getByRole('button', { name: 'احفظ' }).click();
+    await clickAndWaitForPostAction(page, page.getByRole('button', { name: 'احفظ' }));
     await expect(page.getByRole('button', { name: 'ألغِ الحفظ' })).toBeVisible();
     await page.reload();
-    await expect(page.getByRole('button', { name: 'ألغِ الإعجاب' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'ألغِ الإعجاب' })).toContainText('١');
+    await expect(page.getByRole('button', { name: 'ألغِ الحفظ' })).toBeVisible();
 
     await page.locator('#reply').getByText('خاطرة', { exact: true }).click();
     await page.locator('#reply').getByLabel('خاطرتك').fill('أبدأ بقفا نبك.');
@@ -172,15 +190,23 @@ test.describe('social: publishing, following, replies and moderation', () => {
     await expect(dialog.getByText('وصل بلاغك، وسيراجعه المشرفون.')).toBeVisible();
     await dialog.getByRole('button', { name: 'إغلاق' }).click();
 
+    // Other runs can publish the same verse. Match the exact post created by this run.
+    const postPath = new URL(unverifiedPostUrl).pathname;
+    const targetPost = page.locator(`a[href="${postPath}"]`);
+    const feedItem = page.locator('#content article').filter({ has: targetPost });
+    await page.goto('/feed?tab=discover');
+    await expect(feedItem.first()).toBeVisible();
+
     await setRole(reader.email, 'moderator');
     await page.goto('/moderation');
-    const item = page.locator('li', { hasText: 'يا ليلة طال فيها السهد والسهر' });
+    const item = page.locator('li').filter({ has: targetPost });
+    await expect(item).toHaveCount(1);
     await item.getByLabel('ملاحظة المراجعة (مطلوبة للإغلاق)').fill('نسبة لا مرجع لها.');
     await item.getByRole('button', { name: 'أخفِ المنشور' }).click();
-    await expect(page.locator('li', { hasText: 'يا ليلة طال فيها السهد والسهر' })).toHaveCount(0);
+    await expect(item).toHaveCount(0);
 
     await page.goto('/feed?tab=discover');
-    await expect(page.getByText('يا ليلة طال فيها السهد والسهر')).toHaveCount(0);
+    await expect(feedItem).toHaveCount(0);
     expect((await page.goto(unverifiedPostUrl))?.status()).toBe(404);
     await setRole(reader.email, 'user');
     await page.context().close();
