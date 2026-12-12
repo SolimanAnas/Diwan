@@ -61,6 +61,17 @@ Rollout: [#60](https://github.com/SolimanAnas/Diwan/pull/60).
 
 Rollout: [#65](https://github.com/SolimanAnas/Diwan/pull/65).
 
-**Total: 25 readers, 1,043 verified live verses.**
+## مراثي ابن الرومي والخنساء والمعرّي
+
+| Poem                                                                  | Live verses |
+| --------------------------------------------------------------------- | ----------: |
+| [بكاؤكما يشفي](https://diwanlibrary.com/poems/ibn-al-rumi-bukaoukuma) |          41 |
+| [قذى بعينك](https://diwanlibrary.com/poems/al-khansa-s2-16-26)        |          36 |
+| [غير مجد في ملتي](https://diwanlibrary.com/poems/maarri-ghayr-mujdin) |          64 |
+| **Subtotal**                                                          |     **141** |
+
+Rollout: [#66](https://github.com/SolimanAnas/Diwan/pull/66).
+
+**Total: 28 readers, 1,184 verified live verses.**
 
 After deploying a glossary batch, check each live reader and add it here only when every verse has a gloss button. The [editorial workflow](./verse-glosses.md) explains how to prepare and review new entries.
