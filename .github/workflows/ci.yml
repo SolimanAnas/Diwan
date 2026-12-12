@@ -5,7 +5,8 @@ on:
     branches: [main]
   pull_request:
 
-# Least privilege: the jobs only read the repository (no releases, comments or pushes).
+# CI reads the repository. Publishing, releases and production databases are
+# outside this workflow.
 permissions:
   contents: read
 
@@ -14,10 +15,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  checks:
+  quality:
+    name: Format, lint and types
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
 
+  tests:
+    name: Unit and integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16
@@ -33,18 +50,14 @@ jobs:
       mailpit:
         image: axllent/mailpit:v1.27
         ports: ['1025:1025', '8025:8025']
-
     env:
       DATABASE_URL: postgres://poetry:poetry@localhost:5432/poetry_test
       TEST_DATABASE_URL: postgres://poetry:poetry@localhost:5432/poetry_test
       APP_URL: http://localhost:3100
-      # Throwaway value for the ephemeral CI database only.
       BETTER_AUTH_SECRET: ci-only-secret-for-ephemeral-test-database
       SMTP_URL: smtp://localhost:1025
       EMAIL_FROM_ADDRESS: ci@example.com
-      # Private recordings from the duel tests (required by the production server).
       AUDIO_STORAGE_DIR: /tmp/poetry-platform-audio
-
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -52,23 +65,101 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-
       - run: pnpm install --frozen-lockfile
-      - run: pnpm format:check
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - name: Unit and integration tests
-        run: pnpm test
-      - run: pnpm build
+      - run: pnpm test
 
+  browser:
+    name: Browser tests (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [phone, desktop]
+    # Each matrix leg gets a separate VM and fresh services. Playwright can
+    # reset its own database without racing either the other device or Vitest.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: poetry
+          POSTGRES_PASSWORD: poetry
+          POSTGRES_DB: poetry_test
+          POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=en_US.UTF-8
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U poetry -d poetry_test"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+      mailpit:
+        image: axllent/mailpit:v1.27
+        ports: ['1025:1025', '8025:8025']
+    env:
+      DATABASE_URL: postgres://poetry:poetry@localhost:5432/poetry_test
+      TEST_DATABASE_URL: postgres://poetry:poetry@localhost:5432/poetry_test
+      APP_URL: http://localhost:3100
+      BETTER_AUTH_SECRET: ci-only-secret-for-ephemeral-test-database
+      SMTP_URL: smtp://localhost:1025
+      EMAIL_FROM_ADDRESS: ci@example.com
+      AUDIO_STORAGE_DIR: /tmp/poetry-platform-audio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
       - name: Install Playwright Chromium
         run: pnpm --filter web exec playwright install --with-deps chromium
-      - name: End-to-end tests (phone and desktop)
-        run: pnpm test:e2e
-
+      - name: Run the selected browser project
+        env:
+          PLAYWRIGHT_PROJECT: ${{ matrix.project }}
+        run: pnpm --filter web exec playwright test --project="$PLAYWRIGHT_PROJECT" --trace=on-first-retry
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}
           path: apps/web/playwright-report
           retention-days: 7
+
+  static:
+    name: Build the static edition (no deploy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PAGES_BASE_PATH: /${{ github.event.repository.name }}
+      NEXT_PUBLIC_SQLITE_BASE_URL: https://pub-a51d15bcf2be4351a5bade718cc2cdd0.r2.dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter pages build
+
+  checks:
+    # Keep the existing branch-protection status stable. Always run the gate:
+    # skipping a blocked dependent job is not a successful verification.
+    name: checks
+    needs: [quality, tests, browser, static]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require a successful result from every job
+        shell: bash
+        env:
+          QUALITY: ${{ needs.quality.result }}
+          TESTS: ${{ needs.tests.result }}
+          BROWSER: ${{ needs.browser.result }}
+          STATIC: ${{ needs.static.result }}
+        run: |
+          printf 'quality=%s tests=%s browser=%s static=%s\n' "$QUALITY" "$TESTS" "$BROWSER" "$STATIC"
+          for result in "$QUALITY" "$TESTS" "$BROWSER" "$STATIC"; do
+            if [[ "$result" != success ]]; then
+              exit 1
+            fi
+          done
