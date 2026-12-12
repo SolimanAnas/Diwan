@@ -50,6 +50,17 @@ Rollout: [#58](https://github.com/SolimanAnas/Diwan/pull/58) and [#59](https://g
 
 Rollout: [#60](https://github.com/SolimanAnas/Diwan/pull/60).
 
-**Total: 22 readers, 981 verified live verses.**
+## البحتري وابن زيدون والشابي
+
+| Poem                                                                  | Live verses |
+| --------------------------------------------------------------------- | ----------: |
+| [صنت نفسي](https://diwanlibrary.com/poems/buhturi-suntu-nafsi)        |          43 |
+| [أضحى التنائي](https://diwanlibrary.com/poems/ibn-zaydun-nuniyya)     |          11 |
+| [إرادة الحياة](https://diwanlibrary.com/poems/shabbi-iradat-al-hayat) |           8 |
+| **Subtotal**                                                          |      **62** |
+
+Rollout: [#65](https://github.com/SolimanAnas/Diwan/pull/65).
+
+**Total: 25 readers, 1,043 verified live verses.**
 
 After deploying a glossary batch, check each live reader and add it here only when every verse has a gloss button. The [editorial workflow](./verse-glosses.md) explains how to prepare and review new entries.
