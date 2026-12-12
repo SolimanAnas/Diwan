@@ -176,3 +176,12 @@ test('opens a new note alongside the previously annotated Banat Suad reader', as
   await expect(note).toContainText('أضناه الهوى');
   await expect(note.getByRole('link', { name: /ابن هشام/ })).toBeVisible();
 });
+
+test('opens the sourced contextual meaning at the start of Lamiyyat al-Arab', async ({ page }) => {
+  await page.goto('/poems/shanfara-lamiyyat-al-arab#v1');
+  const verse = page.locator('#v1');
+  await verse.getByRole('button', { name: /^معنى / }).click();
+  const note = verse.getByRole('region', { name: 'المعنى في هذا البيت' });
+  await expect(note).toContainText('الإبل التي تُركب');
+  await expect(note.getByRole('link', { name: /لامية العرب/ })).toBeVisible();
+});
