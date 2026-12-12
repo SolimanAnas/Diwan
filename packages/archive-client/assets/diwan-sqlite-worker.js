@@ -743,6 +743,23 @@ function handleGetPoem(slug) {
   return { poem, verses };
 }
 
+function archiveErrorMessage(method, err) {
+  const message = err instanceof Error ? err.message : String(err);
+  if (
+    method === 'install' &&
+    (err?.name === 'QuotaExceededError' ||
+      err?.code === 'ENOSPC' ||
+      err?.code === 'SQLITE_FULL' ||
+      err?.resultCode === 13 ||
+      /\b(?:QuotaExceededError|ENOSPC|SQLITE_FULL)\b|no space left on device|database or disk is full|quota (?:has been )?exceeded|exceeded (?:the )?(?:storage )?quota/i.test(
+        message,
+      ))
+  ) {
+    return 'المساحة التخزينية غير كافية لإكمال تنزيل الأرشيف أو تحديثه. حرّر بعض المساحة ثم أعد المحاولة.';
+  }
+  return message;
+}
+
 globalThis.onmessage = async (event) => {
   const { id, method, params } = event.data;
   try {
@@ -789,7 +806,7 @@ globalThis.onmessage = async (event) => {
     globalThis.postMessage({
       id,
       ok: false,
-      error: err instanceof Error ? err.message : String(err),
+      error: archiveErrorMessage(method, err),
     });
   }
 };
