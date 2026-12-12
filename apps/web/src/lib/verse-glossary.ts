@@ -9,6 +9,7 @@ import { labidFullGlosses } from './verse-glossary-labid-full';
 import { glossKey, type GlossedVerse, type VerseGloss } from './verse-gloss-segments';
 import { imruFullGlosses } from './verse-glossary-imru';
 import { muallaqatGlosses } from './verse-glossary-muallaqat';
+import { mutanabbiGlosses } from './verse-glossary-mutanabbi';
 import { recurringGlosses } from './verse-glossary-recurring';
 import { tarafaFullGlosses } from './verse-glossary-tarafa-full';
 import { zuhayrFullGlosses } from './verse-glossary-zuhayr-full';
@@ -443,6 +444,7 @@ const poemData: [string, GlossedVerse[]][] = [
   ['antara-bin-shaddad-s2-42-113', antara],
   ['imru-al-qays-muallaqa', [...imruAlQays, ...imruFullGlosses]],
   ...muallaqatGlosses,
+  ...mutanabbiGlosses,
   ...recurringGlosses,
   ['tarafa-muallaqa', tarafaFullGlosses],
   ['zuhayr-muallaqa', zuhayrFullGlosses],

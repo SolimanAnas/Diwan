@@ -45,7 +45,7 @@ test('opens a difficult word meaning in context, with its reference', async ({ p
 });
 
 test('unannotated poems keep the plain reading experience', async ({ page }) => {
-  await page.goto('/poems/mutanabbi-ala-qadr');
+  await page.goto('/poems/shafii-da-al-ayyam');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: /^معنى / })).toHaveCount(0);
 });
@@ -114,5 +114,23 @@ for (const { slug, last, meaning } of [
     const verse = page.locator(`#v${last}`);
     await verse.getByRole('button', { name: /^معنى / }).click();
     await expect(verse.getByRole('region', { name: 'المعنى في هذا البيت' })).toContainText(meaning);
+  });
+}
+
+for (const { slug, position, meaning } of [
+  { slug: 'mutanabbi-wa-harra-qalbah', position: 1, meaning: 'فتور' },
+  { slug: 'mutanabbi-ala-qadr', position: 3, meaning: 'الكثيرة العدد' },
+  { slug: 'mutanabbi-araqun-ala-araq', position: 1, meaning: 'حرقة وجد' },
+]) {
+  test(`opens a sourced al-Mutanabbi note in ${slug}`, async ({ page }) => {
+    await page.goto(`/poems/${slug}#v${position}`);
+    const verse = page.locator(`#v${position}`);
+    await verse
+      .getByRole('button', { name: /^معنى / })
+      .first()
+      .click();
+    const note = verse.getByRole('region', { name: 'المعنى في هذا البيت' });
+    await expect(note).toContainText(meaning);
+    await expect(note.getByRole('link', { name: /الواحدي/ })).toBeVisible();
   });
 }
