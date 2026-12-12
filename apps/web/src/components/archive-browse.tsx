@@ -1,5 +1,7 @@
 'use client';
 
+import { orderLibraryPoets } from '@/lib/library-poet-order';
+
 import { PoetSortNav } from './library-poet-sort';
 
 import Link from 'next/link';
@@ -36,14 +38,6 @@ function PoetLine({ poet }: { poet: ArchivePoetRow }) {
       </Link>
     </li>
   );
-}
-
-function sortPoets(list: ArchivePoetRow[], sort: PoetSort): ArchivePoetRow[] {
-  const copy = [...list];
-  if (sort === 'popular') {
-    return copy.sort((a, b) => b.poemCount - a.poemCount || a.nameAr.localeCompare(b.nameAr, 'ar'));
-  }
-  return copy.sort((a, b) => a.nameAr.localeCompare(b.nameAr, 'ar'));
 }
 
 /**
@@ -85,7 +79,7 @@ export function ArchiveBrowse({ poetSort }: { poetSort: PoetSort }) {
     }
   }
   const eraGroups = [...byEra.entries()].sort((a, b) => a[1].order - b[1].order);
-  const flat = poetSort === 'era' ? [] : sortPoets(facets.poets, poetSort);
+  const flat = poetSort === 'era' ? [] : orderLibraryPoets(facets.poets, poetSort);
 
   return (
     <div
@@ -141,7 +135,7 @@ export function ArchiveBrowse({ poetSort }: { poetSort: PoetSort }) {
                     </div>
                   ) : null}
                   <ul className="mt-1 divide-y divide-line md:columns-2 md:gap-x-10 [&>li]:break-inside-avoid">
-                    {sortPoets(group.poets, 'name').map((poet) => (
+                    {orderLibraryPoets(group.poets, 'name').map((poet) => (
                       <PoetLine key={poet.slug} poet={poet} />
                     ))}
                   </ul>
@@ -151,12 +145,22 @@ export function ArchiveBrowse({ poetSort }: { poetSort: PoetSort }) {
           ) : (
             <div>
               <h3 className="flex items-center justify-between gap-2 text-sm font-medium text-ink-soft">
-                <span>
-                  {poetSort === 'popular' ? 'الشعراء — الأكثر قصائد' : 'الشعراء — أبجديًا'}
-                </span>
+                <span>{poetSort === 'popular' ? 'الشعراء — حسب الشهرة' : 'الشعراء — أبجديًا'}</span>
                 <span className="text-xs tabular-nums">{formatInteger(flat.length)}</span>
               </h3>
-              <ul className="mt-1 divide-y divide-line border-y border-line md:columns-2 md:gap-x-10 [&>li]:break-inside-avoid">
+              {poetSort === 'popular' ? (
+                <p className="mt-1 text-xs text-ink-soft">
+                  اختيار تحريري للأشهر، ثم بقية الشعراء أبجديًا.
+                </p>
+              ) : null}
+              <ul
+                data-testid="library-poet-order"
+                className={`mt-1 divide-y divide-line border-y border-line ${
+                  poetSort === 'popular'
+                    ? 'md:grid md:grid-cols-2 md:gap-x-10'
+                    : 'md:columns-2 md:gap-x-10 [&>li]:break-inside-avoid'
+                }`}
+              >
                 {flat.map((poet) => (
                   <PoetLine key={poet.slug} poet={poet} />
                 ))}
