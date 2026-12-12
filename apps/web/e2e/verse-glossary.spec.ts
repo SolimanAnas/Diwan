@@ -85,3 +85,15 @@ test('opens a contextual note in the final verse of the Imru’ al-Qays reader',
   await expect(gloss).toContainText('الأوعال');
   await expect(gloss.getByRole('link', { name: /الزوزني/ })).toBeVisible();
 });
+
+for (const { slug, last, meaning } of [
+  { slug: 'tarafa-muallaqa', last: 120, meaning: 'الوعيد بالشرّ' },
+  { slug: 'zuhayr-muallaqa', last: 62, meaning: 'الإكثار من السؤال' },
+]) {
+  test(`shows a note at the end of ${slug}`, async ({ page }) => {
+    await page.goto(`/poems/${slug}#v${last}`);
+    const verse = page.locator(`#v${last}`);
+    await verse.getByRole('button', { name: /^معنى / }).click();
+    await expect(verse.getByRole('region', { name: 'المعنى في هذا البيت' })).toContainText(meaning);
+  });
+}

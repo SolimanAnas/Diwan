@@ -2,6 +2,8 @@ import { glossKey, type GlossedVerse, type VerseGloss } from './verse-gloss-segm
 import { imruFullGlosses } from './verse-glossary-imru';
 import { muallaqatGlosses } from './verse-glossary-muallaqat';
 import { recurringGlosses } from './verse-glossary-recurring';
+import { tarafaFullGlosses } from './verse-glossary-tarafa-full';
+import { zuhayrFullGlosses } from './verse-glossary-zuhayr-full';
 
 // Original contextual notes, with references to the relevant dictionary entries.
 // Bind each note to both hemistichs, not a position or a potentially ambiguous word.
@@ -434,6 +436,8 @@ const poemData: [string, GlossedVerse[]][] = [
   ['imru-al-qays-muallaqa', [...imruAlQays, ...imruFullGlosses]],
   ...muallaqatGlosses,
   ...recurringGlosses,
+  ['tarafa-muallaqa', tarafaFullGlosses],
+  ['zuhayr-muallaqa', zuhayrFullGlosses],
 ];
 
 const byPoem = new Map<string, Map<string, VerseGloss[]>>();
