@@ -1,3 +1,10 @@
+import { alAshaFullGlosses } from './verse-glossary-al-asha-full';
+import { harithFullGlosses } from './verse-glossary-harith-full';
+import { amrBinKulthumFullGlosses } from './verse-glossary-amr-bin-kulthum-full';
+import { abidFullGlosses } from './verse-glossary-abid-full';
+import { nabighaFullGlosses } from './verse-glossary-nabigha-full';
+import { antaraFullGlosses } from './verse-glossary-antara-full';
+import { labidFullGlosses } from './verse-glossary-labid-full';
 import { glossKey, type GlossedVerse, type VerseGloss } from './verse-gloss-segments';
 import { imruFullGlosses } from './verse-glossary-imru';
 import { muallaqatGlosses } from './verse-glossary-muallaqat';
@@ -438,6 +445,13 @@ const poemData: [string, GlossedVerse[]][] = [
   ...recurringGlosses,
   ['tarafa-muallaqa', tarafaFullGlosses],
   ['zuhayr-muallaqa', zuhayrFullGlosses],
+  ['antara-muallaqa', antaraFullGlosses],
+  ['labid-muallaqa', labidFullGlosses],
+  ['al-asha-muallaqa', alAshaFullGlosses],
+  ['harith-muallaqa', harithFullGlosses],
+  ['amr-bin-kulthum-muallaqa', amrBinKulthumFullGlosses],
+  ['abid-muallaqa', abidFullGlosses],
+  ['nabigha-muallaqa', nabighaFullGlosses],
 ];
 
 const byPoem = new Map<string, Map<string, VerseGloss[]>>();
