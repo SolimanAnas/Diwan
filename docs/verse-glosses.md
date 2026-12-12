@@ -13,3 +13,21 @@ Diwan marks selected difficult words and phrases in the curated poem and standal
 The first batch is a deliberate subset of two poems: «قفا نبك من ذكرى حبيب ومنزل» and «حكّم سيوفك في رقاب العذّل». Expand by poem, with editorial review; do not present a dictionary's general sense as a contextual interpretation.
 
 The second batch adds 41 meanings for selected opening verses of the Mu‘allaqat of Zuhayr, Labid, and Antarah. Both hemistichs were matched against the existing repository text and the live readers.
+
+## Generate a batch for editorial review
+
+Run from the repository root after the normal dependency install:
+
+```bash
+pnpm --filter @workspace/db exec tsx ../../apps/web/src/scripts/build-glossary-queue.ts > /tmp/diwan-glossary-queue.json
+```
+
+Despite the workspace package used to run `tsx`, this command does not import a database client. It reads only checked-in corpus and glossary files. It considers full verses from poems with published and verified flags in the repository (not a count of live or downloaded archive data). It groups repeated Arabic forms, leaves both hemistichs intact, and surfaces existing source-linked notes as possible precedents, never as automatically approved meanings.
+
+- `--limit 200`: cap the number of groups returned.
+- `--min-poems 2` and `--skip-common 180`: tune recurrence and common-word filtering. These are rough editorial filters, not a difficulty classifier.
+- `--term-file /absolute/path/terms.json`: use a JSON list of words and phrases from a source approved for this use. In this mode the recurrence and common-word filters are skipped.
+
+Use up to four examples from different poems to decide whether a meaning can be reused. Check a classical reference and the exact verse before adding an entry. This step saves locating passages and finding earlier notes. It does **not** generate definitions, guess the sense, write production files, publish, or access the database. Do not populate the term list from a site that has not granted the necessary permission.
+
+The first queue-driven batch includes 35 notes in 34 poems. It deliberately excludes homographs that use a different sense, such as «سارية» used as a personal name, and «العجّاج» used as a poet’s name.

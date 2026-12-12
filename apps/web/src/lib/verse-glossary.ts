@@ -1,5 +1,6 @@
-import { glossKey, type GlossedVerse } from './verse-gloss-segments';
+import { glossKey, type GlossedVerse, type VerseGloss } from './verse-gloss-segments';
 import { muallaqatGlosses } from './verse-glossary-muallaqat';
+import { recurringGlosses } from './verse-glossary-recurring';
 
 // Original contextual notes, with references to the relevant dictionary entries.
 // Bind each note to both hemistichs, not a position or a potentially ambiguous word.
@@ -431,17 +432,25 @@ const poemData: [string, GlossedVerse[]][] = [
   ['antara-bin-shaddad-s2-42-113', antara],
   ['imru-al-qays-muallaqa', imruAlQays],
   ...muallaqatGlosses,
+  ...recurringGlosses,
 ];
 
-const byPoem = new Map(
-  poemData.map(
-    ([slug, verses]) =>
-      [
-        slug,
-        new Map(verses.map(({ sadr, ajuz, glosses }) => [contextKey(sadr, ajuz), glosses])),
-      ] as const,
-  ),
-);
+const byPoem = new Map<string, Map<string, VerseGloss[]>>();
+for (const [slug, verses] of poemData) {
+  const contexts = byPoem.get(slug) ?? new Map<string, VerseGloss[]>();
+  for (const { sadr, ajuz, glosses } of verses) {
+    const key = contextKey(sadr, ajuz);
+    const current = contexts.get(key) ?? [];
+    const combined = new Map(
+      current.map((gloss) => [JSON.stringify([gloss.half, glossKey(gloss.surface)]), gloss]),
+    );
+    for (const gloss of glosses) {
+      combined.set(JSON.stringify([gloss.half, glossKey(gloss.surface)]), gloss);
+    }
+    contexts.set(key, [...combined.values()]);
+  }
+  byPoem.set(slug, contexts);
+}
 
 export function getVerseGlosses(slug: string, sadr: string, ajuz: string | null) {
   if (!ajuz) return undefined;
