@@ -93,6 +93,17 @@ Rollout: [#67](https://github.com/SolimanAnas/Diwan/pull/67).
 
 Rollout: [#69](https://github.com/SolimanAnas/Diwan/pull/69).
 
-**Total: 33 readers, 1,368 verified live verses.**
+## ابن الفارض وبشّار والشافعي
+
+| Poem                                                                          | Live verses |
+| ----------------------------------------------------------------------------- | ----------: |
+| [قلبي يحدثني](https://diwanlibrary.com/poems/ibn-al-farid-qalbi-yuhaddithuni) |          51 |
+| [دعاك الحب بالشعب](https://diwanlibrary.com/poems/bashshar-daaka-al-hubb)     |          27 |
+| [ولمّا قسا قلبي](https://diwanlibrary.com/poems/shafii-walamma-qasa-qalbi)     |          12 |
+| **Subtotal**                                                                  |      **90** |
+
+Rollout: [#70](https://github.com/SolimanAnas/Diwan/pull/70).
+
+**Total: 36 readers, 1,458 verified live verses.**
 
 After deploying a glossary batch, check each live reader and add it here only when every verse has a gloss button. The [editorial workflow](./verse-glosses.md) explains how to prepare and review new entries.
