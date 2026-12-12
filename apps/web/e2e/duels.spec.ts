@@ -19,12 +19,33 @@ async function startDuel(
   page: Page,
   opponent: 'صديق' | 'خصم افتراضي',
   level?: 'النديم' | 'المُساجِل' | 'الجهبذ',
+  checkCompactLabels = false,
 ) {
   await page.goto('/duels');
   await expect(page.getByRole('heading', { name: 'السجال', level: 1 })).toBeVisible();
   await page.getByRole('tab', { name: 'سجال مخصّص' }).click();
   await chooseCard(page, new RegExp(opponent, 'u'));
   if (level) await chooseCard(page, new RegExp(level, 'u'));
+  if (checkCompactLabels) {
+    const original = page.viewportSize()!;
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const name = page.getByTestId('duel-bot-name').filter({ hasText: 'المُساجِل' });
+    await expect(name).toBeVisible();
+    const metrics = await name.evaluate((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const box = range.getBoundingClientRect();
+      const card = node.closest('label')!.getBoundingClientRect();
+      return {
+        lines: new Set(Array.from(range.getClientRects(), (rect) => Math.round(rect.top))).size,
+        inside: box.left >= card.left && box.right <= card.right,
+      };
+    });
+    expect(metrics).toEqual({ lines: 1, inside: true });
+    await expectNoHorizontalOverflow(page);
+    await page.setViewportSize(original);
+  }
   await page.getByRole('button', { name: 'ابدأ السجال' }).click();
   await page.waitForURL(/\/duels\/[0-9a-f-]{36}$/u);
 }
@@ -34,7 +55,7 @@ test('practice duel: record, type what was recited, the library answers, recordi
 }) => {
   const email = uniqueEmail('duel-practice');
   await signInWithProfile(page, email, handleFor('dp'), 'منشد التدريب');
-  await startDuel(page, 'خصم افتراضي', 'الجهبذ');
+  await startDuel(page, 'خصم افتراضي', 'الجهبذ', true);
 
   await expect(page.getByTestId('required-letter')).toContainText('البيت الأول حرّ');
   // The opponent is named, and always labelled as a computer opponent.

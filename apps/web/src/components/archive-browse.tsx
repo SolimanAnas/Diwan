@@ -9,32 +9,27 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useArchiveFacets, useArchiveGate, type ArchiveFacetData } from '@/components/archive-gate';
 import { MetersSection } from '@/components/library-meters';
+import { PoetRowMeta } from '@/components/library-poet-meta';
 import { LetterToggleIndexSection, RhymesIndexSection } from '@/components/rhymes-index-section';
-import {
-  eraDisplayName,
-  formatCount,
-  formatHijriGregorian,
-  formatInteger,
-  POEM_FORMS,
-  POET_FORMS,
-} from '@/lib/format';
+import { eraDisplayName, formatCount, formatInteger, POET_FORMS } from '@/lib/format';
 import { libraryHref, type PoetSort } from '@/lib/library-params';
 
 type ArchivePoetRow = ArchiveFacetData['poets'][number];
 
 function PoetLine({ poet }: { poet: ArchivePoetRow }) {
-  const years = formatHijriGregorian(poet.deathYearAh, poet.deathYearCe);
   return (
     <li className="py-1">
       <Link
         href={`/poets/${poet.slug}`}
-        className="flex min-h-11 min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-surface hover:text-ink"
+        className="flex min-h-11 min-w-0 flex-col items-start gap-x-4 gap-y-0.5 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-surface hover:text-ink sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between"
       >
-        <span className="min-w-0 font-verse text-xl font-bold">{poet.nameAr}</span>
-        <span className="block text-sm text-ink-soft">
-          {years ? `ت ${years}، ` : ''}
-          {formatCount(poet.poemCount, POEM_FORMS)}
+        <span
+          data-testid="poet-row-name"
+          className="block max-w-full min-w-0 font-verse text-xl font-bold wrap-break-word"
+        >
+          {poet.nameAr}
         </span>
+        <PoetRowMeta poet={poet} />
       </Link>
     </li>
   );

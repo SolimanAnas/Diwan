@@ -64,8 +64,9 @@ function items(account: { href: string; label: string }): NavItem[] {
       label: 'المكتبة',
       isActive: (path) => LIBRARY_PATHS.some((prefix) => path.startsWith(prefix)),
       icon: (
-        <svg {...iconProps}>
-          <path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.6 1-3.8 14.5-3.6-1" />
+        <svg {...iconProps} data-icon="open-book">
+          <path d="M12 6.5C9.5 4.5 6.3 4 3 5v12.5c3.3-1 6.5-.5 9 1.5 2.5-2 5.7-2.5 9-1.5V5c-3.3-1-6.5-.5-9 1.5z" />
+          <path d="M12 6.5V19M6 8.8c1.2-.05 2.4.2 3.4.75m-3.4 2.5c1.2-.05 2.4.2 3.4.75m5.2-3.25c1-.55 2.2-.8 3.4-.75m-3.4 4c1-.55 2.2-.8 3.4-.75" />
         </svg>
       ),
     },
