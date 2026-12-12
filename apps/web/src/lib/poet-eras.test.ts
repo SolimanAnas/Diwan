@@ -29,3 +29,11 @@ test('reconciles curated and archive aliases and preserves other records', () =>
   expect(poetEraOrder('umayyad-abbasid')).toBeLessThan(poetEraOrder('abbasid'));
   expect(poetEraOrder('ayyubid')).toBeLessThan(poetEraOrder('mamluk'));
 });
+
+test('moves the poets whose archive tag contradicts their biography, once per identity', () => {
+  const eras = (slugs: string[]) => slugs.map(correctedPoetEraSlug);
+  expect(eras(['s2-poet-824', 's2-poet-874'])).toEqual(['andalusian', 'andalusian']);
+  expect(eras(['s2-poet-37', 's2-poet-50', 's2-poet-400'])).toEqual(['jahili', 'jahili', 'jahili']);
+  // Two records for الأعشى must land in the same era.
+  expect(correctedPoetEraSlug('s2-poet-47')).toBe('jahili');
+});

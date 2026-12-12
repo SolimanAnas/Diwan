@@ -42,11 +42,15 @@ export function formatDate(date: Date): string {
   return dayMonthYearFormat.format(date);
 }
 
-/** "٣٥٤ هـ / ٩٦٥ م", or whichever part is known; null when neither is. */
+/**
+ * Known years, e.g. «٣٥٤ هـ / ٩٦٥ م», or whichever part is known; null when neither is.
+ * Years before the Hijra are stored as negative numbers (a pre-Islamic poet who died 79 years
+ * before it is -79) and read «٧٩ ق.هـ»; a bare minus sign in Arabic text reads as a stray dash.
+ */
 export function formatHijriGregorian(ah: number | null, ce: number | null): string | null {
   const parts: string[] = [];
-  if (ah !== null) parts.push(`${formatInteger(ah)} هـ`);
-  if (ce !== null) parts.push(`${formatInteger(ce)} م`);
+  if (ah !== null) parts.push(ah < 0 ? `${formatInteger(-ah)} ق.هـ` : `${formatInteger(ah)} هـ`);
+  if (ce !== null) parts.push(ce < 0 ? `${formatInteger(-ce)} ق.م` : `${formatInteger(ce)} م`);
   return parts.length > 0 ? parts.join(' / ') : null;
 }
 

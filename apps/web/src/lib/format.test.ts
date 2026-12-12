@@ -45,6 +45,12 @@ describe('formatHijriGregorian', () => {
     expect(formatHijriGregorian(null, 1932)).toBe('١٩٣٢ م');
     expect(formatHijriGregorian(null, null)).toBeNull();
   });
+
+  it('writes years before the Hijra as «ق.هـ», never with a minus sign', () => {
+    expect(formatHijriGregorian(-79, 545)).toBe('٧٩ ق.هـ / ٥٤٥ م');
+    expect(formatHijriGregorian(-79, null)).toBe('٧٩ ق.هـ');
+    expect(formatHijriGregorian(null, -50)).toBe('٥٠ ق.م');
+  });
 });
 
 describe('formatRelativeTime', () => {
