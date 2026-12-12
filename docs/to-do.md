@@ -28,4 +28,9 @@
 - [ ] Review the exact writes, verify a backup and recovery path, and get explicit approval before any production write. Use a scoped input rather than reimporting the two full seed files. Preserve existing verse IDs and references, and stop if the plan would delete a verse or overwrite a later edit.
 - [ ] After the approved import, verify all 25 public poem pages and their verse counts. Confirm that نونية القحطاني is discoverable by both its title and opening line in the main library.
 
+### Adjacent rollout checks
+
+- [x] [PR #24: voice-first duels](https://github.com/SolimanAnas/Diwan/pull/24). Merged and deployed. It includes neither a migration nor a corpus import. A signed-in, real-microphone smoke test was not part of this audit.
+- [ ] [PR #26: in-app notifications](https://github.com/SolimanAnas/Diwan/pull/26). The app deployed, but the feature requires migration `0015_notifications`. Production application of the migration is **unverified**, not known to be missing. Confirm it on the correct database with the read-only `migration-status` command from [PR #42](https://github.com/SolimanAnas/Diwan/pull/42), then smoke-test the inbox with an authorized signed-in test account. Keep any migration decision separate from the PR #25 corpus import.
+
 This file records the work only. No production changes have been made.
