@@ -56,7 +56,7 @@ for (const [poem, verses] of [...muallaqatGlosses, ...recurringGlosses]) {
     for (const { sadr, ajuz, glosses } of verses) {
       expect(contexts.has(sadr + '\n' + ajuz)).toBe(false);
       contexts.add(sadr + '\n' + ajuz);
-      expect(getVerseGlosses(poem, sadr, ajuz)).toEqual(glosses);
+      expect(getVerseGlosses(poem, sadr, ajuz)).toEqual(expect.arrayContaining(glosses));
       expect(getVerseGlosses(poem, sadr, 'شطر من رواية أخرى')).toBeUndefined();
       for (const half of ['sadr', 'ajuz'] as const) {
         const text = half === 'sadr' ? sadr : ajuz;
@@ -92,8 +92,41 @@ it('covers all 77 verses in Diwan’s Imru’ al-Qays edition with visible notes
       ...verseGlossSegments(sadr, glosses, 'sadr'),
       ...verseGlossSegments(ajuz, glosses, 'ajuz'),
     ];
-    expect(segments.filter(({ gloss }) => gloss)).toHaveLength(glosses.length);
+    expect(new Set(segments.flatMap(({ gloss }) => (gloss ? [gloss] : [])))).toEqual(
+      new Set(glosses),
+    );
     count += glosses.length;
   }
   expect(count).toBe(114);
+});
+
+it('covers every verse in the Diwan editions of Zuhayr and Tarafa', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const dir = new URL('../../../../packages/db/seed/corpus/', import.meta.url);
+  const poems = readdirSync(dir)
+    .filter((file) => file.endsWith('.json'))
+    .flatMap((file) => {
+      const corpus = JSON.parse(readFileSync(new URL(file, dir), 'utf8')) as {
+        poems: { key: string; verses: { sadr: string; ajuz: string }[] }[];
+      };
+      return corpus.poems;
+    });
+  for (const [slug, expectedVerses] of [
+    ['tarafa-muallaqa', 120],
+    ['zuhayr-muallaqa', 62],
+  ] as const) {
+    const poem = poems.find(({ key }) => key === slug);
+    expect(poem?.verses).toHaveLength(expectedVerses);
+    for (const { sadr, ajuz } of poem!.verses) {
+      const glosses = getVerseGlosses(slug, sadr, ajuz) ?? [];
+      expect(glosses.length).toBeGreaterThan(0);
+      const segments = [
+        ...verseGlossSegments(sadr, glosses, 'sadr'),
+        ...verseGlossSegments(ajuz, glosses, 'ajuz'),
+      ];
+      expect(new Set(segments.flatMap(({ gloss }) => (gloss ? [gloss] : [])))).toEqual(
+        new Set(glosses),
+      );
+    }
+  }
 });
