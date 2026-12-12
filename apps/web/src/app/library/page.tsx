@@ -16,6 +16,7 @@ import { MetersSection } from '@/components/library-meters';
 import { LetterToggleIndexSection, RhymesIndexSection } from '@/components/rhymes-index-section';
 import { VerifiedSeal } from '@/components/trust-marks';
 import { buttonClass } from '@/components/ui/button';
+import { orderLibraryPoets } from '@/lib/library-poet-order';
 import { VoiceSearchButton } from '@/components/voice-search-button';
 import { Verse } from '@/components/verse';
 import {
@@ -345,17 +346,6 @@ const MUALLAQAT_ORDER = new Map<string, number>(
   MUALLAQAT_SLUGS.map((slug, index) => [slug, index]),
 );
 
-function sortPoetsList(list: PoetSummary[], poetSort: PoetSort): PoetSummary[] {
-  const copy = [...list];
-  if (poetSort === 'name') {
-    return copy.sort((a, b) => a.nameAr.localeCompare(b.nameAr, 'ar'));
-  }
-  if (poetSort === 'popular') {
-    return copy.sort((a, b) => b.poemCount - a.poemCount || a.nameAr.localeCompare(b.nameAr, 'ar'));
-  }
-  return copy;
-}
-
 async function Browse({
   facets,
   poetSort,
@@ -368,7 +358,7 @@ async function Browse({
     .filter((p) => MUALLAQAT_ORDER.has(p.slug))
     .sort((a, b) => (MUALLAQAT_ORDER.get(a.slug) ?? 99) - (MUALLAQAT_ORDER.get(b.slug) ?? 99));
   const muallaqatOrdered =
-    poetSort === 'era' ? muallaqatPoets : sortPoetsList(muallaqatPoets, poetSort);
+    poetSort === 'name' ? orderLibraryPoets(muallaqatPoets, 'name') : muallaqatPoets;
 
   const restPoets = allPoets.filter((p) => !MUALLAQAT_ORDER.has(p.slug));
 
@@ -381,7 +371,10 @@ async function Browse({
       byEra.set(key, group);
     }
   }
-  const flatSorted = poetSort === 'era' ? [] : sortPoetsList(restPoets, poetSort);
+  const flatSorted =
+    poetSort === 'era'
+      ? []
+      : orderLibraryPoets(poetSort === 'popular' ? allPoets : restPoets, poetSort);
 
   return (
     <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -393,7 +386,7 @@ async function Browse({
           <PoetSortNav poetSort={poetSort} />
         </div>
 
-        {muallaqatOrdered.length > 0 ? (
+        {poetSort !== 'popular' && muallaqatOrdered.length > 0 ? (
           <details className="group mt-4 rounded-2xl border border-line/80 bg-surface shadow-[0_6px_16px_-12px_rgb(80_55_10/0.3)] transition-colors hover:border-accent">
             <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-1 text-sm font-semibold wrap-anywhere text-ink [&::-webkit-details-marker]:hidden">
               <span className="inline-flex items-center gap-2.5">
@@ -480,14 +473,18 @@ async function Browse({
                 <span className="inline-flex items-center gap-2">
                   <span aria-hidden="true" className="size-1.5 rotate-45 bg-accent" />
                   <span>
-                    {poetSort === 'popular'
-                      ? 'سائر الشعراء — الأكثر قصائد'
-                      : 'سائر الشعراء — أبجديًا'}
+                    {poetSort === 'popular' ? 'الشعراء — حسب الشهرة' : 'سائر الشعراء — أبجديًا'}
                   </span>
                 </span>
                 <span className="text-xs tabular-nums">{formatInteger(flatSorted.length)}</span>
               </h3>
+              {poetSort === 'popular' ? (
+                <p className="mt-1 text-xs text-ink-soft">
+                  اختيار تحريري للأشهر، ثم بقية الشعراء أبجديًا.
+                </p>
+              ) : null}
               <ul
+                data-testid="library-poet-order"
                 className={`mt-1 divide-y divide-line border-y border-line ${
                   poetSort === 'popular'
                     ? 'md:grid md:grid-cols-2 md:gap-x-10'
