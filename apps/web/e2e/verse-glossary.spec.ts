@@ -66,3 +66,13 @@ for (const { slug, half, meaning } of [
     await expect(gloss.getByRole('link')).toHaveAttribute('href', /^https:\/\/islamport\.com\//);
   });
 }
+
+test('opens a phrase meaning on a poem added by the editorial batch', async ({ page }) => {
+  await page.goto('/poems/kab-banat-suad');
+  const verse = page.locator('#v2');
+  const phrase = verse.getByRole('button', { name: /^معنى غَداةَ/ });
+  await phrase.click();
+  const gloss = verse.getByRole('region', { name: 'المعنى في هذا البيت' });
+  await expect(gloss).toContainText('صباح الفراق');
+  await expect(gloss.getByRole('link', { name: /شرح المعلّقات/ })).toBeVisible();
+});
