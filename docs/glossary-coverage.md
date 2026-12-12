@@ -72,6 +72,16 @@ Rollout: [#65](https://github.com/SolimanAnas/Diwan/pull/65).
 
 Rollout: [#66](https://github.com/SolimanAnas/Diwan/pull/66).
 
-**Total: 28 readers, 1,184 verified live verses.**
+## حاتم الطائي وكعب بن زهير
+
+| Poem                                                                              | Live verses |
+| --------------------------------------------------------------------------------- | ----------: |
+| [أماوي قد طال التجنب والهجر](https://diwanlibrary.com/poems/hatim-amawi-qad-tala) |          20 |
+| [بانت سعاد](https://diwanlibrary.com/poems/kab-banat-suad)                        |          59 |
+| **Subtotal**                                                                      |      **79** |
+
+Rollout: [#67](https://github.com/SolimanAnas/Diwan/pull/67).
+
+**Total: 30 readers, 1,263 verified live verses.**
 
 After deploying a glossary batch, check each live reader and add it here only when every verse has a gloss button. The [editorial workflow](./verse-glosses.md) explains how to prepare and review new entries.
