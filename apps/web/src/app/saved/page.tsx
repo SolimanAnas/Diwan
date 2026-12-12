@@ -6,7 +6,8 @@ import { MyLibraryClient } from './my-library-client';
 
 export const metadata: Metadata = { title: 'محفوظاتي', robots: { index: false } };
 
-export default async function SavedPage() {
+export default async function SavedPage({ searchParams }: PageProps<'/saved'>) {
+  const initialTab = (await searchParams).tab === 'duel' ? 'duel' : 'all';
   const viewer = await getViewer();
   const saved = viewer?.profile ? await getSaved(viewer.user.id) : [];
   const savedPosts = saved.filter(
@@ -23,7 +24,7 @@ export default async function SavedPage() {
           : 'محفوظة محليًا على جهازك وتُزامَن تلقائيًا عند تسجيل الدخول.'}
       </p>
 
-      <MyLibraryClient hasPosts={savedPosts.length > 0} />
+      <MyLibraryClient key={initialTab} hasPosts={savedPosts.length > 0} initialTab={initialTab} />
 
       {savedPosts.length > 0 ? (
         <section aria-labelledby="my-posts-heading" className="mt-10">

@@ -101,6 +101,9 @@ test('practice duel: record, type what was recited, the library answers, recordi
   await expect(turns.nth(0)).toContainText('مقبول وموثّق');
   await expect(turns.nth(0)).toContainText('من المكتبة');
   await expect(turns.nth(0)).toContainText('بحرف ل');
+  const heart = turns.nth(0).getByRole('button', { name: 'حفظ البيت في أبيات السجال' });
+  await heart.click();
+  await expect(heart).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('my-score')).toContainText('٢');
   await expect(page.getByTestId('turn-status')).toHaveText('دورك: أنشِد بيتًا.');
 
@@ -120,6 +123,13 @@ test('practice duel: record, type what was recited, the library answers, recordi
   await page.getByRole('button', { name: 'نعم، انسحب' }).click();
   await expect(page.getByTestId('duel-result')).toHaveText('خسرت');
   const duelUrl = page.url();
+
+  // The signed-in duel's heart uses the same local collection as guest play.
+  await page.goto('/saved?tab=duel');
+  const savedVerse = page.getByRole('region', { name: 'أبيات السجال' });
+  await expect(
+    savedVerse.getByRole('button', { name: 'حفظ البيت في أبيات السجال' }),
+  ).toHaveAttribute('aria-pressed', 'true');
 
   // Settings: delete my recordings; the duel keeps the text but not the audio.
   await page.goto('/settings');
