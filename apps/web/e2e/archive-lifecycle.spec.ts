@@ -158,7 +158,7 @@ for (const edition of editions) {
             res.end(second.bytes.subarray(0, cut));
           } else if (update === 'corrupt') {
             const corrupted = Buffer.from(second.bytes);
-            corrupted[cut] ^= 1;
+            corrupted.writeUInt8(corrupted.readUInt8(cut) ^ 1, cut);
             res.end(corrupted);
           } else if (update === 'missing-table') {
             res.end(missingTable.bytes);
