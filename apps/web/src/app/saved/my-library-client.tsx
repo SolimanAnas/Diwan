@@ -3,10 +3,12 @@
 import { poemDisplayTitle } from '@/lib/poem-title';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { DuelFavoriteButton } from '@/components/duel-favorite-button';
 import { FavoriteButton } from '@/components/favorite-button';
 import { useMyLibrary } from '@/components/my-library-provider';
 import { UiIcon } from '@/components/ui-icon';
 import { Verse } from '@/components/verse';
+import { duelFavoriteKey, useDuelFavorites } from '@/lib/duels/duel-favorites';
 import { formatInteger } from '@/lib/format';
 
 interface ResolvedVerse {
@@ -34,15 +36,17 @@ interface ResolvedPoem {
   poetSlug: string | null;
 }
 
-type Tab = 'all' | 'verses' | 'poems' | 'poets';
+type Tab = 'all' | 'verses' | 'poems' | 'poets' | 'duel';
 
-export function MyLibraryClient({ hasPosts }: { hasPosts: boolean }) {
+export function MyLibraryClient({ hasPosts, initialTab }: { hasPosts: boolean; initialTab: Tab }) {
   const { signedIn, ready, verseIds, poetIds, poemIds, toggleVerse } = useMyLibrary();
-  const [tab, setTab] = useState<Tab>('all');
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [verses, setVerses] = useState<ResolvedVerse[]>([]);
   const [poets, setPoets] = useState<ResolvedPoet[]>([]);
   const [poems, setPoems] = useState<ResolvedPoem[]>([]);
   const [fetchedKey, setFetchedKey] = useState<string | null>(null);
+
+  const duelVerses = useDuelFavorites();
 
   const hasAny = verseIds.length > 0 || poetIds.length > 0 || poemIds.length > 0;
   const requestKey = `${verseIds.join(',')}|${poetIds.join(',')}|${poemIds.join(',')}`;
@@ -85,7 +89,8 @@ export function MyLibraryClient({ hasPosts }: { hasPosts: boolean }) {
   const visibleVerses = verses.filter((v) => verseIds.includes(v.id));
   const visiblePoets = poets.filter((p) => poetIds.includes(p.id));
   const visiblePoems = poems.filter((p) => poemIds.includes(p.id));
-  const totalCount = visibleVerses.length + visiblePoems.length + visiblePoets.length;
+  const totalCount =
+    visibleVerses.length + visiblePoems.length + visiblePoets.length + duelVerses.length;
 
   const tabClass = (active: boolean) =>
     `inline-flex min-h-9 cursor-pointer items-center rounded-full border px-3.5 text-sm font-medium transition-colors ${
@@ -98,12 +103,18 @@ export function MyLibraryClient({ hasPosts }: { hasPosts: boolean }) {
     <div className="mt-6 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="أقسام مكتبتي" className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setTab('all')} className={tabClass(tab === 'all')}>
+          <button
+            type="button"
+            onClick={() => setTab('all')}
+            aria-pressed={tab === 'all'}
+            className={tabClass(tab === 'all')}
+          >
             الكل ({formatInteger(totalCount)})
           </button>
           <button
             type="button"
             onClick={() => setTab('verses')}
+            aria-pressed={tab === 'verses'}
             className={tabClass(tab === 'verses')}
           >
             الأبيات ({formatInteger(visibleVerses.length)})
@@ -111,6 +122,7 @@ export function MyLibraryClient({ hasPosts }: { hasPosts: boolean }) {
           <button
             type="button"
             onClick={() => setTab('poems')}
+            aria-pressed={tab === 'poems'}
             className={tabClass(tab === 'poems')}
           >
             القصائد ({formatInteger(visiblePoems.length)})
@@ -118,9 +130,18 @@ export function MyLibraryClient({ hasPosts }: { hasPosts: boolean }) {
           <button
             type="button"
             onClick={() => setTab('poets')}
+            aria-pressed={tab === 'poets'}
             className={tabClass(tab === 'poets')}
           >
             الشعراء ({formatInteger(visiblePoets.length)})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('duel')}
+            aria-pressed={tab === 'duel'}
+            className={tabClass(tab === 'duel')}
+          >
+            أبيات السجال ({formatInteger(duelVerses.length)})
           </button>
         </nav>
 
@@ -134,7 +155,44 @@ export function MyLibraryClient({ hasPosts }: { hasPosts: boolean }) {
         ) : null}
       </div>
 
-      {!ready || loading ? (
+      {tab === 'duel' || (tab === 'all' && duelVerses.length > 0) ? (
+        <section aria-labelledby="my-duel-verses-heading">
+          <h2 id="my-duel-verses-heading" className="font-verse text-2xl font-bold">
+            أبيات السجال
+          </h2>
+          <p className="mt-1 text-sm text-ink-soft">محفوظة في هذا المتصفح ولا تُزامَن مع حسابك.</p>
+          {duelVerses.length > 0 ? (
+            <ul className="mt-3 divide-y divide-line border-y border-line">
+              {duelVerses.map((verse) => (
+                <li key={duelFavoriteKey(verse)} className="py-4">
+                  <Verse sadr={verse.sadr} ajuz={verse.ajuz} className="verse-compact" />
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <Link
+                      href={`/poems/${encodeURIComponent(verse.poemSlug)}`}
+                      className="min-w-0 underline underline-offset-4"
+                    >
+                      {[verse.poetName, poemDisplayTitle(verse.poemTitle)]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </Link>
+                    <DuelFavoriteButton verse={verse} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-ink-soft">
+              اضغط القلب بجانب أي بيت موثّق في{' '}
+              <Link href="/duels" className="text-rubric underline underline-offset-4">
+                السجال
+              </Link>{' '}
+              لتحفظه هنا.
+            </p>
+          )}
+        </section>
+      ) : null}
+
+      {tab === 'duel' ? null : !ready || loading ? (
         <p className="py-8 text-center text-sm text-ink-soft">جارٍ تحميل مكتبتك…</p>
       ) : totalCount === 0 && !hasPosts ? (
         <div className="manuscript-frame p-8 text-center text-ink-soft">

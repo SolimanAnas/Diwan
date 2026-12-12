@@ -889,7 +889,7 @@ function ReviewPanel({
   return (
     <div className="mt-4 space-y-4" data-testid="review-panel">
       <Verse sadr={verse.sadr} ajuz={verse.ajuz} />
-      <VerseSource verse={verse} />
+      <VerseSource verse={verse} allowSave />
       <VerseAudio verse={verse} label="تسجيل البيت" />
       {mine ? (
         <p className="text-sm text-ink-soft">إن لم يراجعه قبل انتهاء الوقت يُقبل تلقائيًا.</p>

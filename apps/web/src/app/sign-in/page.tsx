@@ -43,7 +43,7 @@ export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>
           <Link href="/settings" className="underline underline-offset-4">
             الإعدادات
           </Link>
-          . أما النشر والإعجاب والتعليق والسجال فتحتاج إلى حساب.
+          . أما النشر والإعجاب والتعليق والسجال مع الآخرين فتحتاج إلى حساب.
         </p>
       </div>
       <p className="mt-6 text-xs text-ink-soft">

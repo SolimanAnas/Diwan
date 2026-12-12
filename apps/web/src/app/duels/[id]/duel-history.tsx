@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { DuelFavoriteButton } from '@/components/duel-favorite-button';
 import { AudioPlayer } from '@/components/audio-player';
 import { VerifiedSeal } from '@/components/trust-marks';
 import { Verse } from '@/components/verse';
@@ -19,7 +20,13 @@ import {
  * How a verse was identified, and where its text came from, as two separate
  * facts: «النص موثّق · مكتوب» never reads as a verified recitation.
  */
-export function VerseSource({ verse }: { verse: VerseView }) {
+export function VerseSource({
+  verse,
+  allowSave = false,
+}: {
+  verse: VerseView;
+  allowSave?: boolean;
+}) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-testid="verse-source">
       {verse.recognition === 'verified' ? (
@@ -41,6 +48,9 @@ export function VerseSource({ verse }: { verse: VerseView }) {
         </Link>
       ) : null}
       <span className="text-ink-soft">{SOURCE_LABELS[verse.source]}</span>
+      {allowSave && verse.recognition === 'verified' && verse.corpus ? (
+        <DuelFavoriteButton verse={verse.corpus} />
+      ) : null}
     </div>
   );
 }
@@ -132,7 +142,7 @@ function TurnItem({ turn, name }: { turn: TurnView; name: string }) {
       {turn.verse && (turn.verse.sadr || turn.verse.ajuz) ? (
         <div className="mt-2 space-y-2">
           <Verse sadr={turn.verse.sadr} ajuz={turn.verse.ajuz} className="verse-compact" />
-          <VerseSource verse={turn.verse} />
+          <VerseSource verse={turn.verse} allowSave />
           <VerseAudio verse={turn.verse} label={`تسجيل البيت ${formatInteger(turn.number)}`} />
         </div>
       ) : turn.verse && (turn.verse.audioUrl || turn.verse.audioDeleted) ? (
