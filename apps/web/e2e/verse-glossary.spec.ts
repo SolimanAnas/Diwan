@@ -155,3 +155,15 @@ test('opens a source-linked meaning in al-Buhturi’s Iwan reader', async ({ pag
   await expect(note).toContainText('عطاء اللئيم');
   await expect(note.getByRole('link', { name: /لسان العرب/ })).toBeVisible();
 });
+
+test('opens al-Khansa’s sourced meaning without changing the verse text', async ({ page }) => {
+  await page.goto('/poems/al-khansa-s2-16-26#v1');
+  const verse = page.locator('#v1');
+  const verseLine = verse.locator('.verse-line');
+  const original = await verseLine.textContent();
+  await verse.getByRole('button', { name: /^معنى / }).click();
+  const note = verse.getByRole('region', { name: 'المعنى في هذا البيت' });
+  await expect(note).toContainText('يصيب العين');
+  await expect(note.getByRole('link', { name: /إيضاح شواهد الإيضاح/ })).toBeVisible();
+  expect(await verseLine.textContent()).toBe(original);
+});

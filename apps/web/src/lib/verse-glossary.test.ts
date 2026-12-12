@@ -204,3 +204,31 @@ it('binds all 62 new meanings to exactly one expression in each verse', async ()
     }
   }
 });
+
+it('renders a single tappable note per verse in the three elegies without changing the text', async () => {
+  const { ibnAlRumiElegyGlosses } = await import('./verse-glossary-ibn-al-rumi-bukaoukuma');
+  const { khansaElegyGlosses } = await import('./verse-glossary-al-khansa-s2-16-26');
+  const { maarriElegyGlosses } = await import('./verse-glossary-maarri-ghayr-mujdin');
+  const batches = [
+    ['ibn-al-rumi-bukaoukuma', ibnAlRumiElegyGlosses],
+    ['al-khansa-s2-16-26', khansaElegyGlosses],
+    ['maarri-ghayr-mujdin', maarriElegyGlosses],
+  ] as const;
+  expect(batches.map(([, verses]) => verses.length)).toEqual([41, 36, 64]);
+
+  for (const [slug, verses] of batches) {
+    for (const { sadr, ajuz, glosses } of verses) {
+      expect(glosses).toHaveLength(1);
+      expect(getVerseGlosses(slug, sadr, ajuz)).toEqual(glosses);
+      expect(getVerseGlosses(slug, 'شطر من رواية أخرى', ajuz)).toBeUndefined();
+      for (const half of ['sadr', 'ajuz'] as const) {
+        const text = half === 'sadr' ? sadr : ajuz;
+        const rendered = verseGlossSegments(text, glosses, half);
+        expect(rendered.map((segment) => segment.text).join('')).toBe(text);
+        expect(rendered.flatMap(({ gloss }) => (gloss ? [gloss] : []))).toEqual(
+          glosses.filter((gloss) => gloss.half === half),
+        );
+      }
+    }
+  }
+});
