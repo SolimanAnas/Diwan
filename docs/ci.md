@@ -14,3 +14,13 @@ All database URLs in CI target disposable local service containers, not producti
 ## Measure the rollout
 
 The improvement plan recorded **10m 02s** for a comparable old required check and **6m 05s** in its serial Playwright step. The split is intended to reduce elapsed time without increasing contention inside a single test database. The target is a **median of 6 minutes or less over 10 comparable pull-request runs**, not a claim about achieved speed. Compare GitHub Actions job start and end times, confirm both browser projects reported their results, and track flaky retries separately from failures.
+
+## First parallel run
+
+[PR #61's first green parallel run](https://github.com/SolimanAnas/Diwan/actions/runs/48930017625) finished the required gate in **4m 18s**, measured from the first job start to the gate completion. Phone and desktop started at the same time and finished in 4m 09s and 4m 14s, respectively. The desktop critical path included 2m 38s in Playwright, 35s installing Chromium, and 24s building. These are one run's timings, not the ten-run median.
+
+## Sign-in integration coverage
+
+Concurrent sign-in code requests remain covered by the existing integration suite. A bounded retry handles a transient verification-store conflict during issuance only. It does not repeat the request limiter, change what the limiter accepts, or change code hashing, expiry, or consumption. The Better Auth compatibility patch is pinned to the existing dependency version and should be rechecked when upgrading it. No production database migration is needed.
+
+The ranked matchmaking test verifies the final queue state after the app's normal poll. A join may legitimately report “waiting” while a concurrent write is settling. The test still requires exactly one duel, distinct players, and one unmatched reader; cleanup runs even if an assertion fails.
