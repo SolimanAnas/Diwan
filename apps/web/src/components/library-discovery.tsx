@@ -45,17 +45,17 @@ export function LibraryDiscovery() {
           <li key={card.title} className="min-w-0">
             <Link
               href={card.href}
-              className="group flex h-[4.75rem] items-center overflow-hidden rounded-2xl border border-line/80 bg-surface ps-4 pe-3 shadow-[0_6px_16px_-12px_rgb(80_55_10/0.35)] transition-colors hover:border-accent sm:h-24"
+              className="group flex min-h-[4.75rem] items-center py-2 rounded-2xl border border-line/80 bg-surface ps-4 pe-3 shadow-[0_6px_16px_-12px_rgb(80_55_10/0.35)] transition-colors hover:border-accent sm:min-h-24"
             >
               <span className="min-w-0 basis-[62%]">
-                <span className="block truncate font-verse text-lg font-bold leading-tight text-ink sm:text-xl">
+                <span className="block font-verse text-lg font-bold leading-tight wrap-anywhere text-ink sm:text-xl">
                   {card.title}
                 </span>
-                <span className="mt-0.5 line-clamp-2 block text-[0.75rem] leading-snug text-ink-soft sm:text-sm">
+                <span className="mt-0.5 block text-[0.75rem] leading-snug wrap-anywhere text-ink-soft sm:text-sm">
                   {card.note}
                 </span>
               </span>
-              <span className="flex h-full basis-[38%] items-center justify-center py-2.5">
+              <span className="flex h-14 min-w-0 basis-[38%] items-center justify-center sm:h-16">
                 <Image
                   src={card.art}
                   alt=""
