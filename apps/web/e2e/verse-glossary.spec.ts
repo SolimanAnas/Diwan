@@ -185,3 +185,12 @@ test('opens the sourced contextual meaning at the start of Lamiyyat al-Arab', as
   await expect(note).toContainText('الإبل التي تُركب');
   await expect(note.getByRole('link', { name: /لامية العرب/ })).toBeVisible();
 });
+
+test('opens the sourced sense of Ibn al-Farid’s opening word', async ({ page }) => {
+  await page.goto('/poems/ibn-al-farid-qalbi-yuhaddithuni#v1');
+  const verse = page.locator('#v1');
+  await verse.getByRole('button', { name: /^معنى / }).click();
+  const note = verse.getByRole('region', { name: 'المعنى في هذا البيت' });
+  await expect(note).toContainText('يخبره قلبه');
+  await expect(note.getByRole('link', { name: /شرح ديوان ابن الفارض/ })).toBeVisible();
+});

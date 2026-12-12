@@ -293,3 +293,31 @@ it('renders all 105 newly sourced annotations without changing any verse wording
     }
   }
 });
+
+it('keeps both halves intact while rendering 90 new contextual meanings', async () => {
+  const { ibnAlFaridGlosses } = await import('./verse-glossary-ibn-al-farid-qalbi-yuhaddithuni');
+  const { bashsharGlosses } = await import('./verse-glossary-bashshar-daaka-al-hubb');
+  const { shafiiQasaGlosses } = await import('./verse-glossary-shafii-walamma-qasa-qalbi');
+  const batches = [
+    ['ibn-al-farid-qalbi-yuhaddithuni', ibnAlFaridGlosses],
+    ['bashshar-daaka-al-hubb', bashsharGlosses],
+    ['shafii-walamma-qasa-qalbi', shafiiQasaGlosses],
+  ] as const;
+
+  expect(batches.map(([, verses]) => verses.length)).toEqual([51, 27, 12]);
+  for (const [slug, verses] of batches) {
+    for (const { sadr, ajuz, glosses } of verses) {
+      expect(glosses).toHaveLength(1);
+      expect(getVerseGlosses(slug, sadr, ajuz)).toEqual(glosses);
+      expect(getVerseGlosses(slug, sadr, 'شطر آخر')).toBeUndefined();
+      for (const half of ['sadr', 'ajuz'] as const) {
+        const text = half === 'sadr' ? sadr : ajuz;
+        const rendered = verseGlossSegments(text, glosses, half);
+        expect(rendered.map(({ text }) => text).join('')).toBe(text);
+        expect(rendered.flatMap(({ gloss }) => (gloss ? [gloss] : []))).toEqual(
+          glosses.filter((gloss) => gloss.half === half),
+        );
+      }
+    }
+  }
+});
