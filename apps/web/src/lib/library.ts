@@ -1,7 +1,27 @@
 import 'server-only';
+import {
+  correctPoetEra,
+  correctedPoetEraSlug,
+  POET_ERA_CORRECTIONS,
+  POET_ERAS,
+  poetEraOrder,
+} from '@workspace/archive-client/poet-eras';
 import { normalizeForSearch } from '@workspace/arabic';
 import { schema } from '@workspace/db';
-import { and, asc, count, desc, eq, inArray, isNotNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  ne,
+  notInArray,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { type CuratedVerseLookup, pairKey, type VersePair } from './curated-pairs';
 import { getDb } from './db';
 import { CURATED_HERO_VERSE_REFS } from './hero-verses';
@@ -53,6 +73,17 @@ export interface VerseSearchResult {
   hasMore: boolean;
 }
 
+const ERA_CORRECTED_SLUGS = Object.keys(POET_ERA_CORRECTIONS);
+const ERA_CORRECTIONS_BY_SLUG = Object.entries(POET_ERA_CORRECTIONS);
+
+function poetEraFilter(era: string): SQL {
+  const incoming = ERA_CORRECTIONS_BY_SLUG.filter(([, replacement]) => replacement === era).map(
+    ([slug]) => slug,
+  );
+  const unchanged = and(eq(poets.eraSlug, era), notInArray(poets.slug, ERA_CORRECTED_SLUGS))!;
+  return incoming.length ? or(unchanged, inArray(poets.slug, incoming))! : unchanged;
+}
+
 const TOTAL_COUNT_CAP = 1000;
 const FUZZY_MIN_QUERY_LENGTH = 3;
 
@@ -100,7 +131,7 @@ function compareRankedRows(a: RankedVerseRow, b: RankedVerseRow): number {
 export async function searchVerses(query: LibraryQuery): Promise<VerseSearchResult> {
   const db = getDb();
   const baseConditions: SQL[] = [visiblePoem!];
-  if (query.era) baseConditions.push(eq(poets.eraSlug, query.era));
+  if (query.era) baseConditions.push(poetEraFilter(query.era));
   if (query.meter) baseConditions.push(eq(poems.meterSlug, query.meter));
   if (query.rhyme) baseConditions.push(eq(verses.rhymeLetter, query.rhyme));
   if (query.start) baseConditions.push(eq(verses.firstLetter, query.start));
@@ -193,13 +224,13 @@ export async function searchVerses(query: LibraryQuery): Promise<VerseSearchResu
       ...(namedSlugs.length > 0 ? [inArray(poems.slug, namedSlugs)] : []),
     )!,
   ];
-  if (query.era) poemConditions.push(eq(poets.eraSlug, query.era));
+  if (query.era) poemConditions.push(poetEraFilter(query.era));
   if (query.meter) poemConditions.push(eq(poems.meterSlug, query.meter));
   if (query.poet) poemConditions.push(eq(poets.slug, query.poet));
   if (query.verified) poemConditions.push(eq(poems.verificationStatus, 'verified'));
 
   const poemJoinFilters: SQL[] = [visiblePoem!];
-  if (query.era) poemJoinFilters.push(eq(poets.eraSlug, query.era));
+  if (query.era) poemJoinFilters.push(poetEraFilter(query.era));
   if (query.meter) poemJoinFilters.push(eq(poems.meterSlug, query.meter));
   if (query.poet) poemJoinFilters.push(eq(poets.slug, query.poet));
   if (query.verified) poemJoinFilters.push(eq(poems.verificationStatus, 'verified'));
@@ -470,6 +501,8 @@ function poetSummaryQuery() {
       eraSlug: poets.eraSlug,
       eraName: eras.nameAr,
       eraOrder: eras.sortOrder,
+      fameRank: poets.fameRank,
+      nameNorm: poets.nameNorm,
       deathYearAh: poets.deathYearAh,
       deathYearCe: poets.deathYearCe,
       poemCount: count(poems.id),
@@ -552,9 +585,10 @@ const BIO_SEARCH_MIN_LENGTH = 3;
  * Poets whose name matches the query, then (while there is room) poets whose epithet,
  * birthplace, «known for» or biography mentions it. For the top of search results.
  */
-export async function searchPoets(qNorm: string): Promise<PoetSummary[]> {
+export async function searchPoets(qNorm: string, era?: string | null): Promise<PoetSummary[]> {
   if (!qNorm) return [];
   const byName = await poetSummaryQuery()
+    .where(era ? poetEraFilter(era) : undefined)
     .having(sql`${poets.nameNorm} LIKE ${`%${qNorm}%`} OR ${qNorm} <% ${poets.nameNorm}`)
     .orderBy(desc(sql`word_similarity(${qNorm}, ${poets.nameNorm})`))
     .limit(POET_SEARCH_LIMIT);
@@ -564,13 +598,14 @@ export async function searchPoets(qNorm: string): Promise<PoetSummary[]> {
     const ids = (await poetIdsMatchingBiography(qNorm)).filter((id) => !taken.has(id));
     if (ids.length > 0) {
       const byBio = await poetSummaryQuery()
+        .where(era ? poetEraFilter(era) : undefined)
         .having(inArray(poets.id, ids))
         .orderBy(desc(count(poems.id)))
         .limit(POET_SEARCH_LIMIT - byName.length);
       found = [...byName, ...byBio];
     }
   }
-  return withBlurbs(found);
+  return withBlurbs(found.map(correctPoetEra));
 }
 
 export interface NamedPoem {
@@ -586,7 +621,7 @@ export interface NamedPoem {
  * Poems known by a name the query matches («لامية العرب», «البردة», «نونية القحطاني»), in the
  * order of the names list. For the top of search results.
  */
-export async function searchPoemsByName(qNorm: string): Promise<NamedPoem[]> {
+export async function searchPoemsByName(qNorm: string, era?: string | null): Promise<NamedPoem[]> {
   const slugs = poemSlugsNamed(qNorm);
   if (slugs.length === 0) return [];
   const rows = await getDb()
@@ -599,7 +634,7 @@ export async function searchPoemsByName(qNorm: string): Promise<NamedPoem[]> {
     .from(poems)
     .leftJoin(poets, eq(poets.id, poems.poetId))
     .leftJoin(verses, eq(verses.poemId, poems.id))
-    .where(and(visiblePoem, inArray(poems.slug, slugs)))
+    .where(and(visiblePoem, inArray(poems.slug, slugs), era ? poetEraFilter(era) : undefined))
     .groupBy(poems.id, poets.id);
   const bySlug = new Map(rows.map((row) => [row.slug, row]));
   return slugs.flatMap((slug) => {
@@ -613,7 +648,10 @@ export async function searchPoemsByName(qNorm: string): Promise<NamedPoem[]> {
 
 /** All poets with published work, in era order. */
 export async function listPoets(): Promise<PoetSummary[]> {
-  return withBlurbs(await poetSummaryQuery().orderBy(asc(eras.sortOrder), asc(poets.nameNorm)));
+  const rows = await poetSummaryQuery().orderBy(asc(poets.nameNorm));
+  return withBlurbs(
+    rows.map(correctPoetEra).sort((a, b) => poetEraOrder(a.eraSlug) - poetEraOrder(b.eraSlug)),
+  );
 }
 
 export interface PoetBioListItem extends PoetSummary {
@@ -631,9 +669,17 @@ export interface PoetBioListItem extends PoetSummary {
  */
 export async function listPoetsWithBios(): Promise<PoetBioListItem[]> {
   try {
-    const list = await poetSummaryQuery()
+    const originalList = await poetSummaryQuery()
       .having(isNotNull(poets.bioAr))
       .orderBy(asc(eras.sortOrder), asc(poets.fameRank), asc(poets.nameNorm));
+    const list = originalList
+      .map(correctPoetEra)
+      .sort(
+        (a, b) =>
+          poetEraOrder(a.eraSlug) - poetEraOrder(b.eraSlug) ||
+          (a.fameRank ?? 9999) - (b.fameRank ?? 9999) ||
+          a.nameNorm.localeCompare(b.nameNorm, 'ar'),
+      );
     if (list.length === 0) return [];
     const rows = await getDb()
       .select({
@@ -716,12 +762,7 @@ export async function getLibraryFacets(): Promise<LibraryFacets> {
   const db = getDb();
   const [eraRows, meterRows, rhymeRows, popularRhymeRows, startRows, popularStartRows, poetRows] =
     await Promise.all([
-      db
-        .selectDistinct({ slug: eras.slug, nameAr: eras.nameAr, sortOrder: eras.sortOrder })
-        .from(eras)
-        .innerJoin(poets, eq(poets.eraSlug, eras.slug))
-        .innerJoin(poems, and(eq(poems.poetId, poets.id), visiblePoem))
-        .orderBy(asc(eras.sortOrder)),
+      db.selectDistinct({ slug: eras.slug, nameAr: eras.nameAr }).from(eras),
       db
         .select({
           slug: meters.slug,
@@ -766,13 +807,31 @@ export async function getLibraryFacets(): Promise<LibraryFacets> {
         .groupBy(verses.firstLetter)
         .orderBy(asc(verses.firstLetter)),
       db
-        .selectDistinct({ slug: poets.slug, nameAr: poets.nameAr, nameNorm: poets.nameNorm })
+        .selectDistinct({
+          slug: poets.slug,
+          nameAr: poets.nameAr,
+          nameNorm: poets.nameNorm,
+          eraSlug: poets.eraSlug,
+        })
         .from(poets)
         .innerJoin(poems, and(eq(poems.poetId, poets.id), visiblePoem))
         .orderBy(asc(poets.nameNorm)),
     ]);
+  const activeEras = new Set(
+    poetRows.map(({ slug, eraSlug }) => correctedPoetEraSlug(slug) ?? eraSlug),
+  );
+  const eraNames = new Map(eraRows.map((row) => [row.slug, row.nameAr]));
+  const activeEraRows = [...activeEras]
+    .flatMap((slug) => {
+      if (!slug) return [];
+      const nameAr =
+        eraNames.get(slug) ??
+        (Object.hasOwn(POET_ERAS, slug) ? POET_ERAS[slug as keyof typeof POET_ERAS].nameAr : null);
+      return nameAr ? [{ slug, nameAr }] : [];
+    })
+    .sort((a, b) => poetEraOrder(a.slug) - poetEraOrder(b.slug));
   return {
-    eras: eraRows.map(({ slug, nameAr }) => ({ slug, nameAr })),
+    eras: activeEraRows,
     meters: meterRows,
     rhymes: rhymeRows.map((row) => ({ letter: row.letter!, verseCount: row.verseCount })),
     popularRhymes: popularRhymeRows.map((row) => ({
@@ -907,7 +966,7 @@ export async function getPoetPage(slug: string): Promise<PoetPage | null> {
 
   if (poemRows.length === 0) return null;
   return {
-    poet: { ...poet, poemCount: poemRows.length },
+    poet: { ...correctPoetEra(poet), poemCount: poemRows.length },
     profile: await getPoetProfileRecord(poet.slug),
     poems: poemRows.map(({ verificationStatus, engagementCount, ...rest }) => ({
       ...rest,
@@ -959,11 +1018,12 @@ function toPoetRef(row: {
   poetDeathCe: number | null;
 }): PoetRef | null {
   if (!row.poetSlug || !row.poetName) return null;
+  const corrected = correctedPoetEraSlug(row.poetSlug);
   return {
     slug: row.poetSlug,
     nameAr: row.poetName,
     fullNameAr: row.poetFullName,
-    eraName: row.eraName,
+    eraName: corrected ? POET_ERAS[corrected].nameAr : row.eraName,
     deathYearAh: row.poetDeathAh,
     deathYearCe: row.poetDeathCe,
   };

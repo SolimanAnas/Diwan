@@ -52,6 +52,9 @@ importers:
       '@workspace/arabic':
         specifier: workspace:*
         version: link:../../packages/arabic
+      '@workspace/archive-client':
+        specifier: workspace:*
+        version: link:../../packages/archive-client
       '@workspace/brand':
         specifier: workspace:*
         version: link:../../packages/brand

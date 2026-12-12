@@ -19,6 +19,7 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_BASE_PATH: basePath },
   transpilePackages: [
     '@workspace/arabic',
+    '@workspace/archive-client',
     '@workspace/brand',
     '@workspace/db',
     '@workspace/duel-engine',
