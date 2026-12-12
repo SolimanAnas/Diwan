@@ -104,6 +104,16 @@ Rollout: [#69](https://github.com/SolimanAnas/Diwan/pull/69).
 
 Rollout: [#70](https://github.com/SolimanAnas/Diwan/pull/70).
 
-**Total: 36 readers, 1,458 verified live verses.**
+## حافظ إبراهيم وأحمد شوقي
+
+| Poem                                                                                | Live verses |
+| ----------------------------------------------------------------------------------- | ----------: |
+| [ولدت ولمّا لم أجد لعرائسي](https://diwanlibrary.com/poems/hafiz-ibrahim-s2-126-160) |          18 |
+| [قم للمعلم](https://diwanlibrary.com/poems/shawqi-qum-lil-muallim)                  |          66 |
+| **Subtotal**                                                                        |      **84** |
+
+Rollout: [#71](https://github.com/SolimanAnas/Diwan/pull/71).
+
+**Total: 38 readers, 1,542 verified live verses.**
 
 After deploying a glossary batch, check each live reader and add it here only when every verse has a gloss button. The [editorial workflow](./verse-glosses.md) explains how to prepare and review new entries.
