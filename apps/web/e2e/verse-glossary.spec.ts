@@ -33,7 +33,7 @@ test('opens a difficult word meaning in context, with its reference', async ({ p
 });
 
 test('unannotated poems keep the plain reading experience', async ({ page }) => {
-  await page.goto('/poems/mutanabbi-ala-qadr');
+  await page.goto('/poems/shafii-da-al-ayyam');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: /^معنى / })).toHaveCount(0);
 });
