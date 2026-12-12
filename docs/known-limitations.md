@@ -19,6 +19,8 @@ This document records the current operational and product limitations before a p
 - **Duel sweeper:** Abandoned or disconnected active duels whose phase deadline has passed are resolved by `pnpm duels:sweep` or `POST /api/duels/sweep` (authenticated with `CRON_SECRET`), which must also be scheduled externally.
 - **Season rollover:** Competitive duel seasons (`6–8` weeks) are rotated by running `pnpm duels:season-rollover` manually or on a scheduled maintenance window after a database backup.
 
+**2026-12-12 verification:** The maintainer reported the audio and duel operations check working, including the recording and scheduled-maintenance follow-up. This is a maintainer-reported result; no independent job timestamps or storage measurements were captured in this check. The configuration requirements above still apply to new deployments.
+
 ## 4. Abuse Limits That Depend on the Host
 
 - **Trusted client IP:** per-visitor limits in the app (currently the takedown form) only work on Vercel, where `x-vercel-forwarded-for` is set by the platform. On any other host they are skipped, because a caller can forge `X-Forwarded-For`; Better Auth's own per-IP sign-in limit has the same dependency.

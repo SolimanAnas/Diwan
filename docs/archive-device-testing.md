@@ -4,6 +4,11 @@ Applies to the live web app (`apps/web`) once deployed. Automated tests cover de
 Pixel 7 emulation only; **iOS Safari and real Android Chrome have not been tested by automation.**
 Record the device, OS and browser version with every result.
 
+## Reported checks
+
+- **2026-12-12, Android Chromium:** The maintainer reported that the offline archive check worked. Device/browser versions and per-step A–F results were not recorded with that report.
+- **iPhone Safari:** The physical-device pass is still pending. Include offline restart, an interrupted update, and low-storage behavior.
+
 ## Before you start
 
 - Deployed origin: `https://diwanlibrary.com` (`www.` and the old `diwan-amber.vercel.app` redirect to it;
