@@ -59,3 +59,5 @@ This batch adds 90 original contextual meanings: Ibn al-Farid’s «قلبي ي�
 The language and teaching batch adds 84 original meanings: 18 in Hafiz Ibrahim’s public language poem (displayed as «ولدتُ ولمّا لم أجد لعرائسي») and 66 in Ahmad Shawqi’s «قم للمعلم». The notes reference the Egyptian poets’ editions in the Arabic Poetry Encyclopedia. The count reflects Diwan’s currently displayed editions, not other versions.
 
 Editorial hold: «غريب بأرض المغربين أسير» is not included. Diwan displays it under Ibn Hamdis, while [Ibn Bassam’s الذخيرة, pp. 60–62](https://ablibrary.net/book_content/b/13448/61?lang=ar) attributes this sequence to al-Mu‘tamid and distinguishes Ibn Hamdis’s response. Resolve the source attribution independently before annotating it; no verse or attribution was changed in this batch.
+
+The farewells and longing batch adds 46 original contextual meanings: Jarir’s «بان الخليط» (8), Ibn Khafaja’s «أجبت وقد نادى الغرام» (10), and Ibn Nubata’s «أجبت منادي الحب» (28). The notes use the public reader’s verse pairs and cite printed or digitized witnesses of each poem. Counts apply to the displayed editions; no underlying text or attribution has changed.
