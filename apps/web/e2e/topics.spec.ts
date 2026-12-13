@@ -70,3 +70,39 @@ test('the library opens collections on request and from topic links', async ({ p
   await expect(toggle).toBeInViewport();
   await expectNoHorizontalOverflow(page);
 });
+
+test('the illustrated collections header stays thin and topics use equal-width columns', async ({
+  page,
+}) => {
+  await page.goto('/library#topics');
+  const list = page.locator('#topics ul');
+  const header = page.locator('summary', { hasText: 'مختارات الشعر العربي' });
+  const icon = header.locator('img');
+  await expect(icon).toBeVisible();
+  await expect
+    .poll(() => icon.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
+
+  for (const [width, columns] of [
+    [320, 2],
+    [390, 3],
+    [1120, 3],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    const dimensions = await list.getByRole('link').evaluateAll((links) =>
+      links.map((link) => {
+        const { top, width, height } = link.getBoundingClientRect();
+        return { top, width, height };
+      }),
+    );
+    const first = dimensions[0]!;
+    expect(dimensions.filter(({ top }) => top === first.top)).toHaveLength(columns);
+    for (const entry of dimensions) {
+      expect(Math.abs(entry.width - first.width)).toBeLessThan(1);
+      expect(Math.abs(entry.height - first.height)).toBeLessThan(1);
+      expect(entry.height).toBeGreaterThanOrEqual(44);
+    }
+    expect((await header.boundingBox())!.height).toBeLessThanOrEqual(49);
+    await expectNoHorizontalOverflow(page);
+  }
+});

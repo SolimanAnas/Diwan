@@ -4,8 +4,8 @@ import { LibraryTopics } from './library-topics';
 
 export function TopicLinks({ current }: { current?: string }) {
   const links = (
-    <nav id="topics" aria-labelledby="topics-heading" className="scroll-mt-36">
-      <ul className="flex flex-wrap gap-2">
+    <nav id="topics" aria-labelledby="topics-heading" className="@container/topics scroll-mt-36">
+      <ul className="mx-auto grid max-w-xl auto-rows-fr grid-cols-2 gap-1.5 @min-[21rem]/topics:grid-cols-3">
         {poetryTopics
           .filter(({ slug }) => slug !== current)
           .map(({ slug, label }) => (
@@ -13,7 +13,7 @@ export function TopicLinks({ current }: { current?: string }) {
               <Link
                 href={topicPath(slug)}
                 prefetch={false}
-                className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-sm font-medium hover:border-rubric hover:text-rubric"
+                className="flex h-full min-h-11 items-center justify-center rounded-xl border border-line bg-paper/50 px-1.5 py-1 text-center text-sm leading-tight font-medium text-balance transition-colors hover:border-rubric hover:bg-surface hover:text-rubric"
               >
                 {label}
               </Link>

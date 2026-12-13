@@ -97,7 +97,7 @@ export default async function DuelHelperPage() {
           href="/library/topics/duels"
           className="font-medium text-rubric underline underline-offset-4"
         >
-          تعلّم المساجلة في ثلاثة أبيات
+          تعلّم المساجلة في ستة أبيات
         </Link>
       </footer>
     </article>
