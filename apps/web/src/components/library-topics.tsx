@@ -26,14 +26,6 @@ export function LibraryTopics({ children }: { children: ReactNode }) {
           id="topics-heading"
           className="flex min-h-12 items-center gap-2 font-verse text-lg font-bold sm:text-xl"
         >
-          <Image
-            src="/brand/poetry-topics-icon.webp"
-            alt=""
-            width={240}
-            height={81}
-            unoptimized
-            className="h-auto w-16 shrink-0 sm:w-[4.5rem]"
-          />
           <span className="flex-1">مختارات الشعر العربي</span>
           <svg
             viewBox="0 0 16 16"
@@ -48,6 +40,14 @@ export function LibraryTopics({ children }: { children: ReactNode }) {
               strokeLinecap="round"
             />
           </svg>
+          <Image
+            src="/brand/poetry-topics-icon.webp"
+            alt=""
+            width={240}
+            height={81}
+            unoptimized
+            className="h-auto w-16 shrink-0 sm:w-[4.5rem]"
+          />
         </h2>
       </summary>
       <div className="border-t border-line/70 p-2">{children}</div>

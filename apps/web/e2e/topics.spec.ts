@@ -102,7 +102,12 @@ test('the illustrated collections header stays thin and topics use equal-width c
       expect(Math.abs(entry.height - first.height)).toBeLessThan(1);
       expect(entry.height).toBeGreaterThanOrEqual(44);
     }
-    expect((await header.boundingBox())!.height).toBeLessThanOrEqual(49);
+    const headerBox = (await header.boundingBox())!;
+    const iconBox = (await icon.boundingBox())!;
+    const chevronBox = (await header.locator('svg').boundingBox())!;
+    expect(iconBox.x - headerBox.x).toBeLessThanOrEqual(12);
+    expect(iconBox.x + iconBox.width).toBeLessThan(chevronBox.x);
+    expect(headerBox.height).toBeLessThanOrEqual(49);
     await expectNoHorizontalOverflow(page);
   }
 });
