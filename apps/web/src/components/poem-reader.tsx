@@ -42,6 +42,9 @@ export interface ReaderPoem {
   verses: ReaderVerse[];
 }
 
+const readerAction =
+  'inline-flex min-h-11 min-w-0 items-center justify-center gap-x-1.5 rounded-full border border-line bg-surface px-2 py-1.5 text-center text-sm font-medium text-ink transition-colors hover:border-ink-soft';
+
 const chip = 'rounded-full border border-line bg-paper px-2.5 py-0.5';
 
 function MicIcon() {
@@ -181,7 +184,17 @@ export function PoemReader({
       <ReadingFontScope
         baseRem={1.65}
         actions={
-          <div className="grid grid-flow-col auto-cols-fr gap-1.5 sm:flex sm:flex-wrap sm:items-center">
+          <div
+            role="group"
+            aria-label="أدوات القصيدة"
+            className={`grid min-w-0 grid-cols-2 items-start gap-2 ${
+              canRecord
+                ? '@min-[30rem]/reader:grid-cols-4'
+                : poem.id
+                  ? '@min-[22rem]/reader:grid-cols-3'
+                  : ''
+            }`}
+          >
             {poem.id ? (
               <FavoriteButton kind="poem" targetId={poem.id} label={title} compact />
             ) : null}
@@ -192,20 +205,16 @@ export function PoemReader({
               appearance="pill"
               compact
             />
-            <a
-              href="#tasmee"
-              className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-medium text-ink transition-colors hover:border-ink-soft"
-            >
+            <a href="#tasmee" className={readerAction}>
               <TasmeeIcon />
               تسميع
             </a>
             {canRecord ? (
-              <a
-                href="#recordings"
-                className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-medium text-ink transition-colors hover:border-ink-soft"
-              >
-                <MicIcon />
-                التسجيلات
+              <a href="#recordings" className={`${readerAction} flex-wrap`}>
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <MicIcon />
+                  <span className="wrap-anywhere">التسجيلات</span>
+                </span>
                 {recordingCount > 0 ? (
                   <span className="rounded-full bg-rubric/10 px-1.5 text-xs text-rubric tabular-nums">
                     {formatInteger(recordingCount)}
@@ -257,7 +266,7 @@ export function PoemReader({
                   ) : null}
                   <li
                     id={`v${verse.position}`}
-                    className="grid scroll-mt-28 grid-cols-[2rem_1fr] items-center gap-2 py-3.5 sm:grid-cols-[2.5rem_1fr] sm:gap-3 sm:py-4"
+                    className="grid scroll-mt-24 grid-cols-[2rem_minmax(0,1fr)] items-center gap-2 py-3.5 sm:grid-cols-[2.5rem_minmax(0,1fr)] sm:gap-3 sm:py-4 lg:scroll-mt-36"
                   >
                     {curated ? (
                       <Link

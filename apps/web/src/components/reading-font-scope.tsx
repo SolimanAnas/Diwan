@@ -61,47 +61,65 @@ export function ReadingFontScope({
   return (
     <div style={style} data-font-scale={scale} className="reading-font-scope">
       <div
-        className="mt-3 flex flex-col gap-2 rounded-2xl border border-line/80 bg-paper/90 p-2 sm:sticky sm:top-14 sm:z-10 sm:flex-row sm:items-center sm:justify-between sm:backdrop-blur-xl"
+        className="@container/reader mt-3 rounded-2xl border border-line/80 bg-paper/90 p-2 lg:sticky lg:top-14 lg:z-10 lg:backdrop-blur-xl"
         data-testid="reader-toolbar"
       >
-        {actions}
-        <div className="flex items-center justify-between gap-2 border-t border-line/60 pt-2 sm:border-0 sm:pt-0">
-          <span className="ps-1 text-xs text-ink-soft sm:hidden">حجم الخط</span>
+        <div
+          className={
+            actions
+              ? 'grid gap-2 @min-[42rem]/reader:grid-cols-[minmax(0,1fr)_auto] @min-[42rem]/reader:items-start @min-[42rem]/reader:gap-3'
+              : ''
+          }
+        >
+          {actions}
           <div
-            role="group"
-            aria-label="حجم خط القراءة"
-            className="inline-flex items-center rounded-full border border-line bg-surface"
+            className={`flex flex-wrap items-center justify-between gap-2 ${
+              actions
+                ? 'border-t border-line/60 pt-2 @min-[42rem]/reader:border-0 @min-[42rem]/reader:pt-0'
+                : ''
+            }`}
           >
-            <button
-              type="button"
-              onClick={() => updateScale(scale - FONT_SCALE_STEP)}
-              disabled={scale <= MIN_FONT_SCALE}
-              aria-label="تصغير الخط"
-              data-testid="font-decrease"
-              className="grid size-9 cursor-pointer place-items-center rounded-full font-verse text-ink transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <span aria-hidden="true" className="text-base leading-none">
-                أ<span className="text-sm">−</span>
-              </span>
-            </button>
             <span
-              className="min-w-10 text-center text-xs font-medium text-ink-soft tabular-nums"
-              data-testid="font-scale-value"
+              className={`ps-1 text-xs text-ink-soft ${actions ? '@min-[42rem]/reader:sr-only' : ''}`}
             >
-              {formatInteger(Math.round(scale * 100))}٪
+              حجم الخط
             </span>
-            <button
-              type="button"
-              onClick={() => updateScale(scale + FONT_SCALE_STEP)}
-              disabled={scale >= MAX_FONT_SCALE}
-              aria-label="تكبير الخط"
-              data-testid="font-increase"
-              className="grid size-9 cursor-pointer place-items-center rounded-full font-verse text-ink transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40"
+            <div
+              role="group"
+              aria-label="حجم خط القراءة"
+              className="inline-flex items-center rounded-full border border-line bg-surface"
             >
-              <span aria-hidden="true" className="text-xl leading-none">
-                أ<span className="text-sm">+</span>
+              <button
+                type="button"
+                onClick={() => updateScale(scale - FONT_SCALE_STEP)}
+                disabled={scale <= MIN_FONT_SCALE}
+                aria-label="تصغير الخط"
+                data-testid="font-decrease"
+                className="grid size-11 cursor-pointer place-items-center rounded-full font-verse text-ink transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <span aria-hidden="true" className="text-base leading-none">
+                  أ<span className="text-sm">−</span>
+                </span>
+              </button>
+              <span
+                className="min-w-9 text-center text-xs font-medium text-ink-soft tabular-nums"
+                data-testid="font-scale-value"
+              >
+                <bdi dir="ltr">{formatInteger(Math.round(scale * 100))}٪</bdi>
               </span>
-            </button>
+              <button
+                type="button"
+                onClick={() => updateScale(scale + FONT_SCALE_STEP)}
+                disabled={scale >= MAX_FONT_SCALE}
+                aria-label="تكبير الخط"
+                data-testid="font-increase"
+                className="grid size-11 cursor-pointer place-items-center rounded-full font-verse text-ink transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <span aria-hidden="true" className="text-xl leading-none">
+                  أ<span className="text-sm">+</span>
+                </span>
+              </button>
+            </div>
           </div>
         </div>
       </div>

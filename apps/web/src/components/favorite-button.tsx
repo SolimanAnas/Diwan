@@ -80,7 +80,7 @@ export function FavoriteButton({
       aria-label={actionLabel}
       data-testid={`favorite-${kind}`}
       className={`inline-flex cursor-pointer items-center gap-2 rounded-full border text-sm font-medium transition-colors ${
-        compact ? 'min-h-10 w-full justify-center px-3' : 'min-h-11 px-4'
+        compact ? 'min-h-11 min-w-0 w-full justify-center px-2 text-center' : 'min-h-11 px-4'
       } ${
         saved
           ? 'border-rubric/60 bg-rubric/10 text-rubric'
@@ -88,7 +88,7 @@ export function FavoriteButton({
       } ${className}`}
     >
       {icon}
-      <span>
+      <span className={compact ? 'wrap-anywhere' : undefined}>
         {compact ? (saved ? 'محفوظة' : 'حفظ') : saved ? 'في محفوظاتي' : 'أضف إلى محفوظاتي'}
       </span>
     </button>

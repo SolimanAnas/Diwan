@@ -25,7 +25,7 @@ export function ShareButton({
   verse?: Omit<ShareableVerse, 'sharePath'>;
   /** `pill` matches the reader toolbar's rounded buttons. */
   appearance?: 'default' | 'pill';
-  /** Fills its cell in a toolbar grid; the copy status floats below instead of beside. */
+  /** Fills its cell in a toolbar grid; the copy status appears below the button. */
   compact?: boolean;
 }) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
@@ -59,12 +59,12 @@ export function ShareButton({
 
   return (
     <>
-      <span className={compact ? 'relative flex w-full' : 'inline-flex items-center gap-2'}>
+      <span className={compact ? 'flex w-full min-w-0 flex-col' : 'inline-flex items-center gap-2'}>
         <button
           type="button"
           onClick={share}
           className={`inline-flex cursor-pointer items-center gap-2 whitespace-nowrap border border-line bg-surface text-sm font-medium text-ink transition-colors hover:border-ink-soft ${
-            compact ? 'h-10 w-full justify-center gap-1.5 px-2' : 'min-h-11 px-4'
+            compact ? 'min-h-11 w-full justify-center px-2' : 'min-h-11 px-4'
           } ${appearance === 'pill' ? 'rounded-full' : 'rounded-(--radius-control)'}`}
         >
           <UiIcon name="share" size="xs" />
@@ -72,11 +72,7 @@ export function ShareButton({
         </button>
         <span
           role="status"
-          className={
-            compact
-              ? 'pointer-events-none absolute top-full start-0 z-10 mt-1 whitespace-nowrap text-xs text-ink-soft'
-              : 'text-sm text-ink-soft'
-          }
+          className={compact ? 'text-center text-xs text-ink-soft' : 'text-sm text-ink-soft'}
         >
           {status === 'copied'
             ? path
@@ -92,7 +88,7 @@ export function ShareButton({
           <code
             dir="ltr"
             className={`select-all rounded border border-line bg-paper px-2 py-1 text-xs text-ink ${
-              compact ? 'absolute top-full start-0 z-10 mt-6 max-w-[80vw] truncate' : ''
+              compact ? 'mt-1 max-h-28 overflow-auto whitespace-pre-wrap wrap-anywhere' : ''
             }`}
           >
             {failedUrl}
