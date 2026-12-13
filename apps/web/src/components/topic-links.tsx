@@ -1,13 +1,11 @@
 import Link from 'next/link';
 import { poetryTopics, topicPath } from '@/content/poetry-topics';
+import { LibraryTopics } from './library-topics';
 
 export function TopicLinks({ current }: { current?: string }) {
-  return (
-    <nav id="topics" aria-labelledby="topics-heading" className="mt-6 scroll-mt-20">
-      <h2 id="topics-heading" className="font-verse text-2xl font-bold">
-        {current ? 'مختارات أخرى' : 'مختارات الشعر العربي'}
-      </h2>
-      <ul className="mt-2 flex flex-wrap gap-2">
+  const links = (
+    <nav id="topics" aria-labelledby="topics-heading" className="scroll-mt-36">
+      <ul className="flex flex-wrap gap-2">
         {poetryTopics
           .filter(({ slug }) => slug !== current)
           .map(({ slug, label }) => (
@@ -24,4 +22,17 @@ export function TopicLinks({ current }: { current?: string }) {
       </ul>
     </nav>
   );
+
+  if (current) {
+    return (
+      <div className="mt-6 space-y-2">
+        <h2 id="topics-heading" className="font-verse text-2xl font-bold">
+          مختارات أخرى
+        </h2>
+        {links}
+      </div>
+    );
+  }
+
+  return <LibraryTopics>{links}</LibraryTopics>;
 }

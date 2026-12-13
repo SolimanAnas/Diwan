@@ -42,6 +42,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/matun',
     '/daily',
     '/duels',
+    '/duel-helper',
     '/feed',
     '/app',
     '/about',

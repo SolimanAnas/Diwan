@@ -115,6 +115,11 @@ export default async function TopicPage({ params }: Props) {
           {topic.action ? (
             <ButtonLink href={topic.action.href}>{topic.action.label}</ButtonLink>
           ) : null}
+          {topic.slug === 'duels' ? (
+            <ButtonLink variant="secondary" href="/duel-helper" prefetch={false}>
+              بدايات القوافي لكل حرف
+            </ButtonLink>
+          ) : null}
           <ShareButton title={topic.title} text={topic.title} path={path} />
         </div>
       </header>

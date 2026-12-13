@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { UiIcon } from './ui-icon';
 
 const CARDS = [
   {
@@ -13,7 +14,7 @@ const CARDS = [
   {
     href: '/poets',
     title: 'سير الشعراء',
-    note: 'سيرة كل شاعر وأبرز ما اشتهر به',
+    note: 'حياتهم وأشهر قصائدهم',
     art: '/brand/lib2-poets.webp',
     width: 392,
     height: 400,
@@ -36,16 +37,18 @@ const CARDS = [
   },
 ] as const;
 
-/** Four ways into the library, each a small illustrated card that jumps to its section below, then the reader's saved list. */
+const shortcut =
+  'flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-2xl border border-line/80 bg-surface px-1 font-verse text-lg font-bold text-ink shadow-[0_6px_16px_-12px_rgb(80_55_10/0.35)] transition-colors hover:border-accent';
+
 export function LibraryDiscovery() {
   return (
     <>
-      <ul className="mt-1.5 grid grid-cols-2 gap-1.5">
+      <ul className="mt-1.5 grid grid-cols-2 gap-1.5 lg:grid-cols-4">
         {CARDS.map((card) => (
           <li key={card.title} className="min-w-0">
             <Link
               href={card.href}
-              className="group flex min-h-[4.75rem] items-center py-2 rounded-2xl border border-line/80 bg-surface ps-4 pe-3 shadow-[0_6px_16px_-12px_rgb(80_55_10/0.35)] transition-colors hover:border-accent sm:min-h-24"
+              className="group flex h-full min-h-[4.75rem] items-center py-2 rounded-2xl border border-line/80 bg-surface ps-2.5 pe-2 sm:ps-4 sm:pe-3 shadow-[0_6px_16px_-12px_rgb(80_55_10/0.35)] transition-colors hover:border-accent sm:min-h-24"
             >
               <span className="min-w-0 basis-[62%]">
                 <span className="block font-verse text-lg font-bold leading-tight wrap-anywhere text-ink sm:text-xl">
@@ -69,20 +72,23 @@ export function LibraryDiscovery() {
           </li>
         ))}
       </ul>
-      <Link
-        href="/saved"
-        className="mt-1.5 flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-line/80 bg-surface font-verse text-lg font-bold text-ink shadow-[0_6px_16px_-12px_rgb(80_55_10/0.35)] transition-colors hover:border-accent"
-      >
-        <Image
-          src="/brand/lib2-saved.webp"
-          alt=""
-          width={415}
-          height={400}
-          sizes="40px"
-          className="h-8 w-auto"
-        />
-        محفوظاتي
-      </Link>
+      <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+        <Link href="/saved" className={shortcut}>
+          <Image
+            src="/brand/lib2-saved.webp"
+            alt=""
+            width={415}
+            height={400}
+            sizes="40px"
+            className="h-8 w-auto"
+          />
+          محفوظاتي
+        </Link>
+        <Link href="/duel-helper" prefetch={false} className={shortcut}>
+          <UiIcon name="quill" size="lg" />
+          بدايات القوافي
+        </Link>
+      </div>
     </>
   );
 }

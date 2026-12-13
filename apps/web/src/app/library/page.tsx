@@ -90,10 +90,10 @@ function SearchForm({
             name="q"
             type="search"
             defaultValue={query.q}
-            placeholder="ابحث عن بيت، شاعر، أو قصيدة"
+            placeholder="بيت، شاعر أو قصيدة"
             enterKeyHint="search"
             autoComplete="off"
-            className="min-h-12 w-full rounded-full border border-line bg-surface ps-[min(2.75rem,54px)] pe-[min(2.75rem,54px)] text-[0.9rem] text-ink shadow-[0_2px_8px_-4px_color-mix(in_srgb,var(--color-ink)_35%,transparent)] placeholder:text-ink-soft hover:border-ink-soft focus:border-accent sm:text-lg"
+            className="min-h-12 w-full rounded-full border border-line bg-surface ps-[min(2.75rem,54px)] pe-[min(2.75rem,54px)] text-base text-ink shadow-[0_2px_8px_-4px_color-mix(in_srgb,var(--color-ink)_35%,transparent)] placeholder:text-ink-soft hover:border-ink-soft focus:border-accent sm:text-lg"
           />
           <button
             type="submit"

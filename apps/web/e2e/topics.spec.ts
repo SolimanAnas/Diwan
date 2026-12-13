@@ -48,3 +48,24 @@ test('a visitor can jump to the quoted verse and try the guest duel', async ({ p
   await page.getByRole('link', { name: 'جرّب المساجلة الآن' }).click();
   await expect(page.getByRole('button', { name: 'جرّب سجالًا واحدًا' })).toBeVisible();
 });
+
+test('the library opens collections on request and from topic links', async ({ page }) => {
+  await page.goto('/library');
+  const toggle = page.locator('summary', { hasText: 'مختارات الشعر العربي' });
+  const link = page.locator('#topics a[href="/library/topics/duels"]');
+  await expect(link).toBeHidden();
+  await toggle.click();
+  await expect(link).toBeVisible();
+  await toggle.press('Enter');
+  await expect(link).toBeHidden();
+  await toggle.click();
+  await link.click();
+  await page.locator('article a[href="/library#topics"]').click();
+  await expect(link).toBeVisible();
+  await expect(toggle).toBeInViewport();
+  await page.goto('/');
+  await page.locator('a[href="/library#topics"]').click();
+  await expect(link).toBeVisible();
+  await expect(toggle).toBeInViewport();
+  await expectNoHorizontalOverflow(page);
+});
