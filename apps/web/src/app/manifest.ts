@@ -1,6 +1,6 @@
 import { getBrand } from '@workspace/brand';
 import type { MetadataRoute } from 'next';
-import { ANDROID_PACKAGE, GOOGLE_PLAY_URL } from '@/lib/site-info';
+import { ANDROID_PACKAGE, GOOGLE_PLAY_URL, SITE_ORIGIN } from '@/lib/site-info';
 
 export default function manifest(): MetadataRoute.Manifest {
   const brand = getBrand();
@@ -16,7 +16,10 @@ export default function manifest(): MetadataRoute.Manifest {
     display: 'standalone',
     orientation: 'portrait',
     categories: ['books', 'education', 'social'],
-    related_applications: [{ platform: 'play', id: ANDROID_PACKAGE, url: GOOGLE_PLAY_URL }],
+    related_applications: [
+      { platform: 'play', id: ANDROID_PACKAGE, url: GOOGLE_PLAY_URL },
+      { platform: 'webapp', url: `${SITE_ORIGIN}/manifest.webmanifest`, id: `${SITE_ORIGIN}/` },
+    ],
     prefer_related_applications: false,
     background_color: brand.themes.warm.paper,
     theme_color: brand.themes.warm.paper,

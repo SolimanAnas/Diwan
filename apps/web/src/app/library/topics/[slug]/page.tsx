@@ -1,3 +1,4 @@
+import { AppInstallPromotion } from '@/components/app-install-promotion';
 import { schema } from '@workspace/db';
 import { and, eq, or } from 'drizzle-orm';
 import type { Metadata } from 'next';
@@ -168,7 +169,9 @@ export default async function TopicPage({ params }: Props) {
       </ol>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-y border-line py-5">
-        <ButtonLink href="/app">تطبيق ديوان على هاتفك</ButtonLink>
+        <AppInstallPromotion>
+          <ButtonLink href="/app">تطبيق ديوان على هاتفك</ButtonLink>
+        </AppInstallPromotion>
         <Link className={link} href={topic.slug === 'duels' ? '/duels' : '/library'}>
           {topic.slug === 'duels' ? 'ابدأ السجال' : 'ابحث في المكتبة'}
         </Link>

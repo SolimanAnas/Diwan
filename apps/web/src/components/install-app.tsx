@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useHydrated } from '@/lib/use-hydrated';
+import { markDiwanInstalled, useDiwanInstallation } from '@/lib/use-diwan-installation';
 import { buttonClass } from './ui/button';
 
 interface InstallPromptEvent extends Event {
@@ -20,41 +20,29 @@ function iosSafari(): boolean {
   return /iphone|ipad|ipod/i.test(agent) && !/crios|fxios|edgios/i.test(agent);
 }
 
-function standalone(): boolean {
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
-}
-
 /**
  * Offers to install the app on the home screen: the browser's own prompt
  * where there is one (Android, desktop Chrome and Edge), or the steps for
  * Safari on iPhone and iPad. Shows nothing when installing is not possible.
  */
 export function InstallApp({ variant = 'block' }: { variant?: 'block' | 'inline' }) {
-  // The device is only known in the browser: render nothing until hydrated.
-  const hydrated = useHydrated();
+  const installation = useDiwanInstallation();
   const [event, setEvent] = useState<InstallPromptEvent | null>(null);
-  const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
     const onPrompt = (prompt: Event) => {
       prompt.preventDefault();
       setEvent(prompt as InstallPromptEvent);
     };
-    const onInstalled = () => setInstalled(true);
     window.addEventListener('beforeinstallprompt', onPrompt);
-    window.addEventListener('appinstalled', onInstalled);
     return () => {
       window.removeEventListener('beforeinstallprompt', onPrompt);
-      window.removeEventListener('appinstalled', onInstalled);
     };
   }, []);
 
   let state: State = { kind: 'hidden' };
-  if (hydrated) {
-    if (installed || standalone()) state = { kind: 'installed' };
+  if (installation !== 'checking') {
+    if (installation === 'installed') state = { kind: 'installed' };
     else if (event) state = { kind: 'prompt', event };
     else if (iosSafari()) state = { kind: 'ios' };
   }
@@ -77,7 +65,7 @@ export function InstallApp({ variant = 'block' }: { variant?: 'block' | 'inline'
     await state.event.prompt();
     const { outcome } = await state.event.userChoice;
     setEvent(null);
-    if (outcome === 'accepted') setInstalled(true);
+    if (outcome === 'accepted') markDiwanInstalled();
   };
   return variant === 'inline' ? (
     <button
