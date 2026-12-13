@@ -120,6 +120,26 @@
   }
 }
 
+/* Equal, touch-sized poem actions, without squeezing Arabic beside the icon. */
+@layer utilities {
+  .poem-toolbar-actions :is(button, a) {
+    min-height: 3rem;
+    width: 100%;
+    flex-direction: column;
+    gap: 0.125rem;
+    padding: 0.25rem 0.125rem;
+    border-radius: 0.75rem;
+    font-size: 0.6875rem;
+    line-height: 1.25;
+  }
+
+  @media (min-width: 40rem) {
+    .poem-toolbar-actions :is(button, a) {
+      font-size: 0.75rem;
+    }
+  }
+}
+
 @layer components {
   /*
    * A verse (بيت): صدر and عجز.
