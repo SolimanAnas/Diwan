@@ -3,7 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { BannerArt } from '@/components/page-hero';
-import { LazyArchivePanel } from '@/components/archive-panel';
+import { ArchiveLibrarySummary, LazyArchivePanel } from '@/components/archive-panel';
 import { ArchiveResults } from '@/components/archive-views';
 import { FavoriteButton } from '@/components/favorite-button';
 import { ArchiveBrowse } from '@/components/archive-browse';
@@ -623,29 +623,7 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
           className="manuscript-frame group mt-8 [&_summary::-webkit-details-marker]:hidden"
         >
           <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 py-2 sm:px-6">
-            <span className="min-w-0 flex-1">
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="font-verse text-xl font-bold">المكتبة دون اتصال</span>
-                {archiveHint ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 text-xs font-semibold text-success">
-                    <svg
-                      viewBox="0 0 16 16"
-                      aria-hidden="true"
-                      className="size-3 fill-none stroke-current"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="m3.5 8.5 3 3 6-7" />
-                    </svg>
-                    مُثبّتة
-                  </span>
-                ) : null}
-              </span>
-              <span className="mt-0.5 block text-sm text-ink-soft">
-                {archiveHint ? 'الأرشيف جاهز للبحث دون إنترنت' : 'حمّل الأرشيف لتبحث بلا إنترنت'}
-              </span>
-            </span>
+            <ArchiveLibrarySummary />
             <Image
               src="/brand/lib2-dl.webp"
               alt=""

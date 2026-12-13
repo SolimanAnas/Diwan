@@ -1,6 +1,6 @@
 'use client';
 
-import { getSqliteStatus, querySqliteFacets, type SqliteStatus } from '@workspace/archive-client';
+import { useSqliteStatus, querySqliteFacets, type SqliteStatus } from '@workspace/archive-client';
 import { useEffect, useState } from 'react';
 
 /*
@@ -13,22 +13,11 @@ export type Gate =
   { state: 'checking' } | { state: 'ready' } | { state: 'unavailable'; status: SqliteStatus };
 
 export function useArchiveGate(): Gate {
-  const [gate, setGate] = useState<Gate>({ state: 'checking' });
-  useEffect(() => {
-    let active = true;
-    void getSqliteStatus().then((status) => {
-      if (!active) return;
-      setGate(
-        status.supported && status.installed && !status.damaged
-          ? { state: 'ready' }
-          : { state: 'unavailable', status },
-      );
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-  return gate;
+  const status = useSqliteStatus();
+  if (!status) return { state: 'checking' };
+  return status.supported && status.installed && !status.damaged
+    ? { state: 'ready' }
+    : { state: 'unavailable', status };
 }
 
 export type ArchiveFacetData = Awaited<ReturnType<typeof querySqliteFacets>>;

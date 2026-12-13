@@ -5,12 +5,12 @@ import {
   cancelSqliteInstall,
   fetchRemoteManifest,
   getSqliteStatus,
+  useSqliteStatus,
   installFullSqliteLibrary,
   removeFullSqliteLibrary,
   subscribeSqliteProgress,
   type SqliteManifest,
   type SqliteProgress,
-  type SqliteStatus,
 } from '@workspace/archive-client';
 import { Button } from '@/components/ui/button';
 import { formatInteger } from '@/lib/format';
@@ -42,7 +42,7 @@ const PHASE_LABELS: Record<SqliteProgress['phase'], string> = {
  * on the server is unchanged. Everything in it is unreviewed unless marked.
  */
 export function ArchivePanel() {
-  const [status, setStatus] = useState<SqliteStatus | null>(null);
+  const status = useSqliteStatus();
   const [manifest, setManifest] = useState<SqliteManifest | null>(null);
   const [progress, setProgress] = useState<SqliteProgress | null>(null);
   const [busy, setBusy] = useState(false);
@@ -52,9 +52,6 @@ export function ArchivePanel() {
 
   useEffect(() => {
     let active = true;
-    void getSqliteStatus().then((next) => {
-      if (active) setStatus(next);
-    });
     const unsubscribe = subscribeSqliteProgress((next) => {
       if (active) setProgress(next);
     });
@@ -81,7 +78,7 @@ export function ArchivePanel() {
   const download = (override?: SqliteManifest) =>
     run(async () => {
       setConfirming(null);
-      setStatus(await installFullSqliteLibrary(override));
+      await installFullSqliteLibrary(override);
       setManifest(null);
       setNotice('تم تثبيت الأرشيف الكامل. بياناتك ومحفوظاتك كما هي.');
     }, 'تعذّر تحميل قاعدة البيانات.');
@@ -103,7 +100,7 @@ export function ArchivePanel() {
 
   const remove = () =>
     run(async () => {
-      setStatus(await removeFullSqliteLibrary());
+      await removeFullSqliteLibrary();
       setNotice('تم حذف الأرشيف المحلي. عادت المكتبة إلى النسخة الأساسية الموثّقة.');
     }, 'تعذّر حذف الأرشيف المحلي.');
 
@@ -142,7 +139,24 @@ export function ArchivePanel() {
         </p>
       ) : null}
 
-      {!status.supported ? (
+      {status.temporarilyUnavailable ? (
+        <div className="space-y-2">
+          <p role="status" className="text-sm text-ink-soft">
+            {status.unsupportedReason}
+          </p>
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                await getSqliteStatus();
+              }, 'تعذّر فتح الأرشيف المحلي.')
+            }
+          >
+            أعد المحاولة
+          </Button>
+        </div>
+      ) : !status.supported ? (
         <p className="rounded-(--radius-control) border border-line bg-paper p-3 text-sm text-ink-soft">
           {status.unsupportedReason ??
             'التخزين المحلي المتقدم غير متاح في هذا المتصفح. تعمل المكتبة الموثّقة كالمعتاد.'}
@@ -282,4 +296,38 @@ export function LazyArchivePanel() {
   }, []);
 
   return <div ref={anchor}>{armed ? <ArchivePanel /> : null}</div>;
+}
+
+export function ArchiveLibrarySummary() {
+  const status = useSqliteStatus(false);
+  const installed = status?.installed && !status.damaged;
+  return (
+    <span className="min-w-0 flex-1">
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="font-verse text-xl font-bold">المكتبة دون اتصال</span>
+        {installed ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 text-xs font-semibold text-success">
+            <svg
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+              className="size-3 fill-none stroke-current"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="m3.5 8.5 3 3 6-7" />
+            </svg>
+            مُثبّتة
+          </span>
+        ) : null}
+      </span>
+      <span className="mt-0.5 block text-sm text-ink-soft">
+        {installed
+          ? 'الأرشيف جاهز للبحث دون إنترنت'
+          : status?.temporarilyUnavailable
+            ? 'تعذّر فتح الأرشيف مؤقتًا'
+            : 'اقرأ وابحث بلا إنترنت'}
+      </span>
+    </span>
+  );
 }

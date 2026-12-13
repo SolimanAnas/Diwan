@@ -4,6 +4,7 @@ import { orderLibraryPoets } from '@/lib/library-poet-order';
 
 import { PoetSortNav } from './library-poet-sort';
 
+import { getSqliteStatus } from '@workspace/archive-client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -12,6 +13,7 @@ import { MetersSection } from '@/components/library-meters';
 import { PoetRowMeta } from '@/components/library-poet-meta';
 import { LetterToggleIndexSection, RhymesIndexSection } from '@/components/rhymes-index-section';
 import { eraDisplayName, formatCount, formatInteger, POET_FORMS } from '@/lib/format';
+import { Button } from './ui/button';
 import { libraryHref, type PoetSort } from '@/lib/library-params';
 
 type ArchivePoetRow = ArchiveFacetData['poets'][number];
@@ -45,10 +47,22 @@ export function ArchiveBrowse({ poetSort }: { poetSort: PoetSort }) {
   const router = useRouter();
   const facets = useArchiveFacets(gate.state === 'ready');
 
+  const temporary = gate.state === 'unavailable' && gate.status.temporarilyUnavailable;
   useEffect(() => {
     // The hint cookie is already cleared; ask the server for the curated index.
-    if (gate.state === 'unavailable') router.refresh();
-  }, [gate.state, router]);
+    if (gate.state === 'unavailable' && !temporary) router.refresh();
+  }, [gate.state, router, temporary]);
+
+  if (gate.state === 'unavailable' && temporary) {
+    return (
+      <div className="mt-6 space-y-3">
+        <p role="status">{gate.status.unsupportedReason}</p>
+        <Button variant="secondary" onClick={() => void getSqliteStatus()}>
+          أعد المحاولة
+        </Button>
+      </div>
+    );
+  }
 
   if (!facets) {
     return (

@@ -10,6 +10,8 @@ async function failInstall(worker: string, error: Error) {
     Error: ErrorConstructor;
     postMessage: (reply: unknown) => void;
     handleInstall?: () => Promise<never>;
+    ensureRuntime?: () => Promise<void>;
+    openActiveDbIfPresent?: () => Promise<null>;
     onmessage?: (message: { data: { id: number; method: string } }) => Promise<void>;
   } = {
     Error,
@@ -18,6 +20,8 @@ async function failInstall(worker: string, error: Error) {
     },
   };
   runInNewContext(readFileSync(new URL(worker, import.meta.url), 'utf8'), context);
+  context.ensureRuntime = async () => {};
+  context.openActiveDbIfPresent = async () => null;
   context.handleInstall = async () => {
     throw error;
   };
@@ -50,4 +54,13 @@ describe('shared archive worker', () => {
       ]);
     }
   });
+});
+
+it('reports a lock as temporary contention in Arabic', async () => {
+  const error = Object.assign(new Error('createSyncAccessHandle: another open Access Handle'), {
+    name: 'NoModificationAllowedError',
+  });
+  expect(await failInstall(worker, error)).toEqual([
+    { id: 1, ok: false, code: 'archive-busy', error: expect.stringContaining('نافذة أخرى') },
+  ]);
 });

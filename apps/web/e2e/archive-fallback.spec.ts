@@ -57,3 +57,45 @@ test.describe('archive hint without an archive', () => {
     await expect(page.getByText('هذه القصيدة من الأرشيف')).toHaveCount(0);
   });
 });
+
+test('a busy archive keeps its install hint and retries without asking for another download', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.addCookies([{ name: 'diwan-archive', value: '1', url: baseURL! }]);
+  await page.route('**/diwan-sqlite-worker.js', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `
+        let attempts = 0;
+        self.onmessage = ({ data: { id, method } }) => {
+          if (method === 'init' && ++attempts === 1) {
+            self.postMessage({ id, ok: false, error: 'createSyncAccessHandle: another open Access Handle' });
+            return;
+          }
+          const result = method === 'init'
+            ? { supported: true, installed: true, counts: { poets: 1, poems: 1, verses: 1 } }
+            : method === 'facets'
+              ? { poets: [], eras: [], rhymes: [], popularRhymes: [], starts: [], popularStarts: [], meters: [] }
+              : { total: 0, hits: [], hasMore: false };
+          self.postMessage({ id, ok: true, result });
+        };
+      `,
+    }),
+  );
+  await page.goto('/library?q=الصبر');
+  const retry = page.getByRole('button', { name: 'أعد المحاولة' }).first();
+  await expect(retry).toBeVisible();
+  await expect(page.getByText('الأرشيف الكامل غير مُثبّت على هذا الجهاز.')).toHaveCount(0);
+  await expect(page.getByText('الأرشيف جاهز للبحث دون إنترنت')).toHaveCount(0);
+  await expect(page.getByText(/createSyncAccessHandle/)).toHaveCount(0);
+  expect(
+    (await context.cookies()).some(
+      (cookie) => cookie.name === 'diwan-archive' && cookie.value === '1',
+    ),
+  ).toBe(true);
+  await retry.click();
+  await expect(page.getByTestId('archive-results')).toBeVisible();
+  await expect(page.getByText('الأرشيف جاهز للبحث دون إنترنت')).toBeVisible();
+});

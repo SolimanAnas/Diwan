@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  getSqliteStatus,
   querySqlitePoem,
   querySqlitePoet,
   querySqliteSearch,
@@ -28,14 +29,28 @@ import { libraryHref, LIBRARY_PAGE_SIZE, type LibraryQuery } from '@/lib/library
 
 function Unavailable({ status, onFallback }: { status: SqliteStatus; onFallback?: () => void }) {
   useEffect(() => {
-    onFallback?.();
-  }, [onFallback]);
+    if (!status.temporarilyUnavailable) onFallback?.();
+  }, [onFallback, status.temporarilyUnavailable]);
+  if (status.temporarilyUnavailable) {
+    return (
+      <div className="mt-6 rounded-(--radius-sheet) border border-line bg-surface p-6">
+        <p role="status">{status.unsupportedReason}</p>
+        <button
+          type="button"
+          className={buttonClass('secondary', 'mt-3')}
+          onClick={() => void getSqliteStatus()}
+        >
+          أعد المحاولة
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="mt-6 rounded-(--radius-sheet) border border-line bg-surface p-6" role="status">
       <p>
         {status.damaged
           ? (status.reason ?? 'الأرشيف المحلي غير صالح.')
-          : 'الأرشيف الكامل غير مُثبّت على هذا الجهاز.'}
+          : (status.unsupportedReason ?? 'الأرشيف الكامل غير مُثبّت على هذا الجهاز.')}
       </p>
       <p className="mt-2 text-sm text-ink-soft">
         <Link href="/settings#settings-archive" className="text-ink underline">
@@ -266,9 +281,6 @@ export function ArchivePoem({ slug }: { slug: string }) {
     return (
       <Shell>
         <h1 className="font-verse text-3xl font-bold">القصيدة غير متاحة في المكتبة الموثّقة</h1>
-        <p className="mt-3 text-ink-soft">
-          هذه القصيدة جزء من الأرشيف الكامل. حمّله على جهازك لتقرأها.
-        </p>
         <Unavailable status={gate.status} />
       </Shell>
     );

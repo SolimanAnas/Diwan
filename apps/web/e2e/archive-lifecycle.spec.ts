@@ -298,3 +298,119 @@ for (const edition of editions) {
     },
   );
 }
+
+test('two tabs share an installed archive using the real SQLite OPFS pool', async ({
+  page,
+  context,
+}) => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const tmp = mkdtempSync(join(tmpdir(), 'diwan-archive-lock-'));
+  const worker = readFileSync(new URL(editions[0]!.worker, import.meta.url));
+  const sqliteDist = new URL(
+    '../../pages/node_modules/@sqlite.org/sqlite-wasm/dist/',
+    import.meta.url,
+  );
+  function sqliteArchive(version: string) {
+    const path = join(tmp, version + '.db');
+    const db = new DatabaseSync(path);
+    db.exec(`
+      CREATE TABLE meta (key TEXT, value TEXT);
+      CREATE TABLE poets (id INTEGER, slug TEXT, name_ar TEXT, name_norm TEXT);
+      CREATE TABLE meters (slug TEXT, name_ar TEXT);
+      CREATE TABLE eras (slug TEXT);
+      CREATE TABLE sources (id INTEGER);
+      CREATE TABLE poems (id INTEGER, slug TEXT, title_ar TEXT, poet_id INTEGER, meter_slug TEXT, verification_status TEXT);
+      CREATE TABLE verses (id INTEGER, uuid TEXT, sadr TEXT, ajuz TEXT, position INTEGER, source_line INTEGER, poem_id INTEGER);
+      CREATE VIRTUAL TABLE verses_fts USING fts5(sadr);
+      INSERT INTO poets VALUES (1, 'fixture', 'شاعر', 'شاعر');
+      INSERT INTO poems VALUES (1, 'fixture', 'قصيدة', 1, NULL, 'verified');
+      INSERT INTO verses VALUES (1, 'fixture', 'بيت من الأرشيف', 'عجز البيت', 1, NULL, 1);
+      INSERT INTO verses_fts VALUES ('بيت من الأرشيف');
+    `);
+    db.prepare("INSERT INTO meta VALUES ('version', ?)").run(version);
+    db.close();
+    const bytes = readFileSync(path);
+    const compressed = gzipSync(bytes);
+    return {
+      compressed,
+      manifest: {
+        version,
+        schemaVersion: 1,
+        compressedBytes: compressed.length,
+        compressedSha256: createHash('sha256').update(compressed).digest('hex'),
+        uncompressedBytes: bytes.length,
+        counts: { poets: 1, poems: 1, verses: 1 },
+      },
+    };
+  }
+  const first = sqliteArchive('first');
+  const second = sqliteArchive('second');
+  const server = createServer((req, res) => {
+    switch (req.url) {
+      case '/':
+        res.setHeader('Content-Type', 'text/html');
+        return res.end('<!doctype html><title>Archive lock fixture</title>');
+      case '/diwan-sqlite-worker.js':
+        res.setHeader('Content-Type', 'text/javascript');
+        return res.end(worker);
+      case '/sqlite/index.mjs':
+        res.setHeader('Content-Type', 'text/javascript');
+        return res.end(readFileSync(new URL('index.mjs', sqliteDist)));
+      case '/sqlite/sqlite3.wasm':
+        res.setHeader('Content-Type', 'application/wasm');
+        return res.end(readFileSync(new URL('sqlite3.wasm', sqliteDist)));
+      case '/first.gz':
+        return res.end(first.compressed);
+      case '/second.gz':
+        return res.end(second.compressed);
+      default:
+        return res.writeHead(404).end();
+    }
+  });
+
+  try {
+    const url = await listen(server);
+    await page.goto(url);
+    const left = await workerSession(page, '');
+    const rightPage = await context.newPage();
+    await rightPage.goto(url);
+    const right = await workerSession(rightPage, '');
+    const install = (data: typeof first) =>
+      left.call('install', {
+        manifest: data.manifest,
+        archiveUrl: url + '/' + data.manifest.version + '.gz',
+      });
+    expect(await left.call('init')).toMatchObject({ ok: true, result: { installed: false } });
+    expect(await install(first)).toMatchObject({ ok: true });
+    expect(await right.call('init')).toMatchObject({
+      ok: true,
+      result: { installed: true, version: 'first' },
+    });
+    await context.setOffline(true);
+    const replies = await Promise.all([left.call('search', {}), right.call('search', {})]);
+    for (const reply of replies) {
+      expect(reply).toMatchObject({
+        ok: true,
+        result: { total: 1, hits: [{ sadr: 'بيت من الأرشيف' }] },
+      });
+    }
+    await context.setOffline(false);
+    expect(await install(second)).toMatchObject({ ok: true });
+    expect(await right.call('init')).toMatchObject({
+      ok: true,
+      result: { installed: true, version: 'second' },
+    });
+    expect(await left.call('remove')).toMatchObject({ ok: true });
+    expect(await right.call('init')).toMatchObject({ ok: true, result: { installed: false } });
+    await right.close();
+    await left.close();
+  } finally {
+    await context.setOffline(false);
+    server.closeAllConnections();
+    server.close();
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});

@@ -13,7 +13,9 @@ export function ArchiveFilterGrid({ query }: { query: LibraryQuery }) {
     return (
       <p className="mt-3 border-t border-line/70 pt-3 text-sm text-ink-soft" aria-live="polite">
         {gate.state === 'unavailable'
-          ? 'عادت المكتبة إلى النسخة الموثّقة…'
+          ? gate.status.temporarilyUnavailable
+            ? 'خيارات الأرشيف غير متاحة مؤقتًا.'
+            : 'عادت المكتبة إلى النسخة الموثّقة…'
           : 'جارٍ تحضير خيارات الأرشيف…'}
       </p>
     );

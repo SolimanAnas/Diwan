@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import {
   DEFAULT_HOSTING,
   getSqliteArchiveUrl,
@@ -11,8 +11,6 @@ import {
 
 import { POET_ERA_CORRECTIONS, POET_ERAS } from './poet-eras';
 
-const SQLITE_COUNTS_CACHE_KEY = 'diwan:sqlite-counts';
-
 export interface SqliteStatus {
   supported: boolean;
   installed: boolean;
@@ -20,6 +18,8 @@ export interface SqliteStatus {
   installedAt?: string;
   counts?: { poets: number; poems: number; verses: number };
   unsupportedReason?: string;
+  /** A transient storage or worker failure says nothing about installation. */
+  temporarilyUnavailable?: boolean;
   /** The stored archive failed validation (evicted, truncated, newer schema); curated results are used instead. */
   damaged?: boolean;
   reason?: string;
@@ -53,36 +53,6 @@ export function configureArchive(next: Partial<ArchiveHosting>): void {
   hosting = { ...hosting, ...next };
 }
 
-function readCachedCounts(): SqliteStatus['counts'] | undefined {
-  try {
-    const raw = window.localStorage.getItem(SQLITE_COUNTS_CACHE_KEY);
-    if (!raw) return undefined;
-    const parsed = JSON.parse(raw) as { poets?: number; poems?: number; verses?: number };
-    if (
-      typeof parsed.poets === 'number' &&
-      typeof parsed.poems === 'number' &&
-      typeof parsed.verses === 'number'
-    ) {
-      return { poets: parsed.poets, poems: parsed.poems, verses: parsed.verses };
-    }
-  } catch {
-    // Ignore storage errors.
-  }
-  return undefined;
-}
-
-function writeCachedCounts(counts: SqliteStatus['counts'] | undefined) {
-  try {
-    if (counts) {
-      window.localStorage.setItem(SQLITE_COUNTS_CACHE_KEY, JSON.stringify(counts));
-    } else {
-      window.localStorage.removeItem(SQLITE_COUNTS_CACHE_KEY);
-    }
-  } catch {
-    // Ignore storage errors.
-  }
-}
-
 /** Name of the cookie that hints the server this browser holds a usable archive. */
 export const ARCHIVE_HINT_COOKIE = 'diwan-archive';
 
@@ -101,12 +71,9 @@ function writeArchiveHint(active: boolean) {
   }
 }
 
-function emitStatus(status: SqliteStatus, options: { keepHint?: boolean } = {}) {
+function emitStatus(status: SqliteStatus) {
   latestStatus = status;
-  // A failure to even start the worker (a lock, a crash) says nothing about whether an
-  // archive exists, so it must not clear the hint; only a definite answer may.
-  if (!options.keepHint) writeArchiveHint(status.installed && !status.damaged);
-  writeCachedCounts(status.installed ? status.counts : undefined);
+  if (!status.temporarilyUnavailable) writeArchiveHint(status.installed && !status.damaged);
   for (const listener of statusListeners) listener(status);
 }
 
@@ -115,30 +82,15 @@ export function subscribeSqliteStatus(listener: (status: SqliteStatus) => void):
   return () => statusListeners.delete(listener);
 }
 
-export function useSqliteStatus(): SqliteStatus | null {
-  const [status, setStatus] = useState<SqliteStatus | null>(() => {
-    if (latestStatus) return latestStatus;
-    return null;
-  });
-
+export function useSqliteStatus(check = true): SqliteStatus | null {
+  const status = useSyncExternalStore(
+    subscribeSqliteStatus,
+    () => latestStatus,
+    () => null,
+  );
   useEffect(() => {
-    let active = true;
-    const cached = readCachedCounts();
-    if (!latestStatus && cached) {
-      setStatus({ supported: true, installed: true, counts: cached });
-    }
-    const unsub = subscribeSqliteStatus((next) => {
-      if (active) setStatus(next);
-    });
-    getSqliteStatus().then((st) => {
-      if (active) setStatus(st);
-    });
-    return () => {
-      active = false;
-      unsub();
-    };
-  }, []);
-
+    if (check) void getSqliteStatus();
+  }, [check]);
   return status;
 }
 
@@ -165,6 +117,9 @@ function ensureWorker(): Worker {
       slot.reject(new Error(err.message || 'Worker crashed'));
     }
     pending.clear();
+    instance.terminate();
+    worker = null;
+    initPromise = null;
   };
   worker = instance;
   return instance;
@@ -189,21 +144,32 @@ export function subscribeSqliteProgress(listener: ProgressListener): () => void 
 
 export async function getSqliteStatus(): Promise<SqliteStatus> {
   if (typeof window === 'undefined' || typeof Worker === 'undefined') {
-    return { supported: false, installed: false, unsupportedReason: 'Web Workers غير مدعومة.' };
+    const status = {
+      supported: false,
+      installed: false,
+      unsupportedReason: 'Web Workers غير مدعومة.',
+    };
+    if (typeof window !== 'undefined') emitStatus(status);
+    return status;
   }
   if (!navigator.storage?.getDirectory || typeof DecompressionStream === 'undefined') {
-    return {
+    const status = {
       supported: false,
       installed: false,
       unsupportedReason:
         'التخزين المحلي المتقدم (OPFS) غير متاح في هذا المتصفح أو في التصفح الخاص.',
     };
+    emitStatus(status);
+    return status;
   }
-  initPromise ??= callWorker<SqliteStatus>('init', {
-    basePath: hosting.basePath,
-    poetEraCorrections: POET_ERA_CORRECTIONS,
-    poetEras: POET_ERAS,
-  })
+  initPromise ??= Promise.resolve()
+    .then(() =>
+      callWorker<SqliteStatus>('init', {
+        basePath: hosting.basePath,
+        poetEraCorrections: POET_ERA_CORRECTIONS,
+        poetEras: POET_ERAS,
+      }),
+    )
     .then((st) => {
       emitStatus(st);
       return st;
@@ -213,9 +179,14 @@ export async function getSqliteStatus(): Promise<SqliteStatus> {
       const fallback: SqliteStatus = {
         supported: false,
         installed: false,
-        unsupportedReason: err instanceof Error ? err.message : 'تعذّر تهيئة SQLite المحلي.',
+        temporarilyUnavailable: true,
+        unsupportedReason:
+          err instanceof Error &&
+          /نافذة أخرى|createSyncAccessHandle|NoModificationAllowedError/i.test(err.message)
+            ? 'الأرشيف المحلي قيد الاستخدام في نافذة أخرى. أغلقها أو انتظر قليلًا ثم أعد المحاولة.'
+            : 'تعذّر فتح الأرشيف المحلي مؤقتًا. حاول مجددًا.',
       };
-      emitStatus(fallback, { keepHint: true });
+      emitStatus(fallback);
       return fallback;
     });
   return initPromise;

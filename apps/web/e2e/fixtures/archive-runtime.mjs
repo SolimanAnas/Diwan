@@ -12,14 +12,20 @@ export default async function init({ locateFile }) {
       const root = await navigator.storage.getDirectory();
       const dir = await root.getDirectoryHandle('test-fixture-pool', { create: true });
       const fixtures = new Map();
-      for await (const [name, handle] of dir.entries()) {
-        try {
-          fixtures.set('/' + name, JSON.parse(await (await handle.getFile()).text()));
-        } catch {
-          // A previously removed fixture may have no contents.
+      async function loadFiles() {
+        fixtures.clear();
+        for await (const [name, handle] of dir.entries()) {
+          try {
+            fixtures.set('/' + name, JSON.parse(await (await handle.getFile()).text()));
+          } catch {
+            // A previously removed fixture may have no contents.
+          }
         }
       }
+      await loadFiles();
       return {
+        pauseVfs() {},
+        unpauseVfs: loadFiles,
         async importDb(name, read) {
           const chunks = [];
           for (let chunk = await read(); chunk; chunk = await read()) chunks.push(chunk);

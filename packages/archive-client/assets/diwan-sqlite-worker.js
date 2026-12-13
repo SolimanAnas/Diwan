@@ -142,7 +142,10 @@ async function writeJsonFile(dir, name, data) {
 
 async function ensureRuntime(configuredBasePath) {
   if (configuredBasePath !== undefined) basePath = configuredBasePath;
-  if (poolUtil) return;
+  if (poolUtil) {
+    await poolUtil.unpauseVfs();
+    return;
+  }
 
   if (!navigator.storage?.getDirectory) {
     throw new Error('OPFS غير مدعوم في هذا المتصفح أو في وضع التصفح الخاص.');
@@ -153,7 +156,7 @@ async function ensureRuntime(configuredBasePath) {
 
   const mod = await import(`${basePath}/sqlite/index.mjs`);
   const init = mod.default || globalThis.sqlite3InitModule;
-  sqlite3 = await init({
+  sqlite3 ??= await init({
     locateFile: (file) => `${basePath}/sqlite/${file}`,
   });
   poolUtil = await installPoolWithRetry();
@@ -175,6 +178,7 @@ async function installPoolWithRetry() {
       return await sqlite3.installOpfsSAHPoolVfs({
         name: 'diwan-opfs',
         initialCapacity: 4,
+        preserveOnInitFailure: true,
         forceReinitIfPreviouslyFailed: true,
       });
     } catch (err) {
@@ -260,19 +264,22 @@ async function removeOrphanDbs(keepName) {
   }
 }
 
-async function openActiveDbIfPresent() {
+async function openActiveDbIfPresent(validate = false) {
   const dir = await getDownloadDir();
   const active = await readJsonFile(dir, 'active.json');
   if (!active || !active.dbName) {
     // No active archive. Anything else in the pool is an orphan.
     damage = null;
+    activeInfo = null;
+    facetsCache = null;
     await removeOrphanDbs(null);
     return null;
   }
-  if (db) {
-    activeInfo = active;
-    return active;
-  }
+  const changed =
+    !activeInfo ||
+    active.installedAt !== activeInfo.installedAt ||
+    active.dbName !== activeInfo.dbName;
+  if (changed) facetsCache = null;
   if (Number(active.schemaVersion ?? 1) > SUPPORTED_SCHEMA_VERSION) {
     damage = 'الأرشيف المحلي بصيغة أحدث مما يدعمه هذا التطبيق. حدّث التطبيق.';
     return null;
@@ -280,13 +287,14 @@ async function openActiveDbIfPresent() {
   let opened = null;
   try {
     opened = new poolUtil.OpfsSAHPoolDb(active.dbName, 'r');
-  } catch {
+  } catch (err) {
+    if (isLockError(err)) throw err;
     damage = 'ملف الأرشيف المحلي مفقود (ربما حذفه المتصفح لتوفير المساحة).';
     db = null;
     activeInfo = null;
     return null;
   }
-  const problem = validateOpenDb(opened, active);
+  const problem = validate || changed || damage ? validateOpenDb(opened, active) : null;
   if (problem) {
     opened.close();
     damage = problem;
@@ -295,7 +303,6 @@ async function openActiveDbIfPresent() {
     return null;
   }
   damage = null;
-  facetsCache = null;
   db = opened;
   activeInfo = active;
   await removeOrphanDbs(active.dbName);
@@ -317,7 +324,6 @@ function emitProgress(payload) {
 }
 
 async function handleInstall({ manifest, archiveUrl }) {
-  await ensureRuntime();
   if (Number(manifest.schemaVersion ?? 1) > SUPPORTED_SCHEMA_VERSION) {
     throw new Error('هذا الإصدار من الأرشيف يحتاج تحديث التطبيق أولًا.');
   }
@@ -326,10 +332,10 @@ async function handleInstall({ manifest, archiveUrl }) {
   const dir = await getDownloadDir();
   const partMeta = await readJsonFile(dir, 'part-meta.json');
   const partHandle = await dir.getFileHandle('diwan.db.gz.part', { create: true });
-  const sah = await partHandle.createSyncAccessHandle();
-
+  let sah;
   let offset = 0;
   try {
+    sah = await partHandle.createSyncAccessHandle();
     const existingSize = sah.getSize();
     if (
       partMeta?.version === manifest.version &&
@@ -443,7 +449,7 @@ async function handleInstall({ manifest, archiveUrl }) {
       .pipeThrough(new DecompressionStream('gzip'))
       .getReader();
 
-    const dbName = `/diwan-${manifest.version}.db`;
+    const dbName = `/diwan-${manifest.version}-${crypto.randomUUID()}.db`;
     let writtenDbBytes = 0;
     await poolUtil.importDb(dbName, async () => {
       const { value, done } = await decompressedReader.read();
@@ -493,6 +499,8 @@ async function handleInstall({ manifest, archiveUrl }) {
       safeUnlink(oldDbName);
     }
     sah.truncate(0);
+    sah.close();
+    sah = null;
     await dir.removeEntry('diwan.db.gz.part').catch(() => {});
     await dir.removeEntry('part-meta.json').catch(() => {});
     installAbort = null;
@@ -501,7 +509,7 @@ async function handleInstall({ manifest, archiveUrl }) {
   } finally {
     installAbort = null;
     try {
-      await sah.close();
+      sah?.close();
     } catch {
       // ignore
     }
@@ -828,56 +836,92 @@ function archiveErrorMessage(method, err) {
   return message;
 }
 
-globalThis.onmessage = async (event) => {
-  const { id, method, params } = event.data;
+// Hold the browser-wide lock only while handling a request. SQLite's pool
+// must release its exclusive file handles before the next worker enters.
+const BUSY_MESSAGE =
+  'الأرشيف المحلي قيد الاستخدام في نافذة أخرى. أغلقها أو انتظر قليلًا ثم أعد المحاولة.';
+let requestQueue = Promise.resolve();
+
+async function withArchiveLock(task) {
+  if (!globalThis.navigator?.locks) return task();
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), 8000);
   try {
-    let result;
+    return await navigator.locks.request(
+      'diwan-offline-archive',
+      { signal: timeout.signal },
+      () => {
+        clearTimeout(timer);
+        return task();
+      },
+    );
+  } catch (err) {
+    if (timeout.signal.aborted) throw new Error(BUSY_MESSAGE);
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function archiveRequest(method, params) {
+  if (method === 'init') {
+    basePath = params?.basePath ?? '';
+    poetEraCorrections = new Map(Object.entries(params?.poetEraCorrections ?? {}));
+    poetEraLabels = new Map(Object.entries(params?.poetEras ?? {}));
+    facetsCache = null;
+  }
+  try {
+    await ensureRuntime();
+    const active = await openActiveDbIfPresent(method === 'init');
     switch (method) {
-      case 'init': {
-        poetEraCorrections = new Map(Object.entries(params?.poetEraCorrections ?? {}));
-        poetEraLabels = new Map(Object.entries(params?.poetEras ?? {}));
-        facetsCache = null;
-        await ensureRuntime(params?.basePath ?? '');
-        const active = await openActiveDbIfPresent();
-        result = {
+      case 'init':
+        return {
           supported: true,
           installed: Boolean(active),
           ...(active ?? {}),
           ...(damage ? { damaged: true, reason: damage } : {}),
         };
-        break;
-      }
       case 'install':
-        result = await handleInstall(params);
-        break;
-      case 'cancel':
-        installAbort?.abort();
-        result = { cancelled: true };
-        break;
+        return await handleInstall(params);
       case 'remove':
-        result = await handleRemove();
-        break;
+        return await handleRemove();
       case 'search':
-        result = handleSearch(params);
-        break;
+        return handleSearch(params ?? {});
       case 'facets':
-        result = handleFacets();
-        break;
+        return handleFacets();
       case 'poet':
-        result = handleGetPoet(params.slug, params.page, params.pageSize);
-        break;
+        return handleGetPoet(params.slug, params.page, params.pageSize);
       case 'poem':
-        result = handleGetPoem(params.slug);
-        break;
+        return handleGetPoem(params.slug);
       default:
         throw new Error(`Unknown worker method: ${method}`);
     }
-    globalThis.postMessage({ id, ok: true, result });
+  } finally {
+    installAbort = null;
+    db?.close();
+    db = null;
+    poolUtil?.pauseVfs();
+  }
+}
+
+globalThis.onmessage = async (event) => {
+  const { id, method, params } = event.data;
+  if (method === 'cancel') {
+    installAbort?.abort();
+    globalThis.postMessage({ id, ok: true, result: { cancelled: true } });
+    return;
+  }
+  const request = requestQueue.then(() => withArchiveLock(() => archiveRequest(method, params)));
+  requestQueue = request.catch(() => {});
+  try {
+    globalThis.postMessage({ id, ok: true, result: await request });
   } catch (err) {
+    const busy = isLockError(err) || err?.message === BUSY_MESSAGE;
     globalThis.postMessage({
       id,
       ok: false,
-      error: archiveErrorMessage(method, err),
+      error: busy ? BUSY_MESSAGE : archiveErrorMessage(method, err),
+      ...(busy ? { code: 'archive-busy' } : {}),
     });
   }
 };
