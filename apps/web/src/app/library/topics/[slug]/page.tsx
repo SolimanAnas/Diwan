@@ -78,7 +78,7 @@ export default async function TopicPage({ params }: Props) {
   const path = topicPath(topic.slug);
 
   return (
-    <article className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6 sm:py-10">
+    <article className="mx-auto w-full max-w-3xl px-4 pt-2 pb-6 sm:px-6 sm:pt-3 sm:pb-8">
       <JsonLd
         data={{
           '@type': 'CollectionPage',
@@ -97,34 +97,38 @@ export default async function TopicPage({ params }: Props) {
           },
         }}
       />
-      <nav aria-label="مسار التصفح" className="flex flex-wrap items-center text-sm text-ink-soft">
-        <Link href="/library" className="hover:underline">
-          المكتبة
-        </Link>
-        <BreadcrumbSeparator />
-        <Link href="/library#topics" className="hover:underline">
-          مختارات الشعر العربي
-        </Link>
-      </nav>
-      <header className="mt-5 space-y-4">
-        <h1 className="text-balance font-verse text-3xl font-bold leading-snug sm:text-4xl">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <nav aria-label="مسار التصفح" className="flex flex-wrap items-center text-sm text-ink-soft">
+          <Link href="/library" className="hover:underline">
+            المكتبة
+          </Link>
+          <BreadcrumbSeparator />
+          <Link href="/library#topics" className="hover:underline">
+            مختارات الشعر العربي
+          </Link>
+        </nav>
+        <ShareButton title={topic.title} text={topic.title} path={path} />
+      </div>
+      <header className="mt-1.5 space-y-2">
+        <h1 className="text-balance font-verse text-3xl font-bold leading-tight sm:text-4xl">
           {topic.title}
         </h1>
-        <p className="leading-loose text-ink-soft">{topic.intro}</p>
-        <div className="flex flex-wrap items-center gap-2">
-          {topic.action ? (
-            <ButtonLink href={topic.action.href}>{topic.action.label}</ButtonLink>
-          ) : null}
-          {topic.slug === 'duels' ? (
-            <ButtonLink variant="secondary" href="/duel-helper" prefetch={false}>
-              بدايات القوافي لكل حرف
-            </ButtonLink>
-          ) : null}
-          <ShareButton title={topic.title} text={topic.title} path={path} />
-        </div>
+        <p className="leading-relaxed text-ink-soft">{topic.intro}</p>
+        {topic.action || topic.slug === 'duels' ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {topic.action ? (
+              <ButtonLink href={topic.action.href}>{topic.action.label}</ButtonLink>
+            ) : null}
+            {topic.slug === 'duels' ? (
+              <ButtonLink variant="secondary" href="/duel-helper" prefetch={false}>
+                بدايات القوافي لكل حرف
+              </ButtonLink>
+            ) : null}
+          </div>
+        ) : null}
       </header>
 
-      <ol className="my-6 space-y-5">
+      <ol className="mt-3 mb-5 space-y-3 sm:mt-4 sm:space-y-4">
         {selections.map((item, i) => (
           <li key={item.id} className="manuscript-frame space-y-3 p-4 sm:p-6">
             <h2 className="flex items-center gap-3 font-verse text-xl font-bold text-rubric sm:text-2xl">

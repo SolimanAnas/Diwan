@@ -20,14 +20,14 @@ export default async function LeaderboardPage({ searchParams }: PageProps<'/duel
   const data = await getLeaderboard(scope);
 
   const tabClass = (active: boolean) =>
-    `inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-medium transition-colors ${
+    `inline-flex min-h-11 items-center rounded-full border px-3 sm:px-4 text-sm font-medium transition-colors ${
       active
         ? 'border-action bg-action text-on-action'
         : 'border-line bg-surface text-ink-soft hover:border-ink-soft hover:text-ink'
     }`;
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto w-full max-w-4xl px-4 pt-2.5 pb-10 sm:px-6 sm:pt-4">
       <nav aria-label="مسار التصفح" className="text-sm text-ink-soft">
         <Link href="/duels" className="hover:text-ink hover:underline">
           السجال
@@ -36,9 +36,9 @@ export default async function LeaderboardPage({ searchParams }: PageProps<'/duel
         <span className="text-ink">لوحة المتصدرين</span>
       </nav>
 
-      <header className="mt-4 flex flex-wrap items-end justify-between gap-4">
+      <header className="mt-1.5 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div>
-          <h1 className="flex items-center gap-2.5 font-verse text-3xl font-bold sm:text-4xl">
+          <h1 className="flex items-center gap-2.5 font-verse text-3xl leading-tight font-bold sm:text-4xl">
             <UiIcon name="podium" size="lg" />
             <span>لوحة المتصدرين</span>
           </h1>
@@ -50,18 +50,26 @@ export default async function LeaderboardPage({ searchParams }: PageProps<'/duel
           ) : null}
         </div>
 
-        <nav aria-label="نطاق التصنيف" className="flex gap-2">
-          <Link href="/duels/leaderboard" className={tabClass(scope === 'season')}>
+        <nav aria-label="نطاق التصنيف" className="flex flex-wrap gap-2">
+          <Link
+            href="/duels/leaderboard"
+            aria-current={scope === 'season' ? 'page' : undefined}
+            className={tabClass(scope === 'season')}
+          >
             الموسم الحالي
           </Link>
-          <Link href="/duels/leaderboard?scope=alltime" className={tabClass(scope === 'alltime')}>
+          <Link
+            href="/duels/leaderboard?scope=alltime"
+            aria-current={scope === 'alltime' ? 'page' : undefined}
+            className={tabClass(scope === 'alltime')}
+          >
             التصنيف العام
           </Link>
         </nav>
       </header>
 
       {data.entries.length === 0 ? (
-        <div className="manuscript-frame mt-8 p-8 text-center text-ink-soft">
+        <div className="manuscript-frame mt-3 p-5 sm:p-6 text-center text-ink-soft">
           لا توجد سجالات مُصنّفة مكتملة بعد في هذا النطاق. ابدأ{' '}
           <Link href="/duels" className="text-ink underline underline-offset-4">
             سجالًا مُصنّفًا
@@ -69,7 +77,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps<'/duel
           لتظهر هنا.
         </div>
       ) : (
-        <div className="manuscript-frame mt-8 overflow-x-auto">
+        <div className="manuscript-frame mt-3 overflow-x-auto">
           <table className="w-full border-collapse text-start text-sm">
             <thead>
               <tr className="border-b border-line text-xs text-ink-soft">
