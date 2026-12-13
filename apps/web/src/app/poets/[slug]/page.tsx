@@ -12,6 +12,8 @@ import { formatCount, formatHijriGregorian, VERSE_FORMS } from '@/lib/format';
 import { getPoetPage, type PoemListItem, type PoetPoemSort } from '@/lib/library';
 import { libraryHref } from '@/lib/library-params';
 import { poemDisplayTitle } from '@/lib/poem-title';
+import { JsonLd } from '@/components/json-ld';
+import { publicMetadata, publicUrl } from '@/lib/seo';
 
 const POEM_SORT_OPTIONS: { value: PoetPoemSort; label: string }[] = [
   { value: 'popular', label: 'الأكثر شهرة' },
@@ -50,10 +52,14 @@ const loadPoet = cache(async (slug: string) => (SLUG_RE.test(slug) ? getPoetPage
 export async function generateMetadata({ params }: PageProps<'/poets/[slug]'>): Promise<Metadata> {
   const page = await loadPoet((await params).slug);
   if (!page) return { title: 'شاعر من الأرشيف', robots: { index: false, follow: false } };
-  return {
-    title: page.poet.nameAr,
-    description: `قصائد ${page.poet.nameAr} في المكتبة، بنسبتها ومراجعها.`,
-  };
+  const { poet, profile } = page;
+  return publicMetadata({
+    path: `/poets/${poet.slug}`,
+    title: profile ? `قصائد ${poet.nameAr} | السيرة والديوان` : `قصائد ${poet.nameAr}`,
+    description:
+      profile?.bio ??
+      `اقرأ قصائد ${poet.nameAr} وأبياته، وتعرّف على بحورها وقوافيها ومصادرها في مكتبة الشعر العربي.`,
+  });
 }
 
 export default async function PoetPage({ params, searchParams }: PageProps<'/poets/[slug]'>) {
@@ -73,6 +79,16 @@ export default async function PoetPage({ params, searchParams }: PageProps<'/poe
 
   return (
     <>
+      <JsonLd
+        data={{
+          '@type': 'Person',
+          name: poet.nameAr,
+          alternateName:
+            poet.fullNameAr && poet.fullNameAr !== poet.nameAr ? poet.fullNameAr : undefined,
+          description: profile?.bio,
+          url: publicUrl(`/poets/${poet.slug}`),
+        }}
+      />
       <PageHero
         src="/brand/library-banner2.webp"
         darkSrc="/brand/library-banner-dark.webp"

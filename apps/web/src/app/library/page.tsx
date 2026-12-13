@@ -45,11 +45,20 @@ import {
   type LibraryQuery,
   type PoetSort,
 } from '@/lib/library-params';
+import { publicMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'المكتبة',
-  description: 'ابحث في الشعر العربي الموثّق بالكلمة أو الشاعر أو البحر أو القافية.',
-};
+export async function generateMetadata({ searchParams }: PageProps<'/library'>): Promise<Metadata> {
+  const query = parseLibraryQuery(await searchParams);
+  if (hasSearch(query) || query.q || query.page > 1) {
+    return { title: 'نتائج البحث في مكتبة الشعر العربي', robots: { index: false, follow: true } };
+  }
+  return publicMetadata({
+    path: '/library',
+    title: 'مكتبة الشعر العربي والبحث في القصائد والأبيات',
+    description:
+      'ابحث عن بيت شعر بكلمة من مطلعه أو باسم الشاعر، وتصفّح دواوين الشعراء حسب العصر والبحر والقافية. اقرأ القصيدة وراجع مصدرها ونسبتها.',
+  });
+}
 
 function SearchForm({
   query,

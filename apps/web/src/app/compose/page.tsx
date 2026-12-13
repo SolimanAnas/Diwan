@@ -9,7 +9,7 @@ import { getVersePage } from '@/lib/library';
 import { requireProfile } from '@/lib/viewer';
 import { publishingVoiceStatus } from '@/lib/voice';
 
-export const metadata: Metadata = { title: 'انشر في المجلس' };
+export const metadata: Metadata = { robots: { index: false }, title: 'انشر في المجلس' };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 

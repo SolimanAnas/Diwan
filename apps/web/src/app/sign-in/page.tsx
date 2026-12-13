@@ -8,7 +8,7 @@ import { formatInteger } from '@/lib/format';
 import { getViewer, safeNextPath } from '@/lib/viewer';
 import { SignInForm } from './sign-in-form';
 
-export const metadata: Metadata = { title: 'الدخول' };
+export const metadata: Metadata = { robots: { index: false }, title: 'الدخول' };
 
 export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>) {
   const params = await searchParams;

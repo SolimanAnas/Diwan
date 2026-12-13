@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { requireProfile } from '@/lib/viewer';
 import { NewGroupForm } from './new-group-form';
 
-export const metadata: Metadata = { title: 'مجموعة جديدة' };
+export const metadata: Metadata = { robots: { index: false }, title: 'مجموعة جديدة' };
 
 export default async function NewGroupPage() {
   await requireProfile('/groups/new');

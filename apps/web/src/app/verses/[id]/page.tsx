@@ -16,6 +16,7 @@ import { getVersePage } from '@/lib/library';
 import { isVerseSaved } from '@/lib/posts';
 import { getVerseGlosses } from '@/lib/verse-glossary';
 import { getViewer } from '@/lib/viewer';
+import { publicMetadata } from '@/lib/seo';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
@@ -25,11 +26,12 @@ export async function generateMetadata({ params }: PageProps<'/verses/[id]'>): P
   const verse = await loadVerse((await params).id);
   if (!verse) return { title: 'بيت غير موجود' };
   const text = verse.ajuz ? `${verse.sadr} … ${verse.ajuz}` : verse.sadr;
-  return {
+  return publicMetadata({
+    path: `/verses/${verse.id}`,
+    type: 'article',
     title: verse.poet ? `${verse.poet.nameAr}: ${verse.sadr}` : verse.sadr,
     description: text,
-    openGraph: { title: verse.poet?.nameAr ?? 'بيت من الشعر', description: text },
-  };
+  });
 }
 
 export default async function VersePage({ params }: PageProps<'/verses/[id]'>) {

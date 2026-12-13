@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { requireUser, safeNextPath } from '@/lib/viewer';
 import { OnboardingForm } from './onboarding-form';
 
-export const metadata: Metadata = { title: 'ملفك في المجلس' };
+export const metadata: Metadata = { robots: { index: false }, title: 'ملفك في المجلس' };
 
 /**
  * First stop after every sign-in. People who already have a profile pass

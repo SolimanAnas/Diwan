@@ -2,11 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LegalPage, LegalSection } from '@/components/legal-page';
 import { SUPPORT_EMAIL } from '@/lib/site-info';
+import { publicMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata({
+  path: '/about',
   title: 'عن ديوان',
   description: 'ديوان مكتبة للشعر العربي الموثّق: اقرأ الشعر، وألقِه، وساجل به.',
-};
+});
 
 const link = 'text-ink underline underline-offset-4';
 

@@ -3,11 +3,13 @@ import Link from 'next/link';
 import { PageHero } from '@/components/page-hero';
 import { formatCount, formatHijriGregorian, formatInteger, POEM_FORMS } from '@/lib/format';
 import { listPoetsWithBios, type PoetBioListItem } from '@/lib/library';
+import { publicMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'سير الشعراء',
+export const metadata: Metadata = publicMetadata({
+  path: '/poets',
+  title: 'سير الشعراء العرب ودواوينهم',
   description: 'سِيَر الشعراء العرب موثّقةً بمراجعها، من الجاهلية إلى العصر الحديث.',
-};
+});
 
 const NO_ERA = 'unknown';
 

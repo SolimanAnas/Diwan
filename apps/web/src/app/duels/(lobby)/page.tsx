@@ -14,8 +14,14 @@ import { listMyDuels, type DuelListItem } from '@/lib/duels/view';
 import { getViewer } from '@/lib/viewer';
 import { DuelHub } from './duel-hub';
 import { GuestDuel } from './guest-duel';
+import { publicMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = { title: 'السجال' };
+export const metadata: Metadata = publicMetadata({
+  path: '/duels',
+  title: 'لعبة المساجلة الشعرية',
+  description:
+    'ابدأ ببيت شعر وأجب ببيت يبدأ بآخر حرف من بيت خصمك. جرّب السجال مع خصم افتراضي دون حساب، أو سجّل الدخول لتتحدّى أصدقاءك.',
+});
 
 function statusLine(duel: DuelListItem): string {
   switch (duel.status) {

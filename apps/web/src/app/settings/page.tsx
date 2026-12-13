@@ -35,7 +35,7 @@ async function getVoiceStatus(userId: string) {
   };
 }
 
-export const metadata: Metadata = { title: 'الإعدادات' };
+export const metadata: Metadata = { robots: { index: false }, title: 'الإعدادات' };
 
 export default async function SettingsPage() {
   // Guests get the settings that live on this device (appearance, offline archive, the app);

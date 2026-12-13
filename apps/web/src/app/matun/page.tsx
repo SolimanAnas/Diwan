@@ -4,12 +4,14 @@ import { BreadcrumbSeparator } from '@/components/breadcrumb-separator';
 import { MatunCatalog, type MatnCardItem } from '@/components/matun-catalog';
 import { MATN_FIELDS, MATUN } from '@/content/matun';
 import { formatInteger } from '@/lib/format';
+import { publicMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata({
+  path: '/matun',
   title: 'المتون العلمية',
   description:
     'موسوعة المتون العلمية المنظومة: تحفة الأطفال والجزرية والبيقونية ونظم الآجرومية وألفية ابن مالك والسلّم المنورق والشاطبية، بنصّ المتن وشرحه.',
-};
+});
 
 export default function MatunPage() {
   const totalVerses = MATUN.reduce((sum, matn) => sum + matn.verseCount, 0);

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { requireProfile } from '@/lib/viewer';
 import { PollComposer } from './poll-composer';
 
-export const metadata: Metadata = { title: 'استطلاع جديد' };
+export const metadata: Metadata = { robots: { index: false }, title: 'استطلاع جديد' };
 
 export default async function ComposePollPage() {
   await requireProfile('/compose/poll');

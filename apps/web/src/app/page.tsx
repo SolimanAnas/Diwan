@@ -7,17 +7,22 @@ import { HomeHero } from '@/components/home-hero';
 import { VerseShowcase } from '@/components/verse-showcase';
 import { formatInteger } from '@/lib/format';
 import { getCuratedHeroVerse, getLibraryStats } from '@/lib/library';
-import { getViewer } from '@/lib/viewer';
+import { JsonLd } from '@/components/json-ld';
+import { publicMetadata, publicUrl } from '@/lib/seo';
+
+const description =
+  'اقرأ قصائد الشعر العربي من المعلقات إلى الشعر الحديث، وابحث عن بيت بقافيته أو باسم شاعره. تعرّف على سير الشعراء، واستمع للإلقاء وجرّب تحدي أكمل البيت.';
+
+export const metadata = publicMetadata({
+  path: '/',
+  title: 'مكتبة الشعر العربي وقصائد الشعراء',
+  description,
+});
 
 export default async function HomePage() {
   await connection(); // A fresh verse on every visit.
   const brand = getBrand();
-  const [viewer, verse, stats] = await Promise.all([
-    getViewer(),
-    getCuratedHeroVerse(),
-    getLibraryStats(),
-  ]);
-  const signedIn = Boolean(viewer?.profile);
+  const [verse, stats] = await Promise.all([getCuratedHeroVerse(), getLibraryStats()]);
 
   // The three doors of the site; the first two sit side by side, the duel card spans beneath them.
   const doors = [
@@ -41,12 +46,22 @@ export default async function HomePage() {
       title: 'ميدانُ السجال',
       lines: ['نازِل صديقًا أو خصمًا افتراضيًا بيتًا ببيت'],
       icon: { src: '/brand/door-swords-v2.webp', width: 360, height: 338 },
-      href: signedIn ? '/duels' : '/sign-in?next=%2Fduels',
+      href: '/duels',
     },
   ];
 
   return (
     <>
+      <JsonLd
+        data={{
+          '@type': 'WebSite',
+          name: brand.name,
+          alternateName: 'Diwan',
+          url: publicUrl('/'),
+          inLanguage: 'ar',
+          description,
+        }}
+      />
       <HomeHero name={brand.name} />
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <div className="relative -mt-6 pb-4 sm:-mt-10 sm:pt-6 sm:pb-10">
@@ -71,10 +86,10 @@ export default async function HomePage() {
           </Link>
         </div>
 
-        <nav aria-labelledby="home-doors" className="pb-6 sm:pb-16">
-          <h1 id="home-doors" className="sr-only">
+        <nav aria-labelledby="home-doors" className="pb-6 sm:pb-10">
+          <h2 id="home-doors" className="sr-only">
             {brand.tagline}
-          </h1>
+          </h2>
           <ol className="door-cards">
             {doors.map((door) => (
               <li key={door.href}>
@@ -111,6 +126,64 @@ export default async function HomePage() {
             ))}
           </ol>
         </nav>
+
+        <section className="mx-auto max-w-2xl space-y-4 pb-10 text-center sm:pb-16">
+          <h2 className="font-verse text-2xl font-bold sm:text-3xl">من مختارات الشعر العربي</h2>
+          <p className="text-balance leading-loose text-ink-soft">
+            ابدأ بقراءة{' '}
+            <Link
+              prefetch={false}
+              href="/poems/imru-al-qays-muallaqa"
+              className="text-ink underline underline-offset-4"
+            >
+              معلّقة امرئ القيس
+            </Link>
+            ، أو{' '}
+            <Link
+              prefetch={false}
+              href="/poems/mutanabbi-ala-qadr"
+              className="text-ink underline underline-offset-4"
+            >
+              «على قدر أهل العزم» للمتنبي
+            </Link>
+            ، أو{' '}
+            <Link
+              prefetch={false}
+              href="/poems/shabbi-iradat-al-hayat"
+              className="text-ink underline underline-offset-4"
+            >
+              «إرادة الحياة» لأبي القاسم الشابي
+            </Link>
+            . وتصفّح{' '}
+            <Link href="/poets" className="text-ink underline underline-offset-4">
+              سير الشعراء
+            </Link>{' '}
+            و
+            <Link href="/matun" className="text-ink underline underline-offset-4">
+              المتون العلمية وشروحها
+            </Link>
+            .
+          </p>
+          <Link
+            href="/app"
+            className="manuscript-frame flex items-center gap-3 px-4 py-3 text-start transition-colors hover:border-ink-soft"
+          >
+            <Image
+              src={brand.assets.icon192}
+              alt=""
+              width={48}
+              height={48}
+              className="rounded-xl"
+            />
+            <span className="flex-1">
+              <span className="block font-semibold">تطبيق {brand.name} على هاتفك</span>
+              <span className="text-sm text-ink-soft">جرّب نسخة أندرويد أو ثبّت تطبيق الويب</span>
+            </span>
+            <span aria-hidden="true" className="text-xl">
+              ←
+            </span>
+          </Link>
+        </section>
       </div>
     </>
   );

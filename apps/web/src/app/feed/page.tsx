@@ -9,11 +9,13 @@ import { ButtonLink, buttonClass } from '@/components/ui/button';
 import { decodeCursor } from '@/lib/feed-cursor';
 import { getDiscoverFeed, getFollowingFeed, getProfilePosts, getRecordingsFeed } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
+import { publicMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'المجلس',
+export const metadata: Metadata = publicMetadata({
+  path: '/feed',
+  title: 'مجلس الشعر والإلقاء الصوتي',
   description: 'أبيات وقصائد وخواطر ينشرها أهل المجلس، بنسبتها الموثّقة.',
-};
+});
 
 export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
   const params = await searchParams;

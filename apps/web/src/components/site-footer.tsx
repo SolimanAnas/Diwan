@@ -39,7 +39,10 @@ export function SiteFooter() {
           <a href={`mailto:${SUPPORT_EMAIL}`} className={linkClass}>
             تواصل
           </a>
-          <InstallApp variant="inline" />
+          <Link href="/app" className={linkClass}>
+            تطبيق ديوان
+          </Link>
+          {pathname !== '/app' ? <InstallApp variant="inline" /> : null}
         </nav>
         <p>© {new Date().getFullYear()}</p>
       </div>

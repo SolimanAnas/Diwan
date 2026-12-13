@@ -15,11 +15,13 @@ import { PoetProfileCard } from '@/components/poet-profile-card';
 import { getCompleteVersePuzzle, getDailyVerse, getPoetOfTheDay } from '@/lib/daily';
 import { buildDayKey } from '@/lib/daily-rules';
 import { formatDate, formatHijriGregorian } from '@/lib/format';
+import { publicMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'بيت اليوم وشاعر اليوم وأكمل البيت',
+export const metadata: Metadata = publicMetadata({
+  path: '/daily',
+  title: 'بيت اليوم وتحدي أكمل البيت',
   description: 'بيت اليوم من الشعر العربي الموثّق، وشاعر اليوم، وتحدّي أكمل البيت اليومي.',
-};
+});
 
 /** A non-negative shift from the query string (how far past today's pick to step). */
 function parseShift(raw: string | string[] | undefined): number {

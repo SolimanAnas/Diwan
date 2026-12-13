@@ -5,6 +5,7 @@ import { BreadcrumbSeparator } from '@/components/breadcrumb-separator';
 import { MatnReader } from '@/components/matn-reader';
 import { MATUN, getMatn, type Matn } from '@/content/matun';
 import { formatInteger } from '@/lib/format';
+import { publicMetadata } from '@/lib/seo';
 
 export function generateStaticParams() {
   return MATUN.map((matn) => ({ slug: matn.slug }));
@@ -15,7 +16,12 @@ export const dynamicParams = false;
 export async function generateMetadata({ params }: PageProps<'/matun/[slug]'>): Promise<Metadata> {
   const matn = getMatn((await params).slug);
   if (!matn) return { title: 'المتون العلمية' };
-  return { title: `${matn.title} — ${matn.author}`, description: matn.summary };
+  return publicMetadata({
+    path: `/matun/${matn.slug}`,
+    title: `${matn.title} — ${matn.author}`,
+    description: matn.summary,
+    type: 'article',
+  });
 }
 
 function MatnNeighbourLink({ matn, direction }: { matn: Matn; direction: 'prev' | 'next' }) {

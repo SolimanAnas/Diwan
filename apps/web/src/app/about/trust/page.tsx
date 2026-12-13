@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ATTRIBUTION_LABELS, POST_ATTRIBUTION_LABELS } from '@/lib/labels';
+import { publicMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata({
+  path: '/about/trust',
   title: 'كيف نوثّق الشعر',
   description: 'معنى علامات التوثيق والنسبة، ومن أين تأتي النصوص، وكيف تبلّغ عن خطأ.',
-};
+});
 
 function Term({ term, children }: { term: string; children: React.ReactNode }) {
   return (

@@ -15,10 +15,12 @@ import { ServiceWorker } from '@/components/service-worker';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { themeScript } from '@/components/theme-script';
+import { SITE_ORIGIN } from '@/lib/site-info';
 
 const brand = getBrand();
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_ORIGIN),
   title: { default: brand.name, template: `%s – ${brand.name}` },
   description: brand.description,
   applicationName: brand.name,
