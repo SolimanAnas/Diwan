@@ -10,3 +10,7 @@
 
 The checks run in the existing Chromium browser suite. The archive layout uses a stub worker
 with a short and a long poet name; it doesn't require downloading or changing an archive.
+
+## Compact Home links
+
+Home keeps **دواوين الشعر، مجلس الشعر، درر شعرية** in one RTL row; the Duel card stays full-width below. The new card opens the existing Library poetry collections at `/library#topics`. Home no longer duplicates the separate reading list, and the guest install promotion keeps its installed-app behavior. Browser coverage checks the order, destinations, touch targets and overflow at 320, 390 and 1120 CSS px. The Library illustration test scopes itself to the visible collections panel so streamed markup does not match a second copy.

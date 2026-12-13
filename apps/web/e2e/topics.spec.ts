@@ -52,7 +52,9 @@ test('a visitor can jump to the quoted verse and try the guest duel', async ({ p
 
 test('the library opens collections on request and from topic links', async ({ page }) => {
   await page.goto('/library');
-  const toggle = page.locator('summary', { hasText: 'مختارات الشعر العربي' });
+  const toggle = page.locator('details:visible > summary', {
+    has: page.locator('#topics-heading'),
+  });
   const link = page.locator('#topics a[href="/library/topics/duels"]');
   await expect(link).toBeHidden();
   await toggle.click();
@@ -75,8 +77,10 @@ test('the illustrated collections header stays thin and topics use equal-width c
   page,
 }) => {
   await page.goto('/library#topics');
-  const list = page.locator('#topics ul');
-  const header = page.locator('summary', { hasText: 'مختارات الشعر العربي' });
+  const list = page.locator('#topics:visible ul');
+  const header = page.locator('details:visible > summary', {
+    has: page.locator('#topics-heading'),
+  });
   const icon = header.locator('img');
   await expect(icon).toBeVisible();
   await expect

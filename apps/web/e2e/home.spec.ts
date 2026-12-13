@@ -79,7 +79,7 @@ test.describe('home', () => {
 
     // The majlis is open to read; acting in it asks for an account.
     await page.goto('/');
-    await page.getByRole('link', { name: /انشر وألقِ/u }).click();
+    await page.getByRole('link', { name: /مجلس الشعر/u }).click();
     await expect(page).toHaveURL(/\/feed$/u);
     await expectNoHorizontalOverflow(page);
   });
