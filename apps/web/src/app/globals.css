@@ -245,22 +245,20 @@
   }
 
   /*
-   * The three doors on the home page: browse, post and recite, duel. Two cards
-   * side by side, the duel card full width beneath them. Title and subtitle sit
-   * at the start (right); the round arrow sits at the end (left); the picture
-   * is a transparent cut-out with no box around it.
+   * The three main Home cards share one RTL row; the duel spans beneath them.
+   * The pictures are transparent cut-outs with no box around them.
    */
   .door-cards {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.625rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
     max-width: 42rem;
     margin: 0 auto;
     padding: 0;
     list-style: none;
   }
 
-  .door-cards > li:last-child {
+  .door-duel {
     grid-column: 1 / -1;
   }
 
@@ -370,7 +368,7 @@
   }
 
   /* The duel card: picture at the start, text in the middle, arrow at the end. */
-  .door-cards > li:last-child .door-card {
+  .door-duel .door-card {
     flex-direction: row;
     align-items: center;
     gap: 0.625rem;
@@ -388,27 +386,27 @@
       0 8px 22px -16px color-mix(in srgb, var(--color-ink) 35%, transparent);
   }
 
-  .door-cards > li:last-child .door-icon {
+  .door-duel .door-icon {
     order: -1;
     height: 4rem;
     margin: 0;
     padding: 0;
   }
 
-  .door-cards > li:last-child .door-sub {
+  .door-duel .door-sub {
     font-size: 0.8125rem;
   }
 
-  .door-cards > li:last-child .door-body {
+  .door-duel .door-body {
     flex: 1;
   }
 
-  .door-cards > li:last-child .door-go {
+  .door-duel .door-go {
     position: static;
     flex-shrink: 0;
   }
 
-  [data-theme='dark'] .door-cards > li:last-child .door-card {
+  [data-theme='dark'] .door-duel .door-card {
     background: linear-gradient(
       160deg,
       color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)),
@@ -420,14 +418,42 @@
       0 8px 22px -16px rgb(0 0 0 / 0.5);
   }
 
-  /* The narrowest phones: a touch smaller so each subtitle line stays on one line. */
+  @media (max-width: 39.999rem) {
+    .door-primary .door-card {
+      align-items: center;
+      padding-inline: 0.25rem;
+      text-align: center;
+    }
+
+    .door-primary .door-body {
+      margin-top: 0;
+    }
+
+    .door-primary .door-title {
+      font-size: clamp(0.875rem, 4.2vw, 1.15rem);
+      overflow-wrap: anywhere;
+    }
+
+    .door-primary .door-icon {
+      height: 3rem;
+      max-width: 100%;
+      object-fit: contain;
+      margin-inline: auto;
+    }
+
+    .door-primary .door-go {
+      display: none;
+    }
+  }
+
+  /* Keep the compact cards readable on the narrowest phones. */
   @media (max-width: 23rem) {
     .door-sub,
-    .door-cards > li:last-child .door-sub {
+    .door-duel .door-sub {
       font-size: 0.6875rem;
     }
 
-    .door-cards > li:last-child .door-icon {
+    .door-duel .door-icon {
       height: 3.5rem;
     }
   }
@@ -449,7 +475,7 @@
       height: 6rem;
     }
 
-    .door-cards > li:last-child .door-icon {
+    .door-duel .door-icon {
       height: 5.5rem;
     }
   }
