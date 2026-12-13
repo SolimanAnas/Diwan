@@ -7,6 +7,7 @@ test('the library and sitemap list each curated topic with its published verses 
   request,
 }) => {
   await page.goto('/library#topics');
+  await expect(page.locator('#topics').getByRole('link').first()).toHaveText('أبيات في الزهد');
   const sitemap = await (await request.get('/sitemap.xml')).text();
   for (const { slug, label } of poetryTopics) {
     const path = topicPath(slug);
