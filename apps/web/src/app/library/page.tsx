@@ -8,6 +8,7 @@ import { ArchiveResults } from '@/components/archive-views';
 import { FavoriteButton } from '@/components/favorite-button';
 import { ArchiveBrowse } from '@/components/archive-browse';
 import { ArchiveActiveFilters, ArchiveFilterGrid } from '@/components/archive-filters';
+import { TopicLinks } from '@/components/topic-links';
 import { LibraryDiscovery } from '@/components/library-discovery';
 import { PoetSortNav } from '@/components/library-poet-sort';
 import { FilterChips } from '@/components/library-filter-chips';
@@ -602,6 +603,7 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
           </Link>
         ) : null}
         {!searching ? <LibraryDiscovery /> : null}
+        {!searching ? <TopicLinks /> : null}
         {searching ? (
           <>
             {facets ? (

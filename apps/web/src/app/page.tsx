@@ -165,6 +165,12 @@ export default async function HomePage() {
             .
           </p>
           <Link
+            href="/library#topics"
+            className="inline-flex min-h-11 items-center gap-2 font-medium text-rubric hover:underline"
+          >
+            تصفّح مختارات الشعر العربي حسب الموضوع <span aria-hidden="true">←</span>
+          </Link>
+          <Link
             href="/app"
             className="manuscript-frame flex items-center gap-3 px-4 py-3 text-start transition-colors hover:border-ink-soft"
           >

@@ -1,0 +1,50 @@
+import { expect, test } from '@playwright/test';
+import { poetryTopics, topicPath } from '../src/content/poetry-topics';
+import { expectNoHorizontalOverflow } from './helpers';
+
+test('the library and sitemap list each curated topic with its published verses in order', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/library#topics');
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  for (const { slug, label } of poetryTopics) {
+    const path = topicPath(slug);
+    await expect(
+      page.locator('#topics').getByRole('link', { name: label, exact: true }),
+    ).toHaveAttribute('href', path);
+    expect(sitemap).toContain(`<loc>https://diwanlibrary.com${path}</loc>`);
+  }
+  for (const { slug, title, picks, action } of poetryTopics) {
+    const path = topicPath(slug);
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      `https://diwanlibrary.com${path}`,
+    );
+    await expect(page.locator('article a[href="/app"]')).toBeVisible();
+    if (action)
+      await expect(page.getByRole('link', { name: action.label })).toHaveAttribute(
+        'href',
+        action.href,
+      );
+    const links = await page
+      .locator('article a[href^="/poems/"]')
+      .evaluateAll((items) => items.map((a) => a.getAttribute('href')));
+    expect(links).toEqual(picks.map(({ poem, position }) => `/poems/${poem}#v${position}`));
+    await expect(page.locator('article .verse-sadr')).toHaveCount(picks.length);
+    await expectNoHorizontalOverflow(page);
+  }
+});
+
+test('a visitor can jump to the quoted verse and try the guest duel', async ({ page }) => {
+  await page.goto('/library/topics/duels');
+  const quote = await page.locator('article .verse-sadr').nth(1).innerText();
+  await page.locator('a[href="/poems/zuhayr-muallaqa#v60"]').click();
+  await expect(page.locator('#v60 .verse-sadr')).toHaveText(quote);
+  await expect(page.locator('#v60')).toBeInViewport();
+  await page.goBack();
+  await page.getByRole('link', { name: 'جرّب المساجلة الآن' }).click();
+  await expect(page.getByRole('button', { name: 'جرّب سجالًا واحدًا' })).toBeVisible();
+});

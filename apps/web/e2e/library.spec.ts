@@ -21,6 +21,7 @@ test.describe('library', () => {
 
     await page.locator('#content summary', { hasText: 'العصر العباسي' }).click();
     await page
+      .locator('#poets')
       .getByRole('link', { name: /المتنبي/u })
       .first()
       .click();

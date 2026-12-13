@@ -4,6 +4,7 @@ import type { MetadataRoute } from 'next';
 import { unstable_cache } from 'next/cache';
 import { connection } from 'next/server';
 import { MATUN } from '@/content/matun';
+import { poetryTopics, topicPath } from '@/content/poetry-topics';
 import { getDb } from '@/lib/db';
 import { visiblePoem } from '@/lib/library';
 import { publicUrl } from '@/lib/seo';
@@ -45,6 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/app',
     '/about',
     '/about/trust',
+    ...poetryTopics.map(({ slug }) => topicPath(slug)),
     ...MATUN.map(({ slug }) => `/matun/${slug}`),
     ...(await publishedPaths()),
   ];
