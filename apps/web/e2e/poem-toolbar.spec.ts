@@ -12,32 +12,33 @@ test('poem actions fit the toolbar on phone, tablet and desktop', async ({ page,
   const controls = actions.locator('button, a');
   await expect(controls).toHaveCount(4);
   const font = toolbar.getByRole('group', { name: 'حجم خط القراءة' });
+  const fontToggle = toolbar.getByTestId('font-size-toggle');
+  await expect(font).toBeHidden();
 
   for (const width of [320, 390, 640, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.evaluate(() => document.fonts.ready);
     const boxes = await controls.evaluateAll((elements) =>
       elements.map((el) => {
-        const { top, bottom, left, right, height } = el.getBoundingClientRect();
-        return { top, bottom, left, right, height, overflow: el.scrollWidth - el.clientWidth };
+        const { top, left, right, height, width } = el.getBoundingClientRect();
+        return { top, left, right, height, width, overflow: el.scrollWidth - el.clientWidth };
       }),
     );
     const toolbarBox = (await toolbar.boundingBox())!;
     for (const box of boxes) {
       expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
       expect(box.overflow).toBeLessThanOrEqual(1);
       expect(box.left).toBeGreaterThan(toolbarBox.x);
       expect(box.right).toBeLessThan(toolbarBox.x + toolbarBox.width);
     }
-    expect(new Set(boxes.map(({ top }) => Math.round(top))).size).toBe(width < 640 ? 2 : 1);
-    const fontBox = (await font.boundingBox())!;
-    if (width >= 768) {
-      // RTL positions the font controls to the left of the action group.
-      expect(fontBox.x + fontBox.width).toBeLessThanOrEqual(boxes[3]!.left);
-      expect(Math.abs(fontBox.y - boxes[0]!.top)).toBeLessThan(2);
-    } else {
-      expect(fontBox.y).toBeGreaterThanOrEqual(Math.max(...boxes.map(({ bottom }) => bottom)));
-    }
+    expect(new Set(boxes.map(({ top }) => Math.round(top))).size).toBe(1);
+    const fontBox = (await fontToggle.boundingBox())!;
+    expect(fontBox.width).toBeGreaterThanOrEqual(44);
+    expect(fontBox.height).toBeGreaterThanOrEqual(44);
+    // RTL positions the font trigger immediately to the left of the actions.
+    expect(fontBox.x + fontBox.width).toBeLessThanOrEqual(boxes[3]!.left);
+    expect(Math.abs(fontBox.y - boxes[0]!.top)).toBeLessThan(2);
     await expectNoHorizontalOverflow(page);
   }
 
@@ -50,9 +51,20 @@ test('poem actions fit the toolbar on phone, tablet and desktop', async ({ page,
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
     '/poems/jamil-ala-layta-rayan',
   );
+  await fontToggle.press('Enter');
+  await expect(font).toBeVisible();
   await toolbar.getByTestId('font-increase').click();
   await expect(toolbar.getByTestId('font-scale-value')).toHaveText('١١٠٪');
   await expectNoHorizontalOverflow(page);
+  await page.keyboard.press('Escape');
+  await expect(font).toBeHidden();
+  await expect(fontToggle).toBeFocused();
+
+  // Pointer interaction outside also dismisses the font popover.
+  await fontToggle.click();
+  await expect(font).toBeVisible();
+  await page.getByRole('heading', { level: 1 }).click();
+  await expect(font).toBeHidden();
 
   await actions.getByRole('link', { name: 'تسميع' }).click();
   await expect(page).toHaveURL(/#tasmee$/u);
@@ -90,11 +102,14 @@ test('archive poems lay out the available actions without a recordings button', 
   const actions = page.getByRole('group', { name: 'أدوات القصيدة' });
   await expect(actions.locator('button, a')).toHaveCount(3);
   await expect(actions.getByRole('link', { name: 'التسجيلات' })).toHaveCount(0);
-  await expectNoHorizontalOverflow(page);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  const rows = await actions
-    .locator('button, a')
-    .evaluateAll((elements) => new Set(elements.map((el) => el.getBoundingClientRect().top)).size);
-  expect(rows).toBe(1);
-  await expectNoHorizontalOverflow(page);
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const rows = await actions
+      .locator('button, a')
+      .evaluateAll(
+        (elements) => new Set(elements.map((el) => el.getBoundingClientRect().top)).size,
+      );
+    expect(rows).toBe(1);
+    await expectNoHorizontalOverflow(page);
+  }
 });

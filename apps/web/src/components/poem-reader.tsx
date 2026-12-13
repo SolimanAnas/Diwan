@@ -98,7 +98,7 @@ function NeighbourLink({ link, direction }: { link: ReaderPoemLink; direction: '
 
 /**
  * The one poem reader, used for curated and archive poems alike: header, a single toolbar
- * (save · share · recordings · font size), numbered verses on an open canvas, readers'
+ * (save · share · recite · recordings · font size), numbered verses on an open canvas, readers'
  * recordings, neighbouring poems, and a footer slot for provenance.
  */
 export function PoemReader({
@@ -187,13 +187,7 @@ export function PoemReader({
           <div
             role="group"
             aria-label="أدوات القصيدة"
-            className={`grid min-w-0 grid-cols-2 items-start gap-2 ${
-              canRecord
-                ? '@min-[30rem]/reader:grid-cols-4'
-                : poem.id
-                  ? '@min-[22rem]/reader:grid-cols-3'
-                  : ''
-            }`}
+            className="poem-toolbar-actions grid min-w-0 auto-cols-fr grid-flow-col items-start gap-1"
           >
             {poem.id ? (
               <FavoriteButton kind="poem" targetId={poem.id} label={title} compact />
@@ -210,13 +204,14 @@ export function PoemReader({
               تسميع
             </a>
             {canRecord ? (
-              <a href="#recordings" className={`${readerAction} flex-wrap`}>
-                <span className="inline-flex min-w-0 items-center gap-1.5">
-                  <MicIcon />
-                  <span className="wrap-anywhere">التسجيلات</span>
-                </span>
+              <a href="#recordings" className={`${readerAction} relative`}>
+                <MicIcon />
+                <span>التسجيلات</span>
                 {recordingCount > 0 ? (
-                  <span className="rounded-full bg-rubric/10 px-1.5 text-xs text-rubric tabular-nums">
+                  <span
+                    aria-hidden="true"
+                    className="absolute end-1 top-1 hidden rounded-full bg-rubric/10 px-1 text-[0.625rem] text-rubric tabular-nums sm:inline"
+                  >
                     {formatInteger(recordingCount)}
                   </span>
                 ) : null}

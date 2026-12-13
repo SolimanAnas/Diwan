@@ -23,6 +23,7 @@ test('reading font size persists locally, long-press saves verse, poet/poem favo
   await page.waitForURL(/\/poems\//u);
 
   // 2. Test font-size + / - buttons, actual computed fontSize scaling, and localStorage persistence across reload.
+  await page.getByTestId('font-size-toggle').click();
   await expect(page.getByTestId('font-scale-value')).toHaveText('١٠٠٪');
   const beforeFontPx = await page
     .locator('.verse')
@@ -37,6 +38,7 @@ test('reading font size persists locally, long-press saves verse, poet/poem favo
     .evaluate((el) => parseFloat(window.getComputedStyle(el).fontSize));
   expect(afterFontPx).toBeGreaterThan(beforeFontPx);
   await page.reload();
+  await page.getByTestId('font-size-toggle').click();
   await expect(page.getByTestId('font-scale-value')).toHaveText('١٢٠٪');
   await page.getByTestId('font-decrease').click();
   await expect(page.getByTestId('font-scale-value')).toHaveText('١١٠٪');
