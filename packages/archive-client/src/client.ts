@@ -238,6 +238,7 @@ export async function removeFullSqliteLibrary(): Promise<SqliteStatus> {
 export async function querySqliteSearch(params: {
   qNorm?: string;
   exact?: boolean;
+  wordPatterns?: string[][];
   era?: string;
   meter?: string;
   rhyme?: string;
@@ -280,6 +281,7 @@ export async function querySqliteFacets() {
       eraSlug: string | null;
       eraName: string | null;
       eraOrder: number | null;
+      meterSlugs: string[];
       deathYearAh: number | null;
       deathYearCe: number | null;
       poemCount: number;

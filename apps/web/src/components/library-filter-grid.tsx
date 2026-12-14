@@ -1,4 +1,11 @@
+'use client';
+
 import { FilterSelect } from '@/components/filter-select';
+import {
+  filterLibraryPoets,
+  groupLibraryPoets,
+  type PoetFilterOption,
+} from '@/lib/library-poet-order';
 import type { LibraryQuery } from '@/lib/library-params';
 
 /** The option lists the filter row needs; both the curated and the archive facets provide them. */
@@ -7,7 +14,7 @@ export interface FilterFacets {
   meters: { slug: string; nameAr: string }[];
   rhymes: { letter: string }[];
   starts: { letter: string }[];
-  poets: { slug: string; nameAr: string }[];
+  poets: PoetFilterOption[];
 }
 
 const selectClass =
@@ -15,22 +22,51 @@ const selectClass =
 
 /** The filter selects of the library search form (poet, era, meter, start, rhyme, verified). */
 export function FilterGrid({ query, facets }: { query: LibraryQuery; facets: FilterFacets }) {
+  const groups = groupLibraryPoets(filterLibraryPoets(facets.poets, query.era, query.meter));
+  function clearIncompatiblePoet(select: HTMLSelectElement) {
+    const form = select.form;
+    const poet = form?.elements.namedItem('poet');
+    const era = form?.elements.namedItem('era');
+    const meter = form?.elements.namedItem('meter');
+    if (
+      !(poet instanceof HTMLSelectElement) ||
+      !(era instanceof HTMLSelectElement) ||
+      !(meter instanceof HTMLSelectElement)
+    )
+      return;
+    const allowed = filterLibraryPoets(facets.poets, era.value || null, meter.value || null);
+    if (poet.value && !allowed.some((option) => option.slug === poet.value)) poet.value = '';
+  }
   return (
     <div className="mt-3 grid grid-cols-2 gap-3 border-t border-line/70 pt-3 sm:grid-cols-5">
       <label className="space-y-1 text-sm">
         <span className="text-ink-soft">الشاعر</span>
-        <FilterSelect name="poet" defaultValue={query.poet ?? ''} className={selectClass}>
+        <FilterSelect
+          name="poet"
+          defaultValue={query.poet ?? ''}
+          key={`${query.era}/${query.meter}/${query.poet}`}
+          className={selectClass}
+        >
           <option value="">كل الشعراء</option>
-          {facets.poets.map((poet) => (
-            <option key={poet.slug} value={poet.slug}>
-              {poet.nameAr}
-            </option>
+          {groups.map(({ letter, entries }) => (
+            <optgroup key={letter} label={letter}>
+              {entries.map((poet) => (
+                <option key={poet.slug} value={poet.slug}>
+                  {poet.nameAr}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </FilterSelect>
       </label>
       <label className="space-y-1 text-sm">
         <span className="text-ink-soft">العصر</span>
-        <FilterSelect name="era" defaultValue={query.era ?? ''} className={selectClass}>
+        <FilterSelect
+          name="era"
+          onChange={(event) => clearIncompatiblePoet(event.currentTarget)}
+          defaultValue={query.era ?? ''}
+          className={selectClass}
+        >
           <option value="">كل العصور</option>
           {facets.eras.map((era) => (
             <option key={era.slug} value={era.slug}>
@@ -41,7 +77,12 @@ export function FilterGrid({ query, facets }: { query: LibraryQuery; facets: Fil
       </label>
       <label className="space-y-1 text-sm">
         <span className="text-ink-soft">البحر</span>
-        <FilterSelect name="meter" defaultValue={query.meter ?? ''} className={selectClass}>
+        <FilterSelect
+          name="meter"
+          onChange={(event) => clearIncompatiblePoet(event.currentTarget)}
+          defaultValue={query.meter ?? ''}
+          className={selectClass}
+        >
           <option value="">كل البحور</option>
           {facets.meters.map((meter) => (
             <option key={meter.slug} value={meter.slug}>

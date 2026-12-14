@@ -64,3 +64,35 @@ export function orderLibraryPoets<T extends PoetIdentity>(
   // If source records contain aliases for the same poet, feature one but retain all records.
   return [...selected, ...alphabetical.filter((poet) => !selected.has(poet))];
 }
+
+const INITIAL_ORDER = [...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي', '#'];
+
+export function groupLibraryPoets<T extends PoetIdentity>(poets: readonly T[]) {
+  const groups = new Map<string, T[]>();
+  for (const poet of orderLibraryPoets(poets, 'name')) {
+    const first = normalizeForSearch(poet.nameAr)[0] ?? '#';
+    const initial = INITIAL_ORDER.includes(first) ? first : '#';
+    const group = groups.get(initial) ?? [];
+    group.push(poet);
+    groups.set(initial, group);
+  }
+  return INITIAL_ORDER.flatMap((letter, index) => {
+    const entries = groups.get(letter);
+    return entries ? [{ letter, index, entries }] : [];
+  });
+}
+
+export interface PoetFilterOption extends PoetIdentity {
+  eraSlug: string | null;
+  meterSlugs: string[];
+}
+
+export function filterLibraryPoets<T extends PoetFilterOption>(
+  poets: readonly T[],
+  era: string | null,
+  meter: string | null,
+) {
+  return poets.filter(
+    (poet) => (!era || poet.eraSlug === era) && (!meter || poet.meterSlugs?.includes(meter)),
+  );
+}

@@ -41,6 +41,12 @@ export function FilterChips({ query, names }: { query: LibraryQuery; names: Filt
       href: libraryHref({ ...query, rhyme: null, page: 1 }),
     });
   }
+  if (query.matchWords) {
+    chips.push({
+      label: 'طابق الكلمات كاملة',
+      href: libraryHref({ ...query, matchWords: false, page: 1 }),
+    });
+  }
   if (query.verified) {
     chips.push({
       label: 'الأبيات الموثّقة فقط',

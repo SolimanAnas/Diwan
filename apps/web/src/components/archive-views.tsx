@@ -18,7 +18,12 @@ import { type CuratedVerseLookup, isVerifiedArchiveHit, pairKey } from '@/lib/cu
 import { buttonClass } from '@/components/ui/button';
 import { formatCount, formatInteger, POEM_FORMS, VERSE_FORMS } from '@/lib/format';
 import { poemDisplayTitle } from '@/lib/poem-title';
-import { libraryHref, LIBRARY_PAGE_SIZE, type LibraryQuery } from '@/lib/library-params';
+import {
+  libraryHref,
+  verseWordPatterns,
+  LIBRARY_PAGE_SIZE,
+  type LibraryQuery,
+} from '@/lib/library-params';
 
 /*
  * Views backed by the browser's local archive. Each one validates the real
@@ -75,6 +80,8 @@ export function ArchiveResults({ query }: { query: LibraryQuery }) {
 
   const key = JSON.stringify([
     query.qNorm,
+    query.matchWords,
+    query.position,
     query.era,
     query.meter,
     query.rhyme,
@@ -89,6 +96,7 @@ export function ArchiveResults({ query }: { query: LibraryQuery }) {
     let active = true;
     querySqliteSearch({
       qNorm: query.qNorm,
+      wordPatterns: verseWordPatterns(query),
       era: query.era ?? '',
       meter: query.meter ?? '',
       rhyme: query.rhyme ?? '',
