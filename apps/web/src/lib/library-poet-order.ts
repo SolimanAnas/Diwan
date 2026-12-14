@@ -91,8 +91,12 @@ export function filterLibraryPoets<T extends PoetFilterOption>(
   poets: readonly T[],
   era: string | null,
   meter: string | null,
+  /** A poet to keep even when it does not match, such as one chosen by a shared link. */
+  keep: string | null = null,
 ) {
   return poets.filter(
-    (poet) => (!era || poet.eraSlug === era) && (!meter || poet.meterSlugs?.includes(meter)),
+    (poet) =>
+      poet.slug === keep ||
+      ((!era || poet.eraSlug === era) && (!meter || poet.meterSlugs?.includes(meter))),
   );
 }

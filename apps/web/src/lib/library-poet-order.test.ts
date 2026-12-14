@@ -60,5 +60,8 @@ describe('Arabic alphabet and dependent poet options', () => {
       'ahmad',
     ]);
     expect(filterLibraryPoets(candidates, 'umayyad', 'tawil')).toEqual([]);
+    expect(
+      filterLibraryPoets(candidates, 'modern', 'kamil', 'jarir').map(({ slug }) => slug),
+    ).toEqual(['ahmad', 'jarir']);
   });
 });

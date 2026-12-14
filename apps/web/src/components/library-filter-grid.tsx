@@ -22,7 +22,13 @@ const selectClass =
 
 /** The filter selects of the library search form (poet, era, meter, start, rhyme, verified). */
 export function FilterGrid({ query, facets }: { query: LibraryQuery; facets: FilterFacets }) {
-  const groups = groupLibraryPoets(filterLibraryPoets(facets.poets, query.era, query.meter));
+  const matching = filterLibraryPoets(facets.poets, query.era, query.meter);
+  // A shared link may name a poet outside its era or meter: keep it selectable and say so.
+  const unmatchedPoet =
+    query.poet && !matching.some((poet) => poet.slug === query.poet) ? query.poet : null;
+  const groups = groupLibraryPoets(
+    filterLibraryPoets(facets.poets, query.era, query.meter, unmatchedPoet),
+  );
   function clearIncompatiblePoet(select: HTMLSelectElement) {
     const form = select.form;
     const poet = form?.elements.namedItem('poet');
@@ -52,7 +58,9 @@ export function FilterGrid({ query, facets }: { query: LibraryQuery; facets: Fil
             <optgroup key={letter} label={letter}>
               {entries.map((poet) => (
                 <option key={poet.slug} value={poet.slug}>
-                  {poet.nameAr}
+                  {poet.slug === unmatchedPoet
+                    ? `${poet.nameAr} (لا يطابق العصر أو البحر)`
+                    : poet.nameAr}
                 </option>
               ))}
             </optgroup>
