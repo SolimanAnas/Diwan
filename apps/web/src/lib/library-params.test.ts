@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasSearch, libraryHref, parseLibraryQuery } from './library-params';
+import { hasSearch, libraryHref, parseLibraryQuery, verseWordPatterns } from './library-params';
 
 describe('parseLibraryQuery', () => {
   it('normalises the query for matching but keeps what the reader typed', () => {
@@ -81,5 +81,30 @@ describe('libraryHref', () => {
     expect(libraryHref({ poetSort: 'era' })).toBe('/library');
     expect(libraryHref({ poetSort: 'popular' })).toBe('/library?poetSort=popular');
     expect(libraryHref({ rhyme: 'م', verified: true })).toBe('/library?rhyme=%D9%85&verified=1');
+  });
+});
+
+describe('whole words and verse-edge search', () => {
+  it('normalizes a standalone waw before the next Arabic word', () => {
+    const attached = parseLibraryQuery({ q: 'يا منزل الآيات والفرقان' });
+    const detached = parseLibraryQuery({ q: 'يا مُنزِل الآيات و الفرقان' });
+    expect(detached.qNorm).toBe(attached.qNorm);
+    expect(detached.q).toContain('و الفرقان');
+  });
+
+  it('anchors opening and closing words, with or without spaces', () => {
+    for (const q of ['مصر*', 'مصر *']) {
+      expect(verseWordPatterns(parseLibraryQuery({ q }))).toEqual([[' مصر %']]);
+    }
+    for (const q of ['*مصر', '* مصر']) {
+      expect(verseWordPatterns(parseLibraryQuery({ q }))).toEqual([['% مصر ']]);
+    }
+    expect(verseWordPatterns(parseLibraryQuery({ q: '*' }))).toEqual([]);
+  });
+
+  it('keeps whole-word mode through pagination and requires all normalized words', () => {
+    const query = parseLibraryQuery({ q: 'الآيات و الفرقان', words: '1' });
+    expect(verseWordPatterns(query)).toEqual([['% الايات %'], ['% والفرقان %', '% و الفرقان %']]);
+    expect(libraryHref({ ...query, page: 2 })).toContain('words=1');
   });
 });

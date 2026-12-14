@@ -10,6 +10,7 @@ import { ArchiveBrowse } from '@/components/archive-browse';
 import { ArchiveActiveFilters, ArchiveFilterGrid } from '@/components/archive-filters';
 import { TopicLinks } from '@/components/topic-links';
 import { LibraryDiscovery } from '@/components/library-discovery';
+import { PoetAlphabet } from '@/components/library-poet-alphabet';
 import { PoetSortNav } from '@/components/library-poet-sort';
 import { FilterChips } from '@/components/library-filter-chips';
 import { FilterGrid } from '@/components/library-filter-grid';
@@ -76,6 +77,7 @@ function SearchForm({
     query.start,
     query.rhyme,
     query.verified,
+    query.matchWords,
   ].filter(Boolean).length;
 
   return (
@@ -140,6 +142,22 @@ function SearchForm({
         </summary>
 
         <div className="pt-3">
+          <label className="flex min-h-10 w-fit cursor-pointer items-center gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              name="words"
+              value="1"
+              defaultChecked={query.matchWords}
+              className="size-4 accent-rubric"
+            />
+            طابق الكلمات كاملة
+          </label>
+          <p className="text-xs text-ink-soft">
+            للبحث في أول البيت اكتب <bdi dir="rtl">مصر*</bdi>، وفي آخره <bdi dir="rtl">*مصر</bdi>.
+          </p>
+          <button type="submit" className={buttonClass('secondary', 'mt-2')}>
+            طبّق البحث
+          </button>
           {facets ? (
             <FilterGrid query={query} facets={facets} />
           ) : (
@@ -244,8 +262,10 @@ function NamedPoemLine({ poem }: { poem: NamedPoem }) {
 async function Results({ query }: { query: LibraryQuery }) {
   const [result, poets, namedPoems] = await Promise.all([
     searchVerses(query),
-    searchPoets(query.qNorm, query.era),
-    query.page === 1 ? searchPoemsByName(query.qNorm, query.era) : Promise.resolve([]),
+    query.position || query.matchWords ? Promise.resolve([]) : searchPoets(query.qNorm, query.era),
+    query.page === 1 && !query.position && !query.matchWords
+      ? searchPoemsByName(query.qNorm, query.era)
+      : Promise.resolve([]),
   ]);
   const filtered = Boolean(query.era || query.meter || query.rhyme || query.start || query.poet);
 
@@ -362,8 +382,6 @@ async function Browse({
   const muallaqatPoets = allPoets
     .filter((p) => MUALLAQAT_ORDER.has(p.slug))
     .sort((a, b) => (MUALLAQAT_ORDER.get(a.slug) ?? 99) - (MUALLAQAT_ORDER.get(b.slug) ?? 99));
-  const muallaqatOrdered =
-    poetSort === 'name' ? orderLibraryPoets(muallaqatPoets, 'name') : muallaqatPoets;
 
   const restPoets = allPoets.filter((p) => !MUALLAQAT_ORDER.has(p.slug));
 
@@ -376,10 +394,7 @@ async function Browse({
       byEra.set(key, group);
     }
   }
-  const flatSorted =
-    poetSort === 'era'
-      ? []
-      : orderLibraryPoets(poetSort === 'popular' ? allPoets : restPoets, poetSort);
+  const flatSorted = poetSort === 'era' ? [] : orderLibraryPoets(allPoets, poetSort);
 
   return (
     <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -391,7 +406,7 @@ async function Browse({
           <PoetSortNav poetSort={poetSort} />
         </div>
 
-        {poetSort !== 'popular' && muallaqatOrdered.length > 0 ? (
+        {poetSort === 'era' && muallaqatPoets.length > 0 ? (
           <details className="group mt-4 rounded-2xl border border-line/80 bg-surface shadow-[0_6px_16px_-12px_rgb(80_55_10/0.3)] transition-colors hover:border-accent">
             <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-1 text-sm font-semibold wrap-anywhere text-ink [&::-webkit-details-marker]:hidden">
               <span className="inline-flex items-center gap-2.5">
@@ -399,7 +414,7 @@ async function Browse({
                 <span>شعراء المعلّقات</span>
               </span>
               <span className="inline-flex items-center gap-2.5 text-xs font-normal text-ink-soft tabular-nums">
-                <span>{formatCount(muallaqatOrdered.length, POET_FORMS)}</span>
+                <span>{formatCount(muallaqatPoets.length, POET_FORMS)}</span>
                 <svg
                   viewBox="0 0 16 16"
                   aria-hidden="true"
@@ -416,7 +431,7 @@ async function Browse({
               </span>
             </summary>
             <ul className="divide-y divide-line border-t border-line/70 px-4 pb-2 md:columns-2 md:gap-x-10 [&>li]:break-inside-avoid">
-              {muallaqatOrdered.map((poet) => (
+              {muallaqatPoets.map((poet) => (
                 <PoetLine key={poet.slug} poet={poet} />
               ))}
             </ul>
@@ -488,18 +503,25 @@ async function Browse({
                   اختيار تحريري للأشهر، ثم بقية الشعراء أبجديًا.
                 </p>
               ) : null}
-              <ul
-                data-testid="library-poet-order"
-                className={`mt-1 divide-y divide-line border-y border-line ${
-                  poetSort === 'popular'
-                    ? 'md:grid md:grid-cols-2 md:gap-x-10'
-                    : 'md:columns-2 md:gap-x-10 [&>li]:break-inside-avoid'
-                }`}
-              >
-                {flatSorted.map((poet) => (
-                  <PoetLine key={poet.slug} poet={poet} />
-                ))}
-              </ul>
+              {poetSort === 'name' ? (
+                <PoetAlphabet
+                  poets={flatSorted}
+                  renderPoet={(poet) => <PoetLine key={poet.slug} poet={poet} />}
+                />
+              ) : (
+                <ul
+                  data-testid="library-poet-order"
+                  className={`mt-1 divide-y divide-line border-y border-line ${
+                    poetSort === 'popular'
+                      ? 'md:grid md:grid-cols-2 md:gap-x-10'
+                      : 'md:columns-2 md:gap-x-10 [&>li]:break-inside-avoid'
+                  }`}
+                >
+                  {flatSorted.map((poet) => (
+                    <PoetLine key={poet.slug} poet={poet} />
+                  ))}
+                </ul>
+              )}
             </div>
           )}
         </div>

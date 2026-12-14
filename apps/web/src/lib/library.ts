@@ -26,7 +26,7 @@ import { type CuratedVerseLookup, pairKey, type VersePair } from './curated-pair
 import { getDb } from './db';
 import { CURATED_HERO_VERSE_REFS } from './hero-verses';
 import { citeSource, profileFromRecord, type PoetProfile } from '@workspace/db/poet-profile';
-import { LIBRARY_PAGE_SIZE, type LibraryQuery } from './library-params';
+import { LIBRARY_PAGE_SIZE, verseWordPatterns, type LibraryQuery } from './library-params';
 import { POEM_NAMES, poemSlugsNamed } from './poem-names';
 
 const { verses, poems, poets, sources, meters, eras, posts, savedItems } = schema;
@@ -142,8 +142,24 @@ export async function searchVerses(query: LibraryQuery): Promise<VerseSearchResu
   const offset = (query.page - 1) * LIBRARY_PAGE_SIZE;
   const need = offset + LIBRARY_PAGE_SIZE + 1;
 
-  // Filter-only search (no query string): single indexed query + capped count.
-  if (!q) {
+  // Whole-word and positional modes apply only to verse text, not its metadata.
+  const wordGroups = verseWordPatterns(query);
+  for (const patterns of wordGroups) {
+    baseConditions.push(
+      or(
+        ...patterns.map((pattern) =>
+          and(
+            // Keep a trigram-indexable candidate predicate before exact word checking.
+            sql`${verses.textNorm} LIKE ${'%' + pattern.replace(/%/gu, '').trim() + '%'}`,
+            sql`(' ' || ${verses.textNorm} || ' ') LIKE ${pattern}`,
+          ),
+        ),
+      )!,
+    );
+  }
+
+  // Filter-only or exact word matching: one filtered query + capped count.
+  if (!q || wordGroups.length) {
     const [rows, countRows] = await Promise.all([
       db
         .select({
@@ -389,6 +405,10 @@ export async function searchVerses(query: LibraryQuery): Promise<VerseSearchResu
         });
       }
     }
+  }
+
+  if (byId.size === 0 && q.includes(' ')) {
+    return searchVerses({ ...query, matchWords: true });
   }
 
   const merged = [...byId.values()].sort(compareRankedRows);
@@ -754,7 +774,7 @@ export interface LibraryFacets {
   popularRhymes: { letter: string; verseCount: number }[];
   starts: { letter: string; verseCount: number }[];
   popularStarts: { letter: string; verseCount: number }[];
-  poets: { slug: string; nameAr: string }[];
+  poets: { slug: string; nameAr: string; eraSlug: string | null; meterSlugs: string[] }[];
 }
 
 /** Options for the filters, limited to what the published corpus actually contains. */
@@ -812,11 +832,24 @@ export async function getLibraryFacets(): Promise<LibraryFacets> {
           nameAr: poets.nameAr,
           nameNorm: poets.nameNorm,
           eraSlug: poets.eraSlug,
+          meterSlug: poems.meterSlug,
         })
         .from(poets)
         .innerJoin(poems, and(eq(poems.poetId, poets.id), visiblePoem))
         .orderBy(asc(poets.nameNorm)),
     ]);
+  const poetOptions = new Map<string, LibraryFacets['poets'][number]>();
+  for (const row of poetRows) {
+    const option = poetOptions.get(row.slug) ?? {
+      slug: row.slug,
+      nameAr: row.nameAr,
+      eraSlug: correctedPoetEraSlug(row.slug) ?? row.eraSlug,
+      meterSlugs: [],
+    };
+    if (row.meterSlug && !option.meterSlugs.includes(row.meterSlug))
+      option.meterSlugs.push(row.meterSlug);
+    poetOptions.set(row.slug, option);
+  }
   const activeEras = new Set(
     poetRows.map(({ slug, eraSlug }) => correctedPoetEraSlug(slug) ?? eraSlug),
   );
@@ -843,7 +876,7 @@ export async function getLibraryFacets(): Promise<LibraryFacets> {
       letter: row.letter,
       verseCount: row.verseCount,
     })),
-    poets: poetRows.map(({ slug, nameAr }) => ({ slug, nameAr })),
+    poets: [...poetOptions.values()],
   };
 }
 

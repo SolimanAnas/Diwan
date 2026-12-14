@@ -76,6 +76,29 @@ describe.skipIf(!baseUrl)('searchVerses (integration)', () => {
     expect(res.hits.some((h) => normalizeForSearch(h.sadr).includes('قفا نبك'))).toBe(true);
   });
 
+  it('matches whole words and anchors words to the verse rather than its title', async () => {
+    const opening = await searchVerses(parseLibraryQuery({ q: 'قفا نبك *' }));
+    const hit = opening.hits.find((row) => row.poemSlug === 'imru-al-qays-muallaqa');
+    expect(hit).toBeDefined();
+    expect(opening.hits.every((row) => normalizeForSearch(row.sadr).startsWith('قفا نبك '))).toBe(
+      true,
+    );
+
+    const endWord = normalizeForSearch(hit!.ajuz ?? hit!.sadr)
+      .split(' ')
+      .at(-1);
+    const ending = await searchVerses(
+      parseLibraryQuery({ q: '*' + endWord, poet: 'imru-al-qays' }),
+    );
+    expect(ending.hits.some((row) => row.id === hit!.id)).toBe(true);
+
+    const words = await searchVerses(parseLibraryQuery({ q: 'نبك قفا', words: '1' }));
+    expect(words.hits.some((row) => row.id === hit!.id)).toBe(true);
+
+    const fragment = await searchVerses(parseLibraryQuery({ q: 'قفا نب*' }));
+    expect(fragment.hits.some((row) => row.id === hit!.id)).toBe(false);
+  });
+
   it('discovers verses by poet name', async () => {
     const res = await searchVerses(parseLibraryQuery({ q: 'المتنبي' }));
     expect(res.total).toBeGreaterThanOrEqual(1);

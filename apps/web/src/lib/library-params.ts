@@ -1,5 +1,6 @@
 import { isArabicLetter, letterClass, normalizeForSearch } from '@workspace/arabic';
 
+export type VersePosition = 'first' | 'last' | null;
 export type PoetSort = 'era' | 'name' | 'popular';
 
 /** Library search parameters, parsed defensively from the URL. */
@@ -8,6 +9,8 @@ export interface LibraryQuery {
   q: string;
   /** Normalised query used for matching; empty when there is no query. */
   qNorm: string;
+  matchWords?: boolean;
+  position?: VersePosition;
   era: string | null;
   meter: string | null;
   /** Rhyme letter (رويّ), exactly as stored. */
@@ -51,9 +54,17 @@ export function parseLibraryQuery(params: Params): LibraryQuery {
   const start = startLetter ? letterClass(startLetter) : null;
   const pageNumber = Number.parseInt(first(params.page), 10);
 
+  const position =
+    q.startsWith('*') && !q.endsWith('*')
+      ? 'last'
+      : q.endsWith('*') && !q.startsWith('*')
+        ? 'first'
+        : null;
   return {
     q,
-    qNorm: normalizeForSearch(q),
+    qNorm: normalizeLibraryText(q),
+    matchWords: first(params.words) === '1',
+    position: position && normalizeLibraryText(q) ? position : null,
     era: slugOrNull(first(params.era)),
     meter: slugOrNull(first(params.meter)),
     rhyme,
@@ -83,7 +94,16 @@ export function libraryHref(
   query: Partial<
     Pick<
       LibraryQuery,
-      'q' | 'era' | 'meter' | 'rhyme' | 'start' | 'poet' | 'poetSort' | 'verified' | 'page'
+      | 'q'
+      | 'era'
+      | 'meter'
+      | 'rhyme'
+      | 'start'
+      | 'poet'
+      | 'poetSort'
+      | 'verified'
+      | 'matchWords'
+      | 'page'
     >
   >,
 ): string {
@@ -95,8 +115,36 @@ export function libraryHref(
   if (query.rhyme) params.set('rhyme', query.rhyme);
   if (query.start) params.set('start', query.start);
   if (query.verified) params.set('verified', '1');
+  if (query.matchWords) params.set('words', '1');
   if (query.poetSort && query.poetSort !== 'era') params.set('poetSort', query.poetSort);
   if (query.page && query.page > 1) params.set('page', String(query.page));
   const search = params.toString();
   return search ? `/library?${search}` : '/library';
+}
+
+/** The written conjunction و may be typed with or without a following space. */
+export function normalizeLibraryText(raw: string): string {
+  return normalizeForSearch(raw).replace(/(^| )و (?=\p{L})/gu, '$1و');
+}
+
+/**
+ * Every group is required; the patterns within a group are alternatives.
+ * Match against a normalized verse padded with a single space at each end.
+ */
+export function verseWordPatterns(
+  query: Pick<LibraryQuery, 'qNorm' | 'matchWords' | 'position'>,
+): string[][] {
+  if (!query.qNorm || (!query.matchWords && !query.position)) return [];
+  const phrases = query.position ? [query.qNorm] : [...new Set(query.qNorm.split(' '))];
+  return phrases.map((phrase) => {
+    const variants = new Set([phrase, phrase.replace(/(^| )و(?=ال)/gu, '$1و ')]);
+    return [...variants].map(
+      (text) =>
+        (query.position === 'first' ? '' : '%') +
+        ' ' +
+        text +
+        ' ' +
+        (query.position === 'last' ? '' : '%'),
+    );
+  });
 }

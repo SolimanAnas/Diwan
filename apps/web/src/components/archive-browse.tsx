@@ -2,6 +2,7 @@
 
 import { orderLibraryPoets } from '@/lib/library-poet-order';
 
+import { PoetAlphabet } from '@/components/library-poet-alphabet';
 import { PoetSortNav } from './library-poet-sort';
 
 import { getSqliteStatus } from '@workspace/archive-client';
@@ -162,18 +163,25 @@ export function ArchiveBrowse({ poetSort }: { poetSort: PoetSort }) {
                   اختيار تحريري للأشهر، ثم بقية الشعراء أبجديًا.
                 </p>
               ) : null}
-              <ul
-                data-testid="library-poet-order"
-                className={`mt-1 divide-y divide-line border-y border-line ${
-                  poetSort === 'popular'
-                    ? 'md:grid md:grid-cols-2 md:gap-x-10'
-                    : 'md:columns-2 md:gap-x-10 [&>li]:break-inside-avoid'
-                }`}
-              >
-                {flat.map((poet) => (
-                  <PoetLine key={poet.slug} poet={poet} />
-                ))}
-              </ul>
+              {poetSort === 'name' ? (
+                <PoetAlphabet
+                  poets={flat}
+                  renderPoet={(poet) => <PoetLine key={poet.slug} poet={poet} />}
+                />
+              ) : (
+                <ul
+                  data-testid="library-poet-order"
+                  className={`mt-1 divide-y divide-line border-y border-line ${
+                    poetSort === 'popular'
+                      ? 'md:grid md:grid-cols-2 md:gap-x-10'
+                      : 'md:columns-2 md:gap-x-10 [&>li]:break-inside-avoid'
+                  }`}
+                >
+                  {flat.map((poet) => (
+                    <PoetLine key={poet.slug} poet={poet} />
+                  ))}
+                </ul>
+              )}
             </div>
           )}
         </div>

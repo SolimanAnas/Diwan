@@ -25,7 +25,7 @@ export const POEM_NAMES: Readonly<Record<string, readonly string[]>> = {
   'shawqi-wulida-al-huda': ['الهمزية النبوية', 'همزية شوقي'],
   'shawqi-siniyya-andalus': ['سينية شوقي', 'الأندلسية'],
   'buhturi-suntu-nafsi': ['سينية البحتري', 'إيوان كسرى'],
-  'al-qahtani-nuniyya': ['نونية القحطاني', 'النونية القحطانية'],
+  'al-qahtani-nuniyya': ['نونية القحطاني', 'النونية القحطانية', 'يا منزل الآيات والفرقان'],
   'ibn-zaydun-nuniyya': ['نونية ابن زيدون'],
   'rundi-li-kulli-shay': ['نونية أبي البقاء الرندي', 'رثاء الأندلس', 'مرثية الأندلس'],
   'busti-unwan-al-hikam': ['عنوان الحكم', 'نونية البستي'],

@@ -578,6 +578,7 @@ function handleSearch(params) {
   const {
     qNorm = '',
     exact = false,
+    wordPatterns = [],
     era = '',
     meter = '',
     rhyme = '',
@@ -615,7 +616,23 @@ function handleSearch(params) {
     where.push("pm.verification_status = 'verified'");
   }
 
-  const ftsQuery = buildFtsMatch(qNorm, exact);
+  function buildWordFts(groups) {
+    return groups
+      .map(
+        (patterns) =>
+          '(' +
+          patterns
+            .map((pattern) => '"' + pattern.replace(/%/g, '').trim().replace(/"/g, '""') + '"')
+            .join(' OR ') +
+          ')',
+      )
+      .join(' AND ');
+  }
+  for (const patterns of wordPatterns) {
+    where.push('(' + patterns.map(() => "(' ' || v.text_norm || ' ') LIKE ?").join(' OR ') + ')');
+    bind.push(...patterns);
+  }
+  const ftsQuery = wordPatterns.length ? buildWordFts(wordPatterns) : buildFtsMatch(qNorm, exact);
   const joinFts = ftsQuery ? 'JOIN verses_fts f ON f.rowid = v.id' : '';
   if (ftsQuery) {
     where.push('verses_fts MATCH ?');
@@ -632,6 +649,14 @@ function handleSearch(params) {
     WHERE ${whereSql}
   `;
   const total = queryOne(countSql, bind)?.total ?? 0;
+  if (!total && !exact && !wordPatterns.length && qNorm.includes(' ')) {
+    return handleSearch({
+      ...params,
+      wordPatterns: [...new Set(qNorm.split(/\s+/).filter(Boolean))].map((word) => [
+        '% ' + word + ' %',
+      ]),
+    });
+  }
 
   const offset = (page - 1) * pageSize;
   const orderSql = ftsQuery
@@ -730,9 +755,20 @@ function handleFacets() {
     GROUP BY pt.id
     ORDER BY pt.name_norm ASC
   `);
+  const meterRows = queryRows(`
+    SELECT DISTINCT pt.slug, pm.meter_slug AS meterSlug
+    FROM poets pt JOIN poems pm ON pm.poet_id = pt.id
+    WHERE pm.meter_slug IS NOT NULL
+  `);
+  const byPoet = new Map();
+  for (const row of meterRows) {
+    const slugs = byPoet.get(row.slug) ?? [];
+    slugs.push(row.meterSlug);
+    byPoet.set(row.slug, slugs);
+  }
   const effectivePoets = poets.map((poet) => {
     const era = effectivePoetEra(poet.slug);
-    return era ? { ...poet, ...era } : poet;
+    return { ...poet, ...era, meterSlugs: byPoet.get(poet.slug) ?? [] };
   });
   const eras = [
     ...new Map(
