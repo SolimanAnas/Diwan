@@ -100,3 +100,9 @@ first and use it as a style reference for the other six.
 - **Empty-state illustrations:** the app's style deliberately uses typography
   and the rubric diamond instead of pictures; illustrations would dilute it.
 - **More icons:** the existing UI icon sprite covers the interface.
+
+## Public link previews
+
+The hosted web app uses the supplied one-phone artwork as its default social
+card (1200 × 630 JPEG). Next.js serves it at `/opengraph-image.jpg`; public pages
+reference this card in Open Graph and large Twitter/X previews.
