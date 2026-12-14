@@ -30,10 +30,11 @@ export function publicMetadata({
   // Nested metadata replaces the layout's Open Graph object, including its image.
   const images = [
     {
-      url: publicUrl('/opengraph-image'),
+      url: publicUrl('/opengraph-image.jpg'),
       width: 1200,
       height: 630,
-      alt: `${brand.name} | مكتبة الشعر العربي`,
+      alt: `${brand.name} | الشعر العربي بين يديك`,
+      type: 'image/jpeg',
     },
   ];
   return {
