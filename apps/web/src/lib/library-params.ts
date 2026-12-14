@@ -128,6 +128,14 @@ export function normalizeLibraryText(raw: string): string {
 }
 
 /**
+ * The spellings of normalized text to look for in verses: as written, and with
+ * every word-initial و detached, since the corpus stores both forms.
+ */
+export function wawVariants(text: string): string[] {
+  return [...new Set([text, text.replace(/(^| )و(?=\p{L})/gu, '$1و ')])];
+}
+
+/**
  * Every group is required; the patterns within a group are alternatives.
  * Match against a normalized verse padded with a single space at each end.
  */
@@ -137,8 +145,7 @@ export function verseWordPatterns(
   if (!query.qNorm || (!query.matchWords && !query.position)) return [];
   const phrases = query.position ? [query.qNorm] : [...new Set(query.qNorm.split(' '))];
   return phrases.map((phrase) => {
-    const variants = new Set([phrase, phrase.replace(/(^| )و(?=ال)/gu, '$1و ')]);
-    return [...variants].map(
+    return wawVariants(phrase).map(
       (text) =>
         (query.position === 'first' ? '' : '%') +
         ' ' +

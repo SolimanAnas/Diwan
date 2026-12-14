@@ -171,6 +171,11 @@ export function ArchiveResults({ query }: { query: LibraryQuery }) {
       <h2 id="results-heading" className="text-sm font-medium text-ink-soft" aria-live="polite">
         {result.total === 0 ? 'لا نتائج' : `${formatInteger(result.total)} نتيجة`}
       </h2>
+      {result.relaxedWords ? (
+        <p className="mt-2 text-sm text-ink-soft" data-testid="relaxed-words-notice">
+          لم نجد العبارة كما كتبتها، فهذه أبيات تضم كلماتها كلها بأي ترتيب.
+        </p>
+      ) : null}
       {result.hits.length === 0 ? (
         <div className="mt-6 rounded-(--radius-sheet) border border-line bg-surface p-6">
           <p>لم نجد أبياتًا تطابق بحثك في الأرشيف.</p>

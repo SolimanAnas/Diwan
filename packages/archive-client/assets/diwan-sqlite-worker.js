@@ -574,6 +574,11 @@ function buildFtsMatch(normQuery, exact = false) {
   return ARABIC_PREFIXES.map((p) => `"${[p + first, ...rest].join(' ')}"*`).join(' OR ');
 }
 
+/** Normalized text as written and with every word-initial و detached. */
+function wawVariants(text) {
+  return [...new Set([text, text.replace(/(^| )و(?=\p{L})/gu, '$1و ')])];
+}
+
 function handleSearch(params) {
   const {
     qNorm = '',
@@ -632,7 +637,13 @@ function handleSearch(params) {
     where.push('(' + patterns.map(() => "(' ' || v.text_norm || ' ') LIKE ?").join(' OR ') + ')');
     bind.push(...patterns);
   }
-  const ftsQuery = wordPatterns.length ? buildWordFts(wordPatterns) : buildFtsMatch(qNorm, exact);
+  const ftsQuery = wordPatterns.length
+    ? buildWordFts(wordPatterns)
+    : wawVariants(qNorm)
+        .map((variant) => buildFtsMatch(variant, exact))
+        .filter(Boolean)
+        .map((match) => '(' + match + ')')
+        .join(' OR ');
   const joinFts = ftsQuery ? 'JOIN verses_fts f ON f.rowid = v.id' : '';
   if (ftsQuery) {
     where.push('verses_fts MATCH ?');
@@ -650,12 +661,13 @@ function handleSearch(params) {
   `;
   const total = queryOne(countSql, bind)?.total ?? 0;
   if (!total && !exact && !wordPatterns.length && qNorm.includes(' ')) {
-    return handleSearch({
+    const relaxed = handleSearch({
       ...params,
-      wordPatterns: [...new Set(qNorm.split(/\s+/).filter(Boolean))].map((word) => [
-        '% ' + word + ' %',
-      ]),
+      wordPatterns: [...new Set(qNorm.split(/\s+/).filter(Boolean))].map((word) =>
+        wawVariants(word).map((variant) => '% ' + variant + ' %'),
+      ),
     });
+    return { ...relaxed, relaxedWords: relaxed.total > 0 };
   }
 
   const offset = (page - 1) * pageSize;

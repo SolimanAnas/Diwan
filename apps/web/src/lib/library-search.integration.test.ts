@@ -95,6 +95,13 @@ describe.skipIf(!baseUrl)('searchVerses (integration)', () => {
     const words = await searchVerses(parseLibraryQuery({ q: 'نبك قفا', words: '1' }));
     expect(words.hits.some((row) => row.id === hit!.id)).toBe(true);
 
+    const plain = await searchVerses(parseLibraryQuery({ q: 'قفا نبك' }));
+    expect(plain.relaxedWords).toBeFalsy();
+
+    const reordered = await searchVerses(parseLibraryQuery({ q: 'نبك قفا' }));
+    expect(reordered.relaxedWords).toBe(true);
+    expect(reordered.hits.some((row) => row.id === hit!.id)).toBe(true);
+
     const fragment = await searchVerses(parseLibraryQuery({ q: 'قفا نب*' }));
     expect(fragment.hits.some((row) => row.id === hit!.id)).toBe(false);
   });

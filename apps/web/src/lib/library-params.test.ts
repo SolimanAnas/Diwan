@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { hasSearch, libraryHref, parseLibraryQuery, verseWordPatterns } from './library-params';
+import {
+  hasSearch,
+  libraryHref,
+  parseLibraryQuery,
+  verseWordPatterns,
+  wawVariants,
+} from './library-params';
 
 describe('parseLibraryQuery', () => {
   it('normalises the query for matching but keeps what the reader typed', () => {
@@ -90,6 +96,15 @@ describe('whole words and verse-edge search', () => {
     const detached = parseLibraryQuery({ q: 'يا مُنزِل الآيات و الفرقان' });
     expect(detached.qNorm).toBe(attached.qNorm);
     expect(detached.q).toContain('و الفرقان');
+  });
+
+  it('also looks for every word-initial waw detached', () => {
+    expect(wawVariants('منزل الايات والفرقان')).toEqual([
+      'منزل الايات والفرقان',
+      'منزل الايات و الفرقان',
+    ]);
+    expect(wawVariants('ولا وطن')).toEqual(['ولا وطن', 'و لا و طن']);
+    expect(wawVariants('قفا نبك')).toEqual(['قفا نبك']);
   });
 
   it('anchors opening and closing words, with or without spaces', () => {

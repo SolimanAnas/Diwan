@@ -26,7 +26,12 @@ import { type CuratedVerseLookup, pairKey, type VersePair } from './curated-pair
 import { getDb } from './db';
 import { CURATED_HERO_VERSE_REFS } from './hero-verses';
 import { citeSource, profileFromRecord, type PoetProfile } from '@workspace/db/poet-profile';
-import { LIBRARY_PAGE_SIZE, verseWordPatterns, type LibraryQuery } from './library-params';
+import {
+  LIBRARY_PAGE_SIZE,
+  verseWordPatterns,
+  wawVariants,
+  type LibraryQuery,
+} from './library-params';
 import { POEM_NAMES, poemSlugsNamed } from './poem-names';
 
 const { verses, poems, poets, sources, meters, eras, posts, savedItems } = schema;
@@ -71,6 +76,8 @@ export interface VerseSearchResult {
   total: number;
   totalCapped: boolean;
   hasMore: boolean;
+  /** The phrase matched nothing, so the hits contain its words in any order. */
+  relaxedWords?: boolean;
 }
 
 const ERA_CORRECTED_SLUGS = Object.keys(POET_ERA_CORRECTIONS);
@@ -226,7 +233,9 @@ export async function searchVerses(query: LibraryQuery): Promise<VerseSearchResu
   // Branch 1 uses a MATERIALIZED CTE on `verses` so PostgreSQL always hits the
   // GIN trigram index (`verses_text_norm_trgm_idx`) instead of scanning `poems`
   // when sorting by `poets.name_norm`.
-  const verseOnlyFilters: SQL[] = [sql`${verses.textNorm} LIKE ${pattern}`];
+  const verseOnlyFilters: SQL[] = [
+    or(...wawVariants(q).map((variant) => sql`${verses.textNorm} LIKE ${`%${variant}%`}`))!,
+  ];
   if (query.rhyme) verseOnlyFilters.push(eq(verses.rhymeLetter, query.rhyme));
   if (query.start) verseOnlyFilters.push(eq(verses.firstLetter, query.start));
   const exactCandLimit = Math.max(need * 4, 2000);
@@ -408,7 +417,8 @@ export async function searchVerses(query: LibraryQuery): Promise<VerseSearchResu
   }
 
   if (byId.size === 0 && q.includes(' ')) {
-    return searchVerses({ ...query, matchWords: true });
+    const relaxed = await searchVerses({ ...query, matchWords: true });
+    return { ...relaxed, relaxedWords: relaxed.total > 0 };
   }
 
   const merged = [...byId.values()].sort(compareRankedRows);
