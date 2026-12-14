@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { hasSearch, libraryHref, parseLibraryQuery, verseWordPatterns } from './library-params';
+import {
+  hasSearch,
+  libraryHref,
+  parseLibraryQuery,
+  verseWordPatterns,
+  wawVariants,
+} from './library-params';
 
 describe('parseLibraryQuery', () => {
   it('normalises the query for matching but keeps what the reader typed', () => {
@@ -90,6 +96,25 @@ describe('whole words and verse-edge search', () => {
     const detached = parseLibraryQuery({ q: 'يا مُنزِل الآيات و الفرقان' });
     expect(detached.qNorm).toBe(attached.qNorm);
     expect(detached.q).toContain('و الفرقان');
+  });
+
+  it('accepts mixed conjunction spellings without splitting ordinary waw words', () => {
+    expect(wawVariants('منزل الايات والفرقان')).toEqual([
+      'منزل الايات والفرقان',
+      'منزل الايات و الفرقان',
+    ]);
+    expect(wawVariants('في وطن والدك')).toEqual(['في وطن والدك']);
+    expect(wawVariants('والدنيا')).toEqual(['والدنيا', 'و الدنيا']);
+    expect(wawVariants('وعلي والفرقان', 'و علي والفرقان')).toEqual([
+      'وعلي والفرقان',
+      'و علي والفرقان',
+      'وعلي و الفرقان',
+      'و علي و الفرقان',
+    ]);
+    expect(wawVariants('والنور والعلم والخير والعدل والفضل').length).toBeLessThanOrEqual(16);
+    expect(verseWordPatterns(parseLibraryQuery({ q: 'و محمد', words: '1' }))).toEqual([
+      ['% ومحمد %', '% و محمد %'],
+    ]);
   });
 
   it('anchors opening and closing words, with or without spaces', () => {

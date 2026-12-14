@@ -300,6 +300,11 @@ async function Results({ query }: { query: LibraryQuery }) {
             ? `أكثر من ${formatCount(result.total, RESULT_FORMS)}`
             : formatCount(result.total, RESULT_FORMS)}
       </h2>
+      {result.relaxedWords ? (
+        <p className="mt-2 text-sm text-ink-soft" data-testid="relaxed-words-notice">
+          لم نجد العبارة كما كتبتها، فهذه أبيات تضم كلماتها كلها بأي ترتيب.
+        </p>
+      ) : null}
 
       {result.hits.length === 0 ? (
         <div className="mt-6 rounded-(--radius-sheet) border border-line bg-surface p-6">

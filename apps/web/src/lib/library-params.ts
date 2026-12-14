@@ -127,18 +127,53 @@ export function normalizeLibraryText(raw: string): string {
   return normalizeForSearch(raw).replace(/(^| )و (?=\p{L})/gu, '$1و');
 }
 
+const MAX_WAW_VARIANTS = 16;
+
+function explicitWawWords(raw: string): Set<string> {
+  return new Set(
+    Array.from(normalizeForSearch(raw).matchAll(/(?:^| )و (\p{L}+)/gu), ([, word]) => 'و' + word),
+  );
+}
+
+function canDetachWaw(word: string, explicit: Set<string>): boolean {
+  // An explicit space is evidence of a conjunction. Without it, be conservative:
+  // allow و + ال, but not obvious lexical forms such as والد and والدين.
+  const parentForm = /^والد(?:ا|ان|ين|ات|ه|ها|هم|هما|هن|ك|كم|كما|كن|نا|ي|يه|ته|تها|تك|تنا|تي)?$/u;
+  return explicit.has(word) || (/^وال\p{L}{2,}$/u.test(word) && !parentForm.test(word));
+}
+
+/** Preserve the literal spelling and try bounded combinations of proven or likely conjunctions. */
+export function wawVariants(text: string, raw = text): string[] {
+  if (!text) return [];
+  const explicit = explicitWawWords(raw);
+  const tokens = text.split(' ');
+  const fullyDetached = tokens
+    .map((word) => (canDetachWaw(word, explicit) ? 'و ' + word.slice(1) : word))
+    .join(' ');
+  let variants = [''];
+  for (const word of tokens) {
+    const append = (prefix: string, token: string) => (prefix ? prefix + ' ' + token : token);
+    variants = [
+      ...variants.map((prefix) => append(prefix, word)),
+      ...(canDetachWaw(word, explicit)
+        ? variants.map((prefix) => append(prefix, 'و ' + word.slice(1)))
+        : []),
+    ].slice(0, MAX_WAW_VARIANTS - 1);
+  }
+  return [...new Set([...variants, fullyDetached])];
+}
+
 /**
  * Every group is required; the patterns within a group are alternatives.
  * Match against a normalized verse padded with a single space at each end.
  */
 export function verseWordPatterns(
-  query: Pick<LibraryQuery, 'qNorm' | 'matchWords' | 'position'>,
+  query: Pick<LibraryQuery, 'q' | 'qNorm' | 'matchWords' | 'position'>,
 ): string[][] {
   if (!query.qNorm || (!query.matchWords && !query.position)) return [];
   const phrases = query.position ? [query.qNorm] : [...new Set(query.qNorm.split(' '))];
   return phrases.map((phrase) => {
-    const variants = new Set([phrase, phrase.replace(/(^| )و(?=ال)/gu, '$1و ')]);
-    return [...variants].map(
+    return wawVariants(phrase, query.q).map(
       (text) =>
         (query.position === 'first' ? '' : '%') +
         ' ' +

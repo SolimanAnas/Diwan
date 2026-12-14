@@ -99,6 +99,15 @@ describe.skipIf(!baseUrl)('searchVerses (integration)', () => {
     expect(fragment.hits.some((row) => row.id === hit!.id)).toBe(false);
   });
 
+  it('finds the same exact opening with attached or detached waw and does not relax it', async () => {
+    const attached = await searchVerses(parseLibraryQuery({ q: 'يا منزل الآيات والفرقان*' }));
+    const detached = await searchVerses(parseLibraryQuery({ q: 'يا منزل الآيات و الفرقان*' }));
+    const expected = attached.hits.find((hit) => hit.poemSlug === 'al-qahtani-nuniyya');
+    expect(expected).toBeDefined();
+    expect(detached.hits.map((hit) => hit.id)).toEqual(attached.hits.map((hit) => hit.id));
+    expect(detached.relaxedWords).toBeFalsy();
+  });
+
   it('discovers verses by poet name', async () => {
     const res = await searchVerses(parseLibraryQuery({ q: 'المتنبي' }));
     expect(res.total).toBeGreaterThanOrEqual(1);

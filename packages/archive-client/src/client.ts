@@ -239,6 +239,8 @@ export async function querySqliteSearch(params: {
   qNorm?: string;
   exact?: boolean;
   wordPatterns?: string[][];
+  phraseVariants?: string[];
+  relaxedWordPatterns?: string[][];
   era?: string;
   meter?: string;
   rhyme?: string;
@@ -251,6 +253,8 @@ export async function querySqliteSearch(params: {
   return callWorker<{
     total: number;
     hasMore: boolean;
+    /** The phrase matched nothing, so the hits contain its words in any order. */
+    relaxedWords?: boolean;
     hits: {
       id: string;
       sadr: string;
