@@ -14,6 +14,10 @@ To test Diwan on Android, [join the testing group on Telegram](https://t.me/Diwa
 
 _Screenshots from a local demo. Accounts, activity, and displayed corpus counts are demo data, not production figures._
 
+## Library on desktop
+
+[![Live Diwan library with Arabic search and browsing controls](docs/screenshots/library-desktop.jpg)](https://diwanlibrary.com/library)
+
 ## What you can do
 
 - **Read and discover.** Browse by poet, era, meter, or rhyme. Search Arabic text without typing diacritics. Verse pages retain the original wording, صدر and عجز, and source information where available.
