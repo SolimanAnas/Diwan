@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { groupLibraryPoets } from '@/lib/library-poet-order';
 
-/** A side index on phones, with standard links for keyboard and screen-reader users. */
+/** An Arabic side index, with standard links for keyboard and screen-reader users. */
 export function PoetAlphabet<T extends { slug: string; nameAr: string }>({
   poets,
   renderPoet,
