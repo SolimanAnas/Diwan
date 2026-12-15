@@ -38,11 +38,13 @@ export function PostAttribution({ post }: { post: PostView }) {
           <VerifiedSeal className="size-4" />
           موثّق في ديوان
         </span>
-        <Link href={`/poems/${match.poemSlug}#v${match.position}`} className={linkClass}>
-          {match.disputed
-            ? 'ورد بأكثر من نسبة'
-            : (match.poetName ?? match.poemTitle ?? 'اقرأ في المكتبة')}
-        </Link>
+        {match.disputed ? (
+          <span>ورد بأكثر من نسبة</span>
+        ) : (
+          <Link href={`/poems/${match.poemSlug}#v${match.position}`} className={linkClass}>
+            {match.poetName ?? match.poemTitle ?? 'اقرأ في المكتبة'}
+          </Link>
+        )}
         {hasDifferentClaim ? <span>ينسبه الناشر إلى {post.claimedPoet}.</span> : null}
       </p>
     );

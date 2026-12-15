@@ -150,7 +150,9 @@ async function loadQueue() {
   };
 }
 
-async function loadHiddenPosts() {
+const HIDDEN_PAGE_SIZE = 50;
+
+async function loadHiddenPosts(page: number) {
   const { posts, profiles, moderationActions } = schema;
   return getDb()
     .select({
@@ -163,8 +165,8 @@ async function loadHiddenPosts() {
       reason: moderationActions.reason,
     })
     .from(posts)
-    .innerJoin(profiles, eq(profiles.userId, posts.authorId))
-    .innerJoin(
+    .leftJoin(profiles, eq(profiles.userId, posts.authorId))
+    .leftJoin(
       moderationActions,
       and(
         eq(moderationActions.targetId, sql`${posts.id}::text`),
@@ -180,14 +182,24 @@ async function loadHiddenPosts() {
       ),
     )
     .where(and(eq(posts.moderationState, 'hidden'), isNull(posts.deletedAt)))
-    .orderBy(desc(moderationActions.createdAt), desc(posts.id))
-    .limit(50);
+    .orderBy(sql`${moderationActions.createdAt} DESC NULLS LAST`, desc(posts.id))
+    .limit(HIDDEN_PAGE_SIZE + 1)
+    .offset((page - 1) * HIDDEN_PAGE_SIZE);
 }
 
-export default async function ModerationPage() {
+export default async function ModerationPage({ searchParams }: PageProps<'/moderation'>) {
   const viewer = await requireModerator();
   const isAdmin = viewer.user.role === 'admin';
-  const [queue, hidden] = await Promise.all([loadQueue(), isAdmin ? loadHiddenPosts() : []]);
+  const requestedPage = Number((await searchParams).hiddenPage);
+  const hiddenPage =
+    Number.isSafeInteger(requestedPage) && requestedPage > 0 && requestedPage <= 1_000_000
+      ? requestedPage
+      : 1;
+  const [queue, hidden] = await Promise.all([
+    loadQueue(),
+    isAdmin ? loadHiddenPosts(hiddenPage) : [],
+  ]);
+  const moreHidden = hidden.length > HIDDEN_PAGE_SIZE;
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
@@ -207,22 +219,47 @@ export default async function ModerationPage() {
           </h2>
           {hidden.length ? (
             <ul className="mt-3 divide-y divide-line rounded-(--radius-sheet) border border-line bg-surface">
-              {hidden.map((post) => (
+              {hidden.slice(0, HIDDEN_PAGE_SIZE).map((post) => (
                 <li key={post.id} className="flex flex-wrap items-start justify-between gap-3 p-4">
                   <div>
                     <p className="text-sm font-semibold">
-                      {post.author} · {formatDate(post.hiddenAt)}
+                      {post.author ?? 'قارئ ديوان'}
+                      {post.hiddenAt ? ` · ${formatDate(post.hiddenAt)}` : null}
                     </p>
                     <p className="mt-1 text-sm text-ink">{post.excerpt || 'منشور بلا نص'}</p>
-                    <p className="mt-1 text-xs text-ink-soft">سبب الإخفاء: {post.reason}</p>
+                    <p className="mt-1 text-xs text-ink-soft">
+                      {post.reason ? `سبب الإخفاء: ${post.reason}` : 'لا يوجد سبب إخفاء مسجّل'}
+                    </p>
                   </div>
                   <RestoreHiddenPost postId={post.id} />
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-sm text-ink-soft">لا توجد منشورات مخفية.</p>
+            <p className="mt-2 text-sm text-ink-soft">
+              {hiddenPage === 1 ? 'لا توجد منشورات مخفية.' : 'لا توجد منشورات مخفية في هذه الصفحة.'}
+            </p>
           )}
+          {hiddenPage > 1 || moreHidden ? (
+            <nav aria-label="صفحات المنشورات المخفية" className="mt-3 flex gap-4 text-sm">
+              {hiddenPage > 1 ? (
+                <Link
+                  href={`/moderation?hiddenPage=${hiddenPage - 1}#hidden-posts`}
+                  className="underline underline-offset-4"
+                >
+                  الصفحة السابقة
+                </Link>
+              ) : null}
+              {moreHidden ? (
+                <Link
+                  href={`/moderation?hiddenPage=${hiddenPage + 1}#hidden-posts`}
+                  className="underline underline-offset-4"
+                >
+                  الصفحة التالية
+                </Link>
+              ) : null}
+            </nav>
+          ) : null}
         </section>
       ) : null}
 

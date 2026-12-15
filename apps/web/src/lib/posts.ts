@@ -11,6 +11,8 @@ import { attachGroups } from './groups';
 import { attachPolls } from './polls';
 import type { PollView } from './poll-rules';
 import { getDb } from './db';
+import { ATTRIBUTION_EVENTS } from './moderation-attribution';
+import { summarizeLibraryMatches } from './post-library-matches';
 import { encodeCursor, type FeedCursor } from './feed-cursor';
 
 const { posts, profiles, verses, poems, poets, postReactions, savedItems, follows, blocks } =
@@ -110,9 +112,10 @@ function postSelect(viewerId: string | null) {
       attribution: posts.attribution,
       claimedPoet: posts.claimedPoet,
       attributionCorrection: sql<string | null>`(
-        SELECT ae.metadata ->> 'publicCorrection' FROM audit_events AS ae
+        SELECT CASE WHEN ae.action = ${ATTRIBUTION_EVENTS.correct}
+          THEN ae.metadata ->> 'publicCorrection' END FROM audit_events AS ae
         WHERE ae.target_type = 'post' AND ae.target_id = "posts"."id"::text
-          AND ae.action = 'post.attribution_correction'
+          AND ae.action IN (${ATTRIBUTION_EVENTS.correct}, ${ATTRIBUTION_EVENTS.withdraw})
         ORDER BY ae.id DESC LIMIT 1
       )`,
       createdAt: posts.createdAt,
@@ -290,12 +293,7 @@ async function attachLibraryMatches(views: PostView[]): Promise<PostView[]> {
         asc(poems.slug),
         asc(verses.position),
       );
-    const matches = new Map<string, NonNullable<PostView['libraryMatch']>>();
-    for (const { textNorm, poemSlug, position, poetName, poemTitle } of found) {
-      const prior = matches.get(textNorm);
-      if (prior) prior.disputed = true;
-      else matches.set(textNorm, { poemSlug, position, poetName, poemTitle, disputed: false });
-    }
+    const matches = summarizeLibraryMatches(found);
     for (const [text, matchingPosts] of pending) {
       const match = matches.get(text);
       if (match) for (const post of matchingPosts) post.libraryMatch = match;

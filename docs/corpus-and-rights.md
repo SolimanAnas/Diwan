@@ -222,11 +222,13 @@ unchanged. Exact Majlis matches are looked up in one read-only query per batch.
 
 Signed-in accounts with the application's `admin` role can hide a post from
 its menu, with a private reason. The hidden-post list in the review page allows
-an admin to restore posts that have not been removed or deleted. A public
-attribution correction is stored apart from the original post and can be
-updated without editing the author's words. The UI does not grant roles or
-provide permanent deletion. All three actions record their actor in the
-existing audit log; no schema or production data changes are needed to ship.
+an admin to restore posts that have not been removed or deleted, including
+older hidden posts without a recorded reason. A public attribution correction
+can be updated or withdrawn without editing the author's words. Withdrawal
+hides the correction from readers and appends a private audit event rather
+than deleting the older entry. The UI does not grant roles or provide
+permanent deletion. No schema migration or production data operation is
+needed to ship these controls.
 
 ### Confirming a library verse in bot practice
 

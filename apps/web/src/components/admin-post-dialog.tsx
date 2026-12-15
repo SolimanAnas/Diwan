@@ -6,7 +6,8 @@ import { useState, useTransition } from 'react';
 import { moderatePostDirectly } from '@/app/actions/moderation';
 import { Button } from './ui/button';
 
-export type AdminPostIntent = 'hide_post' | 'restore_post' | 'correct_attribution';
+export type AdminPostIntent =
+  'hide_post' | 'restore_post' | 'correct_attribution' | 'withdraw_attribution_correction';
 
 const ACTION_COPY = {
   hide_post: {
@@ -26,6 +27,13 @@ const ACTION_COPY = {
     description: 'يظهر التصحيح للقرّاء بجانب المنشور، من دون تغيير كلام صاحبه.',
     label: 'نص التصحيح (ظاهر للقرّاء)',
     submit: 'انشر التصحيح',
+  },
+  withdraw_attribution_correction: {
+    title: 'هل تريد سحب التصحيح؟',
+    description:
+      'سيختفي التصحيح من المجلس. يبقى المنشور كما كتبه صاحبه، ويُحفظ الإجراء في سجلّ التدقيق.',
+    label: 'سبب السحب (للإدارة فقط)',
+    submit: 'أكّد السحب',
   },
 } satisfies Record<
   AdminPostIntent,
@@ -79,6 +87,9 @@ export function AdminPostDialog({
               setError('');
               data.set('id', postId);
               data.set('intent', intent);
+              if (intent === 'withdraw_attribution_correction') {
+                data.set('shownCorrection', initialCorrection ?? '');
+              }
               startTransition(async () => {
                 try {
                   const result = await moderatePostDirectly(data);
@@ -113,7 +124,11 @@ export function AdminPostDialog({
             <div className="flex flex-wrap gap-2">
               <Button
                 type="submit"
-                variant={intent === 'hide_post' ? 'danger' : 'primary'}
+                variant={
+                  intent === 'hide_post' || intent === 'withdraw_attribution_correction'
+                    ? 'danger'
+                    : 'primary'
+                }
                 disabled={pending}
               >
                 {copy.submit}

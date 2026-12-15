@@ -195,6 +195,14 @@ export function PostActions({
                         {post.attributionCorrection ? 'حدّث تصحيح النسبة' : 'أضف تصحيحًا للنسبة'}
                       </DropdownMenu.Item>
                     ) : null}
+                    {post.attributionCorrection ? (
+                      <DropdownMenu.Item
+                        className={`${menuItem} text-rubric`}
+                        onSelect={() => setAdminIntent('withdraw_attribution_correction')}
+                      >
+                        اسحب التصحيح
+                      </DropdownMenu.Item>
+                    ) : null}
                   </>
                 ) : null}
               </DropdownMenu.Content>

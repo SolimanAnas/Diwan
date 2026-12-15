@@ -1,10 +1,11 @@
 'use server';
 
 import { schema } from '@workspace/db';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getDb } from '@/lib/db';
+import { ATTRIBUTION_EVENTS } from '@/lib/moderation-attribution';
 import { SUSPENSION_DAYS, type SuspensionDays } from '@/lib/suspension-rules';
 import {
   liftSuspension,
@@ -124,7 +125,12 @@ export async function updateReport(
   return { status: 'done' };
 }
 
-const directPostIntent = z.enum(['hide_post', 'restore_post', 'correct_attribution']);
+const directPostIntent = z.enum([
+  'hide_post',
+  'restore_post',
+  'correct_attribution',
+  'withdraw_attribution_correction',
+]);
 const correctionKinds = ['verse', 'recitation', 'poem'] as const;
 
 /** Admin-only direct controls. Keep author content and the existing report workflow unchanged. */
@@ -146,7 +152,10 @@ export async function moderatePostDirectly(formData: FormData): Promise<Moderati
 
   try {
     const changed = await getDb().transaction(async (tx) => {
-      if (intent.data === 'correct_attribution') {
+      if (
+        intent.data === 'correct_attribution' ||
+        intent.data === 'withdraw_attribution_correction'
+      ) {
         const [post] = await tx
           .select({ id: posts.id })
           .from(posts)
@@ -160,12 +169,43 @@ export async function moderatePostDirectly(formData: FormData): Promise<Moderati
           )
           .for('update');
         if (!post) return false;
+        const withdrawing = intent.data === 'withdraw_attribution_correction';
+        if (withdrawing) {
+          // The post row lock serializes correction changes. Do not withdraw a
+          // newer note than the one the admin saw when opening the dialog.
+          const [latest] = await tx
+            .select({
+              action: auditEvents.action,
+              publicCorrection: sql<string | null>`${auditEvents.metadata} ->> 'publicCorrection'`,
+            })
+            .from(auditEvents)
+            .where(
+              and(
+                eq(auditEvents.targetType, 'post'),
+                eq(auditEvents.targetId, postId),
+                inArray(auditEvents.action, [
+                  ATTRIBUTION_EVENTS.correct,
+                  ATTRIBUTION_EVENTS.withdraw,
+                ]),
+              ),
+            )
+            .orderBy(desc(auditEvents.id))
+            .limit(1);
+          const shownCorrection = formData.get('shownCorrection');
+          if (
+            latest?.action !== ATTRIBUTION_EVENTS.correct ||
+            typeof shownCorrection !== 'string' ||
+            !shownCorrection ||
+            latest.publicCorrection !== shownCorrection
+          )
+            return false;
+        }
         await tx.insert(auditEvents).values({
           actorId,
           targetType: 'post',
           targetId: postId,
-          action: 'post.attribution_correction',
-          metadata: { publicCorrection: text },
+          action: withdrawing ? ATTRIBUTION_EVENTS.withdraw : ATTRIBUTION_EVENTS.correct,
+          metadata: withdrawing ? { note: text } : { publicCorrection: text },
         });
         return true;
       }

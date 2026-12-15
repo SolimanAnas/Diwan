@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { schema } from '@workspace/db';
 import { moderatePostDirectly } from './moderation';
+import { ATTRIBUTION_EVENTS } from '@/lib/moderation-attribution';
 
 const spies = vi.hoisted(() => ({
   viewer: vi.fn(),
@@ -24,7 +25,7 @@ function request(intent: string, note = 'مراجعة تجريبية') {
   return data;
 }
 
-function fakeDb(found = true) {
+function fakeDb(found = true, latest?: { action: string; publicCorrection: string | null }) {
   const row = found ? [{ id }] : [];
   const values = vi.fn().mockResolvedValue(undefined);
   const set = vi.fn().mockReturnValue({
@@ -33,7 +34,14 @@ function fakeDb(found = true) {
   const tx = {
     update: vi.fn().mockReturnValue({ set }),
     insert: vi.fn().mockReturnValue({ values }),
-    select: () => ({ from: () => ({ where: () => ({ for: async () => row }) }) }),
+    select: () => ({
+      from: () => ({
+        where: () => ({
+          for: async () => row,
+          orderBy: () => ({ limit: async () => (latest ? [latest] : []) }),
+        }),
+      }),
+    }),
   };
   spies.db.mockReturnValue({ transaction: (run: (arg: typeof tx) => Promise<unknown>) => run(tx) });
   return { ...tx, values, set };
@@ -99,4 +107,39 @@ describe('direct post moderation', () => {
       metadata: { publicCorrection: 'الصواب في نسبة البيت كذا.' },
     });
   });
+  it('withdraws the displayed correction with a private audit reason and no post change', async () => {
+    const shown = 'الصواب في نسبة البيت كذا.';
+    const { update, insert, values } = fakeDb(true, {
+      action: ATTRIBUTION_EVENTS.correct,
+      publicCorrection: shown,
+    });
+    const data = request('withdraw_attribution_correction', 'السبب للإدارة فقط.');
+    data.set('shownCorrection', shown);
+    expect(await moderatePostDirectly(data)).toEqual({ status: 'done' });
+    expect(update).not.toHaveBeenCalled();
+    expect(insert).toHaveBeenCalledExactlyOnceWith(schema.auditEvents);
+    expect(values).toHaveBeenCalledWith({
+      actorId,
+      targetType: 'post',
+      targetId: id,
+      action: ATTRIBUTION_EVENTS.withdraw,
+      metadata: { note: 'السبب للإدارة فقط.' },
+    });
+  });
+
+  it.each([
+    { action: ATTRIBUTION_EVENTS.withdraw, publicCorrection: null },
+    { action: ATTRIBUTION_EVENTS.correct, publicCorrection: 'تصحيح أحدث' },
+    undefined,
+  ])(
+    'does not withdraw a missing, outdated, or already withdrawn correction (%j)',
+    async (latest) => {
+      const { insert } = fakeDb(true, latest);
+      const data = request('withdraw_attribution_correction');
+      data.set('shownCorrection', 'التصحيح الذي كان ظاهرًا');
+      expect((await moderatePostDirectly(data)).status).toBe('error');
+      expect(insert).not.toHaveBeenCalled();
+      expect(spies.revalidate).not.toHaveBeenCalled();
+    },
+  );
 });
