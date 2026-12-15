@@ -85,8 +85,14 @@ function useMentionSuggestions(mention: MentionState | null) {
     const controller = new AbortController();
     const timer = setTimeout(() => {
       fetch(`/api/mentions?q=${encodeURIComponent(query)}`, { signal: controller.signal })
-        .then((response) => (response.ok ? response.json() : { suggestions: [] }))
-        .then((body: { suggestions?: MentionSuggestion[] }) => {
+        .then(async (response) => {
+          if (!response.ok) {
+            // A failure (rate limit, network, sign-out) is not "no matches": show nothing
+            // now but leave the cache empty so the next keystroke asks again.
+            setResults({ query, items: [] });
+            return;
+          }
+          const body = (await response.json()) as { suggestions?: MentionSuggestion[] };
           const items = body.suggestions ?? [];
           cache.current.set(query, items);
           setResults({ query, items });
