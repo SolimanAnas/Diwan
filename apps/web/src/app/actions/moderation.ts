@@ -1,10 +1,11 @@
 'use server';
 
 import { schema } from '@workspace/db';
-import { eq } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getDb } from '@/lib/db';
+import { ATTRIBUTION_EVENTS } from '@/lib/moderation-attribution';
 import { SUSPENSION_DAYS, type SuspensionDays } from '@/lib/suspension-rules';
 import {
   liftSuspension,
@@ -121,6 +122,131 @@ export async function updateReport(
   });
   revalidatePath('/moderation');
   revalidatePath('/feed');
+  return { status: 'done' };
+}
+
+const directPostIntent = z.enum([
+  'hide_post',
+  'restore_post',
+  'correct_attribution',
+  'withdraw_attribution_correction',
+]);
+const correctionKinds = ['verse', 'recitation', 'poem'] as const;
+
+/** Admin-only direct controls. Keep author content and the existing report workflow unchanged. */
+export async function moderatePostDirectly(formData: FormData): Promise<ModerationState> {
+  const viewer = await getViewer();
+  if (!viewer?.profile || viewer.user.role !== 'admin') {
+    return { status: 'error', message: 'هذا الإجراء متاح للإدارة فقط.' };
+  }
+  const id = z.uuid().safeParse(formData.get('id'));
+  const intent = directPostIntent.safeParse(formData.get('intent'));
+  const note = noteSchema.safeParse(formData.get('note'));
+  if (!id.success || !intent.success || !note.success || !note.data) {
+    return { status: 'error', message: 'أدخل ملاحظة لا تتجاوز ١٠٠٠ حرف.' };
+  }
+  const postId = id.data;
+  const text = note.data;
+  const actorId = viewer.user.id;
+  const { posts, moderationActions, auditEvents } = schema;
+
+  try {
+    const changed = await getDb().transaction(async (tx) => {
+      if (
+        intent.data === 'correct_attribution' ||
+        intent.data === 'withdraw_attribution_correction'
+      ) {
+        const [post] = await tx
+          .select({ id: posts.id })
+          .from(posts)
+          .where(
+            and(
+              eq(posts.id, postId),
+              isNull(posts.deletedAt),
+              eq(posts.moderationState, 'visible'),
+              inArray(posts.kind, correctionKinds),
+            ),
+          )
+          .for('update');
+        if (!post) return false;
+        const withdrawing = intent.data === 'withdraw_attribution_correction';
+        if (withdrawing) {
+          // The post row lock serializes correction changes. Do not withdraw a
+          // newer note than the one the admin saw when opening the dialog.
+          const [latest] = await tx
+            .select({
+              action: auditEvents.action,
+              publicCorrection: sql<string | null>`${auditEvents.metadata} ->> 'publicCorrection'`,
+            })
+            .from(auditEvents)
+            .where(
+              and(
+                eq(auditEvents.targetType, 'post'),
+                eq(auditEvents.targetId, postId),
+                inArray(auditEvents.action, [
+                  ATTRIBUTION_EVENTS.correct,
+                  ATTRIBUTION_EVENTS.withdraw,
+                ]),
+              ),
+            )
+            .orderBy(desc(auditEvents.id))
+            .limit(1);
+          const shownCorrection = formData.get('shownCorrection');
+          if (
+            latest?.action !== ATTRIBUTION_EVENTS.correct ||
+            typeof shownCorrection !== 'string' ||
+            !shownCorrection ||
+            latest.publicCorrection !== shownCorrection
+          )
+            return false;
+        }
+        await tx.insert(auditEvents).values({
+          actorId,
+          targetType: 'post',
+          targetId: postId,
+          action: withdrawing ? ATTRIBUTION_EVENTS.withdraw : ATTRIBUTION_EVENTS.correct,
+          metadata: withdrawing ? { note: text } : { publicCorrection: text },
+        });
+        return true;
+      }
+      const hiding = intent.data === 'hide_post';
+      const action = hiding ? 'hide' : 'restore';
+      const [post] = await tx
+        .update(posts)
+        .set({ moderationState: hiding ? 'hidden' : 'visible' })
+        .where(
+          and(
+            eq(posts.id, postId),
+            isNull(posts.deletedAt),
+            eq(posts.moderationState, hiding ? 'visible' : 'hidden'),
+          ),
+        )
+        .returning({ id: posts.id });
+      if (!post) return false;
+      await tx.insert(moderationActions).values({
+        moderatorId: actorId,
+        targetType: 'post',
+        targetId: postId,
+        action,
+        reason: text,
+      });
+      await tx.insert(auditEvents).values({
+        actorId,
+        action: `post.${action}`,
+        targetType: 'post',
+        targetId: postId,
+        metadata: { note: text, via: 'direct' },
+      });
+      return true;
+    });
+    if (!changed)
+      return { status: 'error', message: 'تغيّرت حالة المنشور، أو لم يعد الإجراء متاحًا.' };
+  } catch {
+    return { status: 'error', message: 'تعذّر حفظ الإجراء. حاول مرة أخرى.' };
+  }
+  revalidatePath('/feed');
+  revalidatePath('/moderation');
+  revalidatePath(`/posts/${postId}`);
   return { status: 'done' };
 }
 

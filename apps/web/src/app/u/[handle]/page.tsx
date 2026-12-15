@@ -553,7 +553,12 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
           ) : (
             <div className="divide-y divide-line">
               {feed.posts.map((post) => (
-                <PostCard key={post.id} post={post} signedIn={Boolean(viewer?.profile)} />
+                <PostCard
+                  canModerate={viewer?.user.role === 'admin'}
+                  key={post.id}
+                  post={post}
+                  signedIn={Boolean(viewer?.profile)}
+                />
               ))}
             </div>
           )}

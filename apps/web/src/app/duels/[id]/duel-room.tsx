@@ -19,6 +19,7 @@ import { progressToNextRank } from '@workspace/duel-engine';
 import { RankBadge } from '@/components/rank-badge';
 import { ShareButton } from '@/components/share-button';
 import { Button, ButtonLink } from '@/components/ui/button';
+import { LibraryTextOffer } from '@/components/library-text-offer';
 import { Verse } from '@/components/verse';
 import { formatInteger, formatRelativeTime } from '@/lib/format';
 import { RECOGNITION_SECONDS } from '@workspace/duel-engine';
@@ -797,6 +798,7 @@ function ConfirmPanel({
   const verse = turn.pending;
   const text = verse ? [verse.sadr, verse.ajuz].filter(Boolean).join(' *** ') : '';
   const empty = !verse || text.trim() === '';
+  const againstBot = view.players.some((player) => player?.kind === 'library_bot');
   const corpusText = verse?.corpus
     ? [verse.corpus.sadr, verse.corpus.ajuz].filter(Boolean).join(' *** ')
     : null;
@@ -826,7 +828,9 @@ function ConfirmPanel({
             </p>
           ) : verse!.recognition !== 'verified' ? (
             <p className="text-sm text-ink-soft">
-              لم نوثّقه في المكتبة. صحّح النص إن أخطأنا السماع، أو أرسله ليقبله خصمك أو يعترض عليه.
+              {verse!.canUseLibraryText
+                ? 'يبدو أن التسجيل يطابق بيتًا في المكتبة. راجع النص أدناه قبل الإرسال.'
+                : 'لم نطابق النص مع بيت موثّق. صحّحه إن أخطأنا السماع، أو أرسله كما هو.'}
             </p>
           ) : verse!.source === 'typed' || verse!.source === 'corrected' ? (
             <p className="text-sm text-ink-soft" data-testid="typed-review-notice">
@@ -835,7 +839,16 @@ function ConfirmPanel({
           ) : null}
         </div>
       )}
-      {corpusText && verse?.recognition === 'likely' ? (
+      {verse?.canUseLibraryText && verse.corpus ? (
+        <LibraryTextOffer
+          verse={verse.corpus}
+          disabled={pending}
+          onChoose={() =>
+            run(() => submitVerseTextAction(view.id, turn.number, text, verse.corpus!.verseId))
+          }
+        />
+      ) : null}
+      {!againstBot && corpusText && verse?.recognition === 'likely' ? (
         <Button variant="secondary" onClick={() => setDraft(corpusText)}>
           استعمل نص المكتبة
         </Button>

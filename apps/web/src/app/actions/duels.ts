@@ -177,12 +177,16 @@ export async function submitVerseTextAction(
   id: string,
   turn: number,
   text: string,
+  libraryVerseId?: string,
 ): Promise<DuelActionResult> {
   if (!turnNumber.safeParse(turn).success) return { ok: false, message: 'دور غير صالح.' };
   if (typeof text !== 'string' || text.length > MAX_VERSE_CHARS * 2) {
     return { ok: false, message: DUEL_ERROR_MESSAGES.bad_text };
   }
-  return command(id, (userId) => submitText(userId, id, turn, text));
+  if (libraryVerseId !== undefined && !z.string().uuid().safeParse(libraryVerseId).success) {
+    return { ok: false, message: DUEL_ERROR_MESSAGES.library_text_unavailable };
+  }
+  return command(id, (userId) => submitText(userId, id, turn, text, libraryVerseId));
 }
 
 /** Check a verse against the library and the rules, without sending it (see `previewText`). */

@@ -215,7 +215,7 @@ export interface CurrentTurnView {
   requiredLetter: string | null;
   phase: Phase;
   deadline: string;
-  pending: (VerseView & { problem: InvalidReason | null }) | null;
+  pending: (VerseView & { problem: InvalidReason | null; canUseLibraryText: boolean }) | null;
 }
 
 export interface DuelView {
@@ -270,7 +270,9 @@ export interface VersePreview {
     ajuz: string | null;
     poetName: string | null;
     poemTitle: string | null;
+    verseId: string;
   } | null;
+  canUseLibraryText: boolean;
   /** A rule it would break (wrong letter, already said, …); sending it anyway costs a strike. */
   problem: InvalidReason | null;
 }

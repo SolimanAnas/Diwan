@@ -10,6 +10,7 @@ import {
 import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { avatarUrlFor } from '@/lib/avatar';
 import { getDb } from '../db';
+import { libraryTextChoice } from './library-text';
 import { activePublicSharingConsent, activeRecordingConsent, getRecognizer } from '../voice';
 import {
   BOT_LEVELS,
@@ -61,7 +62,9 @@ function sourceOf(verse: RecitedVerse): TextSource {
  */
 export async function verseViewer(
   verses_: readonly (RecitedVerse | null)[],
-): Promise<(verse: RecitedVerse) => VerseView> {
+): Promise<
+  (verse: RecitedVerse, state?: DuelState) => VerseView & { canUseLibraryText?: boolean }
+> {
   const db = getDb();
   const recited = verses_.filter((verse): verse is RecitedVerse => verse !== null);
   const verseIds = [...new Set(recited.map((verse) => verse.verseId).filter((id) => id !== null))];
@@ -80,12 +83,30 @@ export async function verseViewer(
             poetName: poets.nameAr,
             poemTitle: poems.titleAr,
             poemSlug: poems.slug,
+            firstLetter: verses.firstLetter,
+            rhymeLetter: verses.rhymeLetter,
+            verificationStatus: poems.verificationStatus,
+            isPublished: poems.isPublished,
           })
           .from(verses)
           .innerJoin(poems, eq(poems.id, verses.poemId))
           .leftJoin(poets, eq(poets.id, poems.poetId))
           .where(inArray(verses.id, verseIds));
-  const corpus = new Map<string, CorpusRef>(corpusRows.map((row) => [row.verseId, row]));
+  const corpus = new Map<string, CorpusRef>(
+    corpusRows.map(({ verseId, sadr, ajuz, poetName, poemTitle, poemSlug }) => [
+      verseId,
+      { verseId, sadr, ajuz, poetName, poemTitle, poemSlug },
+    ]),
+  );
+  const library = new Map(
+    corpusRows.map((row) => [
+      row.verseId,
+      {
+        ...row,
+        verified: row.isPublished && row.verificationStatus === 'verified',
+      },
+    ]),
+  );
 
   const liveAudio =
     audioIds.length === 0
@@ -99,7 +120,14 @@ export async function verseViewer(
           ).map((row) => row.id),
         );
 
-  const toVerseView = (verse: RecitedVerse): VerseView => ({
+  const toVerseView = (verse: RecitedVerse, state?: DuelState) => ({
+    ...(state
+      ? {
+          canUseLibraryText: Boolean(
+            libraryTextChoice(state, verse, library.get(verse.verseId ?? '') ?? null),
+          ),
+        }
+      : {}),
     sadr: verse.sadr,
     ajuz: verse.ajuz,
     recognition: verse.recognition,
@@ -234,7 +262,11 @@ export async function getDuelView(duelId: string, viewerId: string): Promise<Due
           deadline: turn.deadline,
           pending: turn.pending
             ? {
-                ...toVerseView(turn.pending),
+                canUseLibraryText: false,
+                ...toVerseView(
+                  turn.pending,
+                  turn.seat === me.seat && turn.phase === 'confirming' ? state! : undefined,
+                ),
                 problem: turn.pending.firstLetter ? ruleProblem(state!, turn.pending) : null,
               }
             : null,

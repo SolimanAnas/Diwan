@@ -1,4 +1,5 @@
 import 'server-only';
+import { publicSourceTitle } from './public-source';
 import {
   correctPoetEra,
   correctedPoetEraSlug,
@@ -951,7 +952,10 @@ export async function getPoetProfileRecord(slug: string): Promise<PoetProfile | 
       knownFor: row.knownFor,
       fameRank: row.fameRank,
       reference: row.sourceTitle
-        ? citeSource({ title: row.sourceTitle, authorOrEditor: row.sourceAuthor })
+        ? citeSource({
+            title: publicSourceTitle(row.sourceTitle),
+            authorOrEditor: row.sourceAuthor,
+          })
         : null,
     });
   } catch (error) {
@@ -1130,7 +1134,11 @@ function toProvenance(row: {
     verifiedAt: row.verifiedAt ? row.verifiedAt.toISOString() : null,
     rightsStatus: row.rightsStatus,
     textOrigin: row.textOrigin,
-    source: { title: row.sourceTitle, url: row.sourceUrl, license: row.sourceLicense },
+    source: {
+      title: publicSourceTitle(row.sourceTitle),
+      url: row.sourceUrl,
+      license: row.sourceLicense,
+    },
   };
 }
 

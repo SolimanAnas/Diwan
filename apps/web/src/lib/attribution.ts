@@ -16,6 +16,7 @@ export interface SuggestedVerse {
   /** Rhyme letter (رويّ) as recorded in the corpus, if any. */
   rhymeLetter: string | null;
   score: number;
+  verified: boolean;
 }
 
 export interface AttributionSuggestion {
@@ -49,6 +50,7 @@ export async function suggestAttribution(input: VerseInput): Promise<Attribution
       firstLetter: row.firstLetter,
       rhymeLetter: row.rhymeLetter,
       score: Math.round(entry.score * 1000) / 1000,
+      verified: row.verified,
     };
   };
 

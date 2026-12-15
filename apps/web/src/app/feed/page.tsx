@@ -182,7 +182,13 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
         ) : (
           <div className="mt-3 space-y-3 px-3 sm:px-0">
             {feed.posts.map((post) => (
-              <PostCard key={post.id} post={post} signedIn={signedIn} framed />
+              <PostCard
+                canModerate={viewer?.user.role === 'admin'}
+                key={post.id}
+                post={post}
+                signedIn={signedIn}
+                framed
+              />
             ))}
           </div>
         )}

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { normalizeForSearch } from '@workspace/arabic';
 import { POST_ATTRIBUTION_LABELS } from '@/lib/labels';
 import type { PostView } from '@/lib/posts';
 import { VerifiedSeal } from './trust-marks';
@@ -20,6 +21,31 @@ export function PostAttribution({ post }: { post: PostView }) {
       <p className="text-sm text-ink-soft">
         <span className="font-medium text-ink">{label}</span>
         {post.kind === 'original' || post.kind === 'recitation' ? ' من نظم صاحبه' : null}
+      </p>
+    );
+  }
+
+  if (post.libraryMatch) {
+    const match = post.libraryMatch;
+    const hasDifferentClaim =
+      post.claimedPoet &&
+      (match.disputed ||
+        !match.poetName ||
+        normalizeForSearch(post.claimedPoet) !== normalizeForSearch(match.poetName));
+    return (
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-gilt">
+          <VerifiedSeal className="size-4" />
+          موثّق في ديوان
+        </span>
+        {match.disputed ? (
+          <span>ورد بأكثر من نسبة</span>
+        ) : (
+          <Link href={`/poems/${match.poemSlug}#v${match.position}`} className={linkClass}>
+            {match.poetName ?? match.poemTitle ?? 'اقرأ في المكتبة'}
+          </Link>
+        )}
+        {hasDifferentClaim ? <span>ينسبه الناشر إلى {post.claimedPoet}.</span> : null}
       </p>
     );
   }
@@ -64,9 +90,7 @@ export function PostAttribution({ post }: { post: PostView }) {
   return (
     <p className="text-sm text-ink-soft">
       <span className="font-medium">{label}</span>
-      {post.claimedPoet
-        ? `: يذكر الناشر أنه لـ${post.claimedPoet}، ولم نتحقق من ذلك.`
-        : ': لم نجده في المكتبة.'}
+      {post.claimedPoet ? `: ينسبه الناشر إلى ${post.claimedPoet}.` : ': لم نتحقّق من نسبة البيت.'}
     </p>
   );
 }

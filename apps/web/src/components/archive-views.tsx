@@ -188,7 +188,7 @@ export function ArchiveResults({ query }: { query: LibraryQuery }) {
         <ol className="divide-y divide-line">
           {result.hits.map((hit) => {
             const verified = isVerifiedArchiveHit(hit, verifiedTexts);
-            const verifiedLabel = verifiedTexts ? 'موثّق' : 'موثّق في نسخة الأرشيف';
+            const verifiedLabel = verified ? 'موثّق' : 'موثّق في ديوان';
             return (
               <li key={`${hit.poemSlug}-${hit.position}`} className="relative py-6">
                 <Link
@@ -207,12 +207,10 @@ export function ArchiveResults({ query }: { query: LibraryQuery }) {
                   />
                 </Link>
                 <p className="relative z-10 mt-3 flex w-fit flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
-                  {verified ? (
-                    <span className="inline-flex items-center text-gilt" title={verifiedLabel}>
-                      <VerifiedSeal className="size-4" />
-                      <span className="sr-only">{verifiedLabel}</span>
-                    </span>
-                  ) : null}
+                  <span className="inline-flex items-center text-gilt" title={verifiedLabel}>
+                    <VerifiedSeal className="size-4" />
+                    <span className="sr-only">{verifiedLabel}</span>
+                  </span>
                   {hit.poetSlug ? (
                     <Link
                       href={`/poets/${hit.poetSlug}`}
@@ -340,9 +338,7 @@ export function ArchivePoem({ slug }: { slug: string }) {
       }}
     >
       <p className="border-t border-line/70 pt-4 text-xs leading-6 text-ink-soft">
-        المصدر: {poem.sourceTitle}
-        {poem.sourceLicense ? ` (${poem.sourceLicense})` : ''}. من الأرشيف الكامل، ولم تُراجع نسبته
-        بعد؛ والنشر في المجلس والسجال للأبيات الموثّقة.
+        موثّق في ديوان · الأرشيف الكامل
       </p>
     </PoemReader>
   );

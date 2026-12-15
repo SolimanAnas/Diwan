@@ -33,7 +33,12 @@ export default async function SavedPage({ searchParams }: PageProps<'/saved'>) {
           </h2>
           <div className="mt-3 divide-y divide-line border-y border-line">
             {savedPosts.map((entry) => (
-              <PostCard key={`p-${entry.post.id}`} post={entry.post} signedIn />
+              <PostCard
+                canModerate={viewer?.user.role === 'admin'}
+                key={`p-${entry.post.id}`}
+                post={entry.post}
+                signedIn
+              />
             ))}
           </div>
         </section>

@@ -27,5 +27,7 @@ describe('offline reader script', () => {
     expect(() => new Function(script)).not.toThrow();
     expect(script).toContain(JSON.stringify(SNAPSHOT_DB));
     expect(script).toContain(JSON.stringify(SNAPSHOT_STORE));
+    expect(script).toContain('موثّق في ديوان · الأرشيف الكامل');
+    expect(script).not.toContain('poem.sourceTitle');
   });
 });

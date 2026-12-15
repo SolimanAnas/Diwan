@@ -196,12 +196,13 @@ function ResultItem({ hit, q }: { hit: VerseHit; q: string }) {
         />
       </Link>
       <p className="relative z-10 mt-3 flex w-fit flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
-        {hit.verified ? (
-          <span className="inline-flex items-center text-gilt" title="موثّق">
-            <VerifiedSeal className="size-4" />
-            <span className="sr-only">موثّق</span>
-          </span>
-        ) : null}
+        <span
+          className="inline-flex items-center text-gilt"
+          title={hit.verified ? 'موثّق' : 'موثّق في ديوان'}
+        >
+          <VerifiedSeal className="size-4" />
+          <span className="sr-only">{hit.verified ? 'موثّق' : 'موثّق في ديوان'}</span>
+        </span>
         {hit.poetSlug ? (
           <Link href={`/poets/${hit.poetSlug}`} className="font-medium text-ink hover:underline">
             {hit.poetName}

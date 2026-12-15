@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { checkVerseAction, confirmVerseAction, submitVerseTextAction } from '@/app/actions/duels';
+import { LibraryTextOffer } from '@/components/library-text-offer';
 import { AudioPlayer } from '@/components/audio-player';
 import { uploadRecording, type RecordedClip } from '@/components/recorder';
 import { ThumbDock } from '@/components/thumb-dock';
@@ -81,6 +82,8 @@ export function VoiceTurn({
   const [draft, setDraft] = useState('');
   const [heard, setHeard] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ text: string; verse: VersePreview } | null>(null);
+  const [useLibraryText, setUseLibraryText] = useState(false);
+  const againstBot = view.players.some((player) => player?.kind === 'library_bot');
   const [checking, setChecking] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [editing, setEditing] = useState(startTyping);
@@ -103,6 +106,7 @@ export function VoiceTurn({
 
   async function check(text: string, swapLikely = true): Promise<void> {
     const gen = generation.current;
+    setUseLibraryText(false);
     setChecking(true);
     setNote(null);
     const result = await checkVerseAction(view.id, turn.number, text);
@@ -113,9 +117,8 @@ export function VoiceTurn({
       return;
     }
     const verse = result.preview;
-    // Probably a verse the library has, misheard or mistyped: take the library's text, and
-    // check that (it then counts as found).
-    if (swapLikely && verse.recognition === 'likely' && verse.library) {
+    // Preserve the existing preview behavior in matches with another reader.
+    if (!againstBot && swapLikely && verse.recognition === 'likely' && verse.library) {
       const library = asLines(verse.library);
       setDraft(library);
       return check(library, false);
@@ -267,6 +270,8 @@ export function VoiceTurn({
 
   function send() {
     const sentClip = clip;
+    const choice =
+      fresh && useLibraryText && preview.verse.canUseLibraryText ? preview.verse.library : null;
     const seenProblem = fresh ? preview.verse.problem : undefined;
     run(async () => {
       let result: DuelActionResult | undefined;
@@ -286,7 +291,7 @@ export function VoiceTurn({
         }
       }
       if (!text) return result;
-      result = await submitVerseTextAction(view.id, turn.number, text);
+      result = await submitVerseTextAction(view.id, turn.number, text, choice?.verseId);
       if (!result.ok) return result;
       const now = result.view.turn;
       if (now?.number !== turn.number || now.phase !== 'confirming' || !now.pending) return result;
@@ -297,6 +302,7 @@ export function VoiceTurn({
   }
 
   function openEditor() {
+    setUseLibraryText(false);
     setEditing(true);
     requestAnimationFrame(() => editor.current?.focus());
   }
@@ -356,6 +362,8 @@ export function VoiceTurn({
                 النص من المكتبة
                 {preview.verse.library?.poetName ? ` · ${preview.verse.library.poetName}` : ''}
               </span>
+            ) : fresh && preview.verse.recognition === 'likely' ? (
+              <span className="text-ink-soft">وجدنا بيتًا قريبًا في المكتبة.</span>
             ) : fresh ? (
               <span className="text-ink-soft">لم نجده في المكتبة، فيحكم فيه خصمك.</span>
             ) : null}
@@ -373,6 +381,14 @@ export function VoiceTurn({
               </button>
             ) : null}
           </figcaption>
+          {fresh && preview.verse.canUseLibraryText && preview.verse.library ? (
+            <LibraryTextOffer
+              verse={preview.verse.library}
+              selected={useLibraryText}
+              disabled={pending}
+              onChoose={() => setUseLibraryText((selected) => !selected)}
+            />
+          ) : null}
           {fresh && preview.verse.problem ? (
             <p role="alert" className="text-sm font-medium text-danger">
               {REASON_LABELS[preview.verse.problem]}. إن أرسلته هكذا يُحتسب عليك خطأ.
@@ -395,6 +411,8 @@ export function VoiceTurn({
               ref={editor}
               value={draft}
               onChange={(event) => {
+                generation.current += 1;
+                setChecking(false);
                 setDraft(event.target.value);
                 setPreview(null);
               }}

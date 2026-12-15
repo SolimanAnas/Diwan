@@ -1,15 +1,18 @@
 import 'server-only';
 import { schema } from '@workspace/db';
+import { normalizeForSearch } from '@workspace/arabic';
 import type { PoetryLine } from '@workspace/db/rules';
 import { avatarUrlFor } from './avatar';
 import { isFrameKey, type FrameKey } from './frames';
-import { and, asc, count, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { columns, sharesPublicly } from './audio-access';
 import { attachGroups } from './groups';
 import { attachPolls } from './polls';
 import type { PollView } from './poll-rules';
 import { getDb } from './db';
+import { ATTRIBUTION_EVENTS } from './moderation-attribution';
+import { summarizeLibraryMatches } from './post-library-matches';
 import { encodeCursor, type FeedCursor } from './feed-cursor';
 
 const { posts, profiles, verses, poems, poets, postReactions, savedItems, follows, blocks } =
@@ -27,6 +30,8 @@ export interface PostView {
   poetryLines: PoetryLine[] | null;
   attribution: 'verified' | 'likely' | 'unverified' | 'original';
   claimedPoet: string | null;
+  /** Public editorial note, separate from the post and private audit notes. */
+  attributionCorrection?: string | null;
   createdAt: string;
   /** Set when the author changed the post after publishing. */
   editedAt: string | null;
@@ -57,6 +62,14 @@ export interface PostView {
     poemSlug: string;
     poemTitle: string | null;
   } | null;
+  /** Read-only exact text match; does not promote the stored author claim. */
+  libraryMatch?: {
+    poemSlug: string;
+    position: number;
+    poetName: string | null;
+    poemTitle: string | null;
+    disputed: boolean;
+  };
   replyTo: { postId: string; handle: string | null } | null;
   /**
    * The author's recitation, for recitation posts. `url` is set only when this
@@ -98,6 +111,13 @@ function postSelect(viewerId: string | null) {
       poetryLines: posts.poetryLines,
       attribution: posts.attribution,
       claimedPoet: posts.claimedPoet,
+      attributionCorrection: sql<string | null>`(
+        SELECT CASE WHEN ae.action = ${ATTRIBUTION_EVENTS.correct}
+          THEN ae.metadata ->> 'publicCorrection' END FROM audit_events AS ae
+        WHERE ae.target_type = 'post' AND ae.target_id = "posts"."id"::text
+          AND ae.action IN (${ATTRIBUTION_EVENTS.correct}, ${ATTRIBUTION_EVENTS.withdraw})
+        ORDER BY ae.id DESC LIMIT 1
+      )`,
       createdAt: posts.createdAt,
       editedAt: posts.editedAt,
       imageId: sql<
@@ -173,6 +193,7 @@ function toView(row: PostRow, viewerId: string | null): PostView {
     poetryLines: row.poetryLines ?? null,
     attribution: row.attribution,
     claimedPoet: row.claimedPoet,
+    attributionCorrection: row.attributionCorrection,
     createdAt: row.createdAt.toISOString(),
     editedAt: row.editedAt ? row.editedAt.toISOString() : null,
     image:
@@ -226,6 +247,63 @@ function toView(row: PostRow, viewerId: string | null): PostView {
   };
 }
 
+async function attachLibraryMatches(views: PostView[]): Promise<PostView[]> {
+  const pending = new Map<string, PostView[]>();
+  for (const post of views) {
+    if (
+      (post.attribution !== 'unverified' && post.attribution !== 'likely') ||
+      (post.kind !== 'verse' && post.kind !== 'recitation') ||
+      post.poetryLines?.length !== 1
+    )
+      continue;
+    const line = post.poetryLines[0]!;
+    const textNorm = normalizeForSearch([line.sadr, line.ajuz].filter(Boolean).join(' '));
+    if (textNorm.length < 4) continue;
+    const postsForText = pending.get(textNorm) ?? [];
+    postsForText.push(post);
+    pending.set(textNorm, postsForText);
+  }
+  if (!pending.size) return views;
+
+  try {
+    const found = await getDb()
+      .selectDistinctOn([verses.textNorm, poets.id], {
+        textNorm: verses.textNorm,
+        poemSlug: poems.slug,
+        position: verses.position,
+        poetId: poets.id,
+        poetName: poets.nameAr,
+        poemTitle: poems.titleAr,
+      })
+      .from(verses)
+      .innerJoin(poems, eq(poems.id, verses.poemId))
+      .leftJoin(poets, eq(poets.id, poems.poetId))
+      .where(
+        and(
+          eq(poems.isPublished, true),
+          ne(poems.verificationStatus, 'rejected'),
+          ne(poems.rightsStatus, 'takedown'),
+          or(...[...pending.keys()].map((text) => eq(verses.textNorm, text))),
+        ),
+      )
+      .orderBy(
+        asc(verses.textNorm),
+        asc(poets.id),
+        desc(sql`(${poems.verificationStatus} = 'verified')`),
+        asc(poems.slug),
+        asc(verses.position),
+      );
+    const matches = summarizeLibraryMatches(found);
+    for (const [text, matchingPosts] of pending) {
+      const match = matches.get(text);
+      if (match) for (const post of matchingPosts) post.libraryMatch = match;
+    }
+  } catch {
+    // A secondary attribution lookup should not prevent a feed from loading.
+  }
+  return views;
+}
+
 export interface PostPage {
   posts: PostView[];
   nextCursor: string | null;
@@ -250,7 +328,7 @@ async function page(
   return {
     posts: await attachGroups(
       await attachPolls(
-        shown.map((row) => toView(row, viewerId)),
+        await attachLibraryMatches(shown.map((row) => toView(row, viewerId))),
         viewerId,
       ),
     ),
@@ -331,7 +409,9 @@ export async function getPost(id: string, viewerId: string | null): Promise<Post
     .where(and(eq(posts.id, id), visibleTo(viewerId)))
     .limit(1);
   if (!row) return null;
-  const [view] = await attachGroups(await attachPolls([toView(row, viewerId)], viewerId));
+  const [view] = await attachGroups(
+    await attachPolls(await attachLibraryMatches([toView(row, viewerId)]), viewerId),
+  );
   return view ?? null;
 }
 
@@ -342,7 +422,7 @@ export async function getReplies(rootId: string, viewerId: string | null): Promi
     .orderBy(asc(posts.createdAt), asc(posts.id))
     .limit(200);
   return attachPolls(
-    rows.map((row) => toView(row, viewerId)),
+    await attachLibraryMatches(rows.map((row) => toView(row, viewerId))),
     viewerId,
   );
 }
@@ -459,7 +539,8 @@ export async function getSaved(viewerId: string): Promise<SavedEntry[]> {
           .where(and(inArray(verses.id, verseIds), eq(poems.isPublished, true)))
       : Promise.resolve([]),
   ]);
-  const postsById = new Map(postRows.map((row) => [row.id, toView(row, viewerId)]));
+  const savedPosts = await attachLibraryMatches(postRows.map((row) => toView(row, viewerId)));
+  const postsById = new Map(savedPosts.map((post) => [post.id, post]));
   const versesById = new Map(verseRows.map((row) => [row.id, row]));
 
   return saved.flatMap((item): SavedEntry[] => {

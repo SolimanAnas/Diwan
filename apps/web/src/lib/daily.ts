@@ -1,4 +1,5 @@
 ﻿import 'server-only';
+import { publicSourceTitle } from './public-source';
 import { schema } from '@workspace/db';
 import { and, asc, count, eq, isNotNull, ne, sql } from 'drizzle-orm';
 import { poetOfTheDaySlug, type PoetProfile } from '@workspace/db/poet-profile';
@@ -78,7 +79,7 @@ function mapVerseRow(row: {
       rightsStatus: row.rightsStatus,
       textOrigin: row.textOrigin,
       source: {
-        title: row.sourceTitle,
+        title: publicSourceTitle(row.sourceTitle),
         url: row.sourceUrl,
         license: row.sourceLicense,
       },

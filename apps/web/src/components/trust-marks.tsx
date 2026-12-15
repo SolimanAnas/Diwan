@@ -25,19 +25,21 @@ export function VerifiedSeal({ className = 'size-4.5' }: { className?: string })
 export function TrustMarks({
   provenance,
   className = '',
+  catalogued = false,
 }: {
   provenance: Pick<Provenance, 'verificationStatus' | 'attributionConfidence'>;
   className?: string;
+  catalogued?: boolean;
 }) {
   const verified = provenance.verificationStatus === 'verified';
   const noteworthy = provenance.attributionConfidence !== 'established';
-  if (!verified && !noteworthy) return null;
+  if (!verified && !catalogued && !noteworthy) return null;
   return (
     <p className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-sm ${className}`}>
-      {verified ? (
+      {verified || catalogued ? (
         <span className="inline-flex items-center gap-1.5 font-semibold text-gilt">
           <VerifiedSeal />
-          {VERIFICATION_LABELS.verified}
+          {verified ? VERIFICATION_LABELS.verified : 'موثّق في ديوان'}
         </span>
       ) : null}
       {noteworthy ? (
