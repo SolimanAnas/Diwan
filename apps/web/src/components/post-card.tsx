@@ -10,6 +10,7 @@ import { PostAudio } from './post-audio';
 import { PostCollapse } from './post-collapse';
 import { PostPoll } from './post-poll';
 import { PostVerse } from './post-verse';
+import { QuotedPost } from './quoted-post';
 import { RichText } from './rich-text';
 import { Verse } from './verse';
 
@@ -54,6 +55,29 @@ export function PostCard({
       }`}
       aria-labelledby={`post-${post.id}-author`}
     >
+      {post.repostedBy ? (
+        <p
+          className="mb-1.5 flex items-center gap-1.5 ps-1 text-sm text-ink-soft"
+          data-testid="reposted-by"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.8}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M4 10V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 14v1a3 3 0 0 1-3 3H5M8 21l-3-3 3-3" />
+          </svg>
+          <Link href={`/u/${post.repostedBy.handle}`} className="hover:underline">
+            {post.repostedBy.gender === 'female' ? 'أعادت نشره' : 'أعاد نشره'}{' '}
+            <bdi>{post.repostedBy.displayName}</bdi>
+          </Link>
+        </p>
+      ) : null}
       <header className="flex items-center gap-2.5">
         <Link
           href={`/u/${post.author.handle}`}
@@ -125,7 +149,7 @@ export function PostCard({
                 // eslint-disable-next-line @next/next/no-img-element -- our own picture route, already shrunk
                 <img
                   src={post.image.url}
-                  alt="صورة مرفقة بالمنشور"
+                  alt={post.image.alt ?? 'صورة مرفقة بالمنشور'}
                   width={post.image.width}
                   height={post.image.height}
                   loading="lazy"
@@ -184,6 +208,12 @@ export function PostCard({
             </div>
           </PostCollapse>
         </div>
+
+        {post.quote ? (
+          <div className="mt-2">
+            <QuotedPost quote={post.quote} />
+          </div>
+        ) : null}
 
         {post.attributionCorrection ? (
           <p className="mb-2 rounded-lg border border-gilt/30 bg-gilt/5 px-3 py-2 text-sm text-ink">

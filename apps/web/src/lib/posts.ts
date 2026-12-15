@@ -15,8 +15,19 @@ import { ATTRIBUTION_EVENTS } from './moderation-attribution';
 import { summarizeLibraryMatches } from './post-library-matches';
 import { encodeCursor, type FeedCursor } from './feed-cursor';
 
-const { posts, profiles, verses, poems, poets, postReactions, savedItems, follows, blocks, mutes } =
-  schema;
+const {
+  posts,
+  profiles,
+  verses,
+  poems,
+  poets,
+  postReactions,
+  savedItems,
+  follows,
+  blocks,
+  mutes,
+  reposts,
+} = schema;
 
 const parent = alias(posts, 'parent_post');
 const parentAuthor = alias(profiles, 'parent_author');
@@ -36,7 +47,7 @@ export interface PostView {
   /** Set when the author changed the post after publishing. */
   editedAt: string | null;
   /** A picture the author attached. */
-  image: { url: string; width: number; height: number } | null;
+  image: { url: string; width: number; height: number; alt: string | null } | null;
   threadRootId: string | null;
   author: {
     userId: string;
@@ -88,7 +99,15 @@ export interface PostView {
   /** The group it was published into, if any. */
   group: { id: string; name: string } | null;
   replyCount: number;
-  viewer: { liked: boolean; saved: boolean; isAuthor: boolean };
+  repostCount: number;
+  /**
+   * A quote post's embedded post. `post` is null when the viewer can no longer see it
+   * (deleted, hidden, or a block between them and its author).
+   */
+  quote: { postId: string; post: PostView | null } | null;
+  /** In a feed of reposts: the reader whose repost put this post here. */
+  repostedBy: { handle: string; displayName: string; gender: 'male' | 'female' | null } | null;
+  viewer: { liked: boolean; saved: boolean; reposted: boolean; isAuthor: boolean };
 }
 
 /** Not deleted, not hidden by moderation, and no block between author and viewer. */
@@ -107,7 +126,32 @@ function notMutedBy(viewerId: string | null): SQL | undefined {
   return sql`NOT EXISTS (SELECT 1 FROM ${mutes} WHERE ${mutes.muterId} = ${viewerId} AND ${mutes.mutedId} = ${posts.authorId})`;
 }
 
-function postSelect(viewerId: string | null) {
+/**
+ * Activity of a post among `actors` (a subquery of user ids): when one of them wrote it or,
+ * later, reposted it. Null when none of them did either.
+ */
+function activityAmong(actors: SQL): SQL<Date | null> {
+  return sql<Date | null>`GREATEST(
+    CASE WHEN ${posts.authorId} IN (${actors}) THEN ${posts.createdAt} END,
+    (SELECT max(r.created_at) FROM ${reposts} AS r WHERE r.post_id = ${posts.id} AND r.user_id IN (${actors}))
+  )`;
+}
+
+/** The latest repost of the row's post by one of `actors`, as a profile column. */
+function latestReposter(
+  actors: SQL,
+  column: 'handle' | 'display_name' | 'gender',
+): SQL<string | null> {
+  return sql<string | null>`(SELECT p.${sql.raw(column)} FROM ${reposts} AS r
+    JOIN ${profiles} AS p ON p.user_id = r.user_id
+    WHERE r.post_id = ${posts.id} AND r.user_id IN (${actors})
+    ORDER BY r.created_at DESC LIMIT 1)`;
+}
+
+/** Never matches: a feed without reposts. */
+const NO_ACTORS = sql`SELECT NULL::text`;
+
+function postSelect(viewerId: string | null, actors: SQL = NO_ACTORS) {
   const viewer = viewerId ?? '';
   return getDb()
     .select({
@@ -135,6 +179,9 @@ function postSelect(viewerId: string | null) {
       imageHeight: sql<
         number | null
       >`(SELECT pi.height FROM post_images AS pi WHERE pi.post_id = "posts"."id" LIMIT 1)`,
+      imageAlt: sql<
+        string | null
+      >`(SELECT pi.alt_text FROM post_images AS pi WHERE pi.post_id = "posts"."id" LIMIT 1)`,
       threadRootId: posts.threadRootId,
       authorId: posts.authorId,
       authorHandle: profiles.handle,
@@ -164,6 +211,16 @@ function postSelect(viewerId: string | null) {
         ),
       liked: sql<boolean>`EXISTS (SELECT 1 FROM ${postReactions} WHERE ${postReactions.postId} = ${posts.id} AND ${postReactions.userId} = ${viewer})`,
       saved: sql<boolean>`EXISTS (SELECT 1 FROM ${savedItems} WHERE ${savedItems.postId} = ${posts.id} AND ${savedItems.userId} = ${viewer})`,
+      repostCount:
+        sql<number>`(SELECT count(*) FROM ${reposts} WHERE ${reposts.postId} = ${posts.id})`.mapWith(
+          Number,
+        ),
+      reposted: sql<boolean>`EXISTS (SELECT 1 FROM ${reposts} WHERE ${reposts.postId} = ${posts.id} AND ${reposts.userId} = ${viewer})`,
+      quotedPostId: posts.quotedPostId,
+      activityAt: activityAmong(actors).mapWith(posts.createdAt),
+      repostedByHandle: latestReposter(actors, 'handle'),
+      repostedByName: latestReposter(actors, 'display_name'),
+      repostedByGender: latestReposter(actors, 'gender'),
     })
     .from(posts)
     .innerJoin(profiles, eq(profiles.userId, posts.authorId))
@@ -208,6 +265,7 @@ function toView(row: PostRow, viewerId: string | null): PostView {
             url: `/api/post-images/${row.imageId}`,
             width: Number(row.imageWidth),
             height: Number(row.imageHeight),
+            alt: row.imageAlt,
           }
         : null,
     threadRootId: row.threadRootId,
@@ -245,12 +303,57 @@ function toView(row: PostRow, viewerId: string | null): PostView {
     poll: null,
     group: null,
     replyCount: row.replyCount,
+    repostCount: row.repostCount,
+    quote: row.quotedPostId ? { postId: row.quotedPostId, post: null } : null,
+    repostedBy: repostedBy(row),
     viewer: {
       liked: Boolean(row.liked),
       saved: Boolean(row.saved),
+      reposted: Boolean(row.reposted),
       isAuthor: viewerId === row.authorId,
     },
   };
+}
+
+/** Set when a repost, not the post itself, is what placed it in the feed. */
+function repostedBy(row: PostRow): PostView['repostedBy'] {
+  // A repost always follows its post, so when one of the feed's readers reposted it, that
+  // repost is its latest activity there.
+  if (!row.repostedByHandle || !row.repostedByName) return null;
+  const gender = row.repostedByGender;
+  return {
+    handle: row.repostedByHandle,
+    displayName: row.repostedByName,
+    gender: gender === 'male' || gender === 'female' ? gender : null,
+  };
+}
+
+/**
+ * Fill in quote posts' embedded posts, as this viewer may see them. One level only: a
+ * quote of a quote shows the inner post without its own embed.
+ */
+async function attachQuotes(views: PostView[], viewerId: string | null): Promise<PostView[]> {
+  const ids = [...new Set(views.flatMap((view) => (view.quote ? [view.quote.postId] : [])))];
+  if (ids.length === 0) return views;
+  const rows = await postSelect(viewerId).where(and(inArray(posts.id, ids), visibleTo(viewerId)));
+  const quoted = new Map(
+    (await attachLibraryMatches(rows.map((row) => toView(row, viewerId)))).map((view) => [
+      view.id,
+      view,
+    ]),
+  );
+  for (const view of views) {
+    if (view.quote) view.quote.post = quoted.get(view.quote.postId) ?? null;
+  }
+  return views;
+}
+
+/** The enrichments every list of posts gets. */
+async function decorate(views: PostView[], viewerId: string | null): Promise<PostView[]> {
+  return attachQuotes(
+    await attachGroups(await attachPolls(await attachLibraryMatches(views), viewerId)),
+    viewerId,
+  );
 }
 
 async function attachLibraryMatches(views: PostView[]): Promise<PostView[]> {
@@ -333,15 +436,56 @@ async function page(
   const shown = rows.slice(0, FEED_PAGE_SIZE);
   const last = shown.at(-1);
   return {
-    posts: await attachGroups(
-      await attachPolls(
-        await attachLibraryMatches(shown.map((row) => toView(row, viewerId))),
-        viewerId,
-      ),
+    posts: await decorate(
+      shown.map((row) => toView(row, viewerId)),
+      viewerId,
     ),
     nextCursor:
       rows.length > FEED_PAGE_SIZE && last
         ? encodeCursor({ createdAt: last.createdAt, id: last.id })
+        : null,
+  };
+}
+
+/**
+ * A feed of what `actors` wrote or reposted, ordered by that activity (a post reposted
+ * today sits with today's posts). Each post appears once, at its latest activity, and the
+ * cursor is (activity, id) so paging stays stable.
+ */
+async function activityPage(
+  viewerId: string | null,
+  actors: SQL,
+  conditions: (SQL | undefined)[],
+  cursor: FeedCursor | null,
+): Promise<PostPage> {
+  const activity = activityAmong(actors);
+  const rows = await postSelect(viewerId, actors)
+    .where(
+      and(
+        visibleTo(viewerId),
+        isNull(posts.replyToId),
+        or(
+          sql`${posts.authorId} IN (${actors})`,
+          sql`EXISTS (SELECT 1 FROM ${reposts} AS r WHERE r.post_id = ${posts.id} AND r.user_id IN (${actors}))`,
+        ),
+        cursor
+          ? sql`(${activity}, ${posts.id}) < (${cursor.createdAt.toISOString()}::timestamptz, ${cursor.id})`
+          : undefined,
+        ...conditions,
+      ),
+    )
+    .orderBy(desc(activity), desc(posts.id))
+    .limit(FEED_PAGE_SIZE + 1);
+  const shown = rows.slice(0, FEED_PAGE_SIZE);
+  const last = shown.at(-1);
+  return {
+    posts: await decorate(
+      shown.map((row) => toView(row, viewerId)),
+      viewerId,
+    ),
+    nextCursor:
+      rows.length > FEED_PAGE_SIZE && last?.activityAt
+        ? encodeCursor({ createdAt: last.activityAt, id: last.id })
         : null,
   };
 }
@@ -351,20 +495,16 @@ export function getDiscoverFeed(viewerId: string | null, cursor: FeedCursor | nu
   return page(viewerId, [isNull(posts.replyToId), notMutedBy(viewerId)], cursor);
 }
 
-/** Top-level posts by people the viewer follows, and the viewer's own. */
+/**
+ * Top-level posts by people the viewer follows and the viewer's own, plus what those people
+ * reposted. A muted followee's posts and reposts both stay out.
+ */
 export function getFollowingFeed(viewerId: string, cursor: FeedCursor | null) {
-  return page(
-    viewerId,
-    [
-      isNull(posts.replyToId),
-      notMutedBy(viewerId),
-      or(
-        eq(posts.authorId, viewerId),
-        sql`${posts.authorId} IN (SELECT ${follows.followeeId} FROM ${follows} WHERE ${follows.followerId} = ${viewerId})`,
-      ),
-    ],
-    cursor,
-  );
+  const actors = sql`SELECT ${follows.followeeId} FROM ${follows}
+    WHERE ${follows.followerId} = ${viewerId}
+      AND ${follows.followeeId} NOT IN (SELECT ${mutes.mutedId} FROM ${mutes} WHERE ${mutes.muterId} = ${viewerId})
+    UNION ALL SELECT ${viewerId}::text`;
+  return activityPage(viewerId, actors, [notMutedBy(viewerId)], cursor);
 }
 
 /** Everyone's recent recordings (إلقاءات), most recent first. */
@@ -411,6 +551,8 @@ export function getProfilePosts(
   cursor: FeedCursor | null,
   tab: ProfileTab = 'all',
 ) {
+  // «All» also carries the reader's reposts, at the time they reposted.
+  if (tab === 'all') return activityPage(viewerId, sql`SELECT ${authorId}::text`, [], cursor);
   return page(
     viewerId,
     [
@@ -430,9 +572,7 @@ export async function getPost(id: string, viewerId: string | null): Promise<Post
     .where(and(eq(posts.id, id), visibleTo(viewerId)))
     .limit(1);
   if (!row) return null;
-  const [view] = await attachGroups(
-    await attachPolls(await attachLibraryMatches([toView(row, viewerId)]), viewerId),
-  );
+  const [view] = await decorate([toView(row, viewerId)], viewerId);
   return view ?? null;
 }
 
@@ -442,8 +582,11 @@ export async function getReplies(rootId: string, viewerId: string | null): Promi
     .where(and(eq(posts.threadRootId, rootId), visibleTo(viewerId)))
     .orderBy(asc(posts.createdAt), asc(posts.id))
     .limit(200);
-  return attachPolls(
-    await attachLibraryMatches(rows.map((row) => toView(row, viewerId))),
+  return attachQuotes(
+    await attachPolls(
+      await attachLibraryMatches(rows.map((row) => toView(row, viewerId))),
+      viewerId,
+    ),
     viewerId,
   );
 }

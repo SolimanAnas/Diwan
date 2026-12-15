@@ -5,11 +5,12 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Dialog, DropdownMenu } from 'radix-ui';
 import { useOptimistic, useState, useTransition } from 'react';
 import { deletePost } from '@/app/actions/posts';
-import { setMute, toggleLike, toggleSavePost } from '@/app/actions/social';
+import { setMute, toggleLike, toggleRepost, toggleSavePost } from '@/app/actions/social';
 import { formatInteger } from '@/lib/format';
 import type { PostView } from '@/lib/posts';
 import { AdminPostDialog, type AdminPostIntent } from './admin-post-dialog';
 import { PostEditor } from './post-editor';
+import { QuoteDialog } from './quote-dialog';
 import { SocialReportDialog } from './social-report-dialog';
 import { Button } from './ui/button';
 
@@ -46,6 +47,17 @@ export function PostActions({
     liked,
     count: current.count + (liked ? 1 : -1),
   }));
+  const [repost, setRepost] = useState({
+    reposted: post.viewer.reposted,
+    count: post.repostCount,
+  });
+  const [optimisticRepost, applyOptimisticRepost] = useOptimistic(
+    repost,
+    (current, reposted: boolean) => ({ reposted, count: current.count + (reposted ? 1 : -1) }),
+  );
+  const [quoting, setQuoting] = useState(false);
+  // One's own posts are already in one's followers' feeds, and a reply belongs to its thread.
+  const canRepost = !post.viewer.isAuthor && !post.replyTo;
   const [saved, setSaved] = useState(post.viewer.saved);
   const [optimisticSaved, applyOptimisticSaved] = useOptimistic(saved, (_c, next: boolean) => next);
   const [reportOpen, setReportOpen] = useState(false);
@@ -60,6 +72,15 @@ export function PostActions({
       const result = await toggleLike(post.id);
       if (result) setLike(result);
       else setNotice('تعذّر تسجيل الإعجاب.');
+    });
+  }
+
+  function onRepost() {
+    startTransition(async () => {
+      applyOptimisticRepost(!optimisticRepost.reposted);
+      const result = await toggleRepost(post.id);
+      if (result) setRepost(result);
+      else setNotice('تعذّرت إعادة النشر.');
     });
   }
 
@@ -140,6 +161,44 @@ export function PostActions({
           </svg>
           {post.replyCount > 0 ? formatInteger(post.replyCount) : null}
         </Link>
+
+        {signedIn ? (
+          <DropdownMenu.Root dir="rtl">
+            <DropdownMenu.Trigger
+              className={`${actionClass} ${optimisticRepost.reposted ? 'text-rubric hover:text-rubric' : ''}`}
+              aria-label={optimisticRepost.reposted ? 'أعدت نشره: خيارات' : 'أعد النشر أو اقتبس'}
+              data-testid="repost-menu"
+            >
+              <svg {...iconProps}>
+                <path d="M4 10V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 14v1a3 3 0 0 1-3 3H5M8 21l-3-3 3-3" />
+              </svg>
+              {optimisticRepost.count > 0 ? formatInteger(optimisticRepost.count) : null}
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                align="start"
+                sideOffset={6}
+                className="z-40 min-w-44 rounded-(--radius-sheet) border border-line bg-surface p-1.5 shadow-lg shadow-ink/10"
+              >
+                {canRepost ? (
+                  <DropdownMenu.Item className={menuItem} onSelect={onRepost}>
+                    {optimisticRepost.reposted ? 'ألغِ إعادة النشر' : 'أعد النشر'}
+                  </DropdownMenu.Item>
+                ) : null}
+                <DropdownMenu.Item className={menuItem} onSelect={() => setQuoting(true)}>
+                  اقتبس
+                </DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+        ) : (
+          <Link href={signInHref} className={actionClass} aria-label="سجّل الدخول لتعيد النشر">
+            <svg {...iconProps}>
+              <path d="M4 10V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 14v1a3 3 0 0 1-3 3H5M8 21l-3-3 3-3" />
+            </svg>
+            {post.repostCount > 0 ? formatInteger(post.repostCount) : null}
+          </Link>
+        )}
 
         {signedIn ? (
           <button
@@ -240,6 +299,10 @@ export function PostActions({
           open={reportOpen}
           onOpenChange={setReportOpen}
         />
+      ) : null}
+
+      {signedIn && quoting ? (
+        <QuoteDialog post={post} open={quoting} onOpenChange={setQuoting} />
       ) : null}
 
       {post.viewer.isAuthor && editing ? (

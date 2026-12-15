@@ -188,4 +188,6 @@ export const notificationKind = pgEnum('notification_kind', [
   'achievement',
   'frame',
   'mention',
+  'repost',
+  'quote',
 ]);

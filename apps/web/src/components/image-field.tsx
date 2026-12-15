@@ -1,5 +1,6 @@
 'use client';
 
+import { IMAGE_ALT_MAX } from '@workspace/db/rules';
 import { useId, useRef, useState } from 'react';
 
 const MAX_SIDE = 1600;
@@ -42,9 +43,12 @@ async function shrink(file: File): Promise<{ blob: Blob; width: number; height: 
  */
 export function ImageField({
   existingUrl,
+  existingAlt,
   onPicked,
 }: {
   existingUrl?: string | null;
+  /** The description the attached picture already has (editing). */
+  existingAlt?: string | null;
   /** Called once a picture is attached. */
   onPicked?: () => void;
 }) {
@@ -116,6 +120,22 @@ export function ImageField({
               <path d="M3 3l10 10M13 3L3 13" strokeWidth="1.8" strokeLinecap="round" />
             </svg>
           </button>
+        </div>
+      ) : null}
+      {preview ? (
+        <div className="max-w-md">
+          <label htmlFor={`${inputId}-alt`} className="block text-sm text-ink-soft">
+            صف الصورة لمن لا يراها (اختياري)
+          </label>
+          <input
+            id={`${inputId}-alt`}
+            name="imageAlt"
+            type="text"
+            maxLength={IMAGE_ALT_MAX}
+            defaultValue={existingAlt ?? ''}
+            placeholder="مثلًا: مخطوطة قديمة لبيت من المعلقات"
+            className="mt-1 block min-h-10 w-full rounded-lg border border-line bg-surface px-3 text-base text-ink placeholder:text-ink-soft/70"
+          />
         </div>
       ) : null}
       <div>

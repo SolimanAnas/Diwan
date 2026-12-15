@@ -5,12 +5,14 @@ const HOUR = 3_600_000;
 
 /**
  * Per-reader ceilings on social actions, far above what a person does by hand.
- * Only adding counts (a like, a save, a follow): undoing one, unblocking and
+ * Only adding counts (a like, a repost, a save, a follow): undoing one, unblocking and
  * blocking are never limited, so a reader can always tidy up or protect themselves.
  * Posting, replies, reports, polls, recordings and duels keep their own limits.
  */
 export const ACTION_LIMITS = {
   like: { max: 300, windowMs: HOUR },
+  /** Lower than likes: a repost lands in every follower's feed. */
+  repost: { max: 100, windowMs: HOUR },
   save: { max: 300, windowMs: HOUR },
   /** Counts every follow, including following again after unfollowing. */
   follow: { max: 100, windowMs: HOUR },

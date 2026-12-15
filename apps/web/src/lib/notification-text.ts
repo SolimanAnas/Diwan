@@ -86,6 +86,18 @@ export function describeNotification(
         href: postHref,
         parts: [{ text: byGender(g, 'ذكرك ', 'ذكرتك ') }, who, { text: ' في منشور:' }, ...quote],
       };
+    case 'repost':
+      if (!who || !postHref) return null;
+      return {
+        href: postHref,
+        parts: [{ text: byGender(g, 'أعاد ', 'أعادت ') }, who, { text: ' نشر منشورك' }, ...quote],
+      };
+    case 'quote':
+      if (!who || !postHref) return null;
+      return {
+        href: postHref,
+        parts: [{ text: byGender(g, 'اقتبس ', 'اقتبست ') }, who, { text: ' منشورك:' }, ...quote],
+      };
     case 'like': {
       if (!who || !postHref) return null;
       const others = Math.max(0, item.likeCount - 1);

@@ -11,6 +11,7 @@ import { unattachedRecording } from '@/lib/audio-access';
 import { getDb } from '@/lib/db';
 import { syncFramesQuietly } from '@/lib/frames-server';
 import { notify } from '@/lib/notifications';
+import { IMAGE_ALT_MAX } from '@workspace/db/rules';
 import { poetryLinesSchema, POSTS_PER_HOUR, postInputSchema } from '@/lib/post-rules';
 import { isBlockedEitherWay } from '@/lib/posts';
 import { RECORDING_XP, RECORDING_XP_DAILY_LIMIT } from '@/lib/recording-points';
@@ -45,6 +46,17 @@ export interface PublishState {
   xpEarned?: number;
   message?: string;
   fieldErrors?: Record<string, string>;
+}
+
+/**
+ * The picture's description: undefined when the form has no such field, null when it is
+ * left empty. Trimmed to the limit rather than refused: it is optional help, not content.
+ */
+function imageAltFrom(formData: FormData): string | null | undefined {
+  const value = formData.get('imageAlt');
+  if (typeof value !== 'string') return undefined;
+  const text = value.replace(/\s+/gu, ' ').trim().slice(0, IMAGE_ALT_MAX);
+  return text || null;
 }
 
 function fail(message: string, fieldErrors?: Record<string, string>): PublishState {
@@ -162,7 +174,32 @@ export async function publishPost(
     groupId = requestedGroup.data;
   }
 
-  const base = { authorId: viewer.user.id, replyToId, threadRootId, groupId };
+  // A quote post: the quoted post must be visible, with no block between the two readers.
+  let quotedPostId: string | null = null;
+  let quotedAuthorId: string | null = null;
+  const requestedQuote = z.uuid().safeParse(formData.get('quotedPostId'));
+  if (requestedQuote.success) {
+    if (replyToId) return fail('لا يمكن الاقتباس داخل رد.');
+    const [quoted] = await db
+      .select({ id: posts.id, authorId: posts.authorId })
+      .from(posts)
+      .where(
+        and(
+          eq(posts.id, requestedQuote.data),
+          isNull(posts.deletedAt),
+          eq(posts.moderationState, 'visible'),
+        ),
+      )
+      .limit(1);
+    if (!quoted) return fail('المنشور الذي تقتبسه لم يعد موجودًا.');
+    if (await isBlockedEitherWay(viewer.user.id, quoted.authorId)) {
+      return fail('لا يمكنك اقتباس هذا المنشور.');
+    }
+    quotedPostId = quoted.id;
+    quotedAuthorId = quoted.authorId;
+  }
+
+  const base = { authorId: viewer.user.id, replyToId, threadRootId, groupId, quotedPostId };
   let values: typeof posts.$inferInsert;
 
   if (input.kind === 'thought') {
@@ -290,6 +327,7 @@ export async function publishPost(
   }
 
   const imageId = input.imageId;
+  const imageAlt = imageAltFrom(formData);
   if (imageId && !(await pendingImage(imageId, viewer.user.id))) {
     return fail('الصورة لم تعد متاحة. ارفعها من جديد.');
   }
@@ -297,7 +335,10 @@ export async function publishPost(
   const created = await db.transaction(async (tx) => {
     const [row] = await tx.insert(posts).values(values).returning({ id: posts.id });
     if (imageId) {
-      await tx.update(postImages).set({ postId: row!.id }).where(eq(postImages.id, imageId));
+      await tx
+        .update(postImages)
+        .set({ postId: row!.id, altText: imageAlt ?? null })
+        .where(eq(postImages.id, imageId));
     }
     if (audioAssetId) {
       // Attached: kept as long as the post (no expiry), heard by others only
@@ -329,11 +370,20 @@ export async function publishPost(
       postId: created!.id,
     });
   }
+  if (quotedAuthorId) {
+    await notify({
+      recipientId: quotedAuthorId,
+      actorId: viewer.user.id,
+      kind: 'quote',
+      postId: created!.id,
+    });
+  }
+  // Readers already told by the reply or quote notification are not told twice.
   await notifyMentions({
     authorId: viewer.user.id,
     postId: created!.id,
     text: values.body ?? null,
-    skip: parentAuthorId ? [parentAuthorId] : [],
+    skip: [parentAuthorId, quotedAuthorId].filter((id): id is string => id !== null),
   });
   await syncFramesQuietly(viewer.user.id);
   return { status: 'published', postId: created!.id, xpEarned };
@@ -477,6 +527,7 @@ export async function editPost(postId: string, formData: FormData): Promise<Edit
 
   const imageId = String(formData.get('imageId') ?? '');
   const removeImage = formData.get('removeImage') === '1';
+  const imageAlt = imageAltFrom(formData);
   if (imageId) {
     if (!z.uuid().safeParse(imageId).success || !(await pendingImage(imageId, viewer.user.id))) {
       return { status: 'error', message: 'الصورة لم تعد متاحة. ارفعها من جديد.' };
@@ -520,6 +571,10 @@ export async function editPost(postId: string, formData: FormData): Promise<Edit
     }
     if (imageId) {
       await tx.update(postImages).set({ postId: post.id }).where(eq(postImages.id, imageId));
+    }
+    // The description field is sent while a picture is shown: kept, new or replaced.
+    if (imageAlt !== undefined && !removeImage) {
+      await tx.update(postImages).set({ altText: imageAlt }).where(eq(postImages.postId, post.id));
     }
     return 'saved';
   });
