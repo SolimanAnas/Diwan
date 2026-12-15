@@ -147,8 +147,8 @@ export function PostCard({
               {post.attribution === 'original'
                 ? ' من نظم صاحبه'
                 : post.claimedPoet
-                  ? `: يذكر الناشر أنه لـ${post.claimedPoet}، ولم نتحقق من ذلك.`
-                  : ': لم نجده في المكتبة.'}
+                  ? `: ينسبه الناشر إلى ${post.claimedPoet}.`
+                  : ': لم نتحقّق من نسبة البيت.'}
             </p>
           )
         ) : null}

@@ -71,14 +71,14 @@ test.describe('social: publishing, following, replies and moderation', () => {
   }) => {
     await signInWithProfile(page, poet.email, poet.handle, 'شاعر الاختبار');
     await publishVerse(page, 'يا ليلة طال فيها السهد والسهر', 'حتى تمنيت أن يأتي بها القمر');
-    await expect(page.getByText('لم نجده في المكتبة، فسيُنشر «غير موثّق».')).toBeVisible();
+    await expect(
+      page.getByText('لم نتحقّق من نسبة البيت. يمكنك نشره بوسم «غير موثّق».'),
+    ).toBeVisible();
     await page.getByLabel('قائله في رأيك (اختياري)').fill('شاعر من الحي');
     await page.getByRole('button', { name: 'انشر', exact: true }).click();
     await expect(page).toHaveURL(/\/posts\//u);
     unverifiedPostUrl = page.url();
-    await expect(
-      page.getByText('يذكر الناشر أنه لـشاعر من الحي، ولم نتحقق من ذلك.', { exact: false }),
-    ).toBeVisible();
+    await expect(page.getByText('ينسبه الناشر إلى شاعر من الحي.', { exact: false })).toBeVisible();
   });
 
   test("a famous verse cannot be published as the reader's own poetry", async ({ page }) => {

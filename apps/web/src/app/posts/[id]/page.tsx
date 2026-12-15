@@ -56,7 +56,12 @@ export default async function PostPage({ params }: PageProps<'/posts/[id]'>) {
       </nav>
 
       <div className="border-b border-line">
-        <PostCard post={post} signedIn={signedIn} linkToPost={false} />
+        <PostCard
+          canModerate={viewer?.user.role === 'admin'}
+          post={post}
+          signedIn={signedIn}
+          linkToPost={false}
+        />
       </div>
 
       <section aria-labelledby="replies-heading" className="mt-8">
@@ -66,7 +71,12 @@ export default async function PostPage({ params }: PageProps<'/posts/[id]'>) {
         {replies.length > 0 ? (
           <div className="divide-y divide-line">
             {replies.map((reply) => (
-              <PostCard key={reply.id} post={reply} signedIn={signedIn} />
+              <PostCard
+                canModerate={viewer?.user.role === 'admin'}
+                key={reply.id}
+                post={reply}
+                signedIn={signedIn}
+              />
             ))}
           </div>
         ) : null}

@@ -255,7 +255,7 @@ async function renderArchive(path, params, status) {
     app.append(h('h1', {}, poem.titleAr || (verses[0] && verses[0].sadr) || 'قصيدة'));
     if (poem.poetName) app.append(h('p', { class: 'meta' }, link('/poets/' + poem.poetSlug, poem.poetName), poem.meterName ? ' — بحر ' + poem.meterName : ''));
     const ol = h('ol', { class: 'verses' }); verses.forEach((v) => ol.append(verse(v))); app.append(ol);
-    app.append(h('p', { class: 'meta' }, 'المصدر: ' + poem.sourceTitle + (poem.sourceLicense ? ' (' + poem.sourceLicense + ')' : '')));
+    app.append(h('p', { class: 'meta' }, 'موثّق في ديوان · الأرشيف الكامل'));
     return;
   }
   if ((m = path.match(/^\\/poets\\/([a-z0-9-]+)$/u))) {

@@ -88,7 +88,7 @@ test('archive poems lay out the available actions without a recordings button', 
             : {
                 poem: {
                   uuid: '00000000-0000-4000-8000-000000000001', slug: '${slug}',
-                  titleAr: 'قصيدة من الأرشيف', completeness: 'full', sourceTitle: 'الأرشيف',
+                  titleAr: 'قصيدة من الأرشيف', completeness: 'full', sourceTitle: 'أرشيف الشعر العربي الكلاسيكي (scrapper_2)',
                 },
                 verses: [{ id: 'v1', position: 1, sourceLine: 1, sadr: 'صدر البيت', ajuz: 'عجز البيت' }],
               };
@@ -99,6 +99,8 @@ test('archive poems lay out the available actions without a recordings button', 
   );
   await page.setViewportSize({ width: 320, height: 780 });
   await page.goto('/poems/' + slug);
+  await expect(page.getByText('موثّق في ديوان · الأرشيف الكامل')).toBeVisible();
+  await expect(page.getByText('scrapper_2')).toHaveCount(0);
   const actions = page.getByRole('group', { name: 'أدوات القصيدة' });
   await expect(actions.locator('button, a')).toHaveCount(3);
   await expect(actions.getByRole('link', { name: 'التسجيلات' })).toHaveCount(0);

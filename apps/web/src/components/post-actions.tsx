@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Dialog, DropdownMenu } from 'radix-ui';
 import { useOptimistic, useState, useTransition } from 'react';
 import { deletePost } from '@/app/actions/posts';
 import { toggleLike, toggleSavePost } from '@/app/actions/social';
 import { formatInteger } from '@/lib/format';
 import type { PostView } from '@/lib/posts';
+import { AdminPostDialog, type AdminPostIntent } from './admin-post-dialog';
 import { PostEditor } from './post-editor';
 import { SocialReportDialog } from './social-report-dialog';
 import { Button } from './ui/button';
@@ -27,7 +28,17 @@ const iconProps = {
 const menuItem =
   'flex min-h-11 cursor-pointer select-none items-center rounded-lg px-3 text-base text-ink outline-none data-[highlighted]:bg-paper';
 
-export function PostActions({ post, signedIn }: { post: PostView; signedIn: boolean }) {
+export function PostActions({
+  post,
+  signedIn,
+  canModerate = false,
+}: {
+  post: PostView;
+  signedIn: boolean;
+  canModerate?: boolean;
+}) {
+  const pathname = usePathname();
+  const [adminIntent, setAdminIntent] = useState<AdminPostIntent | null>(null);
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [like, setLike] = useState({ liked: post.viewer.liked, count: post.likeCount });
@@ -167,6 +178,25 @@ export function PostActions({ post, signedIn }: { post: PostView; signedIn: bool
                     بلّغ عن المنشور
                   </DropdownMenu.Item>
                 )}
+                {canModerate ? (
+                  <>
+                    <DropdownMenu.Separator className="my-1 border-t border-line" />
+                    <DropdownMenu.Item
+                      className={`${menuItem} text-rubric`}
+                      onSelect={() => setAdminIntent('hide_post')}
+                    >
+                      أخفِ المنشور
+                    </DropdownMenu.Item>
+                    {post.kind === 'verse' || post.kind === 'poem' || post.kind === 'recitation' ? (
+                      <DropdownMenu.Item
+                        className={menuItem}
+                        onSelect={() => setAdminIntent('correct_attribution')}
+                      >
+                        {post.attributionCorrection ? 'حدّث تصحيح النسبة' : 'أضف تصحيحًا للنسبة'}
+                      </DropdownMenu.Item>
+                    ) : null}
+                  </>
+                ) : null}
               </DropdownMenu.Content>
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
@@ -187,6 +217,20 @@ export function PostActions({ post, signedIn }: { post: PostView; signedIn: bool
 
       {post.viewer.isAuthor ? (
         <PostEditor post={post} open={editing} onOpenChange={setEditing} />
+      ) : null}
+
+      {canModerate && adminIntent ? (
+        <AdminPostDialog
+          postId={post.id}
+          intent={adminIntent}
+          initialCorrection={post.attributionCorrection}
+          onClose={() => setAdminIntent(null)}
+          onDone={() => {
+            if (adminIntent === 'hide_post' && pathname === `/posts/${post.id}`) {
+              router.replace('/moderation#hidden-posts');
+            }
+          }}
+        />
       ) : null}
 
       <Dialog.Root open={confirmDelete} onOpenChange={setConfirmDelete}>

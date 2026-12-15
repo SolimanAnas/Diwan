@@ -101,7 +101,12 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
         recordable={recordable}
         recordingCount={recordings.posts.length}
         recordings={recordings.posts.map((post) => (
-          <PostCard key={post.id} post={post} signedIn={Boolean(viewer?.profile)} />
+          <PostCard
+            canModerate={viewer?.user.role === 'admin'}
+            key={post.id}
+            post={post}
+            signedIn={Boolean(viewer?.profile)}
+          />
         ))}
         poem={{
           id: poem.id,
@@ -118,7 +123,7 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
             return glosses ? { ...verse, glosses } : verse;
           }),
         }}
-        trust={<TrustMarks provenance={poem.provenance} className="pt-1" />}
+        trust={<TrustMarks catalogued provenance={poem.provenance} className="pt-1" />}
         previousPoem={poem.previousPoem}
         nextPoem={poem.nextPoem}
       >

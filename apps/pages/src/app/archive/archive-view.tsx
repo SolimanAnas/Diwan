@@ -144,10 +144,7 @@ function ArchiveInner({
               {formatCount(verses.length, VERSE_FORMS)}
             </span>
           </div>
-          <p className="text-xs text-ink-soft">
-            المصدر: {poem.sourceTitle} · الحالة:{' '}
-            {poem.verificationStatus === 'verified' ? 'موثّقة' : 'أرشيف تاريخي قيد المراجعة'}
-          </p>
+          <p className="text-xs text-ink-soft">موثّق في ديوان · الأرشيف الكامل</p>
         </header>
 
         <ReadingFontScope baseRem={1.65}>

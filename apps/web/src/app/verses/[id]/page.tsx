@@ -104,7 +104,7 @@ export default async function VersePage({ params }: PageProps<'/verses/[id]'>) {
               </Link>
               {verse.sourceLine !== null ? `، البيت ${formatInteger(verse.sourceLine)}` : ''}
             </p>
-            <TrustMarks provenance={verse.provenance} className="justify-center pt-2" />
+            <TrustMarks catalogued provenance={verse.provenance} className="justify-center pt-2" />
           </figcaption>
         </figure>
       </ReadingFontScope>

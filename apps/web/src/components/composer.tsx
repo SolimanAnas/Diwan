@@ -423,7 +423,7 @@ function VerseFields({
           </fieldset>
         ) : (
           <div className="space-y-3">
-            <p>لم نجده في المكتبة، فسيُنشر «غير موثّق».</p>
+            <p>لم نتحقّق من نسبة البيت. يمكنك نشره بوسم «غير موثّق».</p>
             <ClaimedPoetField />
           </div>
         )}

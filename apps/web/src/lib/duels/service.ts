@@ -39,6 +39,7 @@ import {
 } from '../recordings';
 import { activeRecordingConsent, getAudioStorage } from '../voice';
 import { recite } from './recite';
+import { isBotTurn, libraryTextChoice } from './library-text';
 import { chooseBotVerse } from './bot';
 import { notifyInTransaction } from '../notifications';
 import { ensureActiveSeasonId, settleFinishedDuel } from './settlement';
@@ -82,6 +83,7 @@ export type DuelErrorCode =
   | 'consent_required'
   | 'rate_limited'
   | 'bad_text'
+  | 'library_text_unavailable'
   | 'outdated_engine';
 
 export class DuelError extends Error {
@@ -108,6 +110,7 @@ export const DUEL_ERROR_MESSAGES: Record<DuelErrorCode, string> = {
   consent_required: 'وافق على شروط التسجيل الصوتي أولًا.',
   rate_limited: 'محاولات كثيرة في وقت قصير. انتظر قليلًا ثم أعد المحاولة.',
   bad_text: 'اكتب بيتًا بالعربية (حتى 420 حرفًا).',
+  library_text_unavailable: 'تعذّر اعتماد نصّ المكتبة لهذا الدور. تحقّق من النص مرة أخرى.',
   outdated_engine: 'أُنشئ هذا السجال بإصدار أقدم من القواعد ولا يمكن إكماله.',
 };
 
@@ -730,13 +733,16 @@ async function saveRecognition(
   executor: Db | Tx,
   transcriptId: string,
   suggestion: AttributionSuggestion,
+  confirmedLibraryText = false,
 ): Promise<string> {
   const best = suggestion.decision === 'none' ? null : suggestion.best;
   const [row] = await executor
     .insert(recognitionResults)
     .values({
       transcriptId,
-      matcherVersion: MATCHER_VERSION,
+      matcherVersion: confirmedLibraryText
+        ? `${MATCHER_VERSION}+library-confirmed-1`
+        : MATCHER_VERSION,
       decision: suggestion.decision === 'none' ? 'no_match' : suggestion.decision,
       confidence: Math.min(1, Math.max(0, suggestion.best?.score ?? 0)),
       bestVerseId: best?.verseId ?? null,
@@ -901,8 +907,15 @@ export async function previewText(
     sadr: verse.sadr,
     ajuz: verse.ajuz,
     recognition: verse.recognition,
+    canUseLibraryText: Boolean(libraryTextChoice(state, verse, best)),
     library: best
-      ? { sadr: best.sadr, ajuz: best.ajuz, poetName: best.poetName, poemTitle: best.poemTitle }
+      ? {
+          sadr: best.sadr,
+          ajuz: best.ajuz,
+          poetName: best.poetName,
+          poemTitle: best.poemTitle,
+          verseId: best.verseId,
+        }
       : null,
     problem: verse.firstLetter ? ruleProblem(state, verse) : null,
   };
@@ -913,6 +926,7 @@ export async function submitText(
   duelId: string,
   turnNumber: number,
   text: string,
+  libraryVerseId?: string,
 ): Promise<void> {
   const trimmed = text.trim();
   if (trimmed.length > MAX_VERSE_CHARS || !containsArabic(trimmed) || !firstLetter(trimmed)) {
@@ -924,7 +938,21 @@ export async function submitText(
     .from(duels)
     .where(eq(duels.id, duelId))
     .limit(1);
-  const turn = (duel?.state as DuelState | null)?.turn;
+  const state = duel?.state as DuelState | null | undefined;
+  const turn = state?.turn;
+  if (libraryVerseId) {
+    if (!state || !turn || !isBotTurn(state)) throw new DuelError('wrong_phase');
+    if (turn.number !== turnNumber) throw new DuelError('stale_turn');
+    const [participant] = await db
+      .select({ seat: duelParticipants.seat })
+      .from(duelParticipants)
+      .where(and(eq(duelParticipants.duelId, duelId), eq(duelParticipants.userId, userId)))
+      .limit(1);
+    if (!participant) throw new DuelError('not_found');
+    if (participant.seat !== turn.seat) throw new DuelError('not_your_turn');
+    if (turn.phase !== 'reciting' && turn.phase !== 'confirming')
+      throw new DuelError('wrong_phase');
+  }
   const audioAssetId =
     turn?.number === turnNumber ? (turn.pending?.audioAssetId ?? turn.audioAssetId) : null;
 
@@ -934,6 +962,16 @@ export async function submitText(
     source: audioAssetId ? 'corrected' : 'typed',
     audioAssetId,
   });
+
+  if (libraryVerseId && state) {
+    const best = recitation.suggestion?.best ?? null;
+    const canonical =
+      best?.verseId === libraryVerseId ? libraryTextChoice(state, recitation.verse, best) : null;
+    if (!canonical || !best || !recitation.suggestion)
+      throw new DuelError('library_text_unavailable');
+    recitation.verse = canonical;
+    recitation.suggestion = { ...recitation.suggestion, decision: 'verified' };
+  }
 
   let transcriptId: string | null = null;
   let recognitionId: string | null = null;
@@ -956,7 +994,12 @@ export async function submitText(
       .returning({ id: transcripts.id });
     transcriptId = row!.id;
     if (recitation.suggestion) {
-      recognitionId = await saveRecognition(db, transcriptId, recitation.suggestion);
+      recognitionId = await saveRecognition(
+        db,
+        transcriptId,
+        recitation.suggestion,
+        Boolean(libraryVerseId),
+      );
     }
   }
 

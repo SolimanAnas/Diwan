@@ -325,8 +325,8 @@ export function PoemTasmee({
 
           {engine === 'browser' ? (
             <p className="mt-4 text-xs leading-relaxed text-ink-soft">
-              يستخدم هذا الوضع خدمة التعرّف على الكلام في متصفحك، وفي Chrome يُرسَل الصوت إلى Google
-              لتحويله إلى نص. ولا نحفظ صوتك في ديوان.
+              يحوّل متصفحك إلقاءك إلى كلمات. إذا كنت تستخدم Chrome، يُرسَل صوتك إلى Google لهذا الغرض.
+              ديوان لا يحفظ التسجيل.
             </p>
           ) : (
             <p className="mt-4 text-xs leading-relaxed text-ink-soft">

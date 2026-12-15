@@ -24,13 +24,20 @@ const KIND_LABELS: Record<PostView['kind'], string> = {
 interface PostCardProps {
   post: PostView;
   signedIn: boolean;
+  canModerate?: boolean;
   /** Link the timestamp to the post page (off on the post page itself). */
   linkToPost?: boolean;
   /** Raised, rounded card (the مجلس feed) instead of a flat row. */
   framed?: boolean;
 }
 
-export function PostCard({ post, signedIn, linkToPost = true, framed = false }: PostCardProps) {
+export function PostCard({
+  post,
+  signedIn,
+  canModerate = false,
+  linkToPost = true,
+  framed = false,
+}: PostCardProps) {
   const createdAt = new Date(post.createdAt);
   const time = (
     <time dateTime={post.createdAt} title={createdAt.toISOString()}>
@@ -178,7 +185,13 @@ export function PostCard({ post, signedIn, linkToPost = true, framed = false }: 
           </PostCollapse>
         </div>
 
-        <PostActions post={post} signedIn={signedIn} />
+        {post.attributionCorrection ? (
+          <p className="mb-2 rounded-lg border border-gilt/30 bg-gilt/5 px-3 py-2 text-sm text-ink">
+            <span className="font-semibold">تصحيح من إدارة ديوان: </span>
+            {post.attributionCorrection}
+          </p>
+        ) : null}
+        <PostActions post={post} signedIn={signedIn} canModerate={canModerate} />
       </div>
     </article>
   );

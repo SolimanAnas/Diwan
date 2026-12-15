@@ -208,3 +208,31 @@ pnpm --filter @workspace/db import:scrapper2
 - For separate production databases, run `pnpm --filter @workspace/db import:scrapper2` against the target `DATABASE_URL` or transfer via `pg_dump` / `pg_restore`.
 - `apps/pages` (the static edition) builds only from `packages/db/seed/corpus/*.json` and does not include the `scrapper_2` archive in its build. The archive is offered separately as an opt-in offline download (`diwan.db.gz`, see `docs/static-edition.md`).
 - **Owner decision (2026-12-04):** the archive is published as-is for now, including in the public offline download, **before the source and terms of the scraped transcriptions have been reviewed** against policy rule 3. The archive's poets are classical or modern poets who died before 1956 (2 modern poets have no recorded death year). The source review is still pending and should be recorded here once done.
+
+### What readers see
+
+The reader calls the full archive «الأرشيف الكامل», not by its internal import
+label. «موثّق في ديوان» means a text appears in the library or full archive. An
+exact normalized text match can display this badge in Majlis without endorsing
+a poster's different attribution; differing catalog attributions are shown as
+such. Editorial verification, moderation, rights, and duel eligibility are
+unchanged. Exact Majlis matches are looked up in one read-only query per batch.
+
+### Direct Majlis moderation
+
+Signed-in accounts with the application's `admin` role can hide a post from
+its menu, with a private reason. The hidden-post list in the review page allows
+an admin to restore posts that have not been removed or deleted. A public
+attribution correction is stored apart from the original post and can be
+updated without editing the author's words. The UI does not grant roles or
+provide permanent deletion. All three actions record their actor in the
+existing audit log; no schema or production data changes are needed to ship.
+
+### Confirming a library verse in bot practice
+
+When a complete recitation differs only slightly from a verified library verse, a
+player can explicitly use the library’s text before sending. The server checks
+the original draft against the suggested verse again, including the required
+letter and repeat rules. An accepted library verse counts for two points; keeping
+an unverified draft still counts for one if accepted. This does not change
+head-to-head matches, previously scored turns, or corpus verification.
