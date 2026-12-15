@@ -17,6 +17,7 @@ import { RECORDING_XP, RECORDING_XP_DAILY_LIMIT } from '@/lib/recording-points';
 import { GROUP_ERROR_MESSAGES, groupRole } from '@/lib/groups';
 import { suspendedMessage } from '@/lib/suspension-rules';
 import { activeSuspension } from '@/lib/suspensions';
+import { ACTION_LIMIT_MESSAGE, withinActionLimit } from '@/lib/action-limits';
 import { getViewer } from '@/lib/viewer';
 import { activePublicSharingConsent, getAudioStorage } from '@/lib/voice';
 
@@ -31,6 +32,7 @@ export async function checkAttribution(
   if (!viewer?.profile) return null;
   const parsed = poetryLinesSchema.safeParse([{ sadr, ajuz: ajuz || null }]);
   if (!parsed.success) return null;
+  if (!(await withinActionLimit(viewer.user.id, 'attributionCheck'))) return null;
   return suggestAttribution(parsed.data[0]!);
 }
 
@@ -370,6 +372,9 @@ export async function editPost(postId: string, formData: FormData): Promise<Edit
   if (!viewer?.profile) return { status: 'error', message: 'سجّل الدخول أولًا.' };
   const suspension = await activeSuspension(viewer.user.id);
   if (suspension) return { status: 'error', message: suspendedMessage(suspension.until) };
+  if (!(await withinActionLimit(viewer.user.id, 'editPost'))) {
+    return { status: 'error', message: ACTION_LIMIT_MESSAGE };
+  }
   const db = getDb();
   const [post] = await db
     .select({

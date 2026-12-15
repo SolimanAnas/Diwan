@@ -4,6 +4,7 @@ import { schema } from '@workspace/db';
 import { and, count, eq, gt, isNull, or } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { ACTION_LIMIT_MESSAGE, withinActionLimit } from '@/lib/action-limits';
 import { getDb } from '@/lib/db';
 import { syncFramesQuietly } from '@/lib/frames-server';
 import { notify } from '@/lib/notifications';
@@ -38,6 +39,7 @@ export async function toggleLike(
     .where(and(eq(postReactions.postId, postId), eq(postReactions.userId, viewer.user.id)))
     .returning({ postId: postReactions.postId });
   if (removed.length === 0) {
+    if (!(await withinActionLimit(viewer.user.id, 'like'))) return null;
     await db.insert(postReactions).values({ postId, userId: viewer.user.id }).onConflictDoNothing();
     // Likes on one post gather into a single unread notification.
     await notify({
@@ -66,6 +68,7 @@ export async function toggleSavePost(postId: string): Promise<{ saved: boolean }
     .where(and(eq(savedItems.userId, viewer.user.id), eq(savedItems.postId, postId)))
     .returning({ id: savedItems.id });
   if (removed.length === 0) {
+    if (!(await withinActionLimit(viewer.user.id, 'save'))) return null;
     await db.insert(savedItems).values({ userId: viewer.user.id, postId }).onConflictDoNothing();
   }
   if (removed.length === 0) await syncFramesQuietly(viewer.user.id);
@@ -89,6 +92,7 @@ export async function toggleSaveVerse(verseId: string): Promise<{ saved: boolean
     .where(and(eq(savedItems.userId, viewer.user.id), eq(savedItems.verseId, verseId)))
     .returning({ id: savedItems.id });
   if (removed.length === 0) {
+    if (!(await withinActionLimit(viewer.user.id, 'save'))) return null;
     await db.insert(savedItems).values({ userId: viewer.user.id, verseId }).onConflictDoNothing();
   }
   if (removed.length === 0) await syncFramesQuietly(viewer.user.id);
@@ -111,6 +115,7 @@ export async function toggleSavePoet(poetId: string): Promise<{ saved: boolean }
     .where(and(eq(savedItems.userId, viewer.user.id), eq(savedItems.poetId, poetId)))
     .returning({ id: savedItems.id });
   if (removed.length === 0) {
+    if (!(await withinActionLimit(viewer.user.id, 'save'))) return null;
     await db.insert(savedItems).values({ userId: viewer.user.id, poetId }).onConflictDoNothing();
   }
   if (removed.length === 0) await syncFramesQuietly(viewer.user.id);
@@ -133,6 +138,7 @@ export async function toggleSavePoem(poemId: string): Promise<{ saved: boolean }
     .where(and(eq(savedItems.userId, viewer.user.id), eq(savedItems.poemId, poemId)))
     .returning({ id: savedItems.id });
   if (removed.length === 0) {
+    if (!(await withinActionLimit(viewer.user.id, 'save'))) return null;
     await db.insert(savedItems).values({ userId: viewer.user.id, poemId }).onConflictDoNothing();
   }
   if (removed.length === 0) await syncFramesQuietly(viewer.user.id);
@@ -162,6 +168,10 @@ export async function toggleFollow(targetUserId: string): Promise<FollowResult |
 
   if (await isBlockedEitherWay(viewer.user.id, targetUserId)) {
     return { following: false, message: 'لا يمكنك متابعة هذا الحساب.' };
+  }
+  // Unfollowing deletes the row, so the daily count below cannot see a follow/unfollow loop.
+  if (!(await withinActionLimit(viewer.user.id, 'follow'))) {
+    return { following: false, message: ACTION_LIMIT_MESSAGE };
   }
   const [recent] = await db
     .select({ value: count() })
