@@ -317,7 +317,8 @@ export interface PostPage {
 
 function afterCursor(cursor: FeedCursor | null): SQL | undefined {
   if (!cursor) return undefined;
-  return sql`(${posts.createdAt}, ${posts.id}) < (${cursor.createdAt}, ${cursor.id})`;
+  // As text: the driver does not encode a Date bound outside a typed column.
+  return sql`(${posts.createdAt}, ${posts.id}) < (${cursor.createdAt.toISOString()}::timestamptz, ${cursor.id})`;
 }
 
 async function page(
