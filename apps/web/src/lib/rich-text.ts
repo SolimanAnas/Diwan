@@ -6,13 +6,18 @@
  *   - bullet   (or •)
  *   1. numbered
  *   > quotation
+ *   @handle    (a link to that reader; see `lib/mentions`)
  *
  * It is parsed into a tree and rendered as React elements, never as HTML, so nothing a writer types
  * can inject markup.
  */
 
+import { splitMentions } from './mentions';
+
 export type Inline =
-  { type: 'text'; text: string } | { type: 'bold' | 'italic' | 'strike'; children: Inline[] };
+  | { type: 'text'; text: string }
+  | { type: 'mention'; handle: string }
+  | { type: 'bold' | 'italic' | 'strike'; children: Inline[] };
 
 export type Block =
   | { type: 'paragraph'; children: Inline[] }
@@ -33,7 +38,7 @@ export function parseInline(text: string): Inline[] {
     } else if (part.length > 2 && part.startsWith('*') && part.endsWith('*')) {
       out.push({ type: 'italic', children: parseInline(part.slice(1, -1)) });
     } else {
-      out.push({ type: 'text', text: part });
+      out.push(...splitMentions(part));
     }
   }
   return out;

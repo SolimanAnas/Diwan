@@ -18,6 +18,7 @@ import { GROUP_ERROR_MESSAGES, groupRole } from '@/lib/groups';
 import { suspendedMessage } from '@/lib/suspension-rules';
 import { activeSuspension } from '@/lib/suspensions';
 import { ACTION_LIMIT_MESSAGE, withinActionLimit } from '@/lib/action-limits';
+import { notifyMentions } from '@/lib/mentions-server';
 import { getViewer } from '@/lib/viewer';
 import { activePublicSharingConsent, getAudioStorage } from '@/lib/voice';
 
@@ -327,6 +328,12 @@ export async function publishPost(
       postId: created!.id,
     });
   }
+  await notifyMentions({
+    authorId: viewer.user.id,
+    postId: created!.id,
+    text: values.body ?? null,
+    skip: parentAuthorId ? [parentAuthorId] : [],
+  });
   await syncFramesQuietly(viewer.user.id);
   return { status: 'published', postId: created!.id, xpEarned };
 }
@@ -382,6 +389,7 @@ export async function editPost(postId: string, formData: FormData): Promise<Edit
       kind: posts.kind,
       threadRootId: posts.threadRootId,
       attribution: posts.attribution,
+      body: posts.body,
     })
     .from(posts)
     .where(
@@ -469,5 +477,14 @@ export async function editPost(postId: string, formData: FormData): Promise<Edit
   revalidatePath('/feed');
   revalidatePath(`/posts/${post.threadRootId ?? post.id}`);
   revalidatePath(`/posts/${post.id}`);
+  if (changes.body !== undefined) {
+    // Only readers newly mentioned by the edit are told.
+    await notifyMentions({
+      authorId: viewer.user.id,
+      postId: post.id,
+      text: changes.body,
+      previousText: post.body,
+    });
+  }
   return { status: 'saved' };
 }

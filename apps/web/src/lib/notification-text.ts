@@ -80,6 +80,12 @@ export function describeNotification(
         href: postHref,
         parts: [{ text: byGender(g, 'ردّ ', 'ردّت ') }, who, { text: ' عليك:' }, ...quote],
       };
+    case 'mention':
+      if (!who || !postHref) return null;
+      return {
+        href: postHref,
+        parts: [{ text: byGender(g, 'ذكرك ', 'ذكرتك ') }, who, { text: ' في منشور:' }, ...quote],
+      };
     case 'like': {
       if (!who || !postHref) return null;
       const others = Math.max(0, item.likeCount - 1);

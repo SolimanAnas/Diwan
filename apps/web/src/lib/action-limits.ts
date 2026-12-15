@@ -19,6 +19,8 @@ export const ACTION_LIMITS = {
   attributionCheck: { max: 600, windowMs: HOUR },
   avatar: { max: 10, windowMs: HOUR },
   joinGroup: { max: 60, windowMs: HOUR },
+  /** Handle suggestions while typing a mention. */
+  mentionSearch: { max: 600, windowMs: HOUR },
 } as const satisfies Record<string, { max: number; windowMs: number }>;
 
 export type LimitedAction = keyof typeof ACTION_LIMITS;
