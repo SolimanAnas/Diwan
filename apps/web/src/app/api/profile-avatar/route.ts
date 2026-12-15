@@ -2,6 +2,7 @@ import { schema } from '@workspace/db';
 import { eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
+import { ACTION_LIMIT_MESSAGE, withinActionLimit } from '@/lib/action-limits';
 import { getDb } from '@/lib/db';
 import { isSameOrigin } from '@/lib/http';
 import { sniffImageType } from '@/lib/post-images';
@@ -23,6 +24,9 @@ export async function POST(request: Request) {
   if (!isSameOrigin(request)) return failure('طلب من مصدر غير معروف.', 403);
   const viewer = await getViewer();
   if (!viewer?.profile) return failure('سجّل الدخول أولًا.', 401);
+  if (!(await withinActionLimit(viewer.user.id, 'avatar'))) {
+    return failure(ACTION_LIMIT_MESSAGE, 429);
+  }
 
   if (Number(request.headers.get('content-length') ?? 0) > AVATAR_MAX_BYTES + 32_000) {
     return failure('الصورة كبيرة جدًا.', 413);

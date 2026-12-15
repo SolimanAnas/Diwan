@@ -1,12 +1,32 @@
 import 'server-only';
 import { schema } from '@workspace/db';
-import { and, count, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { avatarUrlFor } from './avatar';
 import { getDb } from './db';
 import type { NotificationReader, NotificationView } from './notification-text';
 
-const { notifications, profiles, posts, blocks, postReactions } = schema;
+const { notifications, profiles, posts, blocks, mutes, postReactions } = schema;
+
+/** Kinds a mute silences. Duel and system notifications still arrive, so a match never stalls. */
+export const MUTABLE_KINDS = [
+  'reply',
+  'like',
+  'follow',
+  'mention',
+] as const satisfies readonly NotificationKind[];
 
 type Db = ReturnType<typeof getDb>;
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
@@ -31,9 +51,33 @@ export interface NewNotification {
 export const NOTIFICATIONS_PAGE_SIZE = 40;
 const READ_RETENTION_MS = 90 * 86_400_000;
 
+/** `recipient:actor` pairs among `items` where the recipient muted the actor. */
+async function mutedPairs(db: Db | Tx, items: readonly NewNotification[]): Promise<Set<string>> {
+  const social = items.filter(
+    (n): n is NewNotification & { actorId: string } =>
+      n.actorId !== null && (MUTABLE_KINDS as readonly string[]).includes(n.kind),
+  );
+  if (social.length === 0) return new Set();
+  const rows = await db
+    .select({ muterId: mutes.muterId, mutedId: mutes.mutedId })
+    .from(mutes)
+    .where(
+      or(...social.map((n) => and(eq(mutes.muterId, n.recipientId), eq(mutes.mutedId, n.actorId)))),
+    );
+  return new Set(rows.map((row) => `${row.muterId}:${row.mutedId}`));
+}
+
 async function insertNotifications(db: Db | Tx, items: readonly NewNotification[]): Promise<void> {
-  // Nobody is told about their own actions.
-  const rows = items.filter((n) => n.recipientId !== n.actorId);
+  const muted = await mutedPairs(db, items);
+  // Nobody is told about their own actions, nor by a reader they muted.
+  const rows = items.filter(
+    (n) =>
+      n.recipientId !== n.actorId &&
+      !(
+        (MUTABLE_KINDS as readonly string[]).includes(n.kind) &&
+        muted.has(`${n.recipientId}:${n.actorId}`)
+      ),
+  );
   for (const n of rows) {
     const values = {
       recipientId: n.recipientId,
@@ -84,7 +128,8 @@ export async function notify(...items: NewNotification[]): Promise<void> {
 
 /**
  * A notification is visible while what it points at still is: its post not deleted or
- * hidden, and no block between the recipient and the actor in either direction.
+ * hidden, no block between the recipient and the actor in either direction, and for social
+ * kinds, an actor the recipient has not muted.
  */
 function visibleTo(userId: string) {
   return and(
@@ -99,6 +144,12 @@ function visibleTo(userId: string) {
       sql`NOT EXISTS (SELECT 1 FROM ${blocks} WHERE
         (${blocks.blockerId} = ${userId} AND ${blocks.blockedId} = ${notifications.actorId}) OR
         (${blocks.blockerId} = ${notifications.actorId} AND ${blocks.blockedId} = ${userId}))`,
+    ),
+    or(
+      isNull(notifications.actorId),
+      notInArray(notifications.kind, [...MUTABLE_KINDS]),
+      sql`NOT EXISTS (SELECT 1 FROM ${mutes} WHERE
+        ${mutes.muterId} = ${userId} AND ${mutes.mutedId} = ${notifications.actorId})`,
     ),
   );
 }

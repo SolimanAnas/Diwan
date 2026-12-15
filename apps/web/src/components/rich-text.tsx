@@ -1,9 +1,22 @@
+import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
 import { parseBlocks, type Block, type Inline } from '@/lib/rich-text';
 
 function renderInline(nodes: Inline[]): ReactNode {
   return nodes.map((node, index) => {
     if (node.type === 'text') return <Fragment key={index}>{node.text}</Fragment>;
+    if (node.type === 'mention') {
+      return (
+        <Link
+          key={index}
+          href={`/u/${node.handle}`}
+          dir="ltr"
+          className="font-medium text-rubric hover:underline"
+        >
+          @{node.handle}
+        </Link>
+      );
+    }
     if (node.type === 'bold') return <strong key={index}>{renderInline(node.children)}</strong>;
     if (node.type === 'italic') return <em key={index}>{renderInline(node.children)}</em>;
     return <s key={index}>{renderInline(node.children)}</s>;

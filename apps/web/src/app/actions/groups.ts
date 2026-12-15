@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { newGroupSchema } from '@/lib/group-rules';
 import { createGroup, GROUP_ERROR_MESSAGES, GroupError, joinGroup, leaveGroup } from '@/lib/groups';
+import { ACTION_LIMIT_MESSAGE, withinActionLimit } from '@/lib/action-limits';
 import { getViewer } from '@/lib/viewer';
 
 export interface NewGroupState {
@@ -45,6 +46,9 @@ export async function setMembershipAction(
   if (!viewer?.profile) return { ok: false, message: 'سجّل الدخول لتنضم.' };
   if (!z.uuid().safeParse(groupId).success)
     return { ok: false, message: GROUP_ERROR_MESSAGES.not_found };
+  if (member && !(await withinActionLimit(viewer.user.id, 'joinGroup'))) {
+    return { ok: false, message: ACTION_LIMIT_MESSAGE };
+  }
   try {
     if (member) await joinGroup(viewer.user.id, groupId);
     else await leaveGroup(viewer.user.id, groupId);

@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Dialog, DropdownMenu } from 'radix-ui';
 import { useOptimistic, useState, useTransition } from 'react';
 import { deletePost } from '@/app/actions/posts';
-import { toggleLike, toggleSavePost } from '@/app/actions/social';
+import { setMute, toggleLike, toggleSavePost } from '@/app/actions/social';
 import { formatInteger } from '@/lib/format';
 import type { PostView } from '@/lib/posts';
 import { AdminPostDialog, type AdminPostIntent } from './admin-post-dialog';
@@ -69,6 +69,18 @@ export function PostActions({
       const result = await toggleSavePost(post.id);
       if (result) setSaved(result.saved);
       else setNotice('تعذّر الحفظ.');
+    });
+  }
+
+  function onMuteAuthor() {
+    startTransition(async () => {
+      const result = await setMute(post.author.userId, true);
+      if (!result) {
+        setNotice('تعذّر الكتم.');
+        return;
+      }
+      setNotice(`كتمت ${post.author.displayName}. ألغِ الكتم من ملفه أو من الإعدادات.`);
+      router.refresh();
     });
   }
 
@@ -174,9 +186,16 @@ export function PostActions({
                     </DropdownMenu.Item>
                   </>
                 ) : (
-                  <DropdownMenu.Item className={menuItem} onSelect={() => setReportOpen(true)}>
-                    بلّغ عن المنشور
-                  </DropdownMenu.Item>
+                  <>
+                    {signedIn ? (
+                      <DropdownMenu.Item className={menuItem} onSelect={onMuteAuthor}>
+                        اكتم {post.author.displayName}
+                      </DropdownMenu.Item>
+                    ) : null}
+                    <DropdownMenu.Item className={menuItem} onSelect={() => setReportOpen(true)}>
+                      بلّغ عن المنشور
+                    </DropdownMenu.Item>
+                  </>
                 )}
                 {canModerate ? (
                   <>
@@ -223,7 +242,7 @@ export function PostActions({
         />
       ) : null}
 
-      {post.viewer.isAuthor ? (
+      {post.viewer.isAuthor && editing ? (
         <PostEditor post={post} open={editing} onOpenChange={setEditing} />
       ) : null}
 

@@ -24,6 +24,7 @@ describe('notification sentences agree in gender', () => {
     expect(text({ kind: 'like' })).toBe('أُعجبت ليلى بمنشورك «خاطرة»');
     expect(text({ kind: 'reply' })).toBe('ردّت ليلى عليك: «خاطرة»');
     expect(text({ kind: 'follow' })).toBe('بدأت ليلى متابعتك');
+    expect(text({ kind: 'mention' })).toBe('ذكرتك ليلى في منشور: «خاطرة»');
     expect(text({ kind: 'duel_joined' })).toBe('قبِلت ليلى دعوتك إلى السجال، والدور عليها');
 
     const qays = { handle: 'qays', displayName: 'قيس', avatarUrl: null, gender: 'male' as const };
@@ -35,6 +36,7 @@ describe('notification sentences agree in gender', () => {
     );
     // Not said: masculine, as Arabic does by default.
     expect(text({ kind: 'follow', actor: { ...qays, gender: null } })).toBe('بدأ قيس متابعتك');
+    expect(text({ kind: 'mention', actor: qays })).toBe('ذكرك قيس في منشور: «خاطرة»');
   });
 
   it('addresses the reader in their gender', () => {

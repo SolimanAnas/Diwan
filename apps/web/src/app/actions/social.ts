@@ -4,6 +4,7 @@ import { schema } from '@workspace/db';
 import { and, count, eq, gt, isNull, or } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { ACTION_LIMIT_MESSAGE, withinActionLimit } from '@/lib/action-limits';
 import { getDb } from '@/lib/db';
 import { syncFramesQuietly } from '@/lib/frames-server';
 import { notify } from '@/lib/notifications';
@@ -11,7 +12,7 @@ import { FOLLOWS_PER_DAY } from '@/lib/post-rules';
 import { isBlockedEitherWay } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
 
-const { posts, postReactions, savedItems, follows, blocks, users } = schema;
+const { posts, postReactions, savedItems, follows, blocks, mutes, users } = schema;
 const uuid = z.uuid();
 const userId = z.string().min(1).max(64);
 
@@ -38,6 +39,7 @@ export async function toggleLike(
     .where(and(eq(postReactions.postId, postId), eq(postReactions.userId, viewer.user.id)))
     .returning({ postId: postReactions.postId });
   if (removed.length === 0) {
+    if (!(await withinActionLimit(viewer.user.id, 'like'))) return null;
     await db.insert(postReactions).values({ postId, userId: viewer.user.id }).onConflictDoNothing();
     // Likes on one post gather into a single unread notification.
     await notify({
@@ -66,6 +68,7 @@ export async function toggleSavePost(postId: string): Promise<{ saved: boolean }
     .where(and(eq(savedItems.userId, viewer.user.id), eq(savedItems.postId, postId)))
     .returning({ id: savedItems.id });
   if (removed.length === 0) {
+    if (!(await withinActionLimit(viewer.user.id, 'save'))) return null;
     await db.insert(savedItems).values({ userId: viewer.user.id, postId }).onConflictDoNothing();
   }
   if (removed.length === 0) await syncFramesQuietly(viewer.user.id);
@@ -89,6 +92,7 @@ export async function toggleSaveVerse(verseId: string): Promise<{ saved: boolean
     .where(and(eq(savedItems.userId, viewer.user.id), eq(savedItems.verseId, verseId)))
     .returning({ id: savedItems.id });
   if (removed.length === 0) {
+    if (!(await withinActionLimit(viewer.user.id, 'save'))) return null;
     await db.insert(savedItems).values({ userId: viewer.user.id, verseId }).onConflictDoNothing();
   }
   if (removed.length === 0) await syncFramesQuietly(viewer.user.id);
@@ -111,6 +115,7 @@ export async function toggleSavePoet(poetId: string): Promise<{ saved: boolean }
     .where(and(eq(savedItems.userId, viewer.user.id), eq(savedItems.poetId, poetId)))
     .returning({ id: savedItems.id });
   if (removed.length === 0) {
+    if (!(await withinActionLimit(viewer.user.id, 'save'))) return null;
     await db.insert(savedItems).values({ userId: viewer.user.id, poetId }).onConflictDoNothing();
   }
   if (removed.length === 0) await syncFramesQuietly(viewer.user.id);
@@ -133,6 +138,7 @@ export async function toggleSavePoem(poemId: string): Promise<{ saved: boolean }
     .where(and(eq(savedItems.userId, viewer.user.id), eq(savedItems.poemId, poemId)))
     .returning({ id: savedItems.id });
   if (removed.length === 0) {
+    if (!(await withinActionLimit(viewer.user.id, 'save'))) return null;
     await db.insert(savedItems).values({ userId: viewer.user.id, poemId }).onConflictDoNothing();
   }
   if (removed.length === 0) await syncFramesQuietly(viewer.user.id);
@@ -162,6 +168,10 @@ export async function toggleFollow(targetUserId: string): Promise<FollowResult |
 
   if (await isBlockedEitherWay(viewer.user.id, targetUserId)) {
     return { following: false, message: 'لا يمكنك متابعة هذا الحساب.' };
+  }
+  // Unfollowing deletes the row, so the daily count below cannot see a follow/unfollow loop.
+  if (!(await withinActionLimit(viewer.user.id, 'follow'))) {
+    return { following: false, message: ACTION_LIMIT_MESSAGE };
   }
   const [recent] = await db
     .select({ value: count() })
@@ -229,4 +239,38 @@ export async function toggleBlock(targetUserId: string): Promise<{ blocked: bool
   });
   revalidatePath('/feed');
   return { blocked: true };
+}
+
+/**
+ * Mute or unmute a reader: their posts leave the viewer's feeds and their replies, likes and
+ * follows stop notifying the viewer. One-way and silent. Setting the same state twice is
+ * harmless, and it is never rate limited.
+ */
+export async function setMute(
+  targetUserId: string,
+  muted: boolean,
+): Promise<{ muted: boolean } | null> {
+  const viewer = await getViewer();
+  if (!viewer?.profile || !userId.safeParse(targetUserId).success) return null;
+  if (targetUserId === viewer.user.id || typeof muted !== 'boolean') return null;
+  const db = getDb();
+  if (muted) {
+    const [target] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, targetUserId))
+      .limit(1);
+    if (!target) return null;
+    await db
+      .insert(mutes)
+      .values({ muterId: viewer.user.id, mutedId: targetUserId })
+      .onConflictDoNothing();
+  } else {
+    await db
+      .delete(mutes)
+      .where(and(eq(mutes.muterId, viewer.user.id), eq(mutes.mutedId, targetUserId)));
+  }
+  revalidatePath('/feed');
+  revalidatePath('/settings');
+  return { muted };
 }

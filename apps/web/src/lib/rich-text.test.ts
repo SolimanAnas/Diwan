@@ -45,3 +45,12 @@ describe('stripFormatting', () => {
     );
   });
 });
+
+describe('mentions in rich text', () => {
+  it('turns @handle into a mention, also inside formatting', () => {
+    expect(parseInline('شكرًا **@layla**')).toEqual([
+      { type: 'text', text: 'شكرًا ' },
+      { type: 'bold', children: [{ type: 'mention', handle: 'layla' }] },
+    ]);
+  });
+});

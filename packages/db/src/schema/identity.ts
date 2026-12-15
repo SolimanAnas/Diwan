@@ -183,6 +183,28 @@ export const blocks = pgTable(
 );
 
 /**
+ * A quiet, one-way mute: the muter stops seeing the muted reader's posts in their feeds and
+ * their social notifications. The muted reader is not told and nothing changes for them.
+ */
+export const mutes = pgTable(
+  'mutes',
+  {
+    muterId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    mutedId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.muterId, t.mutedId] }),
+    index('mutes_muted_idx').on(t.mutedId),
+    check('mutes_not_self', sql`${t.muterId} <> ${t.mutedId}`),
+  ],
+);
+
+/**
  * Explicit, versioned consent. Recording requires an active `audio_recording`
  * consent; publishing a recording also requires `audio_public_sharing`.
  * Revocation is recorded, not deleted, so the history stays auditable.
