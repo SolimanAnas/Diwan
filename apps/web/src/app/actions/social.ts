@@ -12,7 +12,7 @@ import { FOLLOWS_PER_DAY } from '@/lib/post-rules';
 import { isBlockedEitherWay } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
 
-const { posts, postReactions, savedItems, follows, blocks, users } = schema;
+const { posts, postReactions, savedItems, follows, blocks, mutes, users } = schema;
 const uuid = z.uuid();
 const userId = z.string().min(1).max(64);
 
@@ -239,4 +239,38 @@ export async function toggleBlock(targetUserId: string): Promise<{ blocked: bool
   });
   revalidatePath('/feed');
   return { blocked: true };
+}
+
+/**
+ * Mute or unmute a reader: their posts leave the viewer's feeds and their replies, likes and
+ * follows stop notifying the viewer. One-way and silent. Setting the same state twice is
+ * harmless, and it is never rate limited.
+ */
+export async function setMute(
+  targetUserId: string,
+  muted: boolean,
+): Promise<{ muted: boolean } | null> {
+  const viewer = await getViewer();
+  if (!viewer?.profile || !userId.safeParse(targetUserId).success) return null;
+  if (targetUserId === viewer.user.id || typeof muted !== 'boolean') return null;
+  const db = getDb();
+  if (muted) {
+    const [target] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, targetUserId))
+      .limit(1);
+    if (!target) return null;
+    await db
+      .insert(mutes)
+      .values({ muterId: viewer.user.id, mutedId: targetUserId })
+      .onConflictDoNothing();
+  } else {
+    await db
+      .delete(mutes)
+      .where(and(eq(mutes.muterId, viewer.user.id), eq(mutes.mutedId, targetUserId)));
+  }
+  revalidatePath('/feed');
+  revalidatePath('/settings');
+  return { muted };
 }

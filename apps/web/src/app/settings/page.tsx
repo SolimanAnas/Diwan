@@ -9,7 +9,9 @@ import { InstallApp } from '@/components/install-app';
 import { ButtonLink } from '@/components/ui/button';
 import { getDb } from '@/lib/db';
 import { getTaste, getTasteOptions, TASTE_MAX } from '@/lib/taste';
+import { getMutedAccounts } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
+import { MutedAccounts } from './muted-accounts';
 import { activePublicSharingConsent, activeRecordingConsent } from '@/lib/voice';
 import { AppearanceSettings } from './appearance-settings';
 import { ProfileForm } from './profile-form';
@@ -58,10 +60,12 @@ export default async function SettingsPage() {
             .from(schema.profiles)
             .where(eq(schema.profiles.userId, viewer.user.id))
             .limit(1),
-        ]).then(([taste, options, voice, [prefs]]) => ({
+          getMutedAccounts(viewer.user.id),
+        ]).then(([taste, options, voice, [prefs], muted]) => ({
           taste,
           options,
           voice,
+          muted,
           prefs: prefs ?? { gender: null, duelOpponentGender: 'any' as const },
         }))),
       }
@@ -144,6 +148,14 @@ export default async function SettingsPage() {
               recordings={account.voice.recordings}
               retentionDays={AUDIO_RETENTION_DAYS}
             />
+          </SettingsRow>
+          <SettingsRow
+            id="settings-muted"
+            icon="user-circle"
+            title="الحسابات المكتومة"
+            hint="من لا تظهر منشوراتهم في المجلس"
+          >
+            <MutedAccounts initial={account.muted} />
           </SettingsRow>
           <SettingsLink
             href="/my-library"

@@ -171,7 +171,11 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
                         تحدَّ
                       </Link>
                     ) : null}
-                    <ProfileMenu userId={profile.userId} blocked={relationship.viewerBlocked} />
+                    <ProfileMenu
+                      userId={profile.userId}
+                      blocked={relationship.viewerBlocked}
+                      muted={relationship.viewerMuted}
+                    />
                   </>
                 ) : null}
               </div>
@@ -307,6 +311,12 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
         </p>
       ) : (
         <section aria-label="المنشورات" className="mt-6">
+          {relationship.viewerMuted ? (
+            <p className="mb-4 rounded-(--radius-sheet) border border-line bg-surface p-4 text-sm text-ink-soft">
+              كتمت هذا الحساب، فلا تظهر منشوراته في المجلس ولا تصلك إشعاراته، ولا يعلم بذلك. تستطيع
+              إلغاء الكتم من القائمة.
+            </p>
+          ) : null}
           <nav
             aria-label="أقسام الملف"
             className="flex flex-nowrap gap-5 overflow-x-auto border-b border-line"

@@ -89,3 +89,21 @@ describe('social action limits', () => {
     expect(spies.within).not.toHaveBeenCalled();
   });
 });
+
+describe('mute', () => {
+  it('is refused for oneself and for signed-out visitors', async () => {
+    const { setMute } = await import('./social');
+    expect(await setMute('reader', true)).toBeNull();
+    spies.viewer.mockResolvedValue(null);
+    expect(await setMute('someone', true)).toBeNull();
+    expect(spies.db).not.toHaveBeenCalled();
+  });
+
+  it('mutes an existing reader without any rate limit', async () => {
+    const { setMute } = await import('./social');
+    const db = fakeDb();
+    expect(await setMute('poet-reader', true)).toEqual({ muted: true });
+    expect(db.insert).toHaveBeenCalledTimes(1);
+    expect(spies.within).not.toHaveBeenCalled();
+  });
+});

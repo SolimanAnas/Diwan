@@ -15,7 +15,7 @@ import { ATTRIBUTION_EVENTS } from './moderation-attribution';
 import { summarizeLibraryMatches } from './post-library-matches';
 import { encodeCursor, type FeedCursor } from './feed-cursor';
 
-const { posts, profiles, verses, poems, poets, postReactions, savedItems, follows, blocks } =
+const { posts, profiles, verses, poems, poets, postReactions, savedItems, follows, blocks, mutes } =
   schema;
 
 const parent = alias(posts, 'parent_post');
@@ -99,6 +99,12 @@ function visibleTo(viewerId: string | null): SQL {
     base,
     sql`NOT EXISTS (SELECT 1 FROM ${blocks} WHERE (${blocks.blockerId} = ${viewerId} AND ${blocks.blockedId} = ${posts.authorId}) OR (${blocks.blockerId} = ${posts.authorId} AND ${blocks.blockedId} = ${viewerId}))`,
   )!;
+}
+
+/** Leaves out authors the viewer muted. Feeds only: a muted reader's profile and threads stay readable. */
+function notMutedBy(viewerId: string | null): SQL | undefined {
+  if (!viewerId) return undefined;
+  return sql`NOT EXISTS (SELECT 1 FROM ${mutes} WHERE ${mutes.muterId} = ${viewerId} AND ${mutes.mutedId} = ${posts.authorId})`;
 }
 
 function postSelect(viewerId: string | null) {
@@ -341,7 +347,7 @@ async function page(
 
 /** Everyone's recent top-level posts. */
 export function getDiscoverFeed(viewerId: string | null, cursor: FeedCursor | null) {
-  return page(viewerId, [isNull(posts.replyToId)], cursor);
+  return page(viewerId, [isNull(posts.replyToId), notMutedBy(viewerId)], cursor);
 }
 
 /** Top-level posts by people the viewer follows, and the viewer's own. */
@@ -350,6 +356,7 @@ export function getFollowingFeed(viewerId: string, cursor: FeedCursor | null) {
     viewerId,
     [
       isNull(posts.replyToId),
+      notMutedBy(viewerId),
       or(
         eq(posts.authorId, viewerId),
         sql`${posts.authorId} IN (SELECT ${follows.followeeId} FROM ${follows} WHERE ${follows.followerId} = ${viewerId})`,
@@ -361,21 +368,34 @@ export function getFollowingFeed(viewerId: string, cursor: FeedCursor | null) {
 
 /** Everyone's recent recordings (إلقاءات), most recent first. */
 export function getRecordingsFeed(viewerId: string | null, cursor: FeedCursor | null) {
-  return page(viewerId, [isNull(posts.replyToId), eq(posts.kind, 'recitation')], cursor);
+  return page(
+    viewerId,
+    [isNull(posts.replyToId), eq(posts.kind, 'recitation'), notMutedBy(viewerId)],
+    cursor,
+  );
 }
 
 /** Readers' published recordings of one library poem, most recent first. */
 export function getPoemRecordings(poemId: string, viewerId: string | null) {
   return page(
     viewerId,
-    [isNull(posts.replyToId), eq(posts.kind, 'recitation'), eq(posts.poemId, poemId)],
+    [
+      isNull(posts.replyToId),
+      eq(posts.kind, 'recitation'),
+      eq(posts.poemId, poemId),
+      notMutedBy(viewerId),
+    ],
     null,
   );
 }
 
 /** A group's top-level posts, most recent first. */
 export function getGroupPosts(groupId: string, viewerId: string | null, cursor: FeedCursor | null) {
-  return page(viewerId, [isNull(posts.replyToId), eq(posts.groupId, groupId)], cursor);
+  return page(
+    viewerId,
+    [isNull(posts.replyToId), eq(posts.groupId, groupId), notMutedBy(viewerId)],
+    cursor,
+  );
 }
 
 export type ProfileTab = 'all' | 'original' | 'recitations';
@@ -438,6 +458,7 @@ export interface Relationship {
   viewerFollows: boolean;
   viewerBlocked: boolean;
   blockedViewer: boolean;
+  viewerMuted: boolean;
 }
 
 export async function getRelationship(
@@ -453,11 +474,12 @@ export async function getRelationship(
       .select({ value: count() })
       .from(posts)
       .where(and(eq(posts.authorId, userId), isNull(posts.replyToId), visibleTo(null))),
-    db.execute<{ follows: boolean; blocked: boolean; blocked_by: boolean }>(sql`
+    db.execute<{ follows: boolean; blocked: boolean; blocked_by: boolean; muted: boolean }>(sql`
       SELECT
         EXISTS (SELECT 1 FROM ${follows} WHERE ${follows.followerId} = ${viewer} AND ${follows.followeeId} = ${userId}) AS follows,
         EXISTS (SELECT 1 FROM ${blocks} WHERE ${blocks.blockerId} = ${viewer} AND ${blocks.blockedId} = ${userId}) AS blocked,
-        EXISTS (SELECT 1 FROM ${blocks} WHERE ${blocks.blockerId} = ${userId} AND ${blocks.blockedId} = ${viewer}) AS blocked_by
+        EXISTS (SELECT 1 FROM ${blocks} WHERE ${blocks.blockerId} = ${userId} AND ${blocks.blockedId} = ${viewer}) AS blocked_by,
+        EXISTS (SELECT 1 FROM ${mutes} WHERE ${mutes.muterId} = ${viewer} AND ${mutes.mutedId} = ${userId}) AS muted
     `),
   ]);
   return {
@@ -467,7 +489,25 @@ export async function getRelationship(
     viewerFollows: Boolean(flags?.follows),
     viewerBlocked: Boolean(flags?.blocked),
     blockedViewer: Boolean(flags?.blocked_by),
+    viewerMuted: Boolean(flags?.muted),
   };
+}
+
+export interface MutedAccount {
+  userId: string;
+  handle: string;
+  displayName: string;
+}
+
+/** The readers the viewer muted, most recent first, for unmuting from settings. */
+export async function getMutedAccounts(viewerId: string): Promise<MutedAccount[]> {
+  return getDb()
+    .select({ userId: mutes.mutedId, handle: profiles.handle, displayName: profiles.displayName })
+    .from(mutes)
+    .innerJoin(profiles, eq(profiles.userId, mutes.mutedId))
+    .where(eq(mutes.muterId, viewerId))
+    .orderBy(desc(mutes.createdAt))
+    .limit(200);
 }
 
 /** True when either reader has blocked the other. */

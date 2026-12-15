@@ -3,14 +3,22 @@
 import { useRouter } from 'next/navigation';
 import { DropdownMenu } from 'radix-ui';
 import { useState, useTransition } from 'react';
-import { toggleBlock } from '@/app/actions/social';
+import { setMute, toggleBlock } from '@/app/actions/social';
 import { SocialReportDialog } from './social-report-dialog';
 
 const item =
   'flex min-h-11 cursor-pointer select-none items-center rounded-lg px-3 text-base text-ink outline-none data-[highlighted]:bg-paper';
 
-/** Block / unblock and report, for someone else's profile. */
-export function ProfileMenu({ userId, blocked }: { userId: string; blocked: boolean }) {
+/** Mute, block and report, for someone else's profile. */
+export function ProfileMenu({
+  userId,
+  blocked,
+  muted,
+}: {
+  userId: string;
+  blocked: boolean;
+  muted: boolean;
+}) {
   const router = useRouter();
   const [reportOpen, setReportOpen] = useState(false);
   const [, startTransition] = useTransition();
@@ -18,6 +26,13 @@ export function ProfileMenu({ userId, blocked }: { userId: string; blocked: bool
   function onToggleBlock() {
     startTransition(async () => {
       await toggleBlock(userId);
+      router.refresh();
+    });
+  }
+
+  function onToggleMute() {
+    startTransition(async () => {
+      await setMute(userId, !muted);
       router.refresh();
     });
   }
@@ -41,6 +56,11 @@ export function ProfileMenu({ userId, blocked }: { userId: string; blocked: bool
             sideOffset={6}
             className="z-40 min-w-48 rounded-(--radius-sheet) border border-line bg-surface p-1.5 shadow-lg shadow-ink/10"
           >
+            {blocked ? null : (
+              <DropdownMenu.Item className={item} onSelect={onToggleMute}>
+                {muted ? 'ألغِ الكتم' : 'اكتم هذا الحساب'}
+              </DropdownMenu.Item>
+            )}
             <DropdownMenu.Item className={item} onSelect={onToggleBlock}>
               {blocked ? 'ألغِ الحظر' : 'احظر هذا الحساب'}
             </DropdownMenu.Item>
