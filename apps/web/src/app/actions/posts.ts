@@ -2,7 +2,7 @@
 
 import { schema } from '@workspace/db';
 import { MATCHER_VERSION, VERIFIED_THRESHOLD } from '@workspace/matching';
-import { and, count, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { deleteAudio } from '@workspace/recognition/retention';
@@ -18,11 +18,12 @@ import { GROUP_ERROR_MESSAGES, groupRole } from '@/lib/groups';
 import { suspendedMessage } from '@/lib/suspension-rules';
 import { activeSuspension } from '@/lib/suspensions';
 import { ACTION_LIMIT_MESSAGE, withinActionLimit } from '@/lib/action-limits';
+import { ATTRIBUTION_EVENTS } from '@/lib/moderation-attribution';
 import { notifyMentions } from '@/lib/mentions-server';
 import { getViewer } from '@/lib/viewer';
 import { activePublicSharingConsent, getAudioStorage } from '@/lib/voice';
 
-const { audioAssets, posts, postImages, verses, poems, playerDuelStats } = schema;
+const { audioAssets, auditEvents, posts, postImages, verses, poems, playerDuelStats } = schema;
 
 /** Live suggestion while composing a verse post. Signed-in readers only. */
 export async function checkAttribution(
@@ -367,12 +368,8 @@ export interface EditState {
 }
 
 /**
- * Edit one's own post. What can change depends on the kind: a thought's text;
- * the caption of a verse or recitation; the lines and caption of the reader's
- * own poetry. A verse linked to the library keeps its library wording and its
- * attribution (changing the typed verse would need a new match, so that means
- * publishing a new post). The picture can be removed or replaced. Recordings
- * cannot be changed.
+ * Edit one's own post. Changed quotes are matched afresh; a linked library
+ * entry, an editorial correction, or a recording is never rewritten.
  */
 export async function editPost(postId: string, formData: FormData): Promise<EditState> {
   const viewer = await getViewer();
@@ -390,6 +387,7 @@ export async function editPost(postId: string, formData: FormData): Promise<Edit
       threadRootId: posts.threadRootId,
       attribution: posts.attribution,
       body: posts.body,
+      editedAt: posts.editedAt,
     })
     .from(posts)
     .where(
@@ -454,6 +452,26 @@ export async function editPost(postId: string, formData: FormData): Promise<Edit
         }
       }
       changes.poetryLines = parsedLines.data;
+    } else if (post.kind === 'verse' && formData.has('lines')) {
+      let lines: unknown;
+      try {
+        lines = JSON.parse(String(formData.get('lines')));
+      } catch {
+        return { status: 'error', message: 'تعذّر قراءة البيت.' };
+      }
+      const parsed = poetryLinesSchema.safeParse(lines);
+      if (!parsed.success || parsed.data.length !== 1) {
+        return { status: 'error', message: 'اكتب بيتًا واحدًا.' };
+      }
+      const [line] = parsed.data;
+      const suggestion = await suggestAttribution(line!);
+      const match = suggestion.decision === 'verified' ? suggestion.best : null;
+      changes.poetryLines = parsed.data;
+      changes.verseId = match?.verseId ?? null;
+      changes.claimedPoet = null;
+      changes.attribution = match ? 'verified' : 'unverified';
+      changes.matchScore = suggestion.best?.score ?? 0;
+      changes.matcherVersion = MATCHER_VERSION;
     }
   }
 
@@ -465,7 +483,37 @@ export async function editPost(postId: string, formData: FormData): Promise<Edit
     }
   }
 
-  await db.transaction(async (tx) => {
+  const outcome = await db.transaction(async (tx) => {
+    // Lock against public correction changes and do not overwrite a newer edit.
+    const [current] = await tx
+      .select({ id: posts.id })
+      .from(posts)
+      .where(
+        and(
+          eq(posts.id, post.id),
+          eq(posts.authorId, viewer.user.id),
+          isNull(posts.deletedAt),
+          eq(posts.moderationState, 'visible'),
+          post.editedAt ? eq(posts.editedAt, post.editedAt) : isNull(posts.editedAt),
+        ),
+      )
+      .for('update');
+    if (!current) return 'stale';
+    if (post.kind === 'verse' && changes.poetryLines) {
+      const [latest] = await tx
+        .select({ action: auditEvents.action })
+        .from(auditEvents)
+        .where(
+          and(
+            eq(auditEvents.targetType, 'post'),
+            eq(auditEvents.targetId, post.id),
+            inArray(auditEvents.action, [ATTRIBUTION_EVENTS.correct, ATTRIBUTION_EVENTS.withdraw]),
+          ),
+        )
+        .orderBy(desc(auditEvents.id))
+        .limit(1);
+      if (latest?.action === ATTRIBUTION_EVENTS.correct) return 'corrected';
+    }
     await tx.update(posts).set(changes).where(eq(posts.id, post.id));
     if (imageId || removeImage) {
       await tx.delete(postImages).where(eq(postImages.postId, post.id));
@@ -473,7 +521,14 @@ export async function editPost(postId: string, formData: FormData): Promise<Edit
     if (imageId) {
       await tx.update(postImages).set({ postId: post.id }).where(eq(postImages.id, imageId));
     }
+    return 'saved';
   });
+  if (outcome === 'stale') {
+    return { status: 'error', message: 'تغيّر المنشور. حدّث الصفحة وأعد المحاولة.' };
+  }
+  if (outcome === 'corrected') {
+    return { status: 'error', message: 'لا يمكن تعديل بيتٍ عليه تصحيح للنسبة.' };
+  }
   revalidatePath('/feed');
   revalidatePath(`/posts/${post.threadRootId ?? post.id}`);
   revalidatePath(`/posts/${post.id}`);

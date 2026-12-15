@@ -13,14 +13,7 @@ import { FormMessage } from './ui/field';
 const inputClass =
   'block w-full rounded-(--radius-control) border border-line bg-surface px-3 py-2 font-verse text-lg leading-loose text-ink hover:border-ink-soft';
 
-/** Own poetry (written, or recited) can have its lines edited; library-linked verses keep theirs. */
-function editsLines(post: PostView): boolean {
-  return (
-    post.kind === 'original' || (post.kind === 'recitation' && post.attribution === 'original')
-  );
-}
-
-/** Edit one's own post: its text, own poetry lines, and picture. Recordings stay as recorded. */
+/** Edit a post, including its quoted verse or original lines. Audio stays untouched. */
 export function PostEditor({
   post,
   open,
@@ -33,15 +26,29 @@ export function PostEditor({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const quote = post.kind === 'verse' && !post.attributionCorrection;
+  const own =
+    post.kind === 'original' || (post.kind === 'recitation' && post.attribution === 'original');
+  const initialLines =
+    quote && post.verse && post.attribution !== 'unverified'
+      ? [post.verse]
+      : (post.poetryLines ?? []);
   const [lines, setLines] = useState(() =>
-    (post.poetryLines ?? []).map((line) => ({ sadr: line.sadr, ajuz: line.ajuz ?? '' })),
+    initialLines.map(({ sadr, ajuz }) => ({ sadr, ajuz: ajuz ?? '' })),
   );
   const label = post.kind === 'thought' ? 'الخاطرة' : 'التعليق';
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    if (editsLines(post)) {
+    if (
+      own ||
+      (quote &&
+        lines.some(
+          ({ sadr, ajuz }, i) =>
+            sadr !== initialLines[i]?.sadr || ajuz !== (initialLines[i]?.ajuz ?? ''),
+        ))
+    ) {
       data.set(
         'lines',
         JSON.stringify(lines.map((line) => ({ sadr: line.sadr, ajuz: line.ajuz || null }))),
@@ -74,40 +81,55 @@ export function PostEditor({
         >
           <Dialog.Title className="font-verse text-xl font-bold">عدّل المنشور</Dialog.Title>
           <Dialog.Description className="mt-1 text-sm text-ink-soft">
-            {post.verse && post.attribution !== 'unverified'
-              ? 'يبقى البيت بنسبته الموثّقة؛ تعدّل التعليق والصورة.'
-              : 'يظهر على المنشور أنه معدَّل.'}
+            {quote
+              ? 'إذا غيّرت البيت، نبحث عن نسبته من جديد.'
+              : post.kind === 'verse' && post.attributionCorrection
+                ? 'يمكنك تعديل التعليق والصورة. يبقى البيت كما هو لأن عليه تصحيحًا للنسبة.'
+                : 'يظهر على المنشور أنه معدَّل.'}
           </Dialog.Description>
           <form onSubmit={onSubmit} className="mt-4 space-y-4">
-            {editsLines(post) ? (
-              <ol className="space-y-2">
-                {lines.map((line, index) => (
-                  <li key={index} className="grid gap-2 sm:grid-cols-2">
-                    <input
-                      aria-label={`صدر البيت ${index + 1}`}
-                      value={line.sadr}
-                      dir="rtl"
-                      className={inputClass}
-                      onChange={(e) =>
-                        setLines((current) =>
-                          current.map((l, i) => (i === index ? { ...l, sadr: e.target.value } : l)),
-                        )
-                      }
-                    />
-                    <input
-                      aria-label={`عجز البيت ${index + 1}`}
-                      value={line.ajuz}
-                      dir="rtl"
-                      className={inputClass}
-                      onChange={(e) =>
-                        setLines((current) =>
-                          current.map((l, i) => (i === index ? { ...l, ajuz: e.target.value } : l)),
-                        )
-                      }
-                    />
-                  </li>
-                ))}
-              </ol>
+            {quote || own ? (
+              <fieldset className="space-y-2">
+                <legend className="mb-1 text-sm font-medium">{quote ? 'البيت' : 'الأبيات'}</legend>
+                <ol className="space-y-2">
+                  {lines.map((line, index) => (
+                    <li key={index} className="grid gap-2 sm:grid-cols-2">
+                      <label className="min-w-0 space-y-1">
+                        <span className="text-xs text-ink-soft">صدر البيت</span>
+                        <input
+                          aria-label={`صدر البيت ${index + 1}`}
+                          value={line.sadr}
+                          dir="rtl"
+                          className={inputClass}
+                          onChange={(e) =>
+                            setLines((current) =>
+                              current.map((l, i) =>
+                                i === index ? { ...l, sadr: e.target.value } : l,
+                              ),
+                            )
+                          }
+                        />
+                      </label>
+                      <label className="min-w-0 space-y-1">
+                        <span className="text-xs text-ink-soft">عجز البيت (اختياري)</span>
+                        <input
+                          aria-label={`عجز البيت ${index + 1}`}
+                          value={line.ajuz}
+                          dir="rtl"
+                          className={inputClass}
+                          onChange={(e) =>
+                            setLines((current) =>
+                              current.map((l, i) =>
+                                i === index ? { ...l, ajuz: e.target.value } : l,
+                              ),
+                            )
+                          }
+                        />
+                      </label>
+                    </li>
+                  ))}
+                </ol>
+              </fieldset>
             ) : null}
             <div className="space-y-1.5">
               <label htmlFor="post-editor-body" className="text-sm font-medium">

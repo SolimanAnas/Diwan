@@ -238,3 +238,7 @@ the original draft against the suggested verse again, including the required
 letter and repeat rules. An accepted library verse counts for two points; keeping
 an unverified draft still counts for one if accepted. This does not change
 head-to-head matches, previously scored turns, or corpus verification.
+
+### Editing a quoted verse in Majlis
+
+The author can edit both halves of a quoted verse from the post menu. A caption-only edit leaves the source alone. When the verse is replaced, the server matches the new text and clears the prior source and any publisher attribution; a new source is linked only when the matcher can verify it. Public editorial corrections lock the affected verse text, but not its caption or image. Library poem recordings and the underlying corpus are not modified.

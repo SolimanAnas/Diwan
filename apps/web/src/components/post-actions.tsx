@@ -242,7 +242,7 @@ export function PostActions({
         />
       ) : null}
 
-      {post.viewer.isAuthor ? (
+      {post.viewer.isAuthor && editing ? (
         <PostEditor post={post} open={editing} onOpenChange={setEditing} />
       ) : null}
 
