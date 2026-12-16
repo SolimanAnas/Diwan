@@ -58,9 +58,11 @@ test.describe('majlis threads and the team’s post controls', () => {
       email: uniqueEmail(`adm-a-${testInfo.project.name}`),
       handle: handleFor('aa'),
     };
+    // Unique per run, so a retry's post is not confused with the first try's on the review page.
+    const caption = `صورتان من الرحلة ${author.handle}`;
     await signInWithProfile(page, author.email, author.handle, 'صاحب الصور');
     await page.goto('/compose?kind=thought');
-    await page.getByLabel('خاطرتك').fill('صورتان من الرحلة');
+    await page.getByLabel('خاطرتك').fill(caption);
     await page.locator('input[type="file"]').setInputFiles([
       { name: 'one.png', mimeType: 'image/png', buffer: PNG },
       { name: 'two.png', mimeType: 'image/png', buffer: PNG },
@@ -88,20 +90,24 @@ test.describe('majlis threads and the team’s post controls', () => {
       await expect(admin.getByTestId('post-gallery')).toHaveCount(0);
       await expect(admin.locator('main').getByAltText('صورة مرفقة بالمنشور')).toHaveCount(1);
 
+      // The author hears about the edit while the post is still up.
+      await page.goto('/notifications');
+      await expect(page.getByText(/حذف فريق ديوان الصور من منشورك/u)).toBeVisible();
+
       await admin.getByRole('button', { name: 'خيارات أخرى' }).first().click();
       await admin.getByRole('menuitem', { name: 'أزِل المنشور' }).click();
       const remove = admin.getByRole('dialog', { name: 'أزِل المنشور' });
       await remove.getByLabel('السبب (يصل إلى صاحب المنشور)').fill('مخالفة لآداب المجلس');
       await remove.getByRole('button', { name: 'أزِل المنشور' }).click();
       await admin.waitForURL(/\/moderation/u);
-      await expect(admin.getByText('صورتان من الرحلة')).toBeVisible();
+      await expect(admin.getByText(caption)).toBeVisible();
     } finally {
       await setRole(adminEmail, 'user');
       await admin.context().close();
     }
 
+    // Notices about a post that is no longer up are hidden; the removal notice stands alone.
     await page.goto('/notifications');
-    await expect(page.getByText(/حذف فريق ديوان الصور من منشورك/u)).toBeVisible();
     await expect(page.getByText(/أزال فريق ديوان أحد منشوراتك/u)).toBeVisible();
     expect((await page.goto(postUrl))?.status()).toBe(404);
   });
