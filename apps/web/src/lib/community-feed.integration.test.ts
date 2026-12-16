@@ -124,6 +124,68 @@ describe.skipIf(!baseUrl)('community feed (integration)', () => {
     expect(second.posts.some((post) => seen.has(post.id))).toBe(false);
   });
 
+  it('puts a followee’s repost in the following feed, labelled and ordered by the repost', async () => {
+    const reader = await user('المتابِع');
+    const friend = await user('الصديق');
+    const stranger = await user('الغريب');
+    await handle.db.insert(schema.follows).values({ followerId: reader, followeeId: friend });
+    const old = await thought(stranger, 'منشور قديم يستحق');
+    const recent = await thought(friend, 'منشور الصديق');
+    const following = { type: 'feed', tab: 'following' } as const;
+
+    let feed = await posts.getSourcePage(following, reader, null);
+    expect(feed.posts.map((post) => post.id)).not.toContain(old.id);
+
+    const since = { createdAt: recent.createdAt, id: recent.id };
+    await handle.db.insert(schema.reposts).values({ userId: friend, postId: old.id });
+    expect(await posts.countNewerPosts(following, reader, since)).toBe(1);
+
+    feed = await posts.getSourcePage(following, reader, null);
+    expect(feed.posts[0]?.id).toBe(old.id);
+    expect(feed.posts[0]?.repostedBy).toMatchObject({ displayName: 'الصديق', isViewer: false });
+    expect(feed.posts[0]?.repostCount).toBe(1);
+    expect(feed.posts.find((post) => post.id === recent.id)?.repostedBy).toBeNull();
+
+    // The reposter's profile shows it too; the stranger's own post page has no label.
+    const profile = await posts.getSourcePage(
+      { type: 'profile', authorId: friend, tab: 'all' },
+      null,
+      null,
+    );
+    expect(profile.posts[0]?.id).toBe(old.id);
+    const page = await posts.getPost(old.id, friend);
+    expect(page?.repostedBy).toBeNull();
+    expect(page?.viewer.reposted).toBe(true);
+  });
+
+  it('shows the quoted post inside a quote, and a gap once it is gone', async () => {
+    const author = await user('المقتبَس منه');
+    const quoter = await user('المقتبِس');
+    const original = await thought(author, 'الأصل');
+    const [quote] = await handle.db
+      .insert(schema.posts)
+      .values({
+        authorId: quoter,
+        kind: 'thought',
+        attribution: 'original',
+        body: 'تعليقي',
+        quotedPostId: original.id,
+      })
+      .returning({ id: schema.posts.id });
+
+    let view = await posts.getPost(quote!.id, null);
+    expect(view?.quote?.postId).toBe(original.id);
+    expect(view?.quote?.post?.body).toBe('الأصل');
+    expect(view?.quote?.post?.quote).toBeNull();
+
+    await handle.db
+      .update(schema.posts)
+      .set({ deletedAt: new Date() })
+      .where(sql`${schema.posts.id} = ${original.id}`);
+    view = await posts.getPost(quote!.id, null);
+    expect(view?.quote).toMatchObject({ postId: original.id, post: null });
+  });
+
   it('suggests active readers the viewer does not follow, block or mute', async () => {
     const viewer = await user('الزائر');
     const active = await user('النشيط');

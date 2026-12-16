@@ -5,12 +5,14 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Dialog, DropdownMenu } from 'radix-ui';
 import { useOptimistic, useState, useTransition } from 'react';
 import { deletePost } from '@/app/actions/posts';
-import { setMute, toggleLike, toggleSavePost } from '@/app/actions/social';
+import { setMute, toggleLike, toggleRepost, toggleSavePost } from '@/app/actions/social';
 import { formatInteger } from '@/lib/format';
 import { announcePostChange } from '@/lib/post-changes';
 import type { PostView } from '@/lib/posts';
 import { AdminPostDialog, type AdminPostIntent } from './admin-post-dialog';
 import { PostEditor } from './post-editor';
+import { QuoteDialog } from './quote-dialog';
+import { RepostIcon } from './repost-icon';
 import { SocialReportDialog } from './social-report-dialog';
 import { Button } from './ui/button';
 
@@ -20,6 +22,7 @@ const actionClass =
 const tone = {
   like: 'hover:bg-danger/10 hover:text-danger',
   reply: 'hover:bg-action/10 hover:text-action',
+  repost: 'hover:bg-success/10 hover:text-success',
   save: 'hover:bg-gilt/15 hover:text-gilt',
   share: 'hover:bg-success/10 hover:text-success',
   more: 'hover:bg-ink/5 hover:text-ink',
@@ -59,6 +62,20 @@ export function PostActions({
   const [likePulse, setLikePulse] = useState(0);
   const [saved, setSaved] = useState(post.viewer.saved);
   const [optimisticSaved, applyOptimisticSaved] = useOptimistic(saved, (_c, next: boolean) => next);
+  const [repost, setRepost] = useState({
+    reposted: post.viewer.reposted,
+    count: post.repostCount,
+  });
+  const [optimisticRepost, applyOptimisticRepost] = useOptimistic(
+    repost,
+    (current, reposted: boolean) => ({
+      reposted,
+      count: current.count + (reposted ? 1 : -1),
+    }),
+  );
+  const [quoting, setQuoting] = useState(false);
+  // Replies stay inside their conversation: only top-level posts are shared onward.
+  const shareable = !post.replyTo;
   const [reportOpen, setReportOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -72,6 +89,17 @@ export function PostActions({
       const result = await toggleLike(post.id);
       if (result) setLike(result);
       else setNotice('تعذّر تسجيل الإعجاب.');
+    });
+  }
+
+  function onRepost() {
+    startTransition(async () => {
+      applyOptimisticRepost(!optimisticRepost.reposted);
+      const result = await toggleRepost(post.id);
+      if (result) {
+        setRepost(result);
+        setNotice(result.reposted ? 'أعدت نشر المنشور لمتابعيك.' : null);
+      } else setNotice('تعذّرت إعادة النشر.');
     });
   }
 
@@ -168,6 +196,49 @@ export function PostActions({
           </svg>
           {post.replyCount > 0 ? formatInteger(post.replyCount) : null}
         </Link>
+
+        {shareable ? (
+          signedIn ? (
+            <DropdownMenu.Root dir="rtl">
+              <DropdownMenu.Trigger
+                aria-label={
+                  optimisticRepost.reposted ? 'أعدت نشره، خيارات النشر' : 'أعد النشر أو اقتبس'
+                }
+                className={`${actionClass} ${tone.repost} data-[state=open]:bg-success/10 ${
+                  optimisticRepost.reposted ? 'text-success' : ''
+                }`}
+              >
+                <RepostIcon />
+                {optimisticRepost.count > 0 ? formatInteger(optimisticRepost.count) : null}
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  align="center"
+                  sideOffset={6}
+                  className="z-40 min-w-44 rounded-(--radius-sheet) border border-line bg-surface p-1.5 shadow-lg shadow-ink/10"
+                >
+                  {post.viewer.isAuthor ? null : (
+                    <DropdownMenu.Item className={menuItem} onSelect={onRepost}>
+                      {optimisticRepost.reposted ? 'ألغِ إعادة النشر' : 'أعد النشر'}
+                    </DropdownMenu.Item>
+                  )}
+                  <DropdownMenu.Item className={menuItem} onSelect={() => setQuoting(true)}>
+                    اقتبس
+                  </DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+          ) : (
+            <Link
+              href={signInHref}
+              className={`${actionClass} ${tone.repost}`}
+              aria-label="سجّل الدخول لتعيد النشر"
+            >
+              <RepostIcon />
+              {post.repostCount > 0 ? formatInteger(post.repostCount) : null}
+            </Link>
+          )
+        ) : null}
 
         {signedIn ? (
           <button
@@ -276,6 +347,10 @@ export function PostActions({
           open={reportOpen}
           onOpenChange={setReportOpen}
         />
+      ) : null}
+
+      {signedIn && shareable && quoting ? (
+        <QuoteDialog post={post} open={quoting} onOpenChange={setQuoting} />
       ) : null}
 
       {post.viewer.isAuthor && editing ? (

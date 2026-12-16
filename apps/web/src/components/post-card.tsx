@@ -11,6 +11,8 @@ import { PostCollapse } from './post-collapse';
 import { PostGallery } from './post-gallery';
 import { PostPoll } from './post-poll';
 import { PostVerse } from './post-verse';
+import { QuotedPost } from './quoted-post';
+import { RepostIcon } from './repost-icon';
 import { RichText } from './rich-text';
 import { Verse } from './verse';
 
@@ -55,6 +57,21 @@ export function PostCard({
       }`}
       aria-labelledby={`post-${post.id}-author`}
     >
+      {post.repostedBy ? (
+        <p className="mb-1.5 flex items-center gap-1.5 ps-1 text-sm text-ink-soft">
+          <RepostIcon className="size-4" />
+          {post.repostedBy.isViewer ? (
+            'أعدت نشره'
+          ) : (
+            <>
+              <Link href={`/u/${post.repostedBy.handle}`} className="font-medium hover:underline">
+                <bdi>{post.repostedBy.displayName}</bdi>
+              </Link>{' '}
+              {post.repostedBy.feminine ? 'أعادت نشره' : 'أعاد نشره'}
+            </>
+          )}
+        </p>
+      ) : null}
       <header className="flex items-start gap-2.5">
         <Link
           href={`/u/${post.author.handle}`}
@@ -179,6 +196,8 @@ export function PostCard({
               ) : null}
 
               {post.kind !== 'thought' ? <PostAttribution post={post} /> : null}
+
+              {post.quote ? <QuotedPost post={post.quote.post} /> : null}
             </div>
           </PostCollapse>
         </div>

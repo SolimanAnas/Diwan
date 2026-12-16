@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useRef, useState } from 'react';
+import { IMAGE_ALT_MAX } from '@workspace/db/rules';
 import { POST_IMAGES_PER_POST } from '@/lib/post-rules';
 
 const MAX_SIDE = 1600;
@@ -41,6 +42,8 @@ interface Item {
   /** Server id: an uploaded picture, or one the post already has. */
   id: string;
   preview: string;
+  /** What the picture shows, for readers who cannot see it. */
+  alt: string;
 }
 
 /** Upload one picture; resolves to its id, or throws a message for the reader. */
@@ -70,21 +73,27 @@ async function upload(file: File): Promise<{ id: string; preview: string }> {
 /**
  * Attach up to four pictures to a post. Each file is shrunk here and uploaded
  * as soon as it is chosen; the form carries one `imageId` per picture, in
- * order. `existing` lists pictures the post already has (editing): the form
- * also says `imagesChanged=1` once the reader adds or removes one.
+ * order, with its description as `imageAlt:<id>`. `existing` lists pictures the
+ * post already has (editing): the form also says `imagesChanged=1` once the
+ * reader adds, removes or describes one.
  */
 export function ImageField({
   existing = [],
   onPicked,
 }: {
-  existing?: { id: string; url: string }[];
+  existing?: { id: string; url: string; alt?: string | null }[];
   /** Called once a picture is attached. */
   onPicked?: () => void;
 }) {
   const inputId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<Item[]>(() =>
-    existing.map((image) => ({ key: image.id, id: image.id, preview: image.url })),
+    existing.map((image) => ({
+      key: image.id,
+      id: image.id,
+      preview: image.url,
+      alt: image.alt ?? '',
+    })),
   );
   const [changed, setChanged] = useState(false);
   const [busy, setBusy] = useState(0);
@@ -104,7 +113,7 @@ export function ImageField({
       chosen.map(async (file) => {
         try {
           const { id, preview } = await upload(file);
-          setItems((current) => [...current, { key: id, id, preview }]);
+          setItems((current) => [...current, { key: id, id, preview, alt: '' }]);
           setChanged(true);
           onPicked?.();
         } catch (failure) {
@@ -114,6 +123,11 @@ export function ImageField({
         }
       }),
     );
+  }
+
+  function onDescribe(key: string, alt: string) {
+    setItems((current) => current.map((item) => (item.key === key ? { ...item, alt } : item)));
+    setChanged(true);
   }
 
   function onRemove(key: string) {
@@ -134,32 +148,46 @@ export function ImageField({
           aria-label="الصور المرفقة"
         >
           {items.map((item, index) => (
-            <li
-              key={item.key}
-              className={`relative overflow-hidden rounded-(--radius-sheet) border border-line bg-paper ${
-                many ? 'aspect-square' : 'w-fit max-w-full'
-              }`}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- a local preview or our own picture route */}
-              <img
-                src={item.preview}
-                alt={many ? `الصورة المرفقة ${index + 1}` : 'الصورة المرفقة'}
-                className={many ? 'size-full object-cover' : 'max-h-64 w-auto max-w-full'}
-              />
-              <button
-                type="button"
-                onClick={() => onRemove(item.key)}
-                aria-label={many ? `أزل الصورة ${index + 1}` : 'أزل الصورة'}
-                className="absolute end-1.5 top-1.5 grid size-8 place-items-center rounded-full bg-ink/70 text-paper hover:bg-ink"
+            <li key={item.key} className={`space-y-1.5 ${many ? '' : 'w-fit max-w-full'}`}>
+              <div
+                className={`relative overflow-hidden rounded-(--radius-sheet) border border-line bg-paper ${
+                  many ? 'aspect-square' : ''
+                }`}
               >
-                <svg
-                  viewBox="0 0 16 16"
-                  aria-hidden="true"
-                  className="size-3.5 fill-none stroke-current"
+                {/* eslint-disable-next-line @next/next/no-img-element -- a local preview or our own picture route */}
+                <img
+                  src={item.preview}
+                  alt={many ? `الصورة المرفقة ${index + 1}` : 'الصورة المرفقة'}
+                  className={many ? 'size-full object-cover' : 'max-h-64 w-auto max-w-full'}
+                />
+                <button
+                  type="button"
+                  onClick={() => onRemove(item.key)}
+                  aria-label={many ? `أزل الصورة ${index + 1}` : 'أزل الصورة'}
+                  className="absolute end-1.5 top-1.5 grid size-8 place-items-center rounded-full bg-ink/70 text-paper hover:bg-ink"
                 >
-                  <path d="M3 3l10 10M13 3L3 13" strokeWidth="1.8" strokeLinecap="round" />
-                </svg>
-              </button>
+                  <svg
+                    viewBox="0 0 16 16"
+                    aria-hidden="true"
+                    className="size-3.5 fill-none stroke-current"
+                  >
+                    <path d="M3 3l10 10M13 3L3 13" strokeWidth="1.8" strokeLinecap="round" />
+                  </svg>
+                </button>
+              </div>
+              <input
+                type="text"
+                name={`imageAlt:${item.id}`}
+                value={item.alt}
+                onChange={(event) => onDescribe(item.key, event.target.value)}
+                maxLength={IMAGE_ALT_MAX}
+                dir="auto"
+                placeholder="صِف الصورة (اختياري)"
+                aria-label={many ? `وصف الصورة ${index + 1}` : 'وصف الصورة'}
+                className={`block min-h-9 w-full max-w-full rounded-lg border border-line bg-surface px-2.5 text-sm placeholder:text-ink-soft/80 focus-visible:outline-2 focus-visible:outline-focus ${
+                  many ? '' : 'min-w-60'
+                }`}
+              />
             </li>
           ))}
         </ul>

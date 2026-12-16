@@ -2,6 +2,7 @@ import { containsArabic } from '@workspace/arabic';
 import {
   CLAIMED_POET_MAX,
   HEMISTICH_MAX,
+  IMAGE_ALT_MAX,
   POETRY_LINES_MAX,
   POST_BODY_MAX,
 } from '@workspace/db/rules';
@@ -122,6 +123,34 @@ export function parseImageIds(
   return parsed.success
     ? { ok: true, ids: parsed.data }
     : { ok: false, message: parsed.error.issues[0]?.message ?? 'تعذّرت قراءة الصور.' };
+}
+
+/**
+ * A picture's description (alt text) as a form sends it (`imageAlt:<id>`): cleaned,
+ * null when empty, and refused past {@link IMAGE_ALT_MAX} characters.
+ */
+export function parseImageAlt(
+  value: unknown,
+): { ok: true; alt: string | null } | { ok: false; message: string } {
+  const alt = typeof value === 'string' ? clean(value) : '';
+  if ([...alt].length > IMAGE_ALT_MAX) {
+    return { ok: false, message: `وصف الصورة أطول من ${IMAGE_ALT_MAX} حرف.` };
+  }
+  return { ok: true, alt: alt || null };
+}
+
+/** The descriptions of a post's pictures, keyed by picture id. */
+export function parseImageAlts(
+  ids: readonly string[],
+  read: (name: string) => unknown,
+): { ok: true; alts: Map<string, string | null> } | { ok: false; message: string } {
+  const alts = new Map<string, string | null>();
+  for (const id of ids) {
+    const parsed = parseImageAlt(read(`imageAlt:${id}`));
+    if (!parsed.ok) return parsed;
+    alts.set(id, parsed.alt);
+  }
+  return { ok: true, alts };
 }
 
 /** Posts (including replies) one reader may publish per hour. */

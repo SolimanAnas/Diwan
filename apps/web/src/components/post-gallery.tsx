@@ -7,7 +7,9 @@ import type { PostImageView } from '@/lib/posts';
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const arabicNumber = (n: number) => String(n).replace(/\d/gu, (d) => ARABIC_DIGITS[Number(d)]!);
 
-function altFor(index: number, total: number) {
+/** The author's description when they wrote one, otherwise where the picture sits. */
+function altFor(image: PostImageView, index: number, total: number) {
+  if (image.alt) return image.alt;
   return total > 1
     ? `صورة مرفقة بالمنشور ${arabicNumber(index + 1)} من ${arabicNumber(total)}`
     : 'صورة مرفقة بالمنشور';
@@ -90,7 +92,7 @@ export function PostGallery({ images }: { images: PostImageView[] }) {
           {/* eslint-disable-next-line @next/next/no-img-element -- our own picture route, already shrunk */}
           <img
             src={images[0]!.url}
-            alt={altFor(0, 1)}
+            alt={altFor(images[0]!, 0, 1)}
             width={images[0]!.width}
             height={images[0]!.height}
             loading="lazy"
@@ -119,7 +121,7 @@ export function PostGallery({ images }: { images: PostImageView[] }) {
               {/* eslint-disable-next-line @next/next/no-img-element -- our own picture route, already shrunk */}
               <img
                 src={image.url}
-                alt={altFor(at, total)}
+                alt={altFor(image, at, total)}
                 width={image.width}
                 height={image.height}
                 loading="lazy"
@@ -174,7 +176,7 @@ export function PostGallery({ images }: { images: PostImageView[] }) {
               <img
                 key={current.id}
                 src={current.url}
-                alt={altFor(index, total)}
+                alt={altFor(current, index, total)}
                 width={current.width}
                 height={current.height}
                 className="max-h-full max-w-full rounded-lg object-contain shadow-2xl"

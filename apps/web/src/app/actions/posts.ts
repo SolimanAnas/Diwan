@@ -24,6 +24,7 @@ import { getDb } from '@/lib/db';
 import { syncFramesQuietly } from '@/lib/frames-server';
 import { notify } from '@/lib/notifications';
 import {
+  parseImageAlts,
   parseImageIds,
   poetryLinesSchema,
   POSTS_PER_HOUR,
@@ -322,13 +323,39 @@ export async function publishPost(
   if (!(await usableImages(imageIds, viewer.user.id))) {
     return fail('إحدى الصور لم تعد متاحة. ارفعها من جديد.');
   }
+  const alts = parseImageAlts(imageIds, (name) => formData.get(name));
+  if (!alts.ok) return fail(alts.message);
+
+  // A quote post: someone else's top-level post, shown beneath this one.
+  let quotedAuthorId: string | null = null;
+  const requestedQuote = z.uuid().safeParse(formData.get('quotedPostId'));
+  if (requestedQuote.success && !replyToId) {
+    const [quoted] = await db
+      .select({ id: posts.id, authorId: posts.authorId })
+      .from(posts)
+      .where(
+        and(
+          eq(posts.id, requestedQuote.data),
+          isNull(posts.replyToId),
+          isNull(posts.deletedAt),
+          eq(posts.moderationState, 'visible'),
+        ),
+      )
+      .limit(1);
+    if (!quoted) return fail('المنشور الذي تقتبسه لم يعد موجودًا.');
+    if (await isBlockedEitherWay(viewer.user.id, quoted.authorId)) {
+      return fail('لا يمكنك اقتباس هذا المنشور.');
+    }
+    values.quotedPostId = quoted.id;
+    quotedAuthorId = quoted.authorId;
+  }
 
   const created = await db.transaction(async (tx) => {
     const [row] = await tx.insert(posts).values(values).returning({ id: posts.id });
     for (const [position, imageId] of imageIds.entries()) {
       await tx
         .update(postImages)
-        .set({ postId: row!.id, position })
+        .set({ postId: row!.id, position, altText: alts.alts.get(imageId) ?? null })
         .where(eq(postImages.id, imageId));
     }
     if (audioAssetId) {
@@ -361,11 +388,19 @@ export async function publishPost(
       postId: created!.id,
     });
   }
+  if (quotedAuthorId) {
+    await notify({
+      recipientId: quotedAuthorId,
+      actorId: viewer.user.id,
+      kind: 'quote',
+      postId: created!.id,
+    });
+  }
   await notifyMentions({
     authorId: viewer.user.id,
     postId: created!.id,
     text: values.body ?? null,
-    skip: parentAuthorId ? [parentAuthorId] : [],
+    skip: [parentAuthorId, quotedAuthorId].filter((id): id is string => Boolean(id)),
   });
   await syncFramesQuietly(viewer.user.id);
   return { status: 'published', postId: created!.id, xpEarned };
@@ -515,6 +550,8 @@ export async function editPost(postId: string, formData: FormData): Promise<Edit
   if (!(await usableImages(imageIds, viewer.user.id, post.id))) {
     return { status: 'error', message: 'إحدى الصور لم تعد متاحة. ارفعها من جديد.' };
   }
+  const alts = parseImageAlts(imageIds, (name) => formData.get(name));
+  if (!alts.ok) return { status: 'error', message: alts.message };
 
   const outcome = await db.transaction(async (tx) => {
     // Lock against public correction changes and do not overwrite a newer edit.
@@ -556,7 +593,7 @@ export async function editPost(postId: string, formData: FormData): Promise<Edit
       for (const [position, imageId] of imageIds.entries()) {
         await tx
           .update(postImages)
-          .set({ postId: post.id, position })
+          .set({ postId: post.id, position, altText: alts.alts.get(imageId) ?? null })
           .where(eq(postImages.id, imageId));
       }
     }
