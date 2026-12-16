@@ -145,7 +145,7 @@ export function PostEditor({
                 className="block w-full rounded-(--radius-control) border border-line bg-surface px-3 py-2 text-base leading-relaxed text-ink hover:border-ink-soft"
               />
             </div>
-            <ImageField existingUrl={post.image?.url} />
+            <ImageField existing={post.images} />
             {error ? <FormMessage tone="error">{error}</FormMessage> : null}
             <div className="flex flex-wrap gap-3">
               <Button type="submit" disabled={pending}>

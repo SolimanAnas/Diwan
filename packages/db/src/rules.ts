@@ -8,6 +8,8 @@ export const HANDLE_PATTERN = '^[a-z0-9_]{3,20}$';
 export const DISPLAY_NAME_MAX = 50;
 export const BIO_MAX = 280;
 export const POST_BODY_MAX = 4000;
+/** A picture's description for readers who cannot see it. */
+export const IMAGE_ALT_MAX = 300;
 
 /**
  * Avatar frames (أوسمة), in display order. Earned ones are stored per reader; a reader

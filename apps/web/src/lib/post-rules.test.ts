@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { poetryLinesSchema, postInputSchema } from './post-rules';
+import {
+  parseImageIds,
+  poetryLinesSchema,
+  POST_IMAGES_PER_POST,
+  postInputSchema,
+} from './post-rules';
 
 describe('poetryLinesSchema', () => {
   it('drops empty lines, trims, and keeps single-line verses', () => {
@@ -40,7 +45,6 @@ describe('postInputSchema', () => {
       kind: 'thought',
       body: 'خاطرة',
       replyToId: null,
-      imageId: null,
     });
     expect(postInputSchema.safeParse({ kind: 'thought', body: '  ', replyToId: '' }).success).toBe(
       false,
@@ -98,5 +102,21 @@ describe('postInputSchema', () => {
     expect(
       postInputSchema.safeParse({ kind: 'thought', body: 'x', replyToId: 'not-a-uuid' }).success,
     ).toBe(false);
+  });
+});
+
+describe('parseImageIds', () => {
+  const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+  it('keeps order and ignores empty entries', () => {
+    expect(parseImageIds(['', id(2), id(1), ''])).toEqual({ ok: true, ids: [id(2), id(1)] });
+    expect(parseImageIds([])).toEqual({ ok: true, ids: [] });
+  });
+
+  it('rejects too many, duplicated or malformed ids', () => {
+    const many = Array.from({ length: POST_IMAGES_PER_POST + 1 }, (_, i) => id(i + 1));
+    expect(parseImageIds(many).ok).toBe(false);
+    expect(parseImageIds([id(1), id(1)]).ok).toBe(false);
+    expect(parseImageIds(['not-an-id']).ok).toBe(false);
   });
 });
