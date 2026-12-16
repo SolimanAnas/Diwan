@@ -104,7 +104,7 @@ export function PostCard({
             {post.group ? (
               <Link
                 href={`/groups/${post.group.id}`}
-                className="inline-flex items-center rounded-full border border-line/70 bg-paper/75 px-2.5 py-0.5 text-xs wrap-anywhere text-ink-soft transition-colors hover:border-ink-soft hover:text-ink"
+                className="inline-block rounded-full border border-line/70 bg-paper/75 px-2.5 py-0.5 text-xs wrap-anywhere text-ink-soft transition-colors hover:border-ink-soft hover:text-ink"
                 data-testid="post-group"
               >
                 في «<bdi>{post.group.name}</bdi>»
