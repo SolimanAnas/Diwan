@@ -119,4 +119,31 @@ test.describe('majlis feed: gallery, endless list, sidebar', () => {
       await expect(sidebar).toBeHidden();
     }
   });
+
+  test('each half of a long verse stays on one line', async ({ page }, testInfo) => {
+    const stamp = Date.now().toString(36);
+    await signInWithProfile(
+      page,
+      uniqueEmail(`verse-fit-${testInfo.project.name}`),
+      `v${testInfo.project.name.slice(0, 1)}_${stamp}`,
+      'ناظم الطوال',
+    );
+
+    await page.goto('/compose?kind=verse');
+    await page.getByLabel('صدر البيت', { exact: true }).fill('وَفي الأَرْضِ مَنْأًى لِلْكَرِيمِ عَنِ الأَذَى');
+    await page.getByLabel('عجز البيت', { exact: true }).fill('وَفِيهَا لِمَنْ خَافَ القِلَى مُتَعَزَّلُ');
+    await page.getByRole('button', { name: 'انشر', exact: true }).click();
+    await page.waitForURL(/\/posts\//u);
+
+    for (const half of ['.verse-post .verse-sadr', '.verse-post .verse-ajuz']) {
+      const lines = await page
+        .locator(half)
+        .first()
+        .evaluate((element) => {
+          const style = getComputedStyle(element);
+          return element.getBoundingClientRect().height / parseFloat(style.lineHeight);
+        });
+      expect(lines).toBeLessThan(1.5);
+    }
+  });
 });

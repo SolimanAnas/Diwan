@@ -1126,20 +1126,48 @@ body:has(.home-hero) .site-header,
 }
 
 /* A verse in a post: Amiri, large, centred, the focus of the card. */
+.verse-post-box {
+  container: post-verse / inline-size;
+}
+/*
+ * Starts large and steps down with the box's width, so a typical hemistich fits on
+ * one line before any script runs; PostVerse then fits the longest one exactly.
+ */
 .verse-post {
-  font-size: clamp(1.4rem, 6vw, calc(var(--verse-size) * 0.8));
+  font-size: clamp(1.05rem, calc(6.6cqi * var(--verse-ratio)), calc(var(--verse-size) * 0.9));
   font-weight: 700;
-  line-height: 1.8;
+  line-height: 1.85;
   text-align: center;
 }
 .verse-post .verse-line {
   justify-items: center;
+  row-gap: 0.15em;
 }
 .verse-post .verse-sadr,
 .verse-post .verse-ajuz {
   justify-self: center;
   text-align: center;
   padding-inline: 0;
+}
+[data-fit='measure'] .verse-post .verse-hemistich,
+[data-fit='line'] .verse-post .verse-hemistich {
+  white-space: nowrap;
+}
+/* Stacked, a small gilt diamond marks where the صدر ends and the عجز begins. */
+.verse-post .verse-gutter {
+  display: block;
+  justify-self: center;
+  width: 0.22em;
+  height: 0.22em;
+  rotate: 45deg;
+  background-color: var(--color-gilt);
+  opacity: 0.55;
+}
+@container verse (min-width: 40rem) {
+  .verse-post .verse-gutter {
+    opacity: 1;
+    background-color: var(--color-rubric);
+  }
 }
 
 /* The writing page: a parchment frame as the poetry editor, two lines joined by one divider. */
