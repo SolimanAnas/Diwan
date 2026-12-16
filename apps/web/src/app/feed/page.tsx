@@ -10,7 +10,12 @@ import { OfflineSnapshot } from '@/components/offline-snapshot';
 import { FeedList } from '@/components/feed-list';
 import { ButtonLink, buttonClass } from '@/components/ui/button';
 import { avatarUrlFor } from '@/lib/avatar';
-import { getActiveGroups, getSuggestedReaders } from '@/lib/community';
+import {
+  getActiveGroups,
+  getSuggestedReaders,
+  getTrendingPoets,
+  getTrendingVerses,
+} from '@/lib/community';
 import { decodeCursor } from '@/lib/feed-cursor';
 import { getSourcePage, type FeedTab } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
@@ -113,10 +118,12 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
   const cursor = decodeCursor(typeof params.cursor === 'string' ? params.cursor : null);
 
   const viewerId = viewer?.user.id ?? null;
-  const [feed, readers, activeGroups] = await Promise.all([
+  const [feed, readers, activeGroups, trendingVerses, trendingPoets] = await Promise.all([
     getSourcePage({ type: 'feed', tab }, viewerId, cursor),
     getSuggestedReaders(viewerId),
     getActiveGroups(),
+    getTrendingVerses(viewerId),
+    getTrendingPoets(viewerId),
   ]);
   const top = feed.posts[0];
   // New posts can only appear above the first page, and one's own are already known.
@@ -308,7 +315,13 @@ export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
         </div>
         <aside aria-label="من المجلس" className="hidden lg:block lg:py-3">
           <div className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain pb-6 [scrollbar-width:thin]">
-            <CommunitySidebar readers={readers} groups={activeGroups} signedIn={signedIn} />
+            <CommunitySidebar
+              readers={readers}
+              groups={activeGroups}
+              signedIn={signedIn}
+              trendingVerses={trendingVerses}
+              trendingPoets={trendingPoets}
+            />
           </div>
         </aside>
       </div>
