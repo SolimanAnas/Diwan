@@ -65,10 +65,11 @@ test.describe('majlis threads and the team’s post controls', () => {
       { name: 'one.png', mimeType: 'image/png', buffer: PNG },
       { name: 'two.png', mimeType: 'image/png', buffer: PNG },
     ]);
+    await expect(page.getByAltText('الصورة المرفقة 2')).toBeVisible();
     await page.getByRole('button', { name: 'انشر', exact: true }).click();
     await page.waitForURL(/\/posts\//u);
     const postUrl = page.url();
-    await expect(page.getByTestId('post-gallery')).toBeVisible();
+    await expect(page.getByTestId('post-gallery').first().locator('img')).toHaveCount(2);
 
     const admin = await browser.newPage(testInfo.project.use as BrowserContextOptions);
     const adminEmail = uniqueEmail(`adm-t-${testInfo.project.name}`);
