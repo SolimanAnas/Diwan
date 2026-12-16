@@ -112,6 +112,9 @@ export function PostCard({
                 time
               )}
               {post.editedAt ? <span> · معدَّل</span> : null}
+              {post.editedByTeam ? (
+                <span data-testid="edited-by-team"> · عدّلته إدارة ديوان</span>
+              ) : null}
             </span>
             <span className="rounded-full border border-line/70 bg-paper/75 px-2 py-px text-xs">
               {post.kind === 'recitation' && post.attribution === 'original'

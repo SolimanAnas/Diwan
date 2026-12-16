@@ -220,15 +220,30 @@ unchanged. Exact Majlis matches are looked up in one read-only query per batch.
 
 ### Direct Majlis moderation
 
-Signed-in accounts with the application's `admin` role can hide a post from
-its menu, with a private reason. The hidden-post list in the review page allows
-an admin to restore posts that have not been removed or deleted, including
-older hidden posts without a recorded reason. A public attribution correction
-can be updated or withdrawn without editing the author's words. Withdrawal
-hides the correction from readers and appends a private audit event rather
-than deleting the older entry. The UI does not grant roles or provide
-permanent deletion. No schema migration or production data operation is
-needed to ship these controls.
+Signed-in accounts with the application's `admin` role act on posts from the
+post's menu. Every action needs a reason, is written to the audit log, and
+(except hiding) tells the author what the team did:
+
+- **Hide** (أخفِ المنشور): out of sight, with a private reason.
+- **Remove** (أزِل المنشور): taken down for breaking the rules; the author is
+  told why.
+- **Redact** (احذف جزءًا منه): the picture and/or the caption are removed while
+  the poetry or recording stays. Staff never rewrite a reader's words, they can
+  only take parts away. The post then shows «عدّلته إدارة ديوان», and the
+  removed caption is kept in the private audit log. A thought is all text, so
+  it is hidden or removed instead.
+- **Delete permanently** (احذف نهائيًا): for legal reasons only, such as a
+  takedown or unlawful content, and confirmed by typing «احذف». The text,
+  picture and recording are erased and nothing of them is kept; the post stays
+  as an empty, invisible placeholder so replies keep their thread.
+
+The review page lists hidden and removed posts, and an admin can restore any of
+them, including older hidden posts without a recorded reason. Permanently
+deleted posts cannot be restored. A public attribution correction can be
+updated or withdrawn without editing the author's words. Withdrawal hides the
+correction from readers and appends a private audit event rather than deleting
+the older entry. The UI does not grant roles: they are set with `pnpm db:role`.
+No schema migration is needed for these controls.
 
 ### Confirming a library verse in bot practice
 

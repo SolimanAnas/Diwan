@@ -11,7 +11,7 @@ import { attachGroups } from './groups';
 import { attachPolls } from './polls';
 import type { PollView } from './poll-rules';
 import { getDb } from './db';
-import { ATTRIBUTION_EVENTS } from './moderation-attribution';
+import { ATTRIBUTION_EVENTS, REDACTED_EVENT } from './moderation-attribution';
 import { summarizeLibraryMatches } from './post-library-matches';
 import { encodeCursor, type FeedCursor } from './feed-cursor';
 
@@ -47,6 +47,8 @@ export interface PostView {
   createdAt: string;
   /** Set when the author changed the post after publishing. */
   editedAt: string | null;
+  /** Diwan's team removed part of it (its picture or caption). */
+  editedByTeam: boolean;
   /** A picture the author attached. */
   image: { url: string; width: number; height: number; alt: string | null } | null;
   threadRootId: string | null;
@@ -179,6 +181,9 @@ function postSelect(viewerId: string | null, actors: SQL = NO_ACTORS) {
       )`,
       createdAt: posts.createdAt,
       editedAt: posts.editedAt,
+      editedByTeam: sql<boolean>`EXISTS (SELECT 1 FROM audit_events AS ae
+        WHERE ae.target_type = 'post' AND ae.target_id = "posts"."id"::text
+          AND ae.action = ${REDACTED_EVENT})`,
       imageId: sql<
         string | null
       >`(SELECT pi.id FROM post_images AS pi WHERE pi.post_id = "posts"."id" LIMIT 1)`,
@@ -274,6 +279,7 @@ function toView(row: PostRow, viewerId: string | null): PostView {
     editorialVerseId: row.editorialVerseId,
     createdAt: row.createdAt.toISOString(),
     editedAt: row.editedAt ? row.editedAt.toISOString() : null,
+    editedByTeam: Boolean(row.editedByTeam),
     image:
       row.imageId && row.imageWidth && row.imageHeight
         ? {

@@ -58,6 +58,10 @@ export function PostActions({
   const [quoting, setQuoting] = useState(false);
   // One's own posts are already in one's followers' feeds, and a reply belongs to its thread.
   const canRepost = !post.viewer.isAuthor && !post.replyTo;
+  // A caption can go while the poetry or recording stays; a thought is all text.
+  const canRemoveCaption = Boolean(
+    post.body && post.kind !== 'thought' && (post.poetryLines || post.verse || post.audio),
+  );
   const [saved, setSaved] = useState(post.viewer.saved);
   const [optimisticSaved, applyOptimisticSaved] = useOptimistic(saved, (_c, next: boolean) => next);
   const [reportOpen, setReportOpen] = useState(false);
@@ -265,6 +269,26 @@ export function PostActions({
                     >
                       أخفِ المنشور
                     </DropdownMenu.Item>
+                    <DropdownMenu.Item
+                      className={`${menuItem} text-rubric`}
+                      onSelect={() => setAdminIntent('remove_post')}
+                    >
+                      أزِل المنشور
+                    </DropdownMenu.Item>
+                    {post.image || canRemoveCaption ? (
+                      <DropdownMenu.Item
+                        className={`${menuItem} text-rubric`}
+                        onSelect={() => setAdminIntent('redact_post')}
+                      >
+                        احذف جزءًا منه
+                      </DropdownMenu.Item>
+                    ) : null}
+                    <DropdownMenu.Item
+                      className={`${menuItem} text-rubric`}
+                      onSelect={() => setAdminIntent('purge_post')}
+                    >
+                      احذف نهائيًا
+                    </DropdownMenu.Item>
                     {post.kind === 'verse' || post.kind === 'poem' || post.kind === 'recitation' ? (
                       <DropdownMenu.Item
                         className={menuItem}
@@ -315,13 +339,20 @@ export function PostActions({
           intent={adminIntent}
           initialCorrection={post.attributionCorrection}
           initialSourceId={post.editorialVerseId}
+          hasImage={Boolean(post.image)}
+          canRemoveText={canRemoveCaption}
           canLinkSource={Boolean(
             (post.kind === 'verse' || post.kind === 'recitation') &&
             (post.verse || post.poetryLines?.length === 1),
           )}
           onClose={() => setAdminIntent(null)}
           onDone={() => {
-            if (adminIntent === 'hide_post' && pathname === `/posts/${post.id}`) {
+            if (
+              (adminIntent === 'hide_post' ||
+                adminIntent === 'remove_post' ||
+                adminIntent === 'purge_post') &&
+              pathname === `/posts/${post.id}`
+            ) {
               router.replace('/moderation#hidden-posts');
             }
           }}

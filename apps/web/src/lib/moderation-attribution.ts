@@ -4,6 +4,12 @@ export const ATTRIBUTION_EVENTS = {
   withdraw: 'post.attribution_correction_withdrawn',
 } as const;
 
+/** Audit action for an admin removing a post's picture or caption. */
+export const REDACTED_EVENT = 'post.redacted';
+
+/** Typed by an admin to confirm a permanent deletion. */
+export const PURGE_CONFIRMATION = 'احذف';
+
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu;
 
 export function parseAttributionSource(value: string) {
