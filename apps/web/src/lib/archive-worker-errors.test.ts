@@ -64,3 +64,33 @@ it('reports a lock as temporary contention in Arabic', async () => {
     { id: 1, ok: false, code: 'archive-busy', error: expect.stringContaining('نافذة أخرى') },
   ]);
 });
+
+it('returns exact archive sources without choosing between different poets', async () => {
+  const source = {
+    poemSlug: 's2-10-90',
+    poemTitle: 'لولا الحياء لعادني استعبار',
+    position: 1,
+    poetSlug: 'jarir',
+    poetName: 'جرير',
+  };
+  const replies: unknown[] = [];
+  const context = {
+    postMessage: (reply: unknown) => replies.push(reply),
+    ensureRuntime: async () => {},
+    openActiveDbIfPresent: async () => ({ version: 'fixture' }),
+    queryRows: (sql: string, binds: string[]) => {
+      expect(sql).toContain('v.text_norm = ?');
+      expect(sql).toContain('PARTITION BY pt.id');
+      expect(binds).toEqual(['"لولا الحياء"', 'لولا الحياء']);
+      return [source, { ...source, poetSlug: 'another-poet' }];
+    },
+    onmessage: async (_message: { data: { id: number; method: string; params: unknown } }) => {},
+  };
+  const { ensureRuntime, openActiveDbIfPresent, queryRows } = context;
+  runInNewContext(readFileSync(new URL(worker, import.meta.url), 'utf8'), context);
+  Object.assign(context, { ensureRuntime, openActiveDbIfPresent, queryRows });
+  await context.onmessage({
+    data: { id: 1, method: 'exactVerseSource', params: { qNorm: 'لولا الحياء' } },
+  });
+  expect(replies).toEqual([{ id: 1, ok: true, result: { ...source, disputed: true } }]);
+});

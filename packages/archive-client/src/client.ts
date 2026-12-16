@@ -271,6 +271,19 @@ export async function querySqliteSearch(params: {
   }>('search', params);
 }
 
+export interface ArchiveVerseSource {
+  poemSlug: string;
+  poemTitle: string | null;
+  position: number;
+  poetSlug: string | null;
+  poetName: string | null;
+  disputed: boolean;
+}
+
+export function querySqliteExactVerseSource(qNorm: string) {
+  return callWorker<ArchiveVerseSource | null>('exactVerseSource', { qNorm });
+}
+
 export async function querySqliteFacets() {
   return callWorker<{
     eras: { slug: string; nameAr: string }[];

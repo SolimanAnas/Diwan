@@ -1,11 +1,12 @@
 'use server';
 
+import { normalizeForSearch } from '@workspace/arabic';
 import { schema } from '@workspace/db';
-import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getDb } from '@/lib/db';
-import { ATTRIBUTION_EVENTS } from '@/lib/moderation-attribution';
+import { ATTRIBUTION_EVENTS, parseAttributionSource } from '@/lib/moderation-attribution';
 import { SUSPENSION_DAYS, type SuspensionDays } from '@/lib/suspension-rules';
 import {
   liftSuspension,
@@ -133,6 +134,53 @@ const directPostIntent = z.enum([
 ]);
 const correctionKinds = ['verse', 'recitation', 'poem'] as const;
 
+/** Find all server-held sources for the complete published quotation, without changing it. */
+export async function searchPostAttributionSources(postId: string) {
+  const viewer = await getViewer();
+  if (!viewer?.profile || viewer.user.role !== 'admin' || !z.uuid().safeParse(postId).success)
+    return [];
+
+  const db = getDb();
+  const { posts, verses, poems, poets } = schema;
+  const [post] = await db
+    .select({ lines: posts.poetryLines, sadr: verses.sadr, ajuz: verses.ajuz })
+    .from(posts)
+    .leftJoin(verses, eq(posts.verseId, verses.id))
+    .where(
+      and(
+        eq(posts.id, postId),
+        isNull(posts.deletedAt),
+        eq(posts.moderationState, 'visible'),
+        inArray(posts.kind, ['verse', 'recitation']),
+      ),
+    )
+    .limit(1);
+  const line = post?.lines?.length === 1 ? post.lines[0] : !post?.lines && post?.sadr ? post : null;
+  const text = line ? normalizeForSearch([line.sadr, line.ajuz].filter(Boolean).join(' ')) : '';
+  if (!text) return [];
+  return db
+    .selectDistinctOn([poems.id], {
+      id: verses.id,
+      poet: poets.nameAr,
+      title: poems.titleAr,
+      sadr: verses.sadr,
+      ajuz: verses.ajuz,
+    })
+    .from(verses)
+    .innerJoin(poems, eq(poems.id, verses.poemId))
+    .leftJoin(poets, eq(poems.poetId, poets.id))
+    .where(
+      and(
+        eq(verses.textNorm, text),
+        eq(poems.isPublished, true),
+        ne(poems.verificationStatus, 'rejected'),
+        ne(poems.rightsStatus, 'takedown'),
+      ),
+    )
+    .orderBy(asc(poems.id), asc(verses.position))
+    .limit(40);
+}
+
 /** Admin-only direct controls. Keep author content and the existing report workflow unchanged. */
 export async function moderatePostDirectly(formData: FormData): Promise<ModerationState> {
   const viewer = await getViewer();
@@ -145,10 +193,15 @@ export async function moderatePostDirectly(formData: FormData): Promise<Moderati
   if (!id.success || !intent.success || !note.success || !note.data) {
     return { status: 'error', message: 'أدخل ملاحظة لا تتجاوز ١٠٠٠ حرف.' };
   }
+  const rawSource = String(formData.get('sourceLink') ?? '').trim();
+  const source =
+    intent.data === 'correct_attribution' && rawSource ? parseAttributionSource(rawSource) : null;
+  if (intent.data === 'correct_attribution' && rawSource && !source)
+    return { status: 'error', message: 'ألصق رابط بيت من مكتبة ديوان.' };
   const postId = id.data;
   const text = note.data;
   const actorId = viewer.user.id;
-  const { posts, moderationActions, auditEvents } = schema;
+  const { posts, moderationActions, auditEvents, verses, poems } = schema;
 
   try {
     const changed = await getDb().transaction(async (tx) => {
@@ -157,7 +210,12 @@ export async function moderatePostDirectly(formData: FormData): Promise<Moderati
         intent.data === 'withdraw_attribution_correction'
       ) {
         const [post] = await tx
-          .select({ id: posts.id })
+          .select({
+            id: posts.id,
+            kind: posts.kind,
+            lines: posts.poetryLines,
+            verseId: posts.verseId,
+          })
           .from(posts)
           .where(
             and(
@@ -169,6 +227,40 @@ export async function moderatePostDirectly(formData: FormData): Promise<Moderati
           )
           .for('update');
         if (!post) return false;
+        let sourceVerseId: string | undefined;
+        if (source) {
+          if (post.kind !== 'verse' && post.kind !== 'recitation') return 'different_source';
+          const [candidate] = await tx
+            .select({ id: verses.id, sadr: verses.sadr, ajuz: verses.ajuz })
+            .from(verses)
+            .innerJoin(poems, eq(poems.id, verses.poemId))
+            .where(
+              and(
+                'verseId' in source && source.verseId
+                  ? eq(verses.id, source.verseId)
+                  : and(eq(poems.slug, source.poemSlug!), eq(verses.position, source.position!)),
+                eq(poems.isPublished, true),
+                ne(poems.verificationStatus, 'rejected'),
+                ne(poems.rightsStatus, 'takedown'),
+              ),
+            )
+            .limit(1);
+          const [previous] =
+            !post.lines && post.verseId
+              ? await tx
+                  .select({ sadr: verses.sadr, ajuz: verses.ajuz })
+                  .from(verses)
+                  .where(eq(verses.id, post.verseId))
+                  .limit(1)
+              : [];
+          const original = post.lines?.length === 1 ? post.lines[0] : previous;
+          const key = (line: { sadr: string; ajuz?: string | null }) =>
+            normalizeForSearch([line.sadr, line.ajuz].filter(Boolean).join(' '));
+          if (!candidate) return 'missing_source';
+          if (!original || !key(original) || key(original) !== key(candidate))
+            return 'different_source';
+          sourceVerseId = candidate.id;
+        }
         const withdrawing = intent.data === 'withdraw_attribution_correction';
         if (withdrawing) {
           // The post row lock serializes correction changes. Do not withdraw a
@@ -177,6 +269,7 @@ export async function moderatePostDirectly(formData: FormData): Promise<Moderati
             .select({
               action: auditEvents.action,
               publicCorrection: sql<string | null>`${auditEvents.metadata} ->> 'publicCorrection'`,
+              sourceVerseId: sql<string | null>`${auditEvents.metadata} ->> 'sourceVerseId'`,
             })
             .from(auditEvents)
             .where(
@@ -191,12 +284,13 @@ export async function moderatePostDirectly(formData: FormData): Promise<Moderati
             )
             .orderBy(desc(auditEvents.id))
             .limit(1);
-          const shownCorrection = formData.get('shownCorrection');
+          const shownCorrection = String(formData.get('shownCorrection') ?? '');
+          const shownSource = String(formData.get('shownSource') ?? '');
           if (
             latest?.action !== ATTRIBUTION_EVENTS.correct ||
-            typeof shownCorrection !== 'string' ||
-            !shownCorrection ||
-            latest.publicCorrection !== shownCorrection
+            (!shownCorrection && !shownSource) ||
+            (latest.publicCorrection ?? '') !== shownCorrection ||
+            (latest.sourceVerseId ?? '') !== shownSource
           )
             return false;
         }
@@ -205,7 +299,11 @@ export async function moderatePostDirectly(formData: FormData): Promise<Moderati
           targetType: 'post',
           targetId: postId,
           action: withdrawing ? ATTRIBUTION_EVENTS.withdraw : ATTRIBUTION_EVENTS.correct,
-          metadata: withdrawing ? { note: text } : { publicCorrection: text },
+          metadata: withdrawing
+            ? { note: text }
+            : sourceVerseId
+              ? { note: text, sourceVerseId }
+              : { publicCorrection: text },
         });
         return true;
       }
@@ -239,6 +337,10 @@ export async function moderatePostDirectly(formData: FormData): Promise<Moderati
       });
       return true;
     });
+    if (changed === 'missing_source')
+      return { status: 'error', message: 'لم نجد هذا البيت في المكتبة المتاحة على الموقع.' };
+    if (changed === 'different_source')
+      return { status: 'error', message: 'نصّ البيت في الرابط لا يطابق نصّ المنشور.' };
     if (!changed)
       return { status: 'error', message: 'تغيّرت حالة المنشور، أو لم يعد الإجراء متاحًا.' };
   } catch {

@@ -242,3 +242,24 @@ head-to-head matches, previously scored turns, or corpus verification.
 ### Editing a quoted verse in Majlis
 
 The author can edit both halves of a quoted verse from the post menu. A caption-only edit leaves the source alone. When the verse is replaced, the server matches the new text and clears the prior source and any publisher attribution; a new source is linked only when the matcher can verify it. Public editorial corrections lock the affected verse text, but not its caption or image. Library poem recordings and the underlying corpus are not modified.
+
+### Library attribution on Majlis posts
+
+A source selected from the Library or an exact whole-verse match shows one gold
+«النص موثّق» line with links to the poet and verse or poem. No competing
+publisher claim or duplicate correction note is shown in that case; recorded
+corrections remain in the moderation audit. For competing attributions, the app
+links to the matching text without choosing a poet. An opt-in installed archive
+can supply the same links, including for older posts; devices without that
+archive only get server-held Library matches. Approximate matches never receive
+the seal unless the whole verse matches. This performs no database write or
+archive download.
+
+From a Majlis post’s menu, an admin can use «صحّح النسبة» to attach a
+published Library verse by choosing an exact match from the source search.
+Admins can narrow the results by poet, title, or verse text. Diwan rechecks
+the full text when the choice is saved. The source override and
+private reason are saved in the existing moderation audit, not in the
+author’s original post. An admin can replace or withdraw the override.
+Archive-only matches are read automatically on devices with the archive
+installed; manual source linking currently verifies against the server Library.
