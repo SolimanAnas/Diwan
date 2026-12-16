@@ -123,7 +123,13 @@ test.describe('majlis threads and the team’s post controls', () => {
       'صاحب الغلاف',
     );
     await page.goto(`/u/${handle}`);
-    await page.getByText('أضف غلافًا').locator('input[type="file"]').setInputFiles({
+    const edit = page.getByRole('button', { name: 'تعديل الملف' });
+    await edit.click();
+    const picker = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'أضف غلافًا' }).click();
+    await (
+      await picker
+    ).setFiles({
       name: 'cover.png',
       mimeType: 'image/png',
       buffer: PNG,
@@ -131,7 +137,16 @@ test.describe('majlis threads and the team’s post controls', () => {
     await expect(page.getByTestId('profile-cover')).toBeVisible();
     await page.reload();
     await expect(page.getByAltText('غلاف ملف صاحب الغلاف')).toBeVisible();
-    await page.getByRole('button', { name: 'أزل الغلاف' }).click();
+    const remove = page.getByRole('button', { name: 'أزل الغلاف' });
+    await expect(remove).toBeHidden();
+    await edit.click();
+    const cover = await page.getByTestId('profile-cover').boundingBox();
+    expect((await remove.boundingBox())!.y).toBeGreaterThan(cover!.y + cover!.height);
+    page.once('dialog', (dialog) => dialog.dismiss());
+    await remove.click();
+    await expect(page.getByTestId('profile-cover')).toBeVisible();
+    page.once('dialog', (dialog) => dialog.accept());
+    await remove.click();
     await expect(page.getByTestId('profile-cover')).toHaveCount(0);
     await expect(page.getByText('أضف غلافًا')).toBeVisible();
   });

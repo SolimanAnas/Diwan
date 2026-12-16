@@ -39,7 +39,12 @@ async function getVoiceStatus(userId: string) {
 
 export const metadata: Metadata = { robots: { index: false }, title: 'الإعدادات' };
 
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ edit?: string }>;
+}) {
+  const { edit } = await searchParams;
   // Guests get the settings that live on this device (appearance, offline archive, the app);
   // the account sections need a profile.
   const viewer = await getViewer();
@@ -92,6 +97,7 @@ export default async function SettingsPage() {
         <SettingsGroup>
           <SettingsRow
             id="settings-profile"
+            defaultOpen={edit === 'profile'}
             icon="user-circle"
             title="الحساب"
             hint="اسمك ونبذتك، وبريدك ومعرّفك"

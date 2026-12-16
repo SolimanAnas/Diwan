@@ -1,7 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import Link from 'next/link';
+import { useId, useRef, useState, type ReactNode } from 'react';
 
 const COVER_WIDTH = 1500;
 const COVER_RATIO = 3; // width : height
@@ -45,22 +46,38 @@ async function shrinkCover(file: File): Promise<Blob> {
   throw new Error('too-large');
 }
 
-const pill =
-  'inline-flex min-h-8 cursor-pointer items-center rounded-full bg-ink/65 px-3 text-xs font-medium text-paper backdrop-blur-sm transition-colors hover:bg-ink/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60';
+const row =
+  'flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-start text-sm hover:bg-surface disabled:opacity-60';
 
-/**
- * The band at the top of a profile: the reader's own wide picture, or a quiet
- * ornament when there is none. The owner can set, replace or remove it here.
- */
+function EditIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-4"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinejoin="round"
+    >
+      <path d="m4 16 13-13q1-1 2 0l2 2q1 1 0 2L8 20l-5 1zM15 5l4 4" />
+    </svg>
+  );
+}
+
 export function ProfileCover({
   displayName,
   initialCoverUrl,
   editable = false,
+  children,
 }: {
   displayName: string;
   initialCoverUrl: string | null;
   editable?: boolean;
+  children: ReactNode;
 }) {
+  const panelId = useId();
+  const [editing, setEditing] = useState(false);
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
   const [coverUrl, setCoverUrl] = useState(initialCoverUrl);
@@ -99,6 +116,7 @@ export function ProfileCover({
   }
 
   async function onRemove() {
+    if (!window.confirm('هل تريد إزالة غلاف ملفك الشخصي؟')) return;
     setError(null);
     setBusy(true);
     try {
@@ -118,51 +136,114 @@ export function ProfileCover({
   }
 
   return (
-    <div className="relative -mx-4 -mt-4 mb-3 overflow-hidden rounded-t-(--radius-sheet) sm:-mx-6 sm:-mt-6 sm:mb-4">
-      {coverUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- our own picture route, already shrunk
-        <img
-          src={coverUrl}
-          alt={`غلاف ملف ${displayName}`}
-          width={1500}
-          height={500}
-          className="aspect-[3/1] max-h-56 w-full bg-paper object-cover"
-          data-testid="profile-cover"
-        />
-      ) : (
+    <>
+      <div className="-mx-4 -mt-4 mb-5 overflow-hidden border-b border-gilt/60 rounded-t-(--radius-sheet) sm:-mx-6 sm:-mt-6 sm:mb-6">
+        {coverUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- our own picture route, already shrunk
+          <img
+            src={coverUrl}
+            alt={`غلاف ملف ${displayName}`}
+            width={1500}
+            height={500}
+            className="aspect-[3/1] h-auto w-full bg-paper object-cover"
+            data-testid="profile-cover"
+          />
+        ) : (
+          <div
+            aria-hidden="true"
+            className="h-16 bg-[radial-gradient(circle_at_20%_120%,color-mix(in_srgb,var(--color-gilt)_30%,transparent),transparent_55%),linear-gradient(120deg,color-mix(in_srgb,var(--color-rubric)_14%,transparent),color-mix(in_srgb,var(--color-gilt)_18%,transparent))] sm:h-20"
+          />
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-3 sm:gap-5">
+        {children}
+        {editable && (
+          <button
+            type="button"
+            aria-expanded={editing}
+            aria-controls={panelId}
+            onClick={() => setEditing(!editing)}
+            disabled={busy}
+            className="ms-auto inline-flex min-h-11 min-w-28 shrink-0 justify-center max-[380px]:w-full items-center gap-2 rounded-full border border-transparent bg-[#10473e] px-3 text-xs font-medium sm:text-sm text-white hover:bg-[#193e36] aria-expanded:border-gilt/50 aria-expanded:bg-paper aria-expanded:text-ink dark:bg-action dark:text-on-action"
+          >
+            {editing ? (
+              <>
+                إغلاق <span aria-hidden="true">×</span>
+              </>
+            ) : (
+              <>
+                <EditIcon />
+                تعديل الملف
+              </>
+            )}
+          </button>
+        )}
+      </div>
+      {editable && (
         <div
-          aria-hidden="true"
-          className="h-16 bg-[radial-gradient(circle_at_20%_120%,color-mix(in_srgb,var(--color-gilt)_30%,transparent),transparent_55%),linear-gradient(120deg,color-mix(in_srgb,var(--color-rubric)_14%,transparent),color-mix(in_srgb,var(--color-gilt)_18%,transparent))] sm:h-20"
-        />
-      )}
-      {editable ? (
-        <div className="absolute end-2 bottom-2 flex gap-1.5">
-          <label className={pill} aria-disabled={busy}>
+          hidden={!editing}
+          id={panelId}
+          className="mt-4 divide-y divide-line rounded-2xl border border-line bg-paper p-1"
+        >
+          <Link href="/settings?edit=profile#settings-profile" className={row}>
+            <EditIcon />
+            البيانات والصورة الشخصية
+          </Link>
+          <button
+            type="button"
+            className={row}
+            disabled={busy}
+            onClick={() => fileInput.current?.click()}
+          >
+            <svg
+              aria-hidden="true"
+              className="size-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <circle cx="8" cy="8" r="1.5" />
+              <path d="M4 18L9 13L12 16L17 10L21 14" />
+            </svg>
             {busy ? 'لحظة…' : coverUrl ? 'غيّر الغلاف' : 'أضف غلافًا'}
-            <input
-              ref={fileInput}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
+          </button>
+          <input
+            hidden
+            ref={fileInput}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            disabled={busy}
+            onChange={(event) => void onPick(event.target.files?.[0])}
+          />
+          {coverUrl && (
+            <button
+              type="button"
+              className={row + ' text-danger'}
               disabled={busy}
-              onChange={(event) => void onPick(event.target.files?.[0])}
-            />
-          </label>
-          {coverUrl ? (
-            <button type="button" className={pill} disabled={busy} onClick={() => void onRemove()}>
+              onClick={() => void onRemove()}
+            >
+              <svg
+                aria-hidden="true"
+                className="size-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+              >
+                <path d="M3 6H21M9 6V3H15V6M5 6L6 21H18L19 6M10 10V17M14 10V17" />
+              </svg>
               أزل الغلاف
             </button>
-          ) : null}
+          )}
+          {error && (
+            <p role="alert" className="p-3 text-sm text-danger">
+              {error}
+            </p>
+          )}
         </div>
-      ) : null}
-      {error ? (
-        <p
-          role="alert"
-          className="absolute start-2 bottom-2 rounded-full bg-paper/90 px-3 py-1 text-xs text-rubric"
-        >
-          {error}
-        </p>
-      ) : null}
-    </div>
+      )}
+    </>
   );
 }

@@ -44,10 +44,10 @@ test.describe('account: sign in, onboarding, profile, settings', () => {
     // Existing readers pass straight through onboarding to their profile.
     await expect(page).toHaveURL(new RegExp(`/u/${handle}$`, 'u'));
 
-    await page.getByRole('link', { name: 'عدّل ملفك' }).click();
+    await page.getByRole('button', { name: 'تعديل الملف' }).click();
+    await page.getByRole('link', { name: 'البيانات والصورة الشخصية' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'الإعدادات' })).toBeVisible();
 
-    await page.locator('#settings-profile summary').click();
     await page.getByLabel('نبذة').fill('أحب المتنبي وأبا تمام.');
     // Gender (to be addressed correctly) and whom to meet in ranked duels.
     await page.getByRole('group', { name: 'الجنس' }).getByRole('button', { name: 'أنثى' }).click();
@@ -58,7 +58,7 @@ test.describe('account: sign in, onboarding, profile, settings', () => {
     await page.getByRole('button', { name: 'احفظ التعديلات' }).click();
     await expect(page.getByText('حُفظت التعديلات.')).toBeVisible();
     await page.reload();
-    await page.locator('#settings-profile summary').click();
+    await expect(page.locator('#settings-profile')).toHaveAttribute('open', '');
     await expect(
       page.getByRole('group', { name: 'الجنس' }).getByRole('button', { name: 'أنثى' }),
     ).toHaveAttribute('aria-pressed', 'true');
