@@ -202,7 +202,7 @@ export default async function ModerationPage({ searchParams }: PageProps<'/moder
   const moreHidden = hidden.length > HIDDEN_PAGE_SIZE;
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto w-full max-w-4xl px-4 py-10 moderation-focus sm:px-6 sm:py-14">
       <h1 className="font-verse text-3xl font-bold">المراجعة</h1>
       <p className="mt-2 text-ink-soft">
         بلاغات القرّاء وطلبات الإزالة المفتوحة. كل تغيير يُسجَّل في سجل التدقيق مع ملاحظتك.

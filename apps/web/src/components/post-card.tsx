@@ -185,12 +185,6 @@ export function PostCard({
           </PostCollapse>
         </div>
 
-        {post.attributionCorrection ? (
-          <p className="mb-2 rounded-lg border border-gilt/30 bg-gilt/5 px-3 py-2 text-sm text-ink">
-            <span className="font-semibold">تصحيح من إدارة ديوان: </span>
-            {post.attributionCorrection}
-          </p>
-        ) : null}
         <PostActions post={post} signedIn={signedIn} canModerate={canModerate} />
       </div>
     </article>

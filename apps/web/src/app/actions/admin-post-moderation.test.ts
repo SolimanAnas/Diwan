@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { schema } from '@workspace/db';
-import { moderatePostDirectly } from './moderation';
-import { ATTRIBUTION_EVENTS } from '@/lib/moderation-attribution';
+import { moderatePostDirectly, searchPostAttributionSources } from './moderation';
+import { ATTRIBUTION_EVENTS, parseAttributionSource } from '@/lib/moderation-attribution';
 
 const spies = vi.hoisted(() => ({
   viewer: vi.fn(),
@@ -25,8 +25,15 @@ function request(intent: string, note = 'مراجعة تجريبية') {
   return data;
 }
 
-function fakeDb(found = true, latest?: { action: string; publicCorrection: string | null }) {
-  const row = found ? [{ id }] : [];
+const candidateId = '00000000-0000-4000-8000-000000000002';
+function fakeDb(
+  found = true,
+  latest?: { action: string; publicCorrection: string | null; sourceVerseId?: string },
+  candidateSadr = 'لولا الحياء',
+) {
+  const row = found
+    ? [{ id, kind: 'verse', lines: [{ sadr: 'لَوْلا الحياء', ajuz: 'ولزرت قبرك' }], verseId: null }]
+    : [];
   const values = vi.fn().mockResolvedValue(undefined);
   const set = vi.fn().mockReturnValue({
     where: () => ({ returning: async () => row }),
@@ -36,6 +43,11 @@ function fakeDb(found = true, latest?: { action: string; publicCorrection: strin
     insert: vi.fn().mockReturnValue({ values }),
     select: () => ({
       from: () => ({
+        innerJoin: () => ({
+          where: () => ({
+            limit: async () => [{ id: candidateId, sadr: candidateSadr, ajuz: 'ولزرت قبرك' }],
+          }),
+        }),
         where: () => ({
           for: async () => row,
           orderBy: () => ({ limit: async () => (latest ? [latest] : []) }),
@@ -57,6 +69,44 @@ describe('direct post moderation', () => {
     spies.viewer.mockResolvedValue({ user: { id: 'reader', role }, profile: {} });
     expect((await moderatePostDirectly(request('hide_post'))).status).toBe('error');
     expect(spies.db).not.toHaveBeenCalled();
+  });
+
+  it('keeps source search admin-only and does not touch storage for invalid IDs', async () => {
+    spies.viewer.mockResolvedValueOnce({ user: { id: 'reader', role: 'moderator' }, profile: {} });
+    expect(await searchPostAttributionSources(id)).toEqual([]);
+    expect(await searchPostAttributionSources('invalid')).toEqual([]);
+    expect(spies.db).not.toHaveBeenCalled();
+  });
+
+  it('searches the stored post before returning source choices', async () => {
+    const result = [
+      { id: candidateId, poet: 'جرير', title: 'البيت', sadr: 'لولا الحياء', ajuz: null },
+    ];
+    const lookup = vi.fn().mockResolvedValue(result);
+    spies.db.mockReturnValue({
+      select: () => ({
+        from: () => ({
+          leftJoin: () => ({
+            where: () => ({
+              limit: async () => [
+                { lines: [{ sadr: 'لولا الحياء', ajuz: null }], sadr: null, ajuz: null },
+              ],
+            }),
+          }),
+        }),
+      }),
+      selectDistinctOn: () => ({
+        from: () => ({
+          innerJoin: () => ({
+            leftJoin: () => ({
+              where: () => ({ orderBy: () => ({ limit: lookup }) }),
+            }),
+          }),
+        }),
+      }),
+    });
+    expect(await searchPostAttributionSources(id)).toEqual(result);
+    expect(lookup).toHaveBeenCalledWith(40);
   });
 
   it('rejects a missing profile, blank reason, and permanent deletion', async () => {
@@ -107,6 +157,39 @@ describe('direct post moderation', () => {
       metadata: { publicCorrection: 'الصواب في نسبة البيت كذا.' },
     });
   });
+  it('records a matching Library source instead of changing the author’s post', async () => {
+    const { update, values } = fakeDb();
+    const data = request('correct_attribution');
+    data.set('sourceLink', '/poems/a-poem#v1');
+    expect(await moderatePostDirectly(data)).toEqual({ status: 'done' });
+    expect(update).not.toHaveBeenCalled();
+    expect(values).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: ATTRIBUTION_EVENTS.correct,
+        metadata: { note: 'مراجعة تجريبية', sourceVerseId: candidateId },
+      }),
+    );
+  });
+
+  it('does not accept an external URL or attach a different verse', async () => {
+    const { insert } = fakeDb(true, undefined, 'لو اختلف نص البيت');
+    const data = request('correct_attribution');
+    data.set('sourceLink', 'https://example.org/poems/a-poem#v1');
+    expect((await moderatePostDirectly(data)).status).toBe('error');
+    expect(spies.db).not.toHaveBeenCalled();
+    data.set('sourceLink', '/poems/a-poem#v1');
+    expect((await moderatePostDirectly(data)).status).toBe('error');
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it('accepts a Diwan verse link but requires an exact verse anchor on poem URLs', () => {
+    expect(parseAttributionSource(`https://diwanlibrary.com/verses/${candidateId}`)).toEqual({
+      verseId: candidateId,
+    });
+    expect(parseAttributionSource('/poems/a-poem')).toBeNull();
+    expect(parseAttributionSource('//evil.example/poems/a-poem#v1')).toBeNull();
+  });
+
   it('withdraws the displayed correction with a private audit reason and no post change', async () => {
     const shown = 'الصواب في نسبة البيت كذا.';
     const { update, insert, values } = fakeDb(true, {

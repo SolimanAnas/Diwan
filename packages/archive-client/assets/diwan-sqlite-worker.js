@@ -574,6 +574,32 @@ function buildFtsMatch(normQuery, exact = false) {
   return ARABIC_PREFIXES.map((p) => `"${[p + first, ...rest].join(' ')}"*`).join(' OR ');
 }
 
+// Use the existing FTS index to find candidates, then require the entire normalized verse.
+function handleExactVerseSource(qNorm) {
+  if (typeof qNorm !== 'string' || qNorm.length < 4 || qNorm.length > 1000) return null;
+  const rows = queryRows(
+    `WITH candidates AS (
+      SELECT pm.slug AS poemSlug, pm.title_ar AS poemTitle, v.position,
+             pt.slug AS poetSlug, pt.name_ar AS poetName,
+             ROW_NUMBER() OVER (
+               PARTITION BY pt.id ORDER BY pm.verification_status = 'verified' DESC,
+               pm.slug, v.position
+             ) AS edition
+      FROM verses_fts f
+      JOIN verses v ON v.id = f.rowid
+      JOIN poems pm ON pm.id = v.poem_id
+      LEFT JOIN poets pt ON pt.id = pm.poet_id
+      WHERE verses_fts MATCH ? AND v.text_norm = ?
+        AND pm.verification_status <> 'rejected'
+        AND pm.rights_status IN ('public_domain', 'licensed')
+    )
+    SELECT poemSlug, poemTitle, position, poetSlug, poetName
+    FROM candidates WHERE edition = 1 LIMIT 2`,
+    [buildFtsMatch(qNorm, true), qNorm],
+  );
+  return rows.length ? { ...rows[0], disputed: rows.length > 1 } : null;
+}
+
 function handleSearch(params) {
   const {
     qNorm = '',
@@ -932,6 +958,8 @@ async function archiveRequest(method, params) {
         return await handleRemove();
       case 'search':
         return handleSearch(params ?? {});
+      case 'exactVerseSource':
+        return active ? handleExactVerseSource(params?.qNorm) : null;
       case 'facets':
         return handleFacets();
       case 'poet':

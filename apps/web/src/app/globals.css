@@ -102,6 +102,10 @@
     border-radius: 0.375rem;
   }
 
+  .moderation-focus :focus-visible {
+    outline-color: var(--color-gilt);
+  }
+
   ::selection {
     background-color: color-mix(in srgb, var(--color-focus) 22%, transparent);
   }

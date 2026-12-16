@@ -2,6 +2,7 @@ interface LibraryMatchRow {
   textNorm: string;
   poetId: string | null;
   poetName: string | null;
+  poetSlug: string | null;
   poemSlug: string;
   poemTitle: string | null;
   position: number;
