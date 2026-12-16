@@ -2,8 +2,9 @@
 
 import { Dialog } from 'radix-ui';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
-import { moderatePostDirectly } from '@/app/actions/moderation';
+import { useEffect, useState, useTransition } from 'react';
+import { normalizeForSearch } from '@workspace/arabic';
+import { moderatePostDirectly, searchPostAttributionSources } from '@/app/actions/moderation';
 import { Button } from './ui/button';
 
 export type AdminPostIntent =
@@ -23,10 +24,10 @@ const ACTION_COPY = {
     submit: 'أعِد إظهار المنشور',
   },
   correct_attribution: {
-    title: 'أضف تصحيحًا للنسبة',
-    description: 'يظهر التصحيح للقرّاء بجانب المنشور، من دون تغيير كلام صاحبه.',
+    title: 'صحّح النسبة',
+    description: 'اختر المصدر الصحيح من المكتبة.',
     label: 'نص التصحيح (ظاهر للقرّاء)',
-    submit: 'انشر التصحيح',
+    submit: 'احفظ التصحيح',
   },
   withdraw_attribution_correction: {
     title: 'هل تريد سحب التصحيح؟',
@@ -45,18 +46,52 @@ export function AdminPostDialog({
   intent,
   onClose,
   initialCorrection,
+  initialSourceId,
+  canLinkSource = false,
   onDone,
 }: {
   postId: string;
   intent: AdminPostIntent;
   onClose: () => void;
   initialCorrection?: string | null;
+  initialSourceId?: string | null;
+  canLinkSource?: boolean;
   onDone?: () => void;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState('');
   const copy = ACTION_COPY[intent];
+  const correcting = intent === 'correct_attribution';
+  const linking = correcting && canLinkSource;
+  const [selectedId, setSelectedId] = useState(initialSourceId ?? '');
+  const [search, setSearch] = useState('');
+  const [results, setResults] = useState<Awaited<
+    ReturnType<typeof searchPostAttributionSources>
+  > | null>(null);
+  const [searchFailed, setSearchFailed] = useState(false);
+  useEffect(() => {
+    if (!linking) return;
+    let cancelled = false;
+    void searchPostAttributionSources(postId).then(
+      (matches) => {
+        if (!cancelled) setResults(matches);
+      },
+      () => {
+        if (!cancelled) setSearchFailed(true);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [linking, postId]);
+  const tokens = normalizeForSearch(search).split(' ').filter(Boolean);
+  const shown = results?.filter((match) => {
+    const description = normalizeForSearch(
+      [match.poet, match.title, match.sadr, match.ajuz].filter(Boolean).join(' '),
+    );
+    return tokens.every((token) => description.includes(token));
+  });
   return (
     <Dialog.Root
       open
@@ -68,11 +103,11 @@ export function AdminPostDialog({
         <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/40" />
         <Dialog.Content
           dir="rtl"
-          className="fixed start-1/2 top-1/2 z-50 w-[min(26rem,calc(100vw-2rem))] translate-x-1/2 -translate-y-1/2 rounded-(--radius-sheet) border border-line bg-surface p-5 shadow-xl"
+          className="fixed start-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[min(26rem,calc(100vw-2rem))] overflow-y-auto translate-x-1/2 -translate-y-1/2 rounded-(--radius-sheet) border border-line bg-surface p-5 shadow-xl moderation-focus"
         >
           <Dialog.Title className="font-verse text-xl font-bold">{copy.title}</Dialog.Title>
           <Dialog.Description className="mt-2 text-sm text-ink-soft">
-            {copy.description}
+            {correcting && !linking ? 'يظهر التصحيح للقرّاء بجانب المنشور.' : copy.description}
           </Dialog.Description>
           <form
             className="mt-4 space-y-3"
@@ -87,8 +122,10 @@ export function AdminPostDialog({
               setError('');
               data.set('id', postId);
               data.set('intent', intent);
+              if (linking && selectedId) data.set('sourceLink', `/verses/${selectedId}`);
               if (intent === 'withdraw_attribution_correction') {
                 data.set('shownCorrection', initialCorrection ?? '');
+                data.set('shownSource', initialSourceId ?? '');
               }
               startTransition(async () => {
                 try {
@@ -104,8 +141,71 @@ export function AdminPostDialog({
               });
             }}
           >
+            {linking ? (
+              <div className="space-y-2">
+                <label className="block text-sm">
+                  ابحث في المكتبة
+                  <input
+                    type="search"
+                    className="mt-1 w-full rounded-lg border border-line bg-paper p-2"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="الشاعر، القصيدة، أو نصّ البيت"
+                    maxLength={180}
+                    disabled={pending}
+                  />
+                </label>
+                {searchFailed ? (
+                  <p className="text-sm text-rubric" role="status">
+                    تعذّر البحث في المكتبة.
+                  </p>
+                ) : !shown ? (
+                  <p className="text-sm text-ink-soft" role="status">
+                    جارٍ البحث عن البيت…
+                  </p>
+                ) : shown.length ? (
+                  <fieldset className="max-h-36 space-y-1 overflow-y-auto" aria-label="نتائج البحث">
+                    {shown.map((match) => (
+                      <label
+                        key={match.id}
+                        className="flex cursor-pointer items-start gap-2 rounded-lg border border-line p-2 text-sm has-checked:border-gilt has-checked:bg-gilt/5"
+                      >
+                        <input
+                          className="mt-1 accent-gilt"
+                          type="radio"
+                          name="librarySourceChoice"
+                          checked={selectedId === match.id}
+                          onChange={() => setSelectedId(match.id)}
+                          disabled={pending}
+                        />
+                        <span className="min-w-0">
+                          <span className="block font-semibold">
+                            {match.poet ?? 'مجهول القائل'}
+                          </span>
+                          <span className="block text-ink-soft">{match.title ?? match.sadr}</span>
+                        </span>
+                      </label>
+                    ))}
+                  </fieldset>
+                ) : (
+                  <p className="text-sm text-ink-soft" role="status">
+                    لا نتائج مطابقة في المكتبة.
+                  </p>
+                )}
+                {selectedId ? (
+                  <button
+                    className="text-sm text-ink-soft underline"
+                    type="button"
+                    disabled={pending}
+                    onClick={() => setSelectedId('')}
+                  >
+                    ألغِ اختيار المصدر
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
             <label className="block text-sm">
-              {copy.label}
+              {linking && selectedId ? 'سبب التصحيح (للإدارة فقط)' : copy.label}
               <textarea
                 className="mt-1 w-full rounded-lg border border-line bg-paper p-2"
                 rows={3}

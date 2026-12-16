@@ -6,6 +6,7 @@ const row = {
   textNorm: text,
   poetId: 'p1',
   poetName: 'الشاعر الأول',
+  poetSlug: 'first-poet',
   poemSlug: 'first-edition',
   poemTitle: 'نسخة أولى',
   position: 1,

@@ -270,10 +270,10 @@ export function PostActions({
                         className={menuItem}
                         onSelect={() => setAdminIntent('correct_attribution')}
                       >
-                        {post.attributionCorrection ? 'حدّث تصحيح النسبة' : 'أضف تصحيحًا للنسبة'}
+                        صحّح النسبة
                       </DropdownMenu.Item>
                     ) : null}
-                    {post.attributionCorrection ? (
+                    {post.attributionCorrection || post.editorialVerseId ? (
                       <DropdownMenu.Item
                         className={`${menuItem} text-rubric`}
                         onSelect={() => setAdminIntent('withdraw_attribution_correction')}
@@ -314,6 +314,11 @@ export function PostActions({
           postId={post.id}
           intent={adminIntent}
           initialCorrection={post.attributionCorrection}
+          initialSourceId={post.editorialVerseId}
+          canLinkSource={Boolean(
+            (post.kind === 'verse' || post.kind === 'recitation') &&
+            (post.verse || post.poetryLines?.length === 1),
+          )}
           onClose={() => setAdminIntent(null)}
           onDone={() => {
             if (adminIntent === 'hide_post' && pathname === `/posts/${post.id}`) {
