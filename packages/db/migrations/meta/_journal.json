@@ -204,6 +204,13 @@
       "when": 1797390769902,
       "tag": "0028_post_image_positions",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797392584707,
+      "tag": "0029_profile_covers",
+      "breakpoints": true
     }
   ]
 }

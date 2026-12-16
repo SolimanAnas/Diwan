@@ -19,6 +19,7 @@ export const ACTION_LIMITS = {
   /** The live library match while composing; it runs a library search each time. */
   attributionCheck: { max: 600, windowMs: HOUR },
   avatar: { max: 10, windowMs: HOUR },
+  cover: { max: 10, windowMs: HOUR },
   joinGroup: { max: 60, windowMs: HOUR },
   /** Handle suggestions while typing a mention. */
   mentionSearch: { max: 600, windowMs: HOUR },

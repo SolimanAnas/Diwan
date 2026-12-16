@@ -41,7 +41,12 @@ export interface NotificationView {
     achievementKey?: string;
     frameKey?: string;
     expiresAt?: string;
-    moderation?: { action: 'warn' | 'suspend' | 'unsuspend'; until?: string; note?: string };
+    moderation?: {
+      action: 'warn' | 'suspend' | 'unsuspend' | 'remove_post' | 'redact_post' | 'purge_post';
+      until?: string;
+      note?: string;
+      removed?: ('image' | 'text')[];
+    };
   } | null;
 }
 
@@ -125,12 +130,25 @@ export function describeNotification(
       const until = m.until
         ? new Intl.DateTimeFormat('ar', { dateStyle: 'long' }).format(new Date(m.until))
         : '';
+      if (m.action === 'redact_post') {
+        const image = m.removed?.includes('image');
+        const text = m.removed?.includes('text');
+        const what = image && text ? 'الصور والنص المرافق' : image ? 'الصور' : 'النص المرافق';
+        return {
+          href: postHref ?? '/terms',
+          parts: [{ text: `حذف فريق ديوان ${what} من منشورك. `, tone: 'strong' }, ...note],
+        };
+      }
       const head =
         m.action === 'warn'
           ? 'تنبيه من فريق ديوان: خالفتَ آداب المجلس. '
           : m.action === 'suspend'
             ? `أوقف فريق ديوان النشر في حسابك حتى ${until}. تستطيع القراءة والتفاعل. `
-            : 'رفع فريق ديوان إيقاف النشر عن حسابك. ';
+            : m.action === 'remove_post'
+              ? 'أزال فريق ديوان أحد منشوراتك لمخالفته آداب المجلس. '
+              : m.action === 'purge_post'
+                ? 'حذف فريق ديوان أحد منشوراتك نهائيًا. '
+                : 'رفع فريق ديوان إيقاف النشر عن حسابك. ';
       return { href: '/terms', parts: [{ text: head, tone: 'strong' }, ...note] };
     }
     case 'referral':

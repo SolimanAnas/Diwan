@@ -8,6 +8,7 @@ import { AvatarFrame, FrameBadge } from '@/components/avatar-frame';
 import { FollowButton } from '@/components/follow-button';
 import { FeedList } from '@/components/feed-list';
 import { ProfileAvatar, ProfileAvatarPicker } from '@/components/profile-avatar';
+import { ProfileCover } from '@/components/profile-cover';
 import { ProfileMenu } from '@/components/profile-menu';
 import { Glyph } from '@/components/glyph';
 import { RankBadge } from '@/components/rank-badge';
@@ -39,6 +40,7 @@ const getProfile = cache(async (rawHandle: string) => {
       displayName: schema.profiles.displayName,
       bio: schema.profiles.bio,
       avatarUpdatedAt: schema.profiles.avatarUpdatedAt,
+      coverUpdatedAt: schema.profiles.coverUpdatedAt,
       frameKey: schema.profiles.frameKey,
       gender: schema.profiles.gender,
       createdAt: schema.profiles.createdAt,
@@ -92,6 +94,10 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
   const avatarUrl = profile.avatarUpdatedAt
     ? `/api/avatars/${profile.userId}?v=${profile.avatarUpdatedAt.getTime()}`
     : null;
+  const coverUrl =
+    profile.coverUpdatedAt && !hidden
+      ? `/api/covers/${profile.userId}?v=${profile.coverUpdatedAt.getTime()}`
+      : null;
   const base = `/u/${profile.handle}`;
 
   const tabClass = (active: boolean) =>
@@ -104,6 +110,11 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-4 sm:px-6 sm:py-8">
       <section className="manuscript-frame p-4 sm:p-6">
+        <ProfileCover
+          displayName={profile.displayName}
+          initialCoverUrl={coverUrl}
+          editable={isOwner}
+        />
         <div className="flex flex-wrap items-start gap-3.5 sm:flex-nowrap sm:gap-5">
           {isOwner ? (
             <ProfileAvatarPicker
