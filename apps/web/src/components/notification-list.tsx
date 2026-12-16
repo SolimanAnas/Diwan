@@ -6,6 +6,7 @@ import { formatRelativeTime } from '@/lib/format';
 import { isFrameKey } from '@/lib/frames';
 import {
   describeNotification,
+  groupNotifications,
   type NotificationLine,
   type NotificationReader,
   type NotificationView,
@@ -45,7 +46,7 @@ export function NotificationList({
   compact?: boolean;
   onNavigate?: () => void;
 }) {
-  const rows = items
+  const rows = groupNotifications(items)
     .map((item) => ({ item, line: describeNotification(item, reader, now) }))
     .filter((row): row is { item: NotificationView; line: NotificationLine } => row.line !== null);
   if (rows.length === 0) return null;
@@ -62,7 +63,30 @@ export function NotificationList({
                 compact ? 'px-3 py-3' : 'px-3 py-4'
               } ${item.unread ? 'bg-accent/[0.07]' : ''}`}
             >
-              {item.actor ? (
+              {item.actor && item.others?.length ? (
+                // Folded news: the newest faces, overlapping, the latest in front.
+                <span
+                  className={`relative shrink-0 ${compact ? 'h-10 w-14' : 'h-12 w-16'}`}
+                  data-testid="grouped-avatars"
+                >
+                  {[item.actor, ...item.others].slice(0, 3).map((person, index) => (
+                    <span
+                      key={person.handle}
+                      className="absolute top-0 rounded-full ring-2 ring-paper"
+                      style={{
+                        insetInlineStart: `${index * (compact ? 0.5 : 0.625)}rem`,
+                        zIndex: 3 - index,
+                      }}
+                    >
+                      <Avatar
+                        displayName={person.displayName}
+                        avatarUrl={person.avatarUrl}
+                        sizeClass={compact ? 'size-10 text-lg' : 'size-12 text-xl'}
+                      />
+                    </span>
+                  ))}
+                </span>
+              ) : item.actor ? (
                 <Avatar
                   displayName={item.actor.displayName}
                   avatarUrl={item.actor.avatarUrl}

@@ -2,10 +2,19 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useActionState, useEffect, useId, useRef, useState, useTransition } from 'react';
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+} from 'react';
 import { splitVerse } from '@workspace/arabic';
 import { checkAttribution, publishPost, type PublishState } from '@/app/actions/posts';
 import type { AttributionSuggestion, SuggestedVerse } from '@/lib/attribution';
+import { clearDraft, type Draft, draftFromForm, loadDraft, saveDraft } from '@/lib/drafts';
 import { submitKeepingInput } from '@/lib/forms';
 import { useHydrated } from '@/lib/use-hydrated';
 import { FormattedTextarea } from './formatted-textarea';
@@ -65,11 +74,75 @@ export function Composer({
   // Text heard in a recording, offered to empty verse fields (never over typed text).
   const [prefill, setPrefill] = useState<{ sadr: string; ajuz: string; n: number } | null>(null);
   const typed = useRef(false);
+  // The unfinished post kept on this device for this place (none on a library verse's page).
+  const draftScope = libraryVerse
+    ? null
+    : replyTo
+      ? `reply:${replyTo.id}`
+      : group
+        ? `group:${group.id}`
+        : 'post';
+  const formRef = useRef<HTMLFormElement>(null);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [restored, setRestored] = useState<Draft | null>(null);
+  useEffect(() => {
+    if (!draftScope) return;
+    const draft = loadDraft(draftScope);
+    if (!draft) return;
+    // Offered back once, after hydration: the server never sees what is kept here.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reading device storage
+    setRestored(draft);
+    setKind(draft.kind);
+    setFormKey((key) => key + 1);
+  }, [draftScope]);
+  // Typing is saved after a short pause. A save still waiting is written at once when the
+  // page is hidden, reloaded or closed, or when the composer goes away, so the last edit
+  // is never lost to the pause.
+  const flushDraft = useCallback(() => {
+    if (!saveTimer.current) return;
+    clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    if (draftScope && formRef.current) saveDraft(draftScope, draftFromForm(formRef.current));
+  }, [draftScope]);
+  useEffect(() => {
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') flushDraft();
+    };
+    window.addEventListener('pagehide', flushDraft);
+    window.addEventListener('beforeunload', flushDraft);
+    document.addEventListener('visibilitychange', onHidden);
+    return () => {
+      window.removeEventListener('pagehide', flushDraft);
+      window.removeEventListener('beforeunload', flushDraft);
+      document.removeEventListener('visibilitychange', onHidden);
+      flushDraft();
+    };
+  }, [flushDraft]);
+  function keepDraft() {
+    if (!draftScope) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      saveTimer.current = null;
+      if (formRef.current) saveDraft(draftScope, draftFromForm(formRef.current));
+    }, 500);
+  }
+  function startOver() {
+    if (draftScope) clearDraft(draftScope);
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    setRestored(null);
+    setKind(initialKind);
+    setFormKey((key) => key + 1);
+  }
   // Navigation after publishing happens inside the action, not in an effect.
   const [state, action, pending] = useActionState<PublishState, FormData>(
     async (previous, formData) => {
       const result = await publishPost(previous, formData);
       if (result.status === 'published' && result.postId) {
+        if (saveTimer.current) clearTimeout(saveTimer.current);
+        saveTimer.current = null;
+        if (draftScope) clearDraft(draftScope);
+        setRestored(null);
         if (replyTo) {
           setFormKey((key) => key + 1);
           router.refresh();
@@ -85,8 +158,11 @@ export function Composer({
   return (
     <form
       key={formKey}
+      ref={formRef}
       method="post"
       onSubmit={submitKeepingInput(action)}
+      onInput={keepDraft}
+      onChange={keepDraft}
       className="space-y-3"
       noValidate
     >
@@ -96,6 +172,22 @@ export function Composer({
       {group && !replyTo ? (
         <p className="text-center text-sm text-ink-soft" data-testid="composer-group">
           سينشر في مجموعة «{group.name}»
+        </p>
+      ) : null}
+
+      {restored ? (
+        <p
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-selected/60 px-3 py-2 text-sm text-ink-soft"
+          data-testid="draft-restored"
+        >
+          أعدنا ما كتبته ولم تنشره بعد.
+          <button
+            type="button"
+            onClick={startOver}
+            className="min-h-8 rounded-full px-2 font-medium text-rubric hover:underline"
+          >
+            ابدأ من جديد
+          </button>
         </p>
       ) : null}
 
@@ -135,13 +227,16 @@ export function Composer({
         ) : (
           <VerseFields
             key={prefill?.n ?? 0}
-            initialSadr={prefill?.sadr ?? ''}
-            initialAjuz={prefill?.ajuz ?? ''}
+            initialSadr={prefill?.sadr ?? restored?.lines[0]?.sadr ?? ''}
+            initialAjuz={prefill?.ajuz ?? restored?.lines[0]?.ajuz ?? ''}
+            initialPoet={restored?.claimedPoet ?? ''}
             onTyped={() => (typed.current = true)}
           />
         )
       ) : null}
-      {kind === 'original' ? <OriginalFields /> : null}
+      {kind === 'original' ? (
+        <OriginalFields initialLines={restored?.kind === 'original' ? restored.lines : undefined} />
+      ) : null}
       {kind === 'thought' ? (
         <div>
           <div className="manuscript-surface block">
@@ -151,6 +246,7 @@ export function Composer({
             <FormattedTextarea
               id={`${fieldId}-body`}
               name="body"
+              defaultValue={restored?.body ?? ''}
               rows={5}
               maxLength={4000}
               placeholder="فكرة أدبية، أو قراءة في بيت، أو سؤال لأهل المجلس"
@@ -209,6 +305,7 @@ export function Composer({
             <FormattedTextarea
               id={`${fieldId}-caption`}
               name="caption"
+              defaultValue={restored?.caption ?? ''}
               rows={2}
               maxLength={4000}
               toolbarClassName="mb-1.5"
@@ -279,10 +376,12 @@ function LibraryVerse({
 function VerseFields({
   initialSadr = '',
   initialAjuz = '',
+  initialPoet = '',
   onTyped,
 }: {
   initialSadr?: string;
   initialAjuz?: string;
+  initialPoet?: string;
   onTyped?: () => void;
 }) {
   const [sadr, setSadr] = useState(initialSadr);
@@ -419,12 +518,12 @@ function VerseFields({
             <p className="text-ink-soft">
               {confirmed ? 'سيُنشر «مرجّحًا» مع ربطه بالبيت الذي اخترته.' : 'سيُنشر «غير موثّق».'}
             </p>
-            {!confirmed ? <ClaimedPoetField /> : null}
+            {!confirmed ? <ClaimedPoetField defaultValue={initialPoet} /> : null}
           </fieldset>
         ) : (
           <div className="space-y-3">
             <p>لم نتحقّق من نسبة البيت. يمكنك نشره بوسم «غير موثّق».</p>
-            <ClaimedPoetField />
+            <ClaimedPoetField defaultValue={initialPoet} />
           </div>
         )}
       </div>
@@ -432,9 +531,10 @@ function VerseFields({
   );
 }
 
-function ClaimedPoetField() {
+function ClaimedPoetField({ defaultValue = '' }: { defaultValue?: string }) {
   return (
     <TextField
+      defaultValue={defaultValue}
       label="قائله في رأيك (اختياري)"
       name="claimedPoet"
       maxLength={80}
@@ -456,8 +556,10 @@ function SuggestedLine({ verse }: { verse: SuggestedVerse }) {
   );
 }
 
-function OriginalFields() {
-  const [lines, setLines] = useState([{ sadr: '', ajuz: '' }]);
+function OriginalFields({ initialLines }: { initialLines?: { sadr: string; ajuz: string }[] }) {
+  const [lines, setLines] = useState(
+    initialLines?.length ? initialLines : [{ sadr: '', ajuz: '' }],
+  );
   const update = (index: number, field: 'sadr' | 'ajuz', value: string) =>
     setLines((current) =>
       current.map((line, i) => (i === index ? { ...line, [field]: value } : line)),

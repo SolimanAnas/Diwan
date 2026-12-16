@@ -246,7 +246,10 @@ test.describe('social: publishing, following, replies and moderation', () => {
     await page.goto(thoughtUrl);
     await page.getByRole('button', { name: 'خيارات أخرى' }).first().click();
     await page.getByRole('menuitem', { name: 'احذف المنشور' }).click();
-    await page.getByRole('button', { name: 'احذف', exact: true }).click();
+    const confirmDelete = page.getByRole('button', { name: 'احذف', exact: true });
+    await confirmDelete.click();
+    // The confirmation closes only once the post is deleted.
+    await expect(confirmDelete).toBeHidden();
     await page.goto(`/u/${poet.handle}`);
     await expect(page.getByText('أي بيت تبدأ به يومك؟')).toHaveCount(0);
   });

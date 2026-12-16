@@ -35,6 +35,8 @@ export interface NotificationView {
   threadRootId: string | null;
   postExcerpt: string | null;
   likeCount: number;
+  /** Set by groupNotifications: the other readers folded into this row, newest first. */
+  others?: { handle: string; displayName: string; avatarUrl: string | null }[];
   duelId: string | null;
   data: {
     result?: string;
@@ -48,6 +50,62 @@ export interface NotificationView {
       removed?: ('image' | 'text')[];
     };
   } | null;
+}
+
+/** Within this long, the same kind of news about the same post (or new followers) shares a row. */
+const GROUP_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+function groupKey(item: NotificationView): string | null {
+  if (!item.actor) return null;
+  if ((item.kind === 'like' || item.kind === 'repost') && item.postId) {
+    return `${item.kind}:${item.postId}`;
+  }
+  if (item.kind === 'follow') return 'follow';
+  return null;
+}
+
+/**
+ * Folds likes and reposts of one post, and new followers, into one row each, so ten likes
+ * read as one line with ten names behind it. Only news of the same age (read or unread)
+ * and within a day of the row's newest item is folded. Keeps the newest-first order.
+ */
+export function groupNotifications(items: readonly NotificationView[]): NotificationView[] {
+  const rows: NotificationView[] = [];
+  const open = new Map<string, NotificationView>();
+  for (const item of items) {
+    const key = groupKey(item);
+    const lead = key ? open.get(`${key}|${item.unread}`) : undefined;
+    if (
+      lead &&
+      Date.parse(lead.createdAt) - Date.parse(item.createdAt) <= GROUP_WINDOW_MS &&
+      item.actor
+    ) {
+      const known = new Set([lead.actor?.handle, ...(lead.others ?? []).map((o) => o.handle)]);
+      if (!known.has(item.actor.handle)) {
+        lead.others = [
+          ...(lead.others ?? []),
+          {
+            handle: item.actor.handle,
+            displayName: item.actor.displayName,
+            avatarUrl: item.actor.avatarUrl,
+          },
+        ];
+      }
+      continue;
+    }
+    const row = { ...item, others: item.others ? [...item.others] : undefined };
+    rows.push(row);
+    if (key) open.set(`${key}|${item.unread}`, row);
+  }
+  return rows;
+}
+
+/** « وآخر», « وآخران» or « و٣ آخرون» after the first name. */
+function andOthers(count: number): string {
+  if (count <= 0) return '';
+  if (count === 1) return ' وآخر';
+  if (count === 2) return ' وآخران';
+  return ` و${formatInteger(count)} آخرون`;
 }
 
 /** A run of text: plain, the actor's name (bold), or a quote / aside (muted). */
@@ -93,8 +151,8 @@ export function describeNotification(
       };
     case 'like': {
       if (!who || !postHref) return null;
-      const others = Math.max(0, item.likeCount - 1);
-      const more = others > 0 ? ` و${formatInteger(others)} ${others === 1 ? 'آخر' : 'آخرون'}` : '';
+      // The count of everyone who likes it now; folded rows only add names.
+      const more = andOthers(Math.max(item.others?.length ?? 0, item.likeCount - 1));
       return {
         href: postHref,
         parts: [
@@ -109,7 +167,12 @@ export function describeNotification(
       if (!who || !postHref) return null;
       return {
         href: postHref,
-        parts: [{ text: byGender(g, 'أعاد ', 'أعادت ') }, who, { text: ' نشر منشورك' }, ...quote],
+        parts: [
+          { text: byGender(g, 'أعاد ', 'أعادت ') },
+          who,
+          { text: `${andOthers(item.others?.length ?? 0)} نشر منشورك` },
+          ...quote,
+        ],
       };
     case 'quote':
       if (!who || !postHref) return null;
@@ -121,7 +184,11 @@ export function describeNotification(
       if (!who || !item.actor) return null;
       return {
         href: `/u/${item.actor.handle}`,
-        parts: [{ text: byGender(g, 'بدأ ', 'بدأت ') }, who, { text: ' متابعتك' }],
+        parts: [
+          { text: byGender(g, 'بدأ ', 'بدأت ') },
+          who,
+          { text: `${andOthers(item.others?.length ?? 0)} متابعتك` },
+        ],
       };
     case 'moderation': {
       const m = item.data?.moderation;

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { describeNotification, type NotificationView } from './notification-text';
+import {
+  describeNotification,
+  groupNotifications,
+  type NotificationView,
+} from './notification-text';
 
 const base: NotificationView = {
   id: 'n1',
@@ -126,5 +130,63 @@ describe('notification sentences agree in gender', () => {
         { handle: 'me', gender: null },
       ),
     ).toBeNull();
+  });
+});
+
+describe('groupNotifications', () => {
+  const at = (hoursAgo: number) =>
+    new Date(Date.UTC(2026, 11, 16, 12) - hoursAgo * 3_600_000).toISOString();
+  const person = (handle: string) => ({
+    handle,
+    displayName: handle,
+    avatarUrl: null,
+    gender: null,
+  });
+  const item = (
+    id: string,
+    kind: string,
+    handle: string,
+    hoursAgo: number,
+    extra: Partial<NotificationView> = {},
+  ): NotificationView => ({
+    id,
+    kind,
+    unread: true,
+    createdAt: at(hoursAgo),
+    actor: person(handle),
+    postId: 'p1',
+    threadRootId: null,
+    postExcerpt: 'خاطرة',
+    likeCount: 1,
+    duelId: null,
+    data: null,
+    ...extra,
+  });
+
+  it('folds new followers and reposts of one post into one row each, newest first', () => {
+    const rows = groupNotifications([
+      item('1', 'follow', 'salma', 0, { postId: null }),
+      item('2', 'repost', 'qays', 1),
+      item('3', 'follow', 'omar', 2, { postId: null }),
+      item('4', 'repost', 'laila', 3),
+      item('5', 'reply', 'laila', 4),
+      item('6', 'follow', 'salma', 5, { postId: null }),
+    ]);
+    expect(rows.map((row) => row.id)).toEqual(['1', '2', '5']);
+    expect(rows[0]!.others?.map((o) => o.handle)).toEqual(['omar']);
+    expect(rows[1]!.others?.map((o) => o.handle)).toEqual(['laila']);
+    expect(text(rows[0]!)).toBe('بدأ salma وآخر متابعتك');
+    expect(text(rows[1]!)).toBe('أعاد qays وآخر نشر منشورك «خاطرة»');
+  });
+
+  it('keeps read and unread apart, and news more than a day apart', () => {
+    const rows = groupNotifications([
+      item('1', 'repost', 'qays', 0),
+      item('2', 'repost', 'laila', 1, { unread: false }),
+      item('3', 'repost', 'omar', 30),
+      item('4', 'repost', 'zaid', 2, { postId: 'p2' }),
+    ]);
+    expect(rows.map((row) => row.id)).toEqual(['1', '2', '3', '4']);
+    expect(rows.every((row) => !row.others)).toBe(true);
   });
 });

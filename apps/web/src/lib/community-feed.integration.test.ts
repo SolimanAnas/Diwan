@@ -235,4 +235,51 @@ describe.skipIf(!baseUrl)('community feed (integration)', () => {
       recentPosts: 2,
     });
   });
+
+  it('ranks this week’s verses by likes, reposts and replies, hiding muted authors', async () => {
+    const poster = await user('ناقل الأبيات');
+    const muted = await user('مكتوم');
+    const viewer = await user('متصفح');
+    const fans = await Promise.all([user('معجب ١'), user('معجب ٢'), user('معجب ٣')]);
+    async function verse(authorId: string, sadr: string) {
+      const [row] = await handle.db
+        .insert(schema.posts)
+        .values({
+          authorId,
+          kind: 'verse',
+          attribution: 'unverified',
+          claimedPoet: 'المتنبي',
+          poetryLines: [{ sadr, ajuz: 'عجز البيت' }],
+        })
+        .returning({ id: schema.posts.id });
+      return row!.id;
+    }
+    const quiet = await verse(poster, 'بيت هادئ');
+    const liked = await verse(poster, 'بيت أعجب القراء');
+    const loud = await verse(muted, 'بيت من حساب مكتوم');
+    await handle.db.insert(schema.postReactions).values([
+      { postId: liked, userId: fans[0]! },
+      { postId: quiet, userId: fans[0]! },
+      { postId: loud, userId: fans[0]! },
+      { postId: loud, userId: fans[1]! },
+      { postId: loud, userId: fans[2]! },
+    ]);
+    await handle.db.insert(schema.reposts).values({ postId: liked, userId: fans[1]! });
+    await handle.db.insert(schema.mutes).values({ muterId: viewer, mutedId: muted });
+
+    const trending = await community.getTrendingVerses(viewer, 50);
+    const ids = trending.map((item) => item.postId);
+    expect(ids.indexOf(liked)).toBeLessThan(ids.indexOf(quiet));
+    expect(ids).not.toContain(loud);
+    expect(trending.find((item) => item.postId === liked)).toMatchObject({
+      sadr: 'بيت أعجب القراء',
+      // The poster's claimed poet is unverified, so the sidebar names no poet.
+      poet: null,
+      score: 3,
+    });
+    // Signed out, the muted author's verse leads.
+    expect((await community.getTrendingVerses(null, 1))[0]?.postId).toBe(loud);
+    // Claimed poets are the poster's word, not the library's: no poet of the week from them.
+    expect(await community.getTrendingPoets(viewer)).toEqual([]);
+  });
 });

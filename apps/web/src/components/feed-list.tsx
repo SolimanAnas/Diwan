@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { loadMorePosts, newPostsSince, reloadPost, type FeedSourceInput } from '@/app/actions/feed';
 import { onPostChange } from '@/lib/post-changes';
 import type { PostView } from '@/lib/posts';
@@ -32,6 +32,23 @@ function newPostsLabel(count: number, capped: boolean): string {
  * Give it a `key` that changes with the first page (for example the top post's
  * id), so a refreshed page starts the list over.
  */
+/**
+ * One post of a long list. Memoised, so appending a page renders only the new posts, and
+ * drawn lazily by the browser (content-visibility) while it is far off screen.
+ */
+const FeedItem = memo(function FeedItem(props: {
+  post: PostView;
+  signedIn: boolean;
+  canModerate: boolean;
+  framed: boolean;
+}) {
+  return (
+    <div className={props.framed ? 'feed-item feed-item-framed' : 'feed-item'}>
+      <PostCard {...props} />
+    </div>
+  );
+});
+
 export function FeedList({
   source,
   initialPosts,
@@ -42,7 +59,7 @@ export function FeedList({
   canModerate,
   maxNewCount = 20,
   framed = true,
-  className = 'mt-3 space-y-3 px-3 sm:px-0',
+  className = 'mt-3 flex flex-col gap-3 px-3 sm:px-0',
 }: {
   source: FeedSourceInput;
   initialPosts: PostView[];
@@ -202,7 +219,7 @@ export function FeedList({
 
       <div className={className} data-testid="feed-list">
         {posts.map((post) => (
-          <PostCard
+          <FeedItem
             key={post.id}
             post={post}
             signedIn={signedIn}

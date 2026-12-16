@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import type { ActiveGroup, SuggestedReader } from '@/lib/community';
+import type { ActiveGroup, SuggestedReader, TrendingPoet, TrendingVerse } from '@/lib/community';
 import { formatInteger } from '@/lib/format';
 import { Avatar } from './avatar';
 import { FollowButton } from './follow-button';
@@ -40,15 +40,69 @@ export function CommunitySidebar({
   readers,
   groups,
   signedIn,
+  trendingVerses = [],
+  trendingPoets = [],
   extra,
 }: {
   readers: SuggestedReader[];
   groups: ActiveGroup[];
   signedIn: boolean;
+  trendingVerses?: TrendingVerse[];
+  trendingPoets?: TrendingPoet[];
   extra?: ReactNode;
 }) {
   return (
     <div className="space-y-4" data-testid="community-sidebar">
+      {trendingVerses.length ? (
+        <Panel title="يتداوله المجلس" labelId="sidebar-trending">
+          <ol className="-mx-2 space-y-0.5" data-testid="trending-verses">
+            {trendingVerses.map((verse, index) => (
+              <li key={verse.postId}>
+                <Link
+                  href={`/posts/${verse.postId}`}
+                  className="flex gap-3 rounded-2xl px-2 py-2 transition-colors hover:bg-selected/60"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="w-4 shrink-0 pt-0.5 text-center text-sm font-bold text-gilt tabular-nums"
+                  >
+                    {formatInteger(index + 1)}
+                  </span>
+                  <span className="min-w-0 flex-1 leading-snug">
+                    <span className="line-clamp-2 font-verse text-base text-ink">{verse.sadr}</span>
+                    <span className="mt-0.5 block truncate text-xs text-ink-soft">
+                      {verse.poet ? <bdi>{verse.poet}</bdi> : null}
+                      {verse.poet ? ' · ' : null}
+                      <bdi dir="ltr">@{verse.authorHandle}</bdi>
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </Panel>
+      ) : null}
+
+      {trendingPoets.length ? (
+        <Panel title="شعراء الأسبوع" labelId="sidebar-poets">
+          <ul className="flex flex-wrap gap-1.5" data-testid="trending-poets">
+            {trendingPoets.map((poet) => (
+              <li key={poet.slug}>
+                <Link
+                  href={`/poets/${poet.slug}`}
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line bg-paper px-3 text-sm transition-colors hover:border-ink-soft"
+                >
+                  <bdi>{poet.name}</bdi>
+                  <span className="text-xs text-ink-soft tabular-nums">
+                    {formatInteger(poet.posts)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+
       {readers.length ? (
         <Panel title="قرّاء قد تتابعهم" labelId="sidebar-readers">
           <ul className="space-y-3">

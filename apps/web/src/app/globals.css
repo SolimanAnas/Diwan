@@ -681,6 +681,31 @@
   }
 }
 
+/* Long feeds: posts far off screen are skipped by layout and paint until they near the
+   viewport. The browser remembers each one's real height once drawn, so scrolling stays
+   steady. Find in page still reaches them. */
+.feed-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 14rem;
+  /* Skipped content is clipped to its box: leave room for focus rings. */
+  overflow-clip-margin: 0.5rem;
+}
+
+/* A raised card casts a shadow past its edges. The wrapper reaches out by as much (and
+   gives it back with negative margins, so the layout does not move) to keep the shadow
+   inside the box the browser clips to, also where overflow-clip-margin is unsupported.
+   The reach-out lets clicks through to the card underneath. */
+.feed-item-framed {
+  margin: -1.75rem -0.75rem;
+  padding: 1.75rem 0.75rem;
+  contain-intrinsic-size: auto 21.5rem;
+  pointer-events: none;
+}
+
+.feed-item-framed > * {
+  pointer-events: auto;
+}
+
 /* Search matches: a gilt underline and tint, so the match does not rely on colour alone. */
 .search-match {
   background-color: color-mix(in srgb, var(--color-gilt) 16%, transparent);
