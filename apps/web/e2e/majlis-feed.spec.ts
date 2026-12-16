@@ -77,8 +77,13 @@ test.describe('majlis feed: gallery, endless list, sidebar', () => {
     const viewer = page.getByRole('dialog', { name: 'صور المنشور' });
     await expect(viewer).toBeVisible();
     await expect(viewer.getByText('١ من ٣')).toBeVisible();
-    await viewer.getByRole('button', { name: 'الصورة التالية' }).click();
+    // Phones swipe or tap the dots; wider screens also get arrows.
+    await viewer.getByRole('button', { name: 'الصورة ٢', exact: true }).click();
     await expect(viewer.getByText('٢ من ٣')).toBeVisible();
+    if (testInfo.project.name === 'desktop') {
+      await viewer.getByRole('button', { name: 'الصورة التالية' }).click();
+      await expect(viewer.getByText('٣ من ٣')).toBeVisible();
+    }
     await page.keyboard.press('Escape');
     await expect(viewer).toBeHidden();
   });

@@ -59,6 +59,18 @@ export function FeedList({
 }) {
   const router = useRouter();
   const [posts, setPosts] = useState(initialPosts);
+  // A refresh from the server (after an edit, a delete or a new post of the reader's)
+  // brings a new first page: take it, and keep the older pages already loaded.
+  const [firstPage, setFirstPage] = useState(initialPosts);
+  if (firstPage !== initialPosts) {
+    const previous = new Set(firstPage.map((post) => post.id));
+    const fresh = new Set(initialPosts.map((post) => post.id));
+    setFirstPage(initialPosts);
+    setPosts((current) => [
+      ...initialPosts,
+      ...current.filter((post) => !fresh.has(post.id) && !previous.has(post.id)),
+    ]);
+  }
   const [cursor, setCursor] = useState(initialCursor);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
