@@ -62,12 +62,14 @@ export function SettingsGroup({ title, children }: { title?: string; children: R
 
 /** A row that unfolds its content (a form) beneath it. */
 export function SettingsRow({
+  defaultOpen,
   id,
   icon,
   title,
   hint,
   children,
 }: {
+  defaultOpen?: boolean;
   id: string;
   icon: UiIconName;
   title: string;
@@ -75,7 +77,7 @@ export function SettingsRow({
   children: ReactNode;
 }) {
   return (
-    <details id={id} className="group">
+    <details open={defaultOpen} id={id} className="group">
       <summary className={rowFace}>
         <RowLabel icon={icon} title={title} hint={hint} />
         <Chevron className="group-open:-rotate-90" />

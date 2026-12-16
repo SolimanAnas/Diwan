@@ -7,7 +7,7 @@ import { cache } from 'react';
 import { AvatarFrame, FrameBadge } from '@/components/avatar-frame';
 import { FollowButton } from '@/components/follow-button';
 import { FeedList } from '@/components/feed-list';
-import { ProfileAvatar, ProfileAvatarPicker } from '@/components/profile-avatar';
+import { ProfileAvatar } from '@/components/profile-avatar';
 import { ProfileCover } from '@/components/profile-cover';
 import { ProfileMenu } from '@/components/profile-menu';
 import { Glyph } from '@/components/glyph';
@@ -114,127 +114,66 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
           displayName={profile.displayName}
           initialCoverUrl={coverUrl}
           editable={isOwner}
-        />
-        <div className="flex flex-wrap items-start gap-3.5 sm:flex-nowrap sm:gap-5">
-          {isOwner ? (
-            <ProfileAvatarPicker
-              displayName={profile.displayName}
-              initialAvatarUrl={avatarUrl}
-              frame={wornFrame}
-              compact
-            />
-          ) : (
-            <span className="inline-block shrink-0 [--avatar-size:4rem] sm:[--avatar-size:5rem]">
-              <AvatarFrame frame={wornFrame} avatarPx={80} reserve>
-                <ProfileAvatar
-                  displayName={profile.displayName}
-                  avatarUrl={avatarUrl}
-                  sizeClass="size-16 sm:size-20 text-3xl"
-                  className={wornFrame ? '' : 'ring-2 ring-paper'}
-                />
-              </AvatarFrame>
-            </span>
-          )}
-
-          <div className="min-w-0 flex-1 basis-40">
-            <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-2.5">
-              <div className="min-w-0 flex-1 basis-40">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="font-verse text-xl font-bold leading-snug wrap-anywhere sm:text-2xl">
-                    <bdi>{profile.displayName}</bdi>
-                  </h1>
-                  {!hidden && career.totalDuels > 0 ? (
-                    <RankBadge rating={career.rating} showRating size="sm" />
-                  ) : null}
-                </div>
-                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-soft sm:text-sm">
-                  <bdi dir="ltr" className="min-w-0 wrap-anywhere">
-                    @{profile.handle}
-                  </bdi>
-                  <span aria-hidden="true">·</span>
-                  <span>منذ {formatMonthYear(profile.createdAt)}</span>
-                </p>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-1.5">
-                {isOwner ? (
-                  <Link
-                    href="/settings"
-                    className="inline-flex min-h-9 items-center rounded-full border border-line bg-paper px-3 text-xs font-medium whitespace-nowrap text-ink transition-colors hover:border-ink-soft sm:px-3.5 sm:text-sm"
-                  >
-                    عدّل ملفك
-                  </Link>
-                ) : viewer?.profile ? (
-                  <>
-                    {!hidden ? (
-                      <FollowButton
-                        userId={profile.userId}
-                        initiallyFollowing={relationship.viewerFollows}
-                        feminine={profile.gender === 'female'}
-                      />
-                    ) : null}
-                    {!hidden && !relationship.viewerBlocked ? (
-                      <Link
-                        href={`/duels/challenge/${profile.handle}`}
-                        className="inline-flex min-h-9 items-center rounded-full border border-line bg-paper px-3 text-xs font-medium whitespace-nowrap text-ink transition-colors hover:border-ink-soft sm:px-3.5 sm:text-sm"
-                      >
-                        تحدَّ
-                      </Link>
-                    ) : null}
-                    <ProfileMenu
-                      userId={profile.userId}
-                      blocked={relationship.viewerBlocked}
-                      muted={relationship.viewerMuted}
-                    />
-                  </>
-                ) : null}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <dl
-          className={`mt-4 grid border-y border-line/70 py-2.5 text-center ${
-            !hidden && career.totalDuels > 0 ? 'grid-cols-4' : 'grid-cols-3'
-          } divide-x divide-x-reverse divide-line/70`}
         >
-          <div className="px-2">
-            <dt className="text-[11px] text-ink-soft sm:text-xs">المتابِعون</dt>
-            <dd className="mt-0.5 text-sm font-semibold tabular-nums sm:text-base">
-              {formatInteger(relationship.followers)}
-            </dd>
+          <span className="inline-block shrink-0 [--avatar-size:4rem] sm:[--avatar-size:5rem]">
+            <AvatarFrame frame={wornFrame} avatarPx={80} reserve>
+              <ProfileAvatar
+                displayName={profile.displayName}
+                avatarUrl={avatarUrl}
+                sizeClass="size-16 sm:size-20 text-3xl"
+                className={
+                  wornFrame
+                    ? ''
+                    : 'ring-1 ring-gilt ring-offset-2 ring-offset-surface [&:not(img)]:bg-[#10473e] [&:not(img)]:text-[#fada99]'
+                }
+              />
+            </AvatarFrame>
+          </span>
+          <div className="min-w-0 flex-1 basis-20">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-verse text-2xl font-bold leading-snug wrap-anywhere text-[#10473e] dark:text-ink">
+                <bdi>{profile.displayName}</bdi>
+              </h1>
+              {!hidden && career.totalDuels > 0 && <RankBadge rating={career.rating} size="sm" />}
+            </div>
+            <bdi dir="ltr" className="text-sm wrap-anywhere text-ink-soft">
+              @{profile.handle}
+            </bdi>
           </div>
-          <div className="px-2">
-            <dt className="text-[11px] text-ink-soft sm:text-xs">يتابع</dt>
-            <dd className="mt-0.5 text-sm font-semibold tabular-nums sm:text-base">
-              {formatInteger(relationship.following)}
-            </dd>
-          </div>
-          <div className="px-2">
-            <dt className="text-[11px] text-ink-soft sm:text-xs">المنشورات</dt>
-            <dd className="mt-0.5 text-sm font-semibold tabular-nums sm:text-base">
-              {formatInteger(relationship.posts)}
-            </dd>
-          </div>
-          {!hidden && career.totalDuels > 0 ? (
-            <div className="px-2">
-              <dt className="text-[11px] text-ink-soft sm:text-xs">التصنيف</dt>
-              <dd className="mt-0.5 text-sm font-semibold text-gilt tabular-nums sm:text-base">
-                {formatInteger(career.rating)}
-              </dd>
+          {!isOwner && viewer?.profile ? (
+            <div className="ms-auto flex flex-wrap items-center gap-1.5">
+              {!hidden ? (
+                <FollowButton
+                  userId={profile.userId}
+                  initiallyFollowing={relationship.viewerFollows}
+                  feminine={profile.gender === 'female'}
+                />
+              ) : null}
+              {!hidden && !relationship.viewerBlocked ? (
+                <Link
+                  href={`/duels/challenge/${profile.handle}`}
+                  className="inline-flex min-h-9 items-center rounded-full border border-line bg-paper px-3 text-xs font-medium whitespace-nowrap text-ink transition-colors hover:border-ink-soft sm:px-3.5 sm:text-sm"
+                >
+                  تحدَّ
+                </Link>
+              ) : null}
+              <ProfileMenu
+                userId={profile.userId}
+                blocked={relationship.viewerBlocked}
+                muted={relationship.viewerMuted}
+              />
             </div>
           ) : null}
-        </dl>
-
+        </ProfileCover>
         {profile.bio ? (
-          <p className="mt-3.5 max-w-[60ch] whitespace-pre-line text-sm leading-relaxed text-ink sm:text-base">
+          <p className="mt-3.5 max-w-[60ch] wrap-anywhere whitespace-pre-line font-verse text-lg leading-relaxed text-ink sm:text-xl">
             {profile.bio}
           </p>
         ) : isOwner ? (
           <p className="mt-3.5 text-sm text-ink-soft">
             لم تكتب نبذة بعد.{' '}
             <Link
-              href="/settings#settings-profile"
+              href="/settings?edit=profile#settings-profile"
               className="font-medium text-rubric underline decoration-rubric/40 underline-offset-4 hover:text-ink"
             >
               أضف سطرًا عن ذائقتك الشعرية
@@ -242,11 +181,44 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
           </p>
         ) : null}
 
+        <dl
+          className={`mt-4 grid border-y border-line/70 py-2.5 text-center ${
+            !hidden && career.totalDuels > 0 ? 'grid-cols-4' : 'grid-cols-3'
+          } divide-x divide-line/70`}
+        >
+          <div className="flex flex-col-reverse px-1">
+            <dt className="text-[11px] text-ink-soft sm:text-xs">المتابِعون</dt>
+            <dd className="mb-0.5 text-lg font-semibold tabular-nums sm:text-xl">
+              {formatInteger(relationship.followers)}
+            </dd>
+          </div>
+          <div className="flex flex-col-reverse px-1">
+            <dt className="text-[11px] text-ink-soft sm:text-xs">يتابع</dt>
+            <dd className="mb-0.5 text-lg font-semibold tabular-nums sm:text-xl">
+              {formatInteger(relationship.following)}
+            </dd>
+          </div>
+          <div className="flex flex-col-reverse px-1">
+            <dt className="text-[11px] text-ink-soft sm:text-xs">المنشورات</dt>
+            <dd className="mb-0.5 text-lg font-semibold tabular-nums sm:text-xl">
+              {formatInteger(relationship.posts)}
+            </dd>
+          </div>
+          {!hidden && career.totalDuels > 0 ? (
+            <div className="flex flex-col-reverse px-1">
+              <dt className="text-[11px] text-ink-soft sm:text-xs">التصنيف</dt>
+              <dd className="mb-0.5 text-lg font-semibold text-gilt tabular-nums sm:text-xl">
+                {formatInteger(career.rating)}
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+
         {taste.favoritePoets.length > 0 || taste.interests.length > 0 ? (
           <dl className="mt-3.5 space-y-2 text-xs sm:text-sm">
             {taste.favoritePoets.length > 0 ? (
               <div className="flex flex-wrap items-center gap-1.5">
-                <dt className="text-ink-soft">شعراؤه:</dt>
+                <dt className="text-ink-soft">{isOwner ? 'شعرائي المفضّلون' : 'شعراؤه'}</dt>
                 {taste.favoritePoets.map((poet) => (
                   <dd key={poet.slug}>
                     <Link
@@ -261,7 +233,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
             ) : null}
             {taste.interests.length > 0 ? (
               <div className="flex flex-wrap items-center gap-1.5">
-                <dt className="text-ink-soft">يحب:</dt>
+                <dt className="text-ink-soft">{isOwner ? 'أحبّ' : 'يحبّ'}</dt>
                 {taste.interests.map((theme) => (
                   <dd
                     key={theme.slug}
@@ -275,42 +247,32 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
           </dl>
         ) : null}
 
-        {earnedFrames.length > 0 || isOwner ? (
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line/70 pt-3.5">
-            <h2 className="text-xs font-semibold sm:text-sm">
-              <Link
-                href="/badges"
-                className="text-ink-soft transition-colors hover:text-ink hover:underline hover:underline-offset-4"
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
+          <span>منذ {formatMonthYear(profile.createdAt)}</span>
+          {(isOwner || earnedFrames.length > 0) && (
+            <Link
+              href="/badges"
+              className="ms-auto inline-flex items-center gap-1 text-gilt hover:underline"
+            >
+              <Glyph name="achievements" className="size-5" />
+              الأوسمة
+            </Link>
+          )}
+        </div>
+        {earnedFrames.length > 0 && (
+          <ul data-testid="profile-frames" className="mt-2 flex flex-wrap items-center gap-2">
+            {earnedFrames.map((frame) => (
+              <li
+                key={frame.key}
+                title={FRAME_MAP.get(frame.key)!.ruleAr}
+                className="inline-flex items-center gap-1 rounded-full border border-gilt/40 bg-gilt/10 py-0.5 ps-0.5 pe-2.5 text-xs font-medium"
               >
-                الأوسمة
-              </Link>
-            </h2>
-            {earnedFrames.length > 0 ? (
-              <ul data-testid="profile-frames" className="flex flex-wrap items-center gap-2">
-                {earnedFrames.map((frame) => (
-                  <li
-                    key={frame.key}
-                    title={FRAME_MAP.get(frame.key)!.ruleAr}
-                    className="inline-flex items-center gap-1 rounded-full border border-gilt/40 bg-gilt/10 py-0.5 ps-0.5 pe-2.5 text-xs font-medium"
-                  >
-                    <FrameBadge frame={frame.key} sizeClass="size-7" />
-                    {FRAME_MAP.get(frame.key)!.titleAr}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <span className="text-xs text-ink-soft sm:text-sm">لا أوسمة بعد.</span>
-            )}
-            {isOwner ? (
-              <Link
-                href="/badges"
-                className="ms-auto text-xs font-medium text-rubric underline decoration-rubric/40 underline-offset-4 hover:text-ink sm:text-sm"
-              >
-                كل الأوسمة
-              </Link>
-            ) : null}
-          </div>
-        ) : null}
+                <FrameBadge frame={frame.key} sizeClass="size-7" />
+                {FRAME_MAP.get(frame.key)!.titleAr}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {hidden ? (
