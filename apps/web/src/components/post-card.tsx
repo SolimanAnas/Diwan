@@ -47,26 +47,30 @@ export function PostCard({
 
   return (
     <article
-      className={`px-3 py-2.5 sm:px-4 ${
+      className={`px-3 py-3 sm:px-4 ${
         framed
-          ? 'rounded-3xl border border-line/80 bg-surface shadow-[0_8px_24px_-16px_rgb(80_55_10/0.35)]'
+          ? 'rounded-3xl border border-line/80 bg-surface shadow-[0_8px_24px_-16px_rgb(80_55_10/0.35)] transition-[box-shadow,border-color] duration-200 hover:border-line hover:shadow-[0_14px_32px_-18px_rgb(80_55_10/0.45)]'
           : ''
       }`}
       aria-labelledby={`post-${post.id}-author`}
     >
-      <header className="flex items-center gap-2.5">
+      <header className="flex items-start gap-2.5">
         <Link
           href={`/u/${post.author.handle}`}
           aria-hidden="true"
           tabIndex={-1}
-          className="shrink-0 [--avatar-size:2.5rem]"
+          className="relative shrink-0 rounded-full transition-opacity duration-150 [--avatar-size:2.75rem] hover:opacity-90"
         >
-          <AvatarFrame frame={post.author.frameKey} avatarPx={40} reserve>
-            <Avatar displayName={post.author.displayName} avatarUrl={post.author.avatarUrl} />
+          <AvatarFrame frame={post.author.frameKey} avatarPx={44} reserve>
+            <Avatar
+              displayName={post.author.displayName}
+              avatarUrl={post.author.avatarUrl}
+              sizeClass="size-11 text-xl"
+            />
           </AvatarFrame>
         </Link>
-        <div className="min-w-0 flex-1 text-sm leading-snug">
-          <p className="flex flex-wrap items-baseline gap-x-1.5">
+        <div className="min-w-0 flex-1 leading-snug">
+          <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
             <Link
               id={`post-${post.id}-author`}
               href={`/u/${post.author.handle}`}
@@ -74,14 +78,15 @@ export function PostCard({
             >
               <bdi>{post.author.displayName}</bdi>
             </Link>
-            <bdi dir="ltr" className="wrap-anywhere text-ink-soft">
+            <bdi dir="ltr" className="text-sm wrap-anywhere text-ink-soft">
               @{post.author.handle}
             </bdi>
-          </p>
-          <p className="flex flex-wrap items-center gap-x-1.5 text-ink-soft">
-            <span>
+            <span aria-hidden="true" className="text-sm text-ink-soft/70">
+              ·
+            </span>
+            <span className="text-sm text-ink-soft">
               {linkToPost ? (
-                <Link href={`/posts/${post.id}`} className="hover:underline">
+                <Link href={`/posts/${post.id}`} className="hover:text-ink hover:underline">
                   {time}
                 </Link>
               ) : (
@@ -89,7 +94,9 @@ export function PostCard({
               )}
               {post.editedAt ? <span> · معدَّل</span> : null}
             </span>
-            <span className="rounded-full border border-line/70 bg-paper/75 px-2 py-px text-xs">
+          </p>
+          <p className="mt-1 flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center rounded-full bg-selected/70 px-2.5 py-0.5 text-xs font-medium text-ink">
               {post.kind === 'recitation' && post.attribution === 'original'
                 ? 'إلقاء من نظمه'
                 : KIND_LABELS[post.kind]}
@@ -97,7 +104,7 @@ export function PostCard({
             {post.group ? (
               <Link
                 href={`/groups/${post.group.id}`}
-                className="rounded-full border border-line/70 bg-paper/75 px-2 py-px text-xs wrap-anywhere hover:underline"
+                className="inline-flex items-center rounded-full border border-line/70 bg-paper/75 px-2.5 py-0.5 text-xs wrap-anywhere text-ink-soft transition-colors hover:border-ink-soft hover:text-ink"
                 data-testid="post-group"
               >
                 في «<bdi>{post.group.name}</bdi>»
@@ -117,9 +124,9 @@ export function PostCard({
           </p>
         ) : null}
 
-        <div className="mt-1.5">
+        <div className="mt-2.5">
           <PostCollapse enabled={linkToPost}>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {/* The picture leads, above the words. */}
               {post.image ? (
                 // eslint-disable-next-line @next/next/no-img-element -- our own picture route, already shrunk
@@ -129,7 +136,8 @@ export function PostCard({
                   width={post.image.width}
                   height={post.image.height}
                   loading="lazy"
-                  className="max-h-[28rem] w-auto max-w-full rounded-(--radius-sheet) border border-line bg-paper object-contain"
+                  decoding="async"
+                  className="mx-auto max-h-[32rem] w-auto max-w-full rounded-2xl border border-line/70 bg-paper object-contain"
                 />
               ) : null}
 

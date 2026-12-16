@@ -14,7 +14,15 @@ import { SocialReportDialog } from './social-report-dialog';
 import { Button } from './ui/button';
 
 const actionClass =
-  'inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-2 text-sm text-ink-soft hover:bg-ink/5 hover:text-ink disabled:opacity-50';
+  'group/action inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm tabular-nums text-ink-soft transition-colors duration-150 disabled:opacity-50 motion-safe:active:scale-95';
+/** Each action takes its own colour on hover, as on the big social apps. */
+const tone = {
+  like: 'hover:bg-danger/10 hover:text-danger',
+  reply: 'hover:bg-action/10 hover:text-action',
+  save: 'hover:bg-gilt/15 hover:text-gilt',
+  share: 'hover:bg-success/10 hover:text-success',
+  more: 'hover:bg-ink/5 hover:text-ink',
+} as const;
 const iconProps = {
   viewBox: '0 0 24 24',
   'aria-hidden': true,
@@ -46,6 +54,8 @@ export function PostActions({
     liked,
     count: current.count + (liked ? 1 : -1),
   }));
+  // Plays the small heart pop only on the reader's own tap, never on first paint.
+  const [likePulse, setLikePulse] = useState(0);
   const [saved, setSaved] = useState(post.viewer.saved);
   const [optimisticSaved, applyOptimisticSaved] = useOptimistic(saved, (_c, next: boolean) => next);
   const [reportOpen, setReportOpen] = useState(false);
@@ -55,6 +65,7 @@ export function PostActions({
   const signInHref = `/sign-in?next=${encodeURIComponent(`/posts/${post.id}`)}`;
 
   function onLike() {
+    if (!optimisticLike.liked) setLikePulse((n) => n + 1);
     startTransition(async () => {
       applyOptimisticLike(!optimisticLike.liked);
       const result = await toggleLike(post.id);
@@ -110,23 +121,32 @@ export function PostActions({
   }
 
   return (
-    <div className="mt-1">
-      <div className="-ms-2 flex flex-wrap items-center justify-between gap-0.5 sm:justify-start sm:gap-2">
+    <div className="mt-2 border-t border-line/60 pt-1">
+      <div className="-mx-1.5 flex items-center justify-between gap-0.5">
         {signedIn ? (
           <button
             type="button"
             onClick={onLike}
             aria-pressed={optimisticLike.liked}
             aria-label={optimisticLike.liked ? 'ألغِ الإعجاب' : 'أعجبني'}
-            className={`${actionClass} ${optimisticLike.liked ? 'text-danger hover:text-danger' : ''}`}
+            className={`${actionClass} ${tone.like} ${optimisticLike.liked ? 'text-danger' : ''}`}
           >
-            <svg {...iconProps} fill={optimisticLike.liked ? 'currentColor' : 'none'}>
+            <svg
+              {...iconProps}
+              key={likePulse}
+              fill={optimisticLike.liked ? 'currentColor' : 'none'}
+              className={`size-5 ${likePulse > 0 && optimisticLike.liked ? 'like-pop' : ''}`}
+            >
               <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
             </svg>
             {optimisticLike.count > 0 ? formatInteger(optimisticLike.count) : null}
           </button>
         ) : (
-          <Link href={signInHref} className={actionClass} aria-label="سجّل الدخول لتبدي إعجابك">
+          <Link
+            href={signInHref}
+            className={`${actionClass} ${tone.like}`}
+            aria-label="سجّل الدخول لتبدي إعجابك"
+          >
             <svg {...iconProps}>
               <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
             </svg>
@@ -134,7 +154,11 @@ export function PostActions({
           </Link>
         )}
 
-        <Link href={`/posts/${post.id}#reply`} className={actionClass} aria-label="ردّ">
+        <Link
+          href={`/posts/${post.id}#reply`}
+          className={`${actionClass} ${tone.reply}`}
+          aria-label="ردّ"
+        >
           <svg {...iconProps}>
             <path d="M20 12a7 7 0 0 1-10.4 6.1L5 19.5l1.3-4.1A7 7 0 1 1 20 12z" />
           </svg>
@@ -147,7 +171,7 @@ export function PostActions({
             onClick={onSave}
             aria-pressed={optimisticSaved}
             aria-label={optimisticSaved ? 'ألغِ الحفظ' : 'احفظ'}
-            className={`${actionClass} ${optimisticSaved ? 'text-ink' : ''}`}
+            className={`${actionClass} ${tone.save} ${optimisticSaved ? 'text-gilt' : ''}`}
           >
             <svg {...iconProps} fill={optimisticSaved ? 'currentColor' : 'none'}>
               <path d="M7 4h10v16l-5-3.5L7 20z" />
@@ -155,7 +179,12 @@ export function PostActions({
           </button>
         ) : null}
 
-        <button type="button" onClick={onShare} className={actionClass} aria-label="شارك">
+        <button
+          type="button"
+          onClick={onShare}
+          className={`${actionClass} ${tone.share}`}
+          aria-label="شارك"
+        >
           <svg {...iconProps}>
             <path d="M12 4v11M8 8l4-4 4 4M5 13v6h14v-6" />
           </svg>
@@ -163,7 +192,10 @@ export function PostActions({
 
         {signedIn ? (
           <DropdownMenu.Root dir="rtl">
-            <DropdownMenu.Trigger className={actionClass} aria-label="خيارات أخرى">
+            <DropdownMenu.Trigger
+              className={`${actionClass} ${tone.more} data-[state=open]:bg-ink/5 data-[state=open]:text-ink`}
+              aria-label="خيارات أخرى"
+            >
               <svg {...iconProps}>
                 <circle cx="6" cy="12" r="1" fill="currentColor" />
                 <circle cx="12" cy="12" r="1" fill="currentColor" />

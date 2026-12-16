@@ -1,5 +1,5 @@
-import { PageSkeleton } from '@/components/ui/page-skeleton';
+import { FeedSkeleton } from '@/components/post-card-skeleton';
 
 export default function Loading() {
-  return <PageSkeleton maxWidth="max-w-2xl" cards={3} />;
+  return <FeedSkeleton cards={3} />;
 }
