@@ -111,6 +111,9 @@ export function PostCard({
                 time
               )}
               {post.editedAt ? <span> · معدَّل</span> : null}
+              {post.editedByTeam ? (
+                <span data-testid="edited-by-team"> · عدّلته إدارة ديوان</span>
+              ) : null}
             </span>
           </p>
           <p className="mt-1 flex flex-wrap items-center gap-1.5">

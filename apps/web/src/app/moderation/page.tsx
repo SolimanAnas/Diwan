@@ -161,6 +161,7 @@ async function loadHiddenPosts(page: number) {
         string | null
       >`left(coalesce(${posts.body}, ${posts.poetryLines}->0->>'sadr'), 160)`,
       author: profiles.displayName,
+      state: posts.moderationState,
       hiddenAt: moderationActions.createdAt,
       reason: moderationActions.reason,
     })
@@ -175,13 +176,13 @@ async function loadHiddenPosts(page: number) {
           sql`(
         SELECT recent.id FROM moderation_actions AS recent
         WHERE recent.target_type = 'post' AND recent.target_id = ${posts.id}::text
-          AND recent.action = 'hide'
+          AND recent.action IN ('hide', 'remove')
         ORDER BY recent.created_at DESC, recent.id DESC LIMIT 1
       )`,
         ),
       ),
     )
-    .where(and(eq(posts.moderationState, 'hidden'), isNull(posts.deletedAt)))
+    .where(and(inArray(posts.moderationState, ['hidden', 'removed']), isNull(posts.deletedAt)))
     .orderBy(sql`${moderationActions.createdAt} DESC NULLS LAST`, desc(posts.id))
     .limit(HIDDEN_PAGE_SIZE + 1)
     .offset((page - 1) * HIDDEN_PAGE_SIZE);
@@ -215,7 +216,7 @@ export default async function ModerationPage({ searchParams }: PageProps<'/moder
           className="mt-8 scroll-mt-24"
         >
           <h2 id="hidden-posts-heading" className="font-verse text-2xl font-bold">
-            المنشورات المخفية
+            المنشورات المخفية والمُزالة
           </h2>
           {hidden.length ? (
             <ul className="mt-3 divide-y divide-line rounded-(--radius-sheet) border border-line bg-surface">
@@ -224,11 +225,12 @@ export default async function ModerationPage({ searchParams }: PageProps<'/moder
                   <div>
                     <p className="text-sm font-semibold">
                       {post.author ?? 'قارئ ديوان'}
+                      {post.state === 'removed' ? ' · مُزال' : ' · مخفي'}
                       {post.hiddenAt ? ` · ${formatDate(post.hiddenAt)}` : null}
                     </p>
                     <p className="mt-1 text-sm text-ink">{post.excerpt || 'منشور بلا نص'}</p>
                     <p className="mt-1 text-xs text-ink-soft">
-                      {post.reason ? `سبب الإخفاء: ${post.reason}` : 'لا يوجد سبب إخفاء مسجّل'}
+                      {post.reason ? `السبب: ${post.reason}` : 'لا يوجد سبب مسجّل'}
                     </p>
                   </div>
                   <RestoreHiddenPost postId={post.id} />

@@ -11,7 +11,7 @@ import { attachGroups } from './groups';
 import { attachPolls } from './polls';
 import type { PollView } from './poll-rules';
 import { getDb } from './db';
-import { ATTRIBUTION_EVENTS } from './moderation-attribution';
+import { ATTRIBUTION_EVENTS, REDACTED_EVENT } from './moderation-attribution';
 import { summarizeLibraryMatches } from './post-library-matches';
 import { encodeCursor, type FeedCursor } from './feed-cursor';
 
@@ -65,6 +65,8 @@ export interface PostView {
   createdAt: string;
   /** Set when the author changed the post after publishing. */
   editedAt: string | null;
+  /** Diwan's team took part of it out (a picture or the caption). */
+  editedByTeam: boolean;
   /** Pictures the author attached (up to four), in display order. */
   images: PostImageView[];
   threadRootId: string | null;
@@ -206,6 +208,9 @@ function postSelect(viewerId: string | null, actors: SQL | null = null) {
       createdAt: posts.createdAt,
       cursorTime: sql<string>`to_char(${orderTime(actors)} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
       editedAt: posts.editedAt,
+      editedByTeam: sql<boolean>`EXISTS (SELECT 1 FROM audit_events AS ae
+        WHERE ae.target_type = 'post' AND ae.target_id = "posts"."id"::text
+          AND ae.action = ${REDACTED_EVENT})`,
       // One lookup for all of a post's pictures (never their bytes).
       images: sql<{ id: string; w: number; h: number; alt: string | null }[] | null>`(
         SELECT json_agg(json_build_object('id', pi.id, 'w', pi.width, 'h', pi.height,
@@ -292,6 +297,7 @@ function toView(row: PostRow, viewerId: string | null): PostView {
     editorialVerseId: row.editorialVerseId,
     createdAt: row.createdAt.toISOString(),
     editedAt: row.editedAt ? row.editedAt.toISOString() : null,
+    editedByTeam: Boolean(row.editedByTeam),
     images: (row.images ?? []).map((image) => ({
       id: image.id,
       url: `/api/post-images/${image.id}`,

@@ -15,8 +15,14 @@ export interface NotificationData {
   frameKey?: string;
   /** duel_invite: when the challenge lapses (ISO time). */
   expiresAt?: string;
-  /** moderation: what the team did to this reader's account, and until when. */
-  moderation?: { action: 'warn' | 'suspend' | 'unsuspend'; until?: string; note?: string };
+  /** moderation: what the team did to this reader's account or post, and until when. */
+  moderation?: {
+    action: 'warn' | 'suspend' | 'unsuspend' | 'remove_post' | 'redact_post' | 'purge_post';
+    until?: string;
+    note?: string;
+    /** redact_post: what was taken out of the post. */
+    removed?: ('image' | 'text')[];
+  };
 }
 
 /**

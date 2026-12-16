@@ -76,6 +76,11 @@ export function PostActions({
   const [quoting, setQuoting] = useState(false);
   // Replies stay inside their conversation: only top-level posts are shared onward.
   const shareable = !post.replyTo;
+  // Staff may take out a caption only where the post keeps its poetry or recording.
+  const canRedactText =
+    Boolean(post.body) &&
+    post.kind !== 'thought' &&
+    Boolean(post.poetryLines || post.verse || post.poem || post.audio);
   const [reportOpen, setReportOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -313,6 +318,26 @@ export function PostActions({
                     >
                       أخفِ المنشور
                     </DropdownMenu.Item>
+                    <DropdownMenu.Item
+                      className={`${menuItem} text-rubric`}
+                      onSelect={() => setAdminIntent('remove_post')}
+                    >
+                      أزِل المنشور
+                    </DropdownMenu.Item>
+                    {post.images.length > 0 || canRedactText ? (
+                      <DropdownMenu.Item
+                        className={menuItem}
+                        onSelect={() => setAdminIntent('redact_post')}
+                      >
+                        احذف جزءًا منه
+                      </DropdownMenu.Item>
+                    ) : null}
+                    <DropdownMenu.Item
+                      className={`${menuItem} text-rubric`}
+                      onSelect={() => setAdminIntent('purge_post')}
+                    >
+                      احذف نهائيًا
+                    </DropdownMenu.Item>
                     {post.kind === 'verse' || post.kind === 'poem' || post.kind === 'recitation' ? (
                       <DropdownMenu.Item
                         className={menuItem}
@@ -368,10 +393,17 @@ export function PostActions({
             (post.verse || post.poetryLines?.length === 1),
           )}
           onClose={() => setAdminIntent(null)}
+          images={post.images}
+          canRemoveText={canRedactText}
           onDone={() => {
             announcePostChange({ type: 'updated', postId: post.id });
-            if (adminIntent === 'hide_post' && pathname === `/posts/${post.id}`) {
-              router.replace('/moderation#hidden-posts');
+            if (
+              (adminIntent === 'hide_post' ||
+                adminIntent === 'remove_post' ||
+                adminIntent === 'purge_post') &&
+              pathname === `/posts/${post.id}`
+            ) {
+              router.replace(adminIntent === 'purge_post' ? '/feed' : '/moderation#hidden-posts');
             }
           }}
         />

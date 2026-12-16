@@ -95,6 +95,30 @@ describe('notification sentences agree in gender', () => {
     expect(
       text({ ...team, kind: 'moderation', data: { moderation: { action: 'unsuspend' } } }),
     ).toBe('رفع فريق ديوان إيقاف النشر عن حسابك. ');
+    expect(
+      text({
+        ...team,
+        kind: 'moderation',
+        data: { moderation: { action: 'remove_post', note: 'إساءة' } },
+      }),
+    ).toBe('أزال فريق ديوان أحد منشوراتك لمخالفته آداب المجلس.  السبب: إساءة');
+    expect(
+      text({ ...team, kind: 'moderation', data: { moderation: { action: 'purge_post' } } }),
+    ).toBe('حذف فريق ديوان أحد منشوراتك نهائيًا. ');
+    const redacted = describeNotification(
+      {
+        ...base,
+        ...team,
+        postId: 'p9',
+        kind: 'moderation',
+        data: { moderation: { action: 'redact_post', removed: ['image'], note: 'صورة شخص' } },
+      },
+      { handle: 'me', gender: null },
+    )!;
+    expect(redacted.href).toBe('/posts/p9');
+    expect(redacted.parts.map((part) => part.text).join('')).toBe(
+      'حذف فريق ديوان الصور من منشورك.  السبب: صورة شخص',
+    );
     // Without its data there is nothing to say.
     expect(
       describeNotification(

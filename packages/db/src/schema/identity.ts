@@ -36,6 +36,8 @@ export const profiles = pgTable(
     displayName: text().notNull(),
     bio: text(),
     avatarUpdatedAt: timestamp({ withTimezone: true }),
+    /** When the wide picture above the profile was last set; null when there is none. */
+    coverUpdatedAt: timestamp({ withTimezone: true }),
     /** The avatar frame the reader wears: one they have earned (checked by the app). */
     frameKey: text(),
     /**
@@ -108,6 +110,19 @@ export const referrals = pgTable(
 );
 
 export const profileAvatars = pgTable('profile_avatars', {
+  userId: text()
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  mimeType: text().notNull(),
+  data: bytea().notNull(),
+  updatedAt: timestamp({ withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
+
+/** The wide picture at the top of a reader's profile, shrunk by the browser before upload. */
+export const profileCovers = pgTable('profile_covers', {
   userId: text()
     .primaryKey()
     .references(() => users.id, { onDelete: 'cascade' }),

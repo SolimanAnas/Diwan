@@ -4,11 +4,31 @@ import { Dialog } from 'radix-ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { normalizeForSearch } from '@workspace/arabic';
-import { moderatePostDirectly, searchPostAttributionSources } from '@/app/actions/moderation';
+import {
+  moderatePostContent,
+  moderatePostDirectly,
+  searchPostAttributionSources,
+} from '@/app/actions/moderation';
+import { PURGE_CONFIRMATION } from '@/lib/moderation-attribution';
+import type { PostImageView } from '@/lib/posts';
 import { Button } from './ui/button';
 
 export type AdminPostIntent =
-  'hide_post' | 'restore_post' | 'correct_attribution' | 'withdraw_attribution_correction';
+  | 'hide_post'
+  | 'restore_post'
+  | 'correct_attribution'
+  | 'withdraw_attribution_correction'
+  | 'remove_post'
+  | 'redact_post'
+  | 'purge_post';
+
+/** Intents that take down or cut the post itself (moderatePostContent). */
+const CONTENT_INTENTS: readonly AdminPostIntent[] = ['remove_post', 'redact_post', 'purge_post'];
+const DANGER_INTENTS: readonly AdminPostIntent[] = [
+  'hide_post',
+  'withdraw_attribution_correction',
+  ...CONTENT_INTENTS,
+];
 
 const ACTION_COPY = {
   hide_post: {
@@ -19,7 +39,7 @@ const ACTION_COPY = {
   },
   restore_post: {
     title: 'أعِد إظهار المنشور',
-    description: 'سيعود المنشور للظهور كما كان قبل إخفائه.',
+    description: 'سيعود المنشور للظهور كما كان قبل إخفائه أو إزالته.',
     label: 'سبب الاستعادة (للإدارة فقط)',
     submit: 'أعِد إظهار المنشور',
   },
@@ -36,6 +56,27 @@ const ACTION_COPY = {
     label: 'سبب السحب (للإدارة فقط)',
     submit: 'أكّد السحب',
   },
+  remove_post: {
+    title: 'أزِل المنشور',
+    description:
+      'لمخالفة واضحة لآداب المجلس. يختفي عن الجميع ويصل صاحبه السبب. يمكن إعادته من صفحة المراجعة.',
+    label: 'السبب (يصل إلى صاحب المنشور)',
+    submit: 'أزِل المنشور',
+  },
+  redact_post: {
+    title: 'احذف جزءًا من المنشور',
+    description:
+      'لا تُعدَّل كلمات صاحب المنشور، بل يُحذف ما تختاره فقط. يظهر على المنشور «عدّلته إدارة ديوان»، ويصل صاحبه السبب.',
+    label: 'السبب (يصل إلى صاحب المنشور)',
+    submit: 'احذف المحدَّد',
+  },
+  purge_post: {
+    title: 'احذف المنشور نهائيًا',
+    description:
+      'لأسباب قانونية فقط، كطلب إزالة لحقوق النشر أو محتوى مخالف للقانون. يُمحى النص والصور والتسجيل ولا يمكن التراجع. تبقى الردود في مكانها.',
+    label: 'السبب القانوني (يصل إلى صاحب المنشور)',
+    submit: 'احذف نهائيًا',
+  },
 } satisfies Record<
   AdminPostIntent,
   { title: string; description: string; label: string; submit: string }
@@ -48,6 +89,8 @@ export function AdminPostDialog({
   initialCorrection,
   initialSourceId,
   canLinkSource = false,
+  images = [],
+  canRemoveText = false,
   onDone,
 }: {
   postId: string;
@@ -56,6 +99,10 @@ export function AdminPostDialog({
   initialCorrection?: string | null;
   initialSourceId?: string | null;
   canLinkSource?: boolean;
+  /** redact_post: the post's pictures, each of which can be taken out. */
+  images?: PostImageView[];
+  /** redact_post: the post has a caption that can go while its poetry or recording stays. */
+  canRemoveText?: boolean;
   onDone?: () => void;
 }) {
   const router = useRouter();
@@ -129,7 +176,9 @@ export function AdminPostDialog({
               }
               startTransition(async () => {
                 try {
-                  const result = await moderatePostDirectly(data);
+                  const result = CONTENT_INTENTS.includes(intent)
+                    ? await moderatePostContent(data)
+                    : await moderatePostDirectly(data);
                   if (result.status === 'done') {
                     onClose();
                     onDone?.();
@@ -204,6 +253,42 @@ export function AdminPostDialog({
                 ) : null}
               </div>
             ) : null}
+            {intent === 'redact_post' ? (
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-semibold">ما الذي يُحذف؟</legend>
+                {images.length ? (
+                  <div className="flex flex-wrap gap-2">
+                    {images.map((image, index) => (
+                      <label
+                        key={image.id}
+                        className="relative cursor-pointer overflow-hidden rounded-lg border-2 border-line has-checked:border-rubric"
+                      >
+                        <input
+                          type="checkbox"
+                          name="removeImageId"
+                          value={image.id}
+                          className="absolute end-1 top-1 size-4 accent-rubric"
+                          disabled={pending}
+                          aria-label={`الصورة ${index + 1}`}
+                        />
+                        {/* eslint-disable-next-line @next/next/no-img-element -- our own picture route */}
+                        <img src={image.url} alt="" className="size-20 object-cover" />
+                      </label>
+                    ))}
+                  </div>
+                ) : null}
+                <label className="flex items-center gap-2 text-sm has-disabled:opacity-50">
+                  <input
+                    type="checkbox"
+                    name="removeText"
+                    value="1"
+                    className="accent-rubric"
+                    disabled={pending || !canRemoveText}
+                  />
+                  النص المرافق (تبقى الأبيات أو التسجيل)
+                </label>
+              </fieldset>
+            ) : null}
             <label className="block text-sm">
               {linking && selectedId ? 'سبب التصحيح (للإدارة فقط)' : copy.label}
               <textarea
@@ -216,6 +301,17 @@ export function AdminPostDialog({
                 defaultValue={intent === 'correct_attribution' ? (initialCorrection ?? '') : ''}
               />
             </label>
+            {intent === 'purge_post' ? (
+              <label className="block text-sm">
+                للتأكيد اكتب «{PURGE_CONFIRMATION}»
+                <input
+                  name="confirm"
+                  autoComplete="off"
+                  className="mt-1 w-full rounded-lg border border-line bg-paper p-2"
+                  disabled={pending}
+                />
+              </label>
+            ) : null}
             {error ? (
               <p role="alert" className="text-sm text-rubric">
                 {error}
@@ -224,11 +320,7 @@ export function AdminPostDialog({
             <div className="flex flex-wrap gap-2">
               <Button
                 type="submit"
-                variant={
-                  intent === 'hide_post' || intent === 'withdraw_attribution_correction'
-                    ? 'danger'
-                    : 'primary'
-                }
+                variant={DANGER_INTENTS.includes(intent) ? 'danger' : 'primary'}
                 disabled={pending}
               >
                 {copy.submit}

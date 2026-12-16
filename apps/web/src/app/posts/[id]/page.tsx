@@ -5,9 +5,11 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { Composer } from '@/components/composer';
 import { PostCard } from '@/components/post-card';
+import { ReplyThread } from '@/components/reply-thread';
 import { ButtonLink } from '@/components/ui/button';
 import { formatCount, REPLY_FORMS } from '@/lib/format';
 import { getPost, getReplies } from '@/lib/posts';
+import { ancestorsOf, buildReplyTree, countReplies } from '@/lib/reply-tree';
 import { stripFormatting } from '@/lib/rich-text';
 import { getViewer } from '@/lib/viewer';
 import { publishingVoiceStatus } from '@/lib/voice';
@@ -38,7 +40,17 @@ export default async function PostPage({ params }: PageProps<'/posts/[id]'>) {
 
   const signedIn = Boolean(viewer?.profile);
   const rootId = post.threadRootId ?? post.id;
-  const replies = (await getReplies(rootId, viewerId)).filter((reply) => reply.id !== post.id);
+  const [thread, root] = await Promise.all([
+    getReplies(rootId, viewerId),
+    post.threadRootId ? getPost(post.threadRootId, viewerId) : null,
+  ]);
+  // Below the post: the replies to it, each answer under the reply it answers.
+  const replies = buildReplyTree(rootId, thread, post.id);
+  const replyCount = countReplies(replies);
+  // Above a reply: what it answers, from the first post of the discussion down.
+  const above = ancestorsOf(post.id, thread);
+  const hiddenBetween = above.length > 1 ? above.length - 1 : 0;
+  const parent = above.at(-1) ?? null;
 
   const canModerate = viewer?.user.role === 'admin';
 
@@ -80,6 +92,31 @@ export default async function PostPage({ params }: PageProps<'/posts/[id]'>) {
           ) : null}
         </nav>
 
+        {root ? (
+          <section aria-label="سياق الرد" className="mt-2" data-testid="reply-context">
+            <ol className="border-s-2 border-line/60 ms-3 ps-2 sm:ms-5 sm:ps-3">
+              <li>
+                <PostCard canModerate={canModerate} post={root} signedIn={signedIn} />
+              </li>
+              {hiddenBetween > 0 ? (
+                <li>
+                  <Link
+                    href={`/posts/${root.id}`}
+                    className="inline-flex min-h-9 items-center rounded-full px-3 text-sm text-ink-soft hover:bg-surface hover:text-ink"
+                  >
+                    {formatCount(hiddenBetween, REPLY_FORMS)} بينهما في النقاش
+                  </Link>
+                </li>
+              ) : null}
+              {parent ? (
+                <li>
+                  <PostCard canModerate={canModerate} post={parent} signedIn={signedIn} />
+                </li>
+              ) : null}
+            </ol>
+          </section>
+        ) : null}
+
         <div className="mt-2">
           <PostCard
             canModerate={canModerate}
@@ -95,17 +132,13 @@ export default async function PostPage({ params }: PageProps<'/posts/[id]'>) {
             id="replies-heading"
             className="flex items-center gap-2 px-1 text-sm font-semibold text-ink-soft"
           >
-            {replies.length === 0 ? 'لا ردود بعد' : formatCount(replies.length, REPLY_FORMS)}
+            {replyCount === 0 ? 'لا ردود بعد' : formatCount(replyCount, REPLY_FORMS)}
           </h2>
-          {replies.length > 0 ? (
+          {replyCount > 0 ? (
             // A rail on the start side ties the replies to the post above, as in a thread.
-            <ol className="ms-3 mt-2 divide-y divide-line/70 border-s-2 border-line/60 ps-2 sm:ms-5 sm:ps-3">
-              {replies.map((reply) => (
-                <li key={reply.id}>
-                  <PostCard canModerate={canModerate} post={reply} signedIn={signedIn} />
-                </li>
-              ))}
-            </ol>
+            <div className="ms-3 mt-2 border-s-2 border-line/60 ps-2 sm:ms-5 sm:ps-3">
+              <ReplyThread nodes={replies} signedIn={signedIn} canModerate={canModerate} />
+            </div>
           ) : (
             <p className="mt-2 px-1 text-sm text-ink-soft">كن أول من يردّ على هذا المنشور.</p>
           )}

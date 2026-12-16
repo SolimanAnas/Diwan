@@ -6,7 +6,13 @@ import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getDb } from '@/lib/db';
-import { ATTRIBUTION_EVENTS, parseAttributionSource } from '@/lib/moderation-attribution';
+import {
+  ATTRIBUTION_EVENTS,
+  parseAttributionSource,
+  PURGE_CONFIRMATION,
+  REDACTED_EVENT,
+} from '@/lib/moderation-attribution';
+import { notifyInTransaction } from '@/lib/notifications';
 import { SUSPENSION_DAYS, type SuspensionDays } from '@/lib/suspension-rules';
 import {
   liftSuspension,
@@ -16,6 +22,8 @@ import {
   warnUser,
 } from '@/lib/suspensions';
 import { getViewer } from '@/lib/viewer';
+import { getAudioStorage } from '@/lib/voice';
+import { deleteAudio } from '@workspace/recognition/retention';
 
 export interface ModerationState {
   status: 'idle' | 'done' | 'error';
@@ -316,7 +324,9 @@ export async function moderatePostDirectly(formData: FormData): Promise<Moderati
           and(
             eq(posts.id, postId),
             isNull(posts.deletedAt),
-            eq(posts.moderationState, hiding ? 'visible' : 'hidden'),
+            hiding
+              ? eq(posts.moderationState, 'visible')
+              : inArray(posts.moderationState, ['hidden', 'removed']),
           ),
         )
         .returning({ id: posts.id });
@@ -345,6 +355,223 @@ export async function moderatePostDirectly(formData: FormData): Promise<Moderati
       return { status: 'error', message: 'تغيّرت حالة المنشور، أو لم يعد الإجراء متاحًا.' };
   } catch {
     return { status: 'error', message: 'تعذّر حفظ الإجراء. حاول مرة أخرى.' };
+  }
+  revalidatePath('/feed');
+  revalidatePath('/moderation');
+  revalidatePath(`/posts/${postId}`);
+  return { status: 'done' };
+}
+
+const contentIntent = z.enum(['remove_post', 'redact_post', 'purge_post']);
+
+type Tx = Parameters<Parameters<ReturnType<typeof getDb>['transaction']>[0]>[0];
+type ModerationNotice = NonNullable<
+  NonNullable<(typeof schema.notifications.$inferInsert)['data']>['moderation']
+>;
+
+/** Tell the author what the team did, inside the transaction that did it. */
+async function notifyAuthor(
+  tx: Tx,
+  authorId: string,
+  moderation: ModerationNotice,
+  postId?: string,
+): Promise<void> {
+  await notifyInTransaction(tx, [
+    { recipientId: authorId, actorId: null, kind: 'moderation', postId, data: { moderation } },
+  ]);
+}
+
+/**
+ * Admin-only actions on a post's content, each with a required reason, an audit entry and
+ * a notice to the author from the team:
+ * - remove: taken down for breaking the rules; restorable from the review page.
+ * - redact: chosen pictures and/or the caption taken out, the rest kept. The post then
+ *   says «عدّلته إدارة ديوان», and a removed caption is kept in the private audit log. Staff
+ *   never rewrite a reader's words: they can only take parts away.
+ * - purge: permanent, for legal reasons (a takedown, unlawful content). Text, pictures,
+ *   poll and recording are erased, and the row stays as an empty, invisible placeholder so
+ *   replies keep their thread. Nothing of the content is kept.
+ */
+export async function moderatePostContent(formData: FormData): Promise<ModerationState> {
+  const viewer = await getViewer();
+  if (!viewer?.profile || viewer.user.role !== 'admin') {
+    return { status: 'error', message: 'هذا الإجراء متاح للإدارة فقط.' };
+  }
+  const id = z.uuid().safeParse(formData.get('id'));
+  const intent = contentIntent.safeParse(formData.get('intent'));
+  const note = noteSchema.safeParse(String(formData.get('note') ?? ''));
+  if (!id.success || !intent.success) return { status: 'error', message: 'طلب غير صالح.' };
+  if (!note.success || !note.data) {
+    return { status: 'error', message: 'أدخل سببًا لا يتجاوز ١٠٠٠ حرف.' };
+  }
+  const imageIds = formData
+    .getAll('removeImageId')
+    .map(String)
+    .filter((value) => z.uuid().safeParse(value).success);
+  const removeText = formData.get('removeText') === '1';
+  if (intent.data === 'redact_post' && imageIds.length === 0 && !removeText) {
+    return { status: 'error', message: 'اختر ما تريد حذفه: صورة أو أكثر، أو النص.' };
+  }
+  if (
+    intent.data === 'purge_post' &&
+    String(formData.get('confirm') ?? '').trim() !== PURGE_CONFIRMATION
+  ) {
+    return { status: 'error', message: `اكتب «${PURGE_CONFIRMATION}» للتأكيد.` };
+  }
+
+  const postId = id.data;
+  const reason = note.data;
+  const actorId = viewer.user.id;
+  const db = getDb();
+  const { posts, postImages, polls, reposts, moderationActions, auditEvents, audioAssets } = schema;
+
+  type Outcome =
+    { ok: false; message: string } | { ok: true; audio: { id: string; storageKey: string } | null };
+  const gone: Outcome = { ok: false, message: 'تغيّرت حالة المنشور، أو لم يعد الإجراء متاحًا.' };
+
+  let outcome: Outcome;
+  try {
+    outcome = await db.transaction(async (tx): Promise<Outcome> => {
+      const [post] = await tx
+        .select({
+          authorId: posts.authorId,
+          kind: posts.kind,
+          body: posts.body,
+          poetryLines: posts.poetryLines,
+          verseId: posts.verseId,
+          poemId: posts.poemId,
+          audioAssetId: posts.audioAssetId,
+          moderationState: posts.moderationState,
+        })
+        .from(posts)
+        .where(and(eq(posts.id, postId), isNull(posts.deletedAt)))
+        .for('update');
+      if (!post) return gone;
+
+      if (intent.data === 'remove_post') {
+        if (post.moderationState === 'removed') return gone;
+        await tx.update(posts).set({ moderationState: 'removed' }).where(eq(posts.id, postId));
+        await tx.insert(moderationActions).values({
+          moderatorId: actorId,
+          targetType: 'post',
+          targetId: postId,
+          action: 'remove',
+          reason,
+        });
+        await tx.insert(auditEvents).values({
+          actorId,
+          action: 'post.remove',
+          targetType: 'post',
+          targetId: postId,
+          metadata: { note: reason, via: 'direct' },
+        });
+        await notifyAuthor(tx, post.authorId, { action: 'remove_post', note: reason });
+        return { ok: true, audio: null };
+      }
+
+      if (intent.data === 'redact_post') {
+        if (post.moderationState !== 'visible') return gone;
+        const removed: ('image' | 'text')[] = [];
+        if (removeText && post.body) {
+          // A post must keep something of its own: a thought is all text, so it is
+          // hidden or removed instead.
+          if (
+            post.kind === 'thought' ||
+            !(post.poetryLines || post.verseId || post.poemId || post.audioAssetId)
+          ) {
+            return { ok: false, message: 'النص هو كل المنشور. أخفِه أو أزِله بدلًا من ذلك.' };
+          }
+          await tx.update(posts).set({ body: null }).where(eq(posts.id, postId));
+          removed.push('text');
+        }
+        if (imageIds.length > 0) {
+          const deleted = await tx
+            .delete(postImages)
+            .where(and(eq(postImages.postId, postId), inArray(postImages.id, imageIds)))
+            .returning({ id: postImages.id });
+          if (deleted.length > 0) removed.push('image');
+        }
+        if (removed.length === 0) {
+          return { ok: false, message: 'لا يوجد في المنشور ما اخترت حذفه.' };
+        }
+        await tx.insert(auditEvents).values({
+          actorId,
+          action: REDACTED_EVENT,
+          targetType: 'post',
+          targetId: postId,
+          metadata: {
+            note: reason,
+            removed,
+            ...(removed.includes('text') ? { originalBody: post.body } : {}),
+          },
+        });
+        await notifyAuthor(
+          tx,
+          post.authorId,
+          { action: 'redact_post', note: reason, removed },
+          postId,
+        );
+        return { ok: true, audio: null };
+      }
+
+      // Permanent deletion: an empty placeholder that satisfies every post rule.
+      await tx
+        .update(posts)
+        .set({
+          kind: 'thought',
+          attribution: 'original',
+          body: '',
+          poetryLines: null,
+          verseId: null,
+          poemId: null,
+          audioAssetId: null,
+          claimedPoet: null,
+          quotedPostId: null,
+          matchScore: null,
+          matcherVersion: null,
+          moderationState: 'removed',
+          deletedAt: new Date(),
+        })
+        .where(eq(posts.id, postId));
+      await tx.delete(postImages).where(eq(postImages.postId, postId));
+      await tx.delete(polls).where(eq(polls.postId, postId));
+      await tx.delete(reposts).where(eq(reposts.postId, postId));
+      await tx.insert(moderationActions).values({
+        moderatorId: actorId,
+        targetType: 'post',
+        targetId: postId,
+        action: 'remove',
+        reason,
+      });
+      await tx.insert(auditEvents).values({
+        actorId,
+        action: 'post.purged',
+        targetType: 'post',
+        targetId: postId,
+        metadata: { note: reason },
+      });
+      await notifyAuthor(tx, post.authorId, { action: 'purge_post', note: reason });
+      const [audio] = post.audioAssetId
+        ? await tx
+            .select({ id: audioAssets.id, storageKey: audioAssets.storageKey })
+            .from(audioAssets)
+            .where(and(eq(audioAssets.id, post.audioAssetId), isNull(audioAssets.deletedAt)))
+            .limit(1)
+        : [];
+      return { ok: true, audio: audio ?? null };
+    });
+  } catch (error) {
+    console.error('moderatePostContent failed', error);
+    return { status: 'error', message: 'تعذّر حفظ الإجراء. حاول مرة أخرى.' };
+  }
+  if (!outcome.ok) return { status: 'error', message: outcome.message };
+  if (outcome.audio) {
+    try {
+      await deleteAudio(db, getAudioStorage(), [outcome.audio]);
+    } catch (error) {
+      // The post is already erased; the daily retention job removes what is left.
+      console.error('purge: recording not deleted', error);
+    }
   }
   revalidatePath('/feed');
   revalidatePath('/moderation');
