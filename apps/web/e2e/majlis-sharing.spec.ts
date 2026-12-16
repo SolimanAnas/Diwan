@@ -29,9 +29,7 @@ test.describe('majlis sharing: reposts, quotes, picture descriptions', () => {
     await page.getByLabel('وصف الصورة', { exact: true }).fill('شمس تغيب خلف نخلتين');
     await page.getByRole('button', { name: 'انشر', exact: true }).click();
     await page.waitForURL(/\/posts\//u);
-    await expect(
-      page.getByTestId('post-gallery').first().getByAltText('شمس تغيب خلف نخلتين'),
-    ).toBeVisible();
+    await expect(page.locator('main').getByAltText('شمس تغيب خلف نخلتين').first()).toBeVisible();
   });
 
   test('a reader reposts and quotes another reader’s post', async ({ browser }, testInfo) => {
