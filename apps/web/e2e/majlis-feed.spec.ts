@@ -111,6 +111,43 @@ test.describe('majlis feed: gallery, endless list, sidebar', () => {
     await expect(page).toHaveURL(new RegExp(`/u/${handle}$`, 'u'));
   });
 
+  test('edits and deletes reach posts loaded further down the list', async ({ page }, testInfo) => {
+    const stamp = Date.now().toString(36);
+    const handle = `e${testInfo.project.name.slice(0, 1)}_${stamp}`;
+    await signInWithProfile(
+      page,
+      uniqueEmail(`older-${testInfo.project.name}`),
+      handle,
+      'كاتب يراجع',
+    );
+    await seedThoughts(handle, 25);
+
+    await page.goto(`/u/${handle}`);
+    const list = page.getByTestId('feed-list');
+    await expect(list.locator('article')).toHaveCount(20);
+    await page.getByRole('link', { name: 'منشورات أقدم' }).scrollIntoViewIfNeeded();
+    await expect(list.locator('article')).toHaveCount(25);
+
+    // Both posts below came in with the second page, not the one the server draws.
+    const card = (text: string) =>
+      list.locator('article').filter({ has: page.getByText(text, { exact: true }) });
+
+    await card('خاطرة مرقمة 2').getByRole('button', { name: 'خيارات أخرى' }).click();
+    await page.getByRole('menuitem', { name: 'عدّل المنشور' }).click();
+    const editor = page.getByRole('dialog');
+    await editor.getByLabel('الخاطرة', { exact: true }).fill('خاطرة ثانية بعد التعديل');
+    await editor.getByRole('button', { name: 'احفظ', exact: true }).click();
+    await expect(editor).toBeHidden();
+    await expect(list.getByText('خاطرة ثانية بعد التعديل', { exact: true })).toBeVisible();
+    await expect(list.getByText('خاطرة مرقمة 2', { exact: true })).toHaveCount(0);
+
+    await card('خاطرة مرقمة 1').getByRole('button', { name: 'خيارات أخرى' }).click();
+    await page.getByRole('menuitem', { name: 'احذف المنشور' }).click();
+    await page.getByRole('button', { name: 'احذف', exact: true }).click();
+    await expect(list.getByText('خاطرة مرقمة 1', { exact: true })).toHaveCount(0);
+    await expect(list.locator('article')).toHaveCount(24);
+  });
+
   test('the feed shows readers and groups beside it on wide screens', async ({
     page,
   }, testInfo) => {

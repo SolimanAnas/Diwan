@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
-import { loadMorePosts, newPostsSince, type FeedSourceInput } from '@/app/actions/feed';
+import { loadMorePosts, newPostsSince, reloadPost, type FeedSourceInput } from '@/app/actions/feed';
+import { onPostChange } from '@/lib/post-changes';
 import type { PostView } from '@/lib/posts';
 import { PostCard } from './post-card';
 import { PostCardSkeleton } from './post-card-skeleton';
@@ -113,6 +114,34 @@ export function FeedList({
     observer.observe(element);
     return () => observer.disconnect();
   }, [cursor, failed, loadMore]);
+
+  // A post edited, deleted or taken down anywhere on the page: the refresh only redraws
+  // the first page, so bring the pages loaded by scrolling up to date here too.
+  useEffect(
+    () =>
+      onPostChange((change) => {
+        if (change.type === 'author-hidden') {
+          setPosts((current) => current.filter((post) => post.author.userId !== change.authorId));
+          return;
+        }
+        if (change.type === 'removed') {
+          setPosts((current) => current.filter((post) => post.id !== change.postId));
+          return;
+        }
+        void reloadPost(change.postId)
+          .then((fresh) =>
+            setPosts((current) =>
+              fresh
+                ? current.map((post) => (post.id === fresh.id ? fresh : post))
+                : current.filter((post) => post.id !== change.postId),
+            ),
+          )
+          .catch(() => {
+            // Offline: the next visit shows the change.
+          });
+      }),
+    [],
+  );
 
   // Watch for newer posts while the page is open and visible.
   useEffect(() => {

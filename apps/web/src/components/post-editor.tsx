@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { Dialog } from 'radix-ui';
 import { useState, useTransition } from 'react';
 import { editPost } from '@/app/actions/posts';
+import { announcePostChange } from '@/lib/post-changes';
 import type { PostView } from '@/lib/posts';
 import { FormattedTextarea } from './formatted-textarea';
 import { ImageField } from './image-field';
@@ -58,6 +59,7 @@ export function PostEditor({
       const result = await editPost(post.id, data);
       if (result.status === 'saved') {
         onOpenChange(false);
+        announcePostChange({ type: 'updated', postId: post.id });
         router.refresh();
       } else {
         setError(result.message ?? 'تعذّر حفظ التعديل.');

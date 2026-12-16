@@ -7,6 +7,7 @@ import { useOptimistic, useState, useTransition } from 'react';
 import { deletePost } from '@/app/actions/posts';
 import { setMute, toggleLike, toggleSavePost } from '@/app/actions/social';
 import { formatInteger } from '@/lib/format';
+import { announcePostChange } from '@/lib/post-changes';
 import type { PostView } from '@/lib/posts';
 import { AdminPostDialog, type AdminPostIntent } from './admin-post-dialog';
 import { PostEditor } from './post-editor';
@@ -91,6 +92,7 @@ export function PostActions({
         return;
       }
       setNotice(`كتمت ${post.author.displayName}. ألغِ الكتم من ملفه أو من الإعدادات.`);
+      announcePostChange({ type: 'author-hidden', authorId: post.author.userId });
       router.refresh();
     });
   }
@@ -116,8 +118,10 @@ export function PostActions({
   async function onDelete() {
     const result = await deletePost(post.id);
     setConfirmDelete(false);
-    if (result.ok) router.refresh();
-    else setNotice('تعذّر حذف المنشور.');
+    if (result.ok) {
+      announcePostChange({ type: 'removed', postId: post.id });
+      router.refresh();
+    } else setNotice('تعذّر حذف المنشور.');
   }
 
   return (
@@ -290,6 +294,7 @@ export function PostActions({
           )}
           onClose={() => setAdminIntent(null)}
           onDone={() => {
+            announcePostChange({ type: 'updated', postId: post.id });
             if (adminIntent === 'hide_post' && pathname === `/posts/${post.id}`) {
               router.replace('/moderation#hidden-posts');
             }

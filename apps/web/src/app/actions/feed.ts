@@ -6,10 +6,12 @@ import { getGroup } from '@/lib/groups';
 import {
   countNewerPosts,
   getAuthorByHandle,
+  getPost,
   getRelationship,
   getSourcePage,
   type FeedSource,
   type PostPage,
+  type PostView,
 } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
 
@@ -69,4 +71,14 @@ export async function newPostsSince(input: FeedSourceInput, newest: string): Pro
   const source = since ? await resolveSource(input, viewerId) : null;
   if (!source || !since) return 0;
   return countNewerPosts(source, viewerId, since);
+}
+
+/**
+ * One post as this viewer may see it now, to redraw it in a list after an edit; null when
+ * it is gone, hidden or no longer the viewer's to see, so the list can drop it.
+ */
+export async function reloadPost(postId: string): Promise<PostView | null> {
+  if (!z.uuid().safeParse(postId).success) return null;
+  const viewer = await getViewer();
+  return getPost(postId, viewer?.user.id ?? null);
 }
