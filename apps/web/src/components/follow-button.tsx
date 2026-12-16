@@ -8,11 +8,14 @@ export function FollowButton({
   userId,
   initiallyFollowing,
   feminine = false,
+  compact = false,
 }: {
   userId: string;
   initiallyFollowing: boolean;
   /** The followed reader is a woman: «تتابعها». */
   feminine?: boolean;
+  /** A small pill for lists (the sidebar), not a full-size button. */
+  compact?: boolean;
 }) {
   const [following, setFollowing] = useState(initiallyFollowing);
   const [message, setMessage] = useState<string | null>(null);
@@ -37,7 +40,10 @@ export function FollowButton({
         onClick={onClick}
         disabled={pending}
         aria-pressed={following}
-        className={buttonClass(following ? 'secondary' : 'primary')}
+        className={buttonClass(
+          following ? 'secondary' : 'primary',
+          compact ? 'min-h-8 rounded-full px-3.5 text-sm' : undefined,
+        )}
       >
         {following ? (feminine ? 'تتابعها' : 'تتابعه') : 'تابِع'}
       </button>

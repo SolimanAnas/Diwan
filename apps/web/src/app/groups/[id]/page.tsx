@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { PostCard } from '@/components/post-card';
+import { FeedList } from '@/components/feed-list';
 import { JoinGroupButton } from '@/components/join-group-button';
 import { buttonClass } from '@/components/ui/button';
 import { decodeCursor } from '@/lib/feed-cursor';
@@ -65,27 +65,18 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
         {feed.posts.length === 0 ? (
           <p className="text-ink-soft">لا منشورات بعد{member ? '؛ ابدأ أنت.' : '.'}</p>
         ) : (
-          <div className="divide-y divide-line">
-            {feed.posts.map((post) => (
-              <PostCard
-                canModerate={viewer?.user.role === 'admin'}
-                key={post.id}
-                post={post}
-                signedIn={Boolean(viewer?.profile)}
-              />
-            ))}
-          </div>
+          <FeedList
+            key={`${cursor?.id ?? ''}:${feed.posts[0]?.id ?? ''}`}
+            source={{ type: 'group', groupId: group.id }}
+            initialPosts={feed.posts}
+            initialCursor={feed.nextCursor}
+            olderHref={`/groups/${group.id}?cursor={cursor}`}
+            signedIn={Boolean(viewer?.profile)}
+            canModerate={viewer?.user.role === 'admin'}
+            framed={false}
+            className="divide-y divide-line"
+          />
         )}
-        {feed.nextCursor ? (
-          <div className="mt-6 flex justify-center">
-            <Link
-              href={`/groups/${group.id}?${new URLSearchParams({ cursor: feed.nextCursor }).toString()}`}
-              className={buttonClass('secondary')}
-            >
-              منشورات أقدم
-            </Link>
-          </div>
-        ) : null}
       </section>
     </div>
   );

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { Dialog } from 'radix-ui';
 import { useState, useTransition } from 'react';
 import { editPost } from '@/app/actions/posts';
+import { announcePostChange } from '@/lib/post-changes';
 import type { PostView } from '@/lib/posts';
 import { FormattedTextarea } from './formatted-textarea';
 import { ImageField } from './image-field';
@@ -58,6 +59,7 @@ export function PostEditor({
       const result = await editPost(post.id, data);
       if (result.status === 'saved') {
         onOpenChange(false);
+        announcePostChange({ type: 'updated', postId: post.id });
         router.refresh();
       } else {
         setError(result.message ?? 'تعذّر حفظ التعديل.');
@@ -145,7 +147,7 @@ export function PostEditor({
                 className="block w-full rounded-(--radius-control) border border-line bg-surface px-3 py-2 text-base leading-relaxed text-ink hover:border-ink-soft"
               />
             </div>
-            <ImageField existingUrl={post.image?.url} />
+            <ImageField existing={post.images} />
             {error ? <FormMessage tone="error">{error}</FormMessage> : null}
             <div className="flex flex-wrap gap-3">
               <Button type="submit" disabled={pending}>

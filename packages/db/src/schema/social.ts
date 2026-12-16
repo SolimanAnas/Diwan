@@ -15,7 +15,13 @@ import {
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
-import { CLAIMED_POET_MAX, POETRY_LINES_MAX, POST_BODY_MAX, type PoetryLine } from '../rules';
+import {
+  CLAIMED_POET_MAX,
+  IMAGE_ALT_MAX,
+  POETRY_LINES_MAX,
+  POST_BODY_MAX,
+  type PoetryLine,
+} from '../rules';
 import { audioAssets } from './audio';
 import { users } from './auth';
 import { groups } from './groups';
@@ -34,7 +40,8 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
 
 /**
  * A picture attached to a post. Stored in the database (resized small by the
- * browser before upload) so it needs no separate file storage. `postId` stays
+ * browser before upload) so it needs no separate file storage. A post holds up
+ * to four, shown in `position` order. `postId` stays
  * empty until a post is published with it; unattached pictures are only
  * visible to their owner.
  */
@@ -49,12 +56,20 @@ export const postImages = pgTable(
     mimeType: text().notNull(),
     width: integer().notNull(),
     height: integer().notNull(),
+    /** Order of the picture within its post (a post holds up to four). */
+    position: smallint().notNull().default(0),
     data: bytea().notNull(),
+    /** Alt text: what the picture shows, for screen readers. */
+    altText: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    index('post_images_post_idx').on(t.postId),
+    index('post_images_post_idx').on(t.postId, t.position),
     index('post_images_owner_created_idx').on(t.ownerId, t.createdAt),
+    check(
+      'post_images_alt_length',
+      sql`${t.altText} IS NULL OR char_length(${t.altText}) <= ${sql.raw(String(IMAGE_ALT_MAX))}`,
+    ),
   ],
 );
 
@@ -98,6 +113,8 @@ export const posts = pgTable(
     threadRootId: uuid().references((): AnyPgColumn => posts.id, { onDelete: 'set null' }),
     /** The group this post was published into (top-level posts only). */
     groupId: uuid().references(() => groups.id, { onDelete: 'set null' }),
+    /** A quote post: the post shown embedded beneath this one. */
+    quotedPostId: uuid().references((): AnyPgColumn => posts.id, { onDelete: 'set null' }),
     visibility: contentVisibility().notNull().default('public'),
     moderationState: moderationState().notNull().default('visible'),
     editedAt: timestamp({ withTimezone: true }),
@@ -120,6 +137,7 @@ export const posts = pgTable(
     index('posts_reply_to_idx').on(t.replyToId, t.createdAt),
     index('posts_thread_root_idx').on(t.threadRootId),
     index('posts_verse_idx').on(t.verseId),
+    index('posts_quoted_idx').on(t.quotedPostId),
     check(
       'posts_body_length',
       sql`${t.body} IS NULL OR char_length(${t.body}) <= ${sql.raw(String(POST_BODY_MAX))}`,
@@ -234,6 +252,25 @@ export const postReactions = pgTable(
   (t) => [
     primaryKey({ columns: [t.postId, t.userId, t.kind] }),
     index('post_reactions_user_idx').on(t.userId, t.createdAt),
+  ],
+);
+
+/** A reader sharing someone else's post with their followers, unchanged. */
+export const reposts = pgTable(
+  'reposts',
+  {
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    postId: uuid()
+      .notNull()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.postId] }),
+    index('reposts_post_idx').on(t.postId, t.createdAt),
+    index('reposts_user_created_idx').on(t.userId, t.createdAt),
   ],
 );
 

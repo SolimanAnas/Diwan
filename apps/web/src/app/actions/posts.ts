@@ -2,7 +2,19 @@
 
 import { schema } from '@workspace/db';
 import { MATCHER_VERSION, VERIFIED_THRESHOLD } from '@workspace/matching';
-import { and, count, desc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { deleteAudio } from '@workspace/recognition/retention';
@@ -11,7 +23,12 @@ import { unattachedRecording } from '@/lib/audio-access';
 import { getDb } from '@/lib/db';
 import { syncFramesQuietly } from '@/lib/frames-server';
 import { notify } from '@/lib/notifications';
-import { poetryLinesSchema, POSTS_PER_HOUR, postInputSchema } from '@/lib/post-rules';
+import {
+  parseImageIds,
+  poetryLinesSchema,
+  POSTS_PER_HOUR,
+  postInputSchema,
+} from '@/lib/post-rules';
 import { isBlockedEitherWay } from '@/lib/posts';
 import { RECORDING_XP, RECORDING_XP_DAILY_LIMIT } from '@/lib/recording-points';
 import { GROUP_ERROR_MESSAGES, groupRole } from '@/lib/groups';
@@ -51,14 +68,25 @@ function fail(message: string, fieldErrors?: Record<string, string>): PublishSta
   return { status: 'error', message, fieldErrors };
 }
 
-/** An uploaded picture of this reader that no post uses yet. */
-async function pendingImage(id: string, ownerId: string) {
-  const [row] = await getDb()
+/**
+ * True when every id is a picture this reader uploaded that is free to use:
+ * not attached to any post yet, or already attached to `postId` (editing).
+ */
+async function usableImages(ids: string[], ownerId: string, postId?: string): Promise<boolean> {
+  if (!ids.length) return true;
+  const rows = await getDb()
     .select({ id: postImages.id })
     .from(postImages)
-    .where(and(eq(postImages.id, id), eq(postImages.ownerId, ownerId), isNull(postImages.postId)))
-    .limit(1);
-  return row ?? null;
+    .where(
+      and(
+        inArray(postImages.id, ids),
+        eq(postImages.ownerId, ownerId),
+        postId
+          ? or(isNull(postImages.postId), eq(postImages.postId, postId))
+          : isNull(postImages.postId),
+      ),
+    );
+  return rows.length === ids.length;
 }
 
 async function corpusVerse(id: string) {
@@ -101,7 +129,6 @@ export async function publishPost(
     body: String(formData.get('body') ?? ''),
     replyToId: String(formData.get('replyToId') ?? ''),
     audioAssetId: String(formData.get('audioAssetId') ?? ''),
-    imageId: String(formData.get('imageId') ?? ''),
   });
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
@@ -289,15 +316,20 @@ export async function publishPost(
     if ((today?.value ?? 0) < RECORDING_XP_DAILY_LIMIT) xpEarned = RECORDING_XP;
   }
 
-  const imageId = input.imageId;
-  if (imageId && !(await pendingImage(imageId, viewer.user.id))) {
-    return fail('الصورة لم تعد متاحة. ارفعها من جديد.');
+  const images = parseImageIds(formData.getAll('imageId'));
+  if (!images.ok) return fail(images.message);
+  const imageIds = images.ids;
+  if (!(await usableImages(imageIds, viewer.user.id))) {
+    return fail('إحدى الصور لم تعد متاحة. ارفعها من جديد.');
   }
 
   const created = await db.transaction(async (tx) => {
     const [row] = await tx.insert(posts).values(values).returning({ id: posts.id });
-    if (imageId) {
-      await tx.update(postImages).set({ postId: row!.id }).where(eq(postImages.id, imageId));
+    for (const [position, imageId] of imageIds.entries()) {
+      await tx
+        .update(postImages)
+        .set({ postId: row!.id, position })
+        .where(eq(postImages.id, imageId));
     }
     if (audioAssetId) {
       // Attached: kept as long as the post (no expiry), heard by others only
@@ -475,12 +507,13 @@ export async function editPost(postId: string, formData: FormData): Promise<Edit
     }
   }
 
-  const imageId = String(formData.get('imageId') ?? '');
-  const removeImage = formData.get('removeImage') === '1';
-  if (imageId) {
-    if (!z.uuid().safeParse(imageId).success || !(await pendingImage(imageId, viewer.user.id))) {
-      return { status: 'error', message: 'الصورة لم تعد متاحة. ارفعها من جديد.' };
-    }
+  // The editor sends the full, ordered list of pictures once the reader touched them.
+  const imagesChanged = formData.get('imagesChanged') === '1';
+  const images = parseImageIds(imagesChanged ? formData.getAll('imageId') : []);
+  if (!images.ok) return { status: 'error', message: images.message };
+  const imageIds = images.ids;
+  if (!(await usableImages(imageIds, viewer.user.id, post.id))) {
+    return { status: 'error', message: 'إحدى الصور لم تعد متاحة. ارفعها من جديد.' };
   }
 
   const outcome = await db.transaction(async (tx) => {
@@ -515,11 +548,17 @@ export async function editPost(postId: string, formData: FormData): Promise<Edit
       if (latest?.action === ATTRIBUTION_EVENTS.correct) return 'corrected';
     }
     await tx.update(posts).set(changes).where(eq(posts.id, post.id));
-    if (imageId || removeImage) {
-      await tx.delete(postImages).where(eq(postImages.postId, post.id));
-    }
-    if (imageId) {
-      await tx.update(postImages).set({ postId: post.id }).where(eq(postImages.id, imageId));
+    if (imagesChanged) {
+      const dropped = imageIds.length
+        ? and(eq(postImages.postId, post.id), notInArray(postImages.id, imageIds))
+        : eq(postImages.postId, post.id);
+      await tx.delete(postImages).where(dropped);
+      for (const [position, imageId] of imageIds.entries()) {
+        await tx
+          .update(postImages)
+          .set({ postId: post.id, position })
+          .where(eq(postImages.id, imageId));
+      }
     }
     return 'saved';
   });

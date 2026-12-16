@@ -6,12 +6,11 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { AvatarFrame, FrameBadge } from '@/components/avatar-frame';
 import { FollowButton } from '@/components/follow-button';
-import { PostCard } from '@/components/post-card';
+import { FeedList } from '@/components/feed-list';
 import { ProfileAvatar, ProfileAvatarPicker } from '@/components/profile-avatar';
 import { ProfileMenu } from '@/components/profile-menu';
 import { Glyph } from '@/components/glyph';
 import { RankBadge } from '@/components/rank-badge';
-import { buttonClass } from '@/components/ui/button';
 import { getDb } from '@/lib/db';
 import { getPlayerDuelCareer } from '@/lib/duels/career';
 import { MODE_LABELS } from '@/lib/duels/shared';
@@ -561,27 +560,18 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
               </p>
             )
           ) : (
-            <div className="divide-y divide-line">
-              {feed.posts.map((post) => (
-                <PostCard
-                  canModerate={viewer?.user.role === 'admin'}
-                  key={post.id}
-                  post={post}
-                  signedIn={Boolean(viewer?.profile)}
-                />
-              ))}
-            </div>
+            <FeedList
+              key={`${tab}:${cursor?.id ?? ''}:${feed.posts[0]?.id ?? ''}`}
+              source={{ type: 'profile', handle: profile.handle, tab }}
+              initialPosts={feed.posts}
+              initialCursor={feed.nextCursor}
+              olderHref={`${base}?${tab !== 'all' ? `tab=${tab}&` : ''}cursor={cursor}`}
+              signedIn={Boolean(viewer?.profile)}
+              canModerate={viewer?.user.role === 'admin'}
+              framed={false}
+              className="divide-y divide-line"
+            />
           )}
-          {feed.nextCursor ? (
-            <div className="mt-6 flex justify-center">
-              <Link
-                href={`${base}?${new URLSearchParams({ ...(tab !== 'all' ? { tab } : {}), cursor: feed.nextCursor }).toString()}`}
-                className={buttonClass('secondary')}
-              >
-                منشورات أقدم
-              </Link>
-            </div>
-          ) : null}
         </section>
       )}
     </div>

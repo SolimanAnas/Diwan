@@ -23,6 +23,13 @@ const parentAuthor = alias(profiles, 'parent_author');
 
 export const FEED_PAGE_SIZE = 20;
 
+export interface PostImageView {
+  id: string;
+  url: string;
+  width: number;
+  height: number;
+}
+
 export interface PostView {
   id: string;
   kind: 'verse' | 'poem' | 'original' | 'thought' | 'recitation';
@@ -36,8 +43,8 @@ export interface PostView {
   createdAt: string;
   /** Set when the author changed the post after publishing. */
   editedAt: string | null;
-  /** A picture the author attached. */
-  image: { url: string; width: number; height: number } | null;
+  /** Pictures the author attached (up to four), in display order. */
+  images: PostImageView[];
   threadRootId: string | null;
   author: {
     userId: string;
@@ -134,16 +141,14 @@ function postSelect(viewerId: string | null) {
         ORDER BY ae.id DESC LIMIT 1
       )`,
       createdAt: posts.createdAt,
+      cursorTime: sql<string>`to_char(${posts.createdAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
       editedAt: posts.editedAt,
-      imageId: sql<
-        string | null
-      >`(SELECT pi.id FROM post_images AS pi WHERE pi.post_id = "posts"."id" LIMIT 1)`,
-      imageWidth: sql<
-        number | null
-      >`(SELECT pi.width FROM post_images AS pi WHERE pi.post_id = "posts"."id" LIMIT 1)`,
-      imageHeight: sql<
-        number | null
-      >`(SELECT pi.height FROM post_images AS pi WHERE pi.post_id = "posts"."id" LIMIT 1)`,
+      // One lookup for all of a post's pictures (never their bytes).
+      images: sql<{ id: string; w: number; h: number }[] | null>`(
+        SELECT json_agg(json_build_object('id', pi.id, 'w', pi.width, 'h', pi.height)
+          ORDER BY pi.position, pi.created_at)
+        FROM post_images AS pi WHERE pi.post_id = "posts"."id"
+      )`,
       threadRootId: posts.threadRootId,
       authorId: posts.authorId,
       authorHandle: profiles.handle,
@@ -217,14 +222,12 @@ function toView(row: PostRow, viewerId: string | null): PostView {
     editorialVerseId: row.editorialVerseId,
     createdAt: row.createdAt.toISOString(),
     editedAt: row.editedAt ? row.editedAt.toISOString() : null,
-    image:
-      row.imageId && row.imageWidth && row.imageHeight
-        ? {
-            url: `/api/post-images/${row.imageId}`,
-            width: Number(row.imageWidth),
-            height: Number(row.imageHeight),
-          }
-        : null,
+    images: (row.images ?? []).map((image) => ({
+      id: image.id,
+      url: `/api/post-images/${image.id}`,
+      width: Number(image.w),
+      height: Number(image.h),
+    })),
     threadRootId: row.threadRootId,
     author: {
       userId: row.authorId,
@@ -388,12 +391,26 @@ async function attachLibraryMatches(views: PostView[]): Promise<PostView[]> {
 
 export interface PostPage {
   posts: PostView[];
+  /** Where the next (older) page starts, or null at the end. */
   nextCursor: string | null;
+  /** The first post's cursor, to ask later whether newer posts arrived. */
+  newestCursor?: string | null;
 }
 
+/** Posts that come after the cursor in newest-first order (older). */
 function afterCursor(cursor: FeedCursor | null): SQL | undefined {
   if (!cursor) return undefined;
-  return sql`(${posts.createdAt}, ${posts.id}) < (${cursor.createdAt}, ${cursor.id})`;
+  return sql`(${posts.createdAt}, ${posts.id}) < (${cursor.createdAt}::timestamptz, ${cursor.id}::uuid)`;
+}
+
+/** Posts that come before the cursor (newer). */
+function beforeCursor(cursor: FeedCursor): SQL {
+  return sql`(${posts.createdAt}, ${posts.id}) > (${cursor.createdAt}::timestamptz, ${cursor.id}::uuid)`;
+}
+
+/** A post's cursor, read from the database at full (microsecond) precision. */
+function cursorOf(row: { id: string; cursorTime: string }): string {
+  return encodeCursor({ createdAt: row.cursorTime, id: row.id });
 }
 
 async function page(
@@ -414,41 +431,105 @@ async function page(
         viewerId,
       ),
     ),
-    nextCursor:
-      rows.length > FEED_PAGE_SIZE && last
-        ? encodeCursor({ createdAt: last.createdAt, id: last.id })
-        : null,
+    nextCursor: rows.length > FEED_PAGE_SIZE && last ? cursorOf(last) : null,
+    newestCursor: shown[0] ? cursorOf(shown[0]) : null,
   };
+}
+
+export type FeedTab = 'discover' | 'following' | 'recordings' | 'mine';
+export type ProfileTab = 'all' | 'original' | 'recitations';
+
+/** A list of top-level posts that pages newest first: the مجلس tabs, a group, a profile. */
+export type FeedSource =
+  | { type: 'feed'; tab: FeedTab }
+  | { type: 'group'; groupId: string }
+  | { type: 'profile'; authorId: string; tab: ProfileTab };
+
+function sourceConditions(source: FeedSource, viewerId: string | null): (SQL | undefined)[] {
+  const topLevel = isNull(posts.replyToId);
+  switch (source.type) {
+    case 'group':
+      return [topLevel, eq(posts.groupId, source.groupId), notMutedBy(viewerId)];
+    case 'profile':
+      return [
+        topLevel,
+        eq(posts.authorId, source.authorId),
+        source.tab === 'original'
+          ? and(eq(posts.attribution, 'original'), sql`${posts.kind} <> 'thought'`)
+          : undefined,
+        source.tab === 'recitations' ? eq(posts.kind, 'recitation') : undefined,
+      ];
+    case 'feed':
+      if (source.tab === 'recordings') {
+        return [topLevel, eq(posts.kind, 'recitation'), notMutedBy(viewerId)];
+      }
+      if (source.tab === 'mine' && viewerId) {
+        return [topLevel, eq(posts.authorId, viewerId)];
+      }
+      if (source.tab === 'following' && viewerId) {
+        return [
+          topLevel,
+          notMutedBy(viewerId),
+          or(
+            eq(posts.authorId, viewerId),
+            sql`${posts.authorId} IN (SELECT ${follows.followeeId} FROM ${follows} WHERE ${follows.followerId} = ${viewerId})`,
+          ),
+        ];
+      }
+      return [topLevel, notMutedBy(viewerId)];
+  }
+}
+
+/** One page of a feed source, newest first. */
+export function getSourcePage(
+  source: FeedSource,
+  viewerId: string | null,
+  cursor: FeedCursor | null,
+): Promise<PostPage> {
+  return page(viewerId, sourceConditions(source, viewerId), cursor);
+}
+
+/** The most this app counts when telling a reader that newer posts arrived. */
+export const NEW_POSTS_COUNT_MAX = 20;
+
+/**
+ * How many posts in a source are newer than `since` (the top post the reader
+ * sees), capped at {@link NEW_POSTS_COUNT_MAX}. The viewer's own new posts are
+ * left out: they already know about those.
+ */
+export async function countNewerPosts(
+  source: FeedSource,
+  viewerId: string | null,
+  since: FeedCursor,
+): Promise<number> {
+  const rows = await getDb()
+    .select({ id: posts.id })
+    .from(posts)
+    .where(
+      and(
+        visibleTo(viewerId),
+        beforeCursor(since),
+        viewerId ? ne(posts.authorId, viewerId) : undefined,
+        ...sourceConditions(source, viewerId),
+      ),
+    )
+    .limit(NEW_POSTS_COUNT_MAX);
+  return rows.length;
 }
 
 /** Everyone's recent top-level posts. */
 export function getDiscoverFeed(viewerId: string | null, cursor: FeedCursor | null) {
-  return page(viewerId, [isNull(posts.replyToId), notMutedBy(viewerId)], cursor);
+  return getSourcePage({ type: 'feed', tab: 'discover' }, viewerId, cursor);
 }
 
 /** Top-level posts by people the viewer follows, and the viewer's own. */
 export function getFollowingFeed(viewerId: string, cursor: FeedCursor | null) {
-  return page(
-    viewerId,
-    [
-      isNull(posts.replyToId),
-      notMutedBy(viewerId),
-      or(
-        eq(posts.authorId, viewerId),
-        sql`${posts.authorId} IN (SELECT ${follows.followeeId} FROM ${follows} WHERE ${follows.followerId} = ${viewerId})`,
-      ),
-    ],
-    cursor,
-  );
+  return getSourcePage({ type: 'feed', tab: 'following' }, viewerId, cursor);
 }
 
 /** Everyone's recent recordings (إلقاءات), most recent first. */
 export function getRecordingsFeed(viewerId: string | null, cursor: FeedCursor | null) {
-  return page(
-    viewerId,
-    [isNull(posts.replyToId), eq(posts.kind, 'recitation'), notMutedBy(viewerId)],
-    cursor,
-  );
+  return getSourcePage({ type: 'feed', tab: 'recordings' }, viewerId, cursor);
 }
 
 /** Readers' published recordings of one library poem, most recent first. */
@@ -467,14 +548,8 @@ export function getPoemRecordings(poemId: string, viewerId: string | null) {
 
 /** A group's top-level posts, most recent first. */
 export function getGroupPosts(groupId: string, viewerId: string | null, cursor: FeedCursor | null) {
-  return page(
-    viewerId,
-    [isNull(posts.replyToId), eq(posts.groupId, groupId), notMutedBy(viewerId)],
-    cursor,
-  );
+  return getSourcePage({ type: 'group', groupId }, viewerId, cursor);
 }
-
-export type ProfileTab = 'all' | 'original' | 'recitations';
 
 /**
  * A reader's top-level posts: all, their own poetry (written or recited), or
@@ -486,18 +561,7 @@ export function getProfilePosts(
   cursor: FeedCursor | null,
   tab: ProfileTab = 'all',
 ) {
-  return page(
-    viewerId,
-    [
-      isNull(posts.replyToId),
-      eq(posts.authorId, authorId),
-      tab === 'original'
-        ? and(eq(posts.attribution, 'original'), sql`${posts.kind} <> 'thought'`)
-        : undefined,
-      tab === 'recitations' ? eq(posts.kind, 'recitation') : undefined,
-    ],
-    cursor,
-  );
+  return getSourcePage({ type: 'profile', authorId, tab }, viewerId, cursor);
 }
 
 export async function getPost(id: string, viewerId: string | null): Promise<PostView | null> {
@@ -526,6 +590,16 @@ export async function getReplies(rootId: string, viewerId: string | null): Promi
 /* -------------------------------------------------------------------------- */
 /* Social graph                                                               */
 /* -------------------------------------------------------------------------- */
+
+/** The reader with this exact handle, or null. */
+export async function getAuthorByHandle(handle: string): Promise<{ userId: string } | null> {
+  const [row] = await getDb()
+    .select({ userId: profiles.userId })
+    .from(profiles)
+    .where(eq(profiles.handle, handle))
+    .limit(1);
+  return row ?? null;
+}
 
 export interface Relationship {
   followers: number;

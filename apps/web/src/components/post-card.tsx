@@ -8,6 +8,7 @@ import { PostActions } from './post-actions';
 import { PostAttribution } from './post-attribution';
 import { PostAudio } from './post-audio';
 import { PostCollapse } from './post-collapse';
+import { PostGallery } from './post-gallery';
 import { PostPoll } from './post-poll';
 import { PostVerse } from './post-verse';
 import { RichText } from './rich-text';
@@ -127,19 +128,8 @@ export function PostCard({
         <div className="mt-2.5">
           <PostCollapse enabled={linkToPost}>
             <div className="space-y-2">
-              {/* The picture leads, above the words. */}
-              {post.image ? (
-                // eslint-disable-next-line @next/next/no-img-element -- our own picture route, already shrunk
-                <img
-                  src={post.image.url}
-                  alt="صورة مرفقة بالمنشور"
-                  width={post.image.width}
-                  height={post.image.height}
-                  loading="lazy"
-                  decoding="async"
-                  className="mx-auto max-h-[32rem] w-auto max-w-full rounded-2xl border border-line/70 bg-paper object-contain"
-                />
-              ) : null}
+              {/* The pictures lead, above the words. */}
+              <PostGallery images={post.images} />
 
               {post.kind === 'thought' && post.body ? (
                 <RichText text={post.body} className="max-w-[62ch] text-base leading-7" />

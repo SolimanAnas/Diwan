@@ -59,13 +59,6 @@ const optionalRecording = z
   .transform((value) => (value ? value : null))
   .pipe(z.uuid().nullable());
 
-/** A picture id (absent or empty means none). */
-const optionalImage = z
-  .string()
-  .optional()
-  .transform((value) => (value ? value : null))
-  .pipe(z.uuid().nullable());
-
 const optionalUuid = z
   .string()
   .transform((value) => (value === '' ? null : value))
@@ -84,7 +77,6 @@ export const postInputSchema = z.discriminatedUnion('kind', [
     replyToId: optionalUuid,
     /** A recording of the verse: the post becomes a recitation (إلقاء). */
     audioAssetId: optionalRecording,
-    imageId: optionalImage,
   }),
   z.object({
     /** A recording of a library poem (إضافة تسجيل): the post is a recitation of that poem. */
@@ -93,7 +85,6 @@ export const postInputSchema = z.discriminatedUnion('kind', [
     caption: optionalProse,
     replyToId: optionalUuid,
     audioAssetId: optionalRecording.refine((value) => value !== null, 'سجّل القصيدة أولًا.'),
-    imageId: optionalImage,
   }),
   z.object({
     kind: z.literal('original'),
@@ -101,17 +92,37 @@ export const postInputSchema = z.discriminatedUnion('kind', [
     caption: optionalProse,
     replyToId: optionalUuid,
     audioAssetId: optionalRecording,
-    imageId: optionalImage,
   }),
   z.object({
     kind: z.literal('thought'),
     body: optionalProse.refine((value) => value !== null, 'اكتب شيئًا قبل النشر.'),
     replyToId: optionalUuid,
-    imageId: optionalImage,
   }),
 ]);
 
 export type PostInput = z.output<typeof postInputSchema>;
+
+/** Pictures one post may carry. */
+export const POST_IMAGES_PER_POST = 4;
+
+const imageIdsSchema = z
+  .array(z.uuid())
+  .max(POST_IMAGES_PER_POST, `أرفق ${POST_IMAGES_PER_POST} صور على الأكثر.`)
+  .refine((ids) => new Set(ids).size === ids.length, 'الصورة نفسها مرفقة مرتين.');
+
+/**
+ * The pictures a form sends (`imageId`, once per picture, in display order).
+ * Empty entries are ignored; anything else must be a valid, distinct id.
+ */
+export function parseImageIds(
+  values: readonly unknown[],
+): { ok: true; ids: string[] } | { ok: false; message: string } {
+  const ids = values.filter((value): value is string => typeof value === 'string' && value !== '');
+  const parsed = imageIdsSchema.safeParse(ids);
+  return parsed.success
+    ? { ok: true, ids: parsed.data }
+    : { ok: false, message: parsed.error.issues[0]?.message ?? 'تعذّرت قراءة الصور.' };
+}
 
 /** Posts (including replies) one reader may publish per hour. */
 export const POSTS_PER_HOUR = 20;
