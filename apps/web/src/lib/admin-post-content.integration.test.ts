@@ -6,6 +6,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as Moderation from '@/app/actions/moderation';
 import type * as Posts from './posts';
+import type * as Voice from './voice';
 
 /*
  * Admin actions on a post's content against a real Postgres, in its own database (the test
@@ -20,6 +21,16 @@ vi.mock('./viewer', () => ({
     viewer.current && { ...viewer.current, profile: { handle: 'x', displayName: 'x' } },
 }));
 vi.mock('next/cache', () => ({ revalidatePath: () => undefined }));
+const storage = vi.hoisted(() => ({ removed: [] as string[], fail: false }));
+vi.mock('./voice', async (importOriginal) => ({
+  ...(await importOriginal<typeof Voice>()),
+  getAudioStorage: () => ({
+    async delete(key: string) {
+      if (storage.fail) throw new Error('storage unavailable');
+      storage.removed.push(key);
+    },
+  }),
+}));
 
 describe.skipIf(!baseUrl)('admin post content (integration)', () => {
   let handle: DatabaseHandle;
@@ -73,6 +84,38 @@ describe.skipIf(!baseUrl)('admin post content (integration)', () => {
       .returning({ id: schema.postImages.id });
     return row!.id;
   }
+
+  async function recitedVerse(authorId: string) {
+    const [consent] = await handle.db
+      .insert(schema.consents)
+      .values({ userId: authorId, kind: 'audio_recording', policyVersion: 'test' })
+      .returning({ id: schema.consents.id });
+    const [audio] = await handle.db
+      .insert(schema.audioAssets)
+      .values({
+        ownerId: authorId,
+        purpose: 'post',
+        storageKey: `posts/${randomUUID()}.webm`,
+        mimeType: 'audio/webm',
+        status: 'ready',
+        consentId: consent!.id,
+      })
+      .returning({ id: schema.audioAssets.id, storageKey: schema.audioAssets.storageKey });
+    const [row] = await handle.db
+      .insert(schema.posts)
+      .values({
+        authorId,
+        kind: 'verse',
+        attribution: 'unverified',
+        poetryLines: [{ sadr: 'ألا ليت الشباب يعود يومًا', ajuz: 'فأخبره بما فعل المشيب' }],
+        audioAssetId: audio!.id,
+      })
+      .returning({ id: schema.posts.id });
+    return { post: row!.id, audio: audio! };
+  }
+
+  const audioRow = async (id: string) =>
+    (await handle.db.select().from(schema.audioAssets).where(eq(schema.audioAssets.id, id)))[0]!;
 
   function act(intent: string, postId: string, fields: Record<string, string> = {}) {
     const form = new FormData();
@@ -254,5 +297,35 @@ describe.skipIf(!baseUrl)('admin post content (integration)', () => {
         and(eq(schema.auditEvents.targetId, post), eq(schema.auditEvents.action, 'post.purged')),
       );
     expect(audit?.metadata).toEqual({ note: 'مخالفة لآداب المجلس' });
+  });
+
+  it('keeps the post and sends no notice when its recording cannot be removed', async () => {
+    viewer.current = { user: { id: admin, role: 'admin' } };
+    const author = await user('مُنشد');
+    const { post, audio } = await recitedVerse(author);
+
+    storage.fail = true;
+    try {
+      const result = await act('purge_post', post, { confirm: 'احذف' });
+      expect(result.status).toBe('error');
+      expect(result.message).toContain('التسجيل الصوتي');
+    } finally {
+      storage.fail = false;
+    }
+    const kept = await postRow(post);
+    expect(kept.deletedAt).toBeNull();
+    expect(kept.audioAssetId).toBe(audio.id);
+    expect(kept.poetryLines).toHaveLength(1);
+    expect((await audioRow(audio.id)).deletedAt).toBeNull();
+    expect(await notices(author)).toEqual([]);
+
+    // Once the recording can be removed, the deletion goes through and the author is told.
+    expect(await act('purge_post', post, { confirm: 'احذف' })).toEqual({ status: 'done' });
+    expect(storage.removed).toContain(audio.storageKey);
+    expect((await postRow(post)).deletedAt).not.toBeNull();
+    expect((await audioRow(audio.id)).status).toBe('deleted');
+    expect(await notices(author)).toEqual([
+      { action: 'purge_post', note: 'مخالفة لآداب المجلس', postId: null },
+    ]);
   });
 });

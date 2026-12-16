@@ -23,7 +23,6 @@ import {
 } from '@/lib/suspensions';
 import { getViewer } from '@/lib/viewer';
 import { getAudioStorage } from '@/lib/voice';
-import { deleteAudio } from '@workspace/recognition/retention';
 
 export interface ModerationState {
   status: 'idle' | 'done' | 'error';
@@ -381,6 +380,13 @@ async function notifyAuthor(
   ]);
 }
 
+/** A permanent deletion stopped because the post's recording could not be removed. */
+class RecordingNotRemoved extends Error {
+  constructor(cause: unknown) {
+    super('Recording not removed', { cause });
+  }
+}
+
 /**
  * Admin-only actions on a post's content, each with a required reason, an audit entry and
  * a notice to the author from the team:
@@ -390,7 +396,8 @@ async function notifyAuthor(
  *   never rewrite a reader's words: they can only take parts away.
  * - purge: permanent, for legal reasons (a takedown, unlawful content). Text, pictures,
  *   poll and recording are erased, and the row stays as an empty, invisible placeholder so
- *   replies keep their thread. Nothing of the content is kept.
+ *   replies keep their thread. Nothing of the content is kept. If the recording cannot be
+ *   removed, nothing changes and the author is not notified.
  */
 export async function moderatePostContent(formData: FormData): Promise<ModerationState> {
   const viewer = await getViewer();
@@ -425,8 +432,7 @@ export async function moderatePostContent(formData: FormData): Promise<Moderatio
   const db = getDb();
   const { posts, postImages, polls, reposts, moderationActions, auditEvents, audioAssets } = schema;
 
-  type Outcome =
-    { ok: false; message: string } | { ok: true; audio: { id: string; storageKey: string } | null };
+  type Outcome = { ok: false; message: string } | { ok: true };
   const gone: Outcome = { ok: false, message: 'تغيّرت حالة المنشور، أو لم يعد الإجراء متاحًا.' };
 
   let outcome: Outcome;
@@ -466,7 +472,7 @@ export async function moderatePostContent(formData: FormData): Promise<Moderatio
           metadata: { note: reason, via: 'direct' },
         });
         await notifyAuthor(tx, post.authorId, { action: 'remove_post', note: reason });
-        return { ok: true, audio: null };
+        return { ok: true };
       }
 
       if (intent.data === 'redact_post') {
@@ -511,7 +517,7 @@ export async function moderatePostContent(formData: FormData): Promise<Moderatio
           { action: 'redact_post', note: reason, removed },
           postId,
         );
-        return { ok: true, audio: null };
+        return { ok: true };
       }
 
       // Permanent deletion: an empty placeholder that satisfies every post rule.
@@ -553,26 +559,34 @@ export async function moderatePostContent(formData: FormData): Promise<Moderatio
       await notifyAuthor(tx, post.authorId, { action: 'purge_post', note: reason });
       const [audio] = post.audioAssetId
         ? await tx
-            .select({ id: audioAssets.id, storageKey: audioAssets.storageKey })
-            .from(audioAssets)
+            .update(audioAssets)
+            .set({ status: 'deleted', deletedAt: new Date() })
             .where(and(eq(audioAssets.id, post.audioAssetId), isNull(audioAssets.deletedAt)))
-            .limit(1)
+            .returning({ storageKey: audioAssets.storageKey })
         : [];
-      return { ok: true, audio: audio ?? null };
+      // The recording goes last, still inside the transaction: if it cannot be removed,
+      // nothing is erased and the author is not told their post was deleted.
+      if (audio) {
+        try {
+          await getAudioStorage().delete(audio.storageKey);
+        } catch (error) {
+          throw new RecordingNotRemoved(error);
+        }
+      }
+      return { ok: true };
     });
   } catch (error) {
+    if (error instanceof RecordingNotRemoved) {
+      console.error('purge: recording not removed', error.cause);
+      return {
+        status: 'error',
+        message: 'تعذّر حذف التسجيل الصوتي، فلم يُحذف المنشور ولم يُبلَّغ صاحبه. حاول مرة أخرى.',
+      };
+    }
     console.error('moderatePostContent failed', error);
     return { status: 'error', message: 'تعذّر حفظ الإجراء. حاول مرة أخرى.' };
   }
   if (!outcome.ok) return { status: 'error', message: outcome.message };
-  if (outcome.audio) {
-    try {
-      await deleteAudio(db, getAudioStorage(), [outcome.audio]);
-    } catch (error) {
-      // The post is already erased; the daily retention job removes what is left.
-      console.error('purge: recording not deleted', error);
-    }
-  }
   revalidatePath('/feed');
   revalidatePath('/moderation');
   revalidatePath(`/posts/${postId}`);
