@@ -273,7 +273,8 @@ describe.skipIf(!baseUrl)('community feed (integration)', () => {
     expect(ids).not.toContain(loud);
     expect(trending.find((item) => item.postId === liked)).toMatchObject({
       sadr: 'بيت أعجب القراء',
-      poet: 'المتنبي',
+      // The poster's claimed poet is unverified, so the sidebar names no poet.
+      poet: null,
       score: 3,
     });
     // Signed out, the muted author's verse leads.

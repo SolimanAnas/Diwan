@@ -133,6 +133,7 @@ export interface TrendingVerse {
   postId: string;
   /** The first half-line, as posted. */
   sadr: string;
+  /** The library poet, only when the post's attribution is verified; never the poster's guess. */
   poet: string | null;
   authorHandle: string;
   /** Likes, reposts (counted twice) and replies in the window. */
@@ -171,7 +172,7 @@ export async function getTrendingVerses(
     )
     SELECT p.id,
       coalesce(p.poetry_lines->0->>'sadr', v.sadr) AS sadr,
-      coalesce(poet.name_ar, p.claimed_poet) AS poet,
+      CASE WHEN p.attribution = 'verified' THEN poet.name_ar END AS poet,
       author.handle,
       scored.score
     FROM scored
