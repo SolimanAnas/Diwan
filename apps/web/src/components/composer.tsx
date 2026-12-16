@@ -2,7 +2,15 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useActionState, useEffect, useId, useRef, useState, useTransition } from 'react';
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+} from 'react';
 import { splitVerse } from '@workspace/arabic';
 import { checkAttribution, publishPost, type PublishState } from '@/app/actions/posts';
 import type { AttributionSuggestion, SuggestedVerse } from '@/lib/attribution';
@@ -87,22 +95,41 @@ export function Composer({
     setKind(draft.kind);
     setFormKey((key) => key + 1);
   }, [draftScope]);
-  useEffect(
-    () => () => {
-      if (saveTimer.current) clearTimeout(saveTimer.current);
-    },
-    [],
-  );
+  // Typing is saved after a short pause. A save still waiting is written at once when the
+  // page is hidden, reloaded or closed, or when the composer goes away, so the last edit
+  // is never lost to the pause.
+  const flushDraft = useCallback(() => {
+    if (!saveTimer.current) return;
+    clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    if (draftScope && formRef.current) saveDraft(draftScope, draftFromForm(formRef.current));
+  }, [draftScope]);
+  useEffect(() => {
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') flushDraft();
+    };
+    window.addEventListener('pagehide', flushDraft);
+    window.addEventListener('beforeunload', flushDraft);
+    document.addEventListener('visibilitychange', onHidden);
+    return () => {
+      window.removeEventListener('pagehide', flushDraft);
+      window.removeEventListener('beforeunload', flushDraft);
+      document.removeEventListener('visibilitychange', onHidden);
+      flushDraft();
+    };
+  }, [flushDraft]);
   function keepDraft() {
     if (!draftScope) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
+      saveTimer.current = null;
       if (formRef.current) saveDraft(draftScope, draftFromForm(formRef.current));
     }, 500);
   }
   function startOver() {
     if (draftScope) clearDraft(draftScope);
     if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
     setRestored(null);
     setKind(initialKind);
     setFormKey((key) => key + 1);
@@ -113,6 +140,7 @@ export function Composer({
       const result = await publishPost(previous, formData);
       if (result.status === 'published' && result.postId) {
         if (saveTimer.current) clearTimeout(saveTimer.current);
+        saveTimer.current = null;
         if (draftScope) clearDraft(draftScope);
         setRestored(null);
         if (replyTo) {
