@@ -109,6 +109,9 @@ export function ProfileCover({
       }
       setCoverUrl(null);
       router.refresh();
+    } catch {
+      // Offline or the request failed: keep the cover and say so.
+      setError('تعذّرت إزالة الغلاف.');
     } finally {
       setBusy(false);
     }
