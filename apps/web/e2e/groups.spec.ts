@@ -19,7 +19,10 @@ test.describe('open groups', () => {
   test('a reader founds a group and sees it listed', async ({ page }) => {
     await signInWithProfile(page, founder.email, founder.handle, 'مؤسس الحلقة');
     await page.goto('/feed');
-    await page.getByRole('link', { name: /المجموعات: حلقات مفتوحة/u }).click();
+    await page
+      .getByRole('navigation', { name: 'روابط المجلس' })
+      .getByRole('link', { name: 'المجموعات' })
+      .click();
     await expect(page).toHaveURL(/\/groups$/u);
     await page.getByRole('link', { name: 'أسّس مجموعة' }).click();
 
