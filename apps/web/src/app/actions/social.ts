@@ -12,13 +12,13 @@ import { FOLLOWS_PER_DAY } from '@/lib/post-rules';
 import { isBlockedEitherWay } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
 
-const { posts, postReactions, savedItems, follows, blocks, mutes, users } = schema;
+const { posts, postReactions, reposts, savedItems, follows, blocks, mutes, users } = schema;
 const uuid = z.uuid();
 const userId = z.string().min(1).max(64);
 
 async function visiblePost(postId: string) {
   const [row] = await getDb()
-    .select({ id: posts.id, authorId: posts.authorId })
+    .select({ id: posts.id, authorId: posts.authorId, replyToId: posts.replyToId })
     .from(posts)
     .where(and(eq(posts.id, postId), isNull(posts.deletedAt), eq(posts.moderationState, 'visible')))
     .limit(1);
@@ -56,6 +56,42 @@ export async function toggleLike(
     .from(postReactions)
     .where(eq(postReactions.postId, postId));
   return { liked: removed.length === 0, count: total?.value ?? 0 };
+}
+
+/**
+ * Share someone else's post with one's followers, unchanged, or take that back. Top-level
+ * posts only (a reply reads wrong out of its thread), and never one's own post.
+ */
+export async function toggleRepost(
+  postId: string,
+): Promise<{ reposted: boolean; count: number } | null> {
+  const viewer = await getViewer();
+  if (!viewer?.profile || !uuid.safeParse(postId).success) return null;
+  const db = getDb();
+  const removed = await db
+    .delete(reposts)
+    .where(and(eq(reposts.postId, postId), eq(reposts.userId, viewer.user.id)))
+    .returning({ postId: reposts.postId });
+  if (removed.length === 0) {
+    const post = await visiblePost(postId);
+    if (!post || post.replyToId || post.authorId === viewer.user.id) return null;
+    if (await isBlockedEitherWay(viewer.user.id, post.authorId)) return null;
+    if (!(await withinActionLimit(viewer.user.id, 'repost'))) return null;
+    await db.insert(reposts).values({ postId, userId: viewer.user.id }).onConflictDoNothing();
+    // Reposts of one post gather into a single unread notification, as likes do.
+    await notify({
+      recipientId: post.authorId,
+      actorId: viewer.user.id,
+      kind: 'repost',
+      postId,
+      groupKey: `repost:${postId}`,
+    });
+  }
+  const [total] = await db
+    .select({ value: count() })
+    .from(reposts)
+    .where(eq(reposts.postId, postId));
+  return { reposted: removed.length === 0, count: total?.value ?? 0 };
 }
 
 export async function toggleSavePost(postId: string): Promise<{ saved: boolean } | null> {

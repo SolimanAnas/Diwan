@@ -100,6 +100,18 @@ export function describeNotification(
         ],
       };
     }
+    case 'repost':
+      if (!who || !postHref) return null;
+      return {
+        href: postHref,
+        parts: [{ text: byGender(g, 'أعاد ', 'أعادت ') }, who, { text: ' نشر منشورك' }, ...quote],
+      };
+    case 'quote':
+      if (!who || !postHref) return null;
+      return {
+        href: postHref,
+        parts: [{ text: byGender(g, 'اقتبس ', 'اقتبست ') }, who, { text: ' منشورك:' }, ...quote],
+      };
     case 'follow':
       if (!who || !item.actor) return null;
       return {

@@ -37,6 +37,10 @@ describe('notification sentences agree in gender', () => {
     // Not said: masculine, as Arabic does by default.
     expect(text({ kind: 'follow', actor: { ...qays, gender: null } })).toBe('بدأ قيس متابعتك');
     expect(text({ kind: 'mention', actor: qays })).toBe('ذكرك قيس في منشور: «خاطرة»');
+    expect(text({ kind: 'repost' })).toBe('أعادت ليلى نشر منشورك «خاطرة»');
+    expect(text({ kind: 'repost', actor: qays })).toBe('أعاد قيس نشر منشورك «خاطرة»');
+    expect(text({ kind: 'quote' })).toBe('اقتبست ليلى منشورك: «خاطرة»');
+    expect(text({ kind: 'quote', actor: qays })).toBe('اقتبس قيس منشورك: «خاطرة»');
   });
 
   it('addresses the reader in their gender', () => {

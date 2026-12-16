@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  parseImageAlt,
+  parseImageAlts,
   parseImageIds,
   poetryLinesSchema,
   POST_IMAGES_PER_POST,
@@ -118,5 +120,31 @@ describe('parseImageIds', () => {
     expect(parseImageIds(many).ok).toBe(false);
     expect(parseImageIds([id(1), id(1)]).ok).toBe(false);
     expect(parseImageIds(['not-an-id']).ok).toBe(false);
+  });
+});
+
+describe('parseImageAlt', () => {
+  it('trims a description and treats an empty one as none', () => {
+    expect(parseImageAlt('  نخلة على شاطئ  ')).toEqual({ ok: true, alt: 'نخلة على شاطئ' });
+    expect(parseImageAlt('   ')).toEqual({ ok: true, alt: null });
+    expect(parseImageAlt(null)).toEqual({ ok: true, alt: null });
+  });
+
+  it('rejects a description longer than the limit', () => {
+    expect(parseImageAlt('أ'.repeat(300)).ok).toBe(true);
+    expect(parseImageAlt('أ'.repeat(301))).toEqual({
+      ok: false,
+      message: 'وصف الصورة أطول من 300 حرف.',
+    });
+  });
+
+  it('reads one description per picture', () => {
+    const form: Record<string, string> = { 'imageAlt:a': 'قمر', 'imageAlt:b': '' };
+    const parsed = parseImageAlts(['a', 'b', 'c'], (name) => form[name]);
+    expect(parsed.ok && [...parsed.alts]).toEqual([
+      ['a', 'قمر'],
+      ['b', null],
+      ['c', null],
+    ]);
   });
 });

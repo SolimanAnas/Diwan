@@ -12,6 +12,7 @@ const HOUR = 3_600_000;
 export const ACTION_LIMITS = {
   like: { max: 300, windowMs: HOUR },
   save: { max: 300, windowMs: HOUR },
+  repost: { max: 100, windowMs: HOUR },
   /** Counts every follow, including following again after unfollowing. */
   follow: { max: 100, windowMs: HOUR },
   editPost: { max: 30, windowMs: HOUR },
