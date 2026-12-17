@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { formatRelativeTime } from '@/lib/format';
+import type { GroupPostTools } from '@/lib/group-rules';
 import type { PostView } from '@/lib/posts';
 import { Avatar } from './avatar';
 import { AvatarFrame } from './avatar-frame';
@@ -34,6 +35,8 @@ interface PostCardProps {
   framed?: boolean;
   /** The group whose page this is: its own «في …» badge would only repeat the page. */
   withinGroupId?: string;
+  /** Pin and take-out tools for those who run that group. */
+  groupTools?: GroupPostTools;
 }
 
 export function PostCard({
@@ -43,6 +46,7 @@ export function PostCard({
   linkToPost = true,
   framed = false,
   withinGroupId,
+  groupTools,
 }: PostCardProps) {
   const createdAt = new Date(post.createdAt);
   const time = (
@@ -208,7 +212,12 @@ export function PostCard({
           </PostCollapse>
         </div>
 
-        <PostActions post={post} signedIn={signedIn} canModerate={canModerate} />
+        <PostActions
+          post={post}
+          signedIn={signedIn}
+          canModerate={canModerate}
+          groupTools={groupTools}
+        />
       </div>
     </article>
   );

@@ -105,13 +105,78 @@ export const groupSettingsSchema = newGroupSchema.extend({
 });
 export type GroupSettings = z.infer<typeof groupSettingsSchema>;
 
+/** Who runs a group: its founder, then admins and moderators the founder appoints. */
+export type GroupRole = 'owner' | 'admin' | 'moderator' | 'member';
+
+const ROLE_RANK: Record<GroupRole, number> = { owner: 3, admin: 2, moderator: 1, member: 0 };
+
+/** A role's name on a badge; `feminine` for a woman's own row. */
+export function groupRoleLabel(role: GroupRole, feminine = false): string {
+  switch (role) {
+    case 'owner':
+      return feminine ? 'مؤسّستها' : 'مؤسّسها';
+    case 'admin':
+      return feminine ? 'مشرفة' : 'مشرف';
+    case 'moderator':
+      return feminine ? 'منسّقة' : 'منسّق';
+    default:
+      return feminine ? 'عضوة' : 'عضو';
+  }
+}
+
+/** Whether a role helps run the group: removes and bans members, takes posts out. */
+export function canModerateGroup(role: GroupRole | null): boolean {
+  return role !== null && ROLE_RANK[role] >= ROLE_RANK.moderator;
+}
+
+/** Whether a role may pin posts to the top of the group. */
+export function canPinGroupPosts(role: GroupRole | null): boolean {
+  return role !== null && ROLE_RANK[role] >= ROLE_RANK.admin;
+}
+
+/** Whether `actor` may remove or ban `target`: only someone they outrank; never the founder. */
+export function canActOnMember(actor: GroupRole | null, target: GroupRole): boolean {
+  return canModerateGroup(actor) && ROLE_RANK[actor!] > ROLE_RANK[target];
+}
+
+/**
+ * The roles `actor` may give `target`. The founder appoints admins and moderators; admins
+ * appoint moderators; moderators appoint no one.
+ */
+export function assignableGroupRoles(actor: GroupRole | null, target: GroupRole): GroupRole[] {
+  if (!canActOnMember(actor, target)) return [];
+  const offered: GroupRole[] =
+    actor === 'owner'
+      ? ['admin', 'moderator', 'member']
+      : actor === 'admin'
+        ? ['moderator', 'member']
+        : [];
+  return offered.filter((role) => role !== target);
+}
+
+/** The most posts a group keeps pinned at its top. */
+export const GROUP_PINS_MAX = 3;
+
+/** What a group's managers may do to a post shown in that group. */
+export interface GroupPostTools {
+  groupId: string;
+  canPin: boolean;
+  canTakeOut: boolean;
+  pinnedIds: string[];
+}
+
+/** A reader barred from a group, as its managers see them. */
+export interface GroupBan extends GroupMemberPreview {
+  bannedAt: Date;
+}
+
 export interface GroupSummary {
   id: string;
   name: string;
   description: string | null;
   memberCount: number;
   /** Whether the viewer belongs to it, and as what. */
-  role: 'owner' | 'member' | null;
+  role: GroupRole | null;
   category: GroupCategory | null;
   /** The uploaded icon, or null for the lettered mark. */
   iconUrl: string | null;
@@ -147,7 +212,7 @@ export interface GroupDetail extends GroupCard {
 
 /** One row of a group's member list. */
 export interface GroupMember extends GroupMemberPreview {
-  role: 'owner' | 'member';
+  role: GroupRole;
   joinedAt: Date;
   feminine: boolean;
   viewerFollows: boolean;

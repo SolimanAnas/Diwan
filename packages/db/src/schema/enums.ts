@@ -3,7 +3,8 @@ import { pgEnum } from 'drizzle-orm/pg-core';
 /* Identity ----------------------------------------------------------------- */
 
 export const userRole = pgEnum('user_role', ['user', 'moderator', 'admin']);
-export const groupRole = pgEnum('group_role', ['owner', 'member']);
+/** Owner founded the group; admins and moderators help run it. */
+export const groupRole = pgEnum('group_role', ['owner', 'admin', 'moderator', 'member']);
 
 /** What a group is about, for finding it in the directory. */
 export const groupCategory = pgEnum('group_category', [

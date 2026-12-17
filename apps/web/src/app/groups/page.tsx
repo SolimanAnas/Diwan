@@ -357,7 +357,9 @@ export default async function GroupsPage({ searchParams }: PageProps<'/groups'>)
                             {groupMeta(group)}
                           </span>
                         </span>
-                        {group.role === 'owner' ? <GroupRoleBadge role="owner" /> : null}
+                        {group.role && group.role !== 'member' ? (
+                          <GroupRoleBadge role={group.role} />
+                        ) : null}
                       </Link>
                     </li>
                   ))}

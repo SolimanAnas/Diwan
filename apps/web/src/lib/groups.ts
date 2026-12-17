@@ -4,27 +4,53 @@ import { and, count, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { avatarUrlFor } from './avatar';
 import { getDb } from './db';
 import {
+  assignableGroupRoles,
+  canActOnMember,
+  canModerateGroup,
+  canPinGroupPosts,
   GROUP_ACTIVE_WINDOW_DAYS,
+  GROUP_PINS_MAX,
   GROUP_MEMBERS_PAGE_SIZE,
   GROUPS_OWNED_MAX,
   GROUPS_PAGE_SIZE,
   groupImageUrl,
+  type GroupBan,
   type GroupCard,
   type GroupCategory,
   type GroupDetail,
   type GroupMember,
   type GroupMemberPreview,
+  type GroupRole,
   type GroupSummary,
   type GroupSettings,
   type NewGroup,
 } from './group-rules';
 
-const { groups, groupMembers, groupImages, posts, profiles, follows, blocks } = schema;
+const {
+  groups,
+  groupMembers,
+  groupImages,
+  groupBans,
+  groupPins,
+  posts,
+  profiles,
+  follows,
+  blocks,
+} = schema;
 
 export class GroupError extends Error {
   constructor(
     public readonly code:
-      'not_found' | 'limit' | 'owner_cannot_leave' | 'not_member' | 'forbidden' | 'name_mismatch',
+      | 'not_found'
+      | 'limit'
+      | 'owner_cannot_leave'
+      | 'not_member'
+      | 'forbidden'
+      | 'name_mismatch'
+      | 'not_allowed'
+      | 'banned'
+      | 'pin_limit'
+      | 'post_not_in_group',
   ) {
     super(code);
   }
@@ -37,6 +63,10 @@ export const GROUP_ERROR_MESSAGES: Record<GroupError['code'], string> = {
   not_member: 'انضم إلى المجموعة أولًا لتنشر فيها.',
   forbidden: 'هذا لمؤسّس المجموعة وحده.',
   name_mismatch: 'اكتب اسم المجموعة كما هو لتأكيد الحذف.',
+  not_allowed: 'لا تملك هذه الصلاحية في المجموعة.',
+  banned: 'لا يمكنك الانضمام إلى هذه المجموعة.',
+  pin_limit: `يُثبَّت ${GROUP_PINS_MAX} منشورات على الأكثر. ألغِ تثبيت واحد أولًا.`,
+  post_not_in_group: 'هذا المنشور ليس في المجموعة.',
 };
 
 /** The columns every group listing needs. */
@@ -78,9 +108,18 @@ async function exists(groupId: string): Promise<boolean> {
   return Boolean(row);
 }
 
-/** Join an open group. Joining twice is harmless. */
+async function isBanned(groupId: string, userId: string): Promise<boolean> {
+  const [row] = await getDb()
+    .select({ userId: groupBans.userId })
+    .from(groupBans)
+    .where(and(eq(groupBans.groupId, groupId), eq(groupBans.userId, userId)));
+  return Boolean(row);
+}
+
+/** Join an open group. Joining twice is harmless; a banned reader cannot join. */
 export async function joinGroup(userId: string, groupId: string): Promise<void> {
   if (!(await exists(groupId))) throw new GroupError('not_found');
+  if (await isBanned(groupId, userId)) throw new GroupError('banned');
   await getDb().insert(groupMembers).values({ groupId, userId }).onConflictDoNothing();
 }
 
@@ -97,7 +136,7 @@ export async function leaveGroup(userId: string, groupId: string): Promise<void>
 }
 
 /** The viewer's role in a group, or null. */
-export async function groupRole(groupId: string, userId: string | null) {
+export async function groupRole(groupId: string, userId: string | null): Promise<GroupRole | null> {
   if (!userId) return null;
   const [row] = await getDb()
     .select({ role: groupMembers.role })
@@ -110,6 +149,161 @@ export async function groupRole(groupId: string, userId: string | null) {
 async function requireOwner(groupId: string, userId: string): Promise<void> {
   if (!(await exists(groupId))) throw new GroupError('not_found');
   if ((await groupRole(groupId, userId)) !== 'owner') throw new GroupError('forbidden');
+}
+
+/** Throws unless `userId` helps run the group (founder, admin or moderator); returns their role. */
+async function requireModerator(groupId: string, userId: string): Promise<GroupRole> {
+  if (!(await exists(groupId))) throw new GroupError('not_found');
+  const role = await groupRole(groupId, userId);
+  if (!canModerateGroup(role)) throw new GroupError('not_allowed');
+  return role!;
+}
+
+/** The founder makes a member an admin or moderator (or back); an admin does so for moderators. */
+export async function setMemberRole(
+  actorId: string,
+  groupId: string,
+  targetId: string,
+  role: GroupRole,
+): Promise<void> {
+  const actor = await requireModerator(groupId, actorId);
+  const target = await groupRole(groupId, targetId);
+  if (!target) throw new GroupError('not_member');
+  if (!assignableGroupRoles(actor, target).includes(role)) throw new GroupError('not_allowed');
+  await getDb()
+    .update(groupMembers)
+    .set({ role })
+    .where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, targetId)));
+}
+
+/**
+ * Take someone out of the group; with `ban`, they cannot join again until the ban is lifted.
+ * Only someone who outranks them may; the founder is never removed. Their posts stay.
+ */
+export async function removeMember(
+  actorId: string,
+  groupId: string,
+  targetId: string,
+  { ban = false }: { ban?: boolean } = {},
+): Promise<void> {
+  const actor = await requireModerator(groupId, actorId);
+  const target = await groupRole(groupId, targetId);
+  if (target && !canActOnMember(actor, target)) throw new GroupError('not_allowed');
+  if (!target && !ban) return;
+  if (targetId === actorId) throw new GroupError('not_allowed');
+  await getDb().transaction(async (tx) => {
+    await tx
+      .delete(groupMembers)
+      .where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, targetId)));
+    if (ban) {
+      await tx
+        .insert(groupBans)
+        .values({ groupId, userId: targetId, bannedBy: actorId })
+        .onConflictDoNothing();
+    }
+  });
+}
+
+/** Lift a ban: the reader may join again. */
+export async function unbanMember(actorId: string, groupId: string, targetId: string) {
+  await requireModerator(groupId, actorId);
+  await getDb()
+    .delete(groupBans)
+    .where(and(eq(groupBans.groupId, groupId), eq(groupBans.userId, targetId)));
+}
+
+/** The readers banned from a group, the most recent first. */
+export async function listGroupBans(groupId: string): Promise<GroupBan[]> {
+  const rows = await getDb()
+    .select({
+      userId: profiles.userId,
+      handle: profiles.handle,
+      displayName: profiles.displayName,
+      avatarUpdatedAt: profiles.avatarUpdatedAt,
+      bannedAt: groupBans.createdAt,
+    })
+    .from(groupBans)
+    .innerJoin(profiles, eq(profiles.userId, groupBans.userId))
+    .where(eq(groupBans.groupId, groupId))
+    .orderBy(desc(groupBans.createdAt))
+    .limit(200);
+  return rows.map(({ avatarUpdatedAt, ...row }) => ({
+    ...row,
+    avatarUrl: avatarUrlFor(row.userId, avatarUpdatedAt),
+  }));
+}
+
+/** A top-level post published into this group, or a GroupError. */
+async function requireGroupPost(groupId: string, postId: string): Promise<void> {
+  const [row] = await getDb()
+    .select({ groupId: posts.groupId, replyToId: posts.replyToId, deletedAt: posts.deletedAt })
+    .from(posts)
+    .where(eq(posts.id, postId));
+  if (!row || row.groupId !== groupId || row.replyToId || row.deletedAt) {
+    throw new GroupError('post_not_in_group');
+  }
+}
+
+/** The founder or an admin pins a post to the top of the group, or unpins it. */
+export async function setGroupPin(
+  actorId: string,
+  groupId: string,
+  postId: string,
+  pinned: boolean,
+): Promise<void> {
+  if (!(await exists(groupId))) throw new GroupError('not_found');
+  if (!canPinGroupPosts(await groupRole(groupId, actorId))) throw new GroupError('not_allowed');
+  if (!pinned) {
+    await getDb()
+      .delete(groupPins)
+      .where(and(eq(groupPins.groupId, groupId), eq(groupPins.postId, postId)));
+    return;
+  }
+  await requireGroupPost(groupId, postId);
+  await getDb().transaction(async (tx) => {
+    // Serialise pins per group so two admins cannot pass the limit together.
+    await tx.execute(sql`SELECT 1 FROM ${groups} WHERE ${groups.id} = ${groupId} FOR UPDATE`);
+    const current = await tx
+      .select({ postId: groupPins.postId })
+      .from(groupPins)
+      .where(eq(groupPins.groupId, groupId));
+    if (current.some((pin) => pin.postId === postId)) return;
+    if (current.length >= GROUP_PINS_MAX) throw new GroupError('pin_limit');
+    await tx.insert(groupPins).values({ groupId, postId, pinnedBy: actorId });
+  });
+}
+
+/** The posts pinned in a group, the most recently pinned first. */
+export async function groupPinnedIds(groupId: string): Promise<string[]> {
+  const rows = await getDb()
+    .select({ postId: groupPins.postId })
+    .from(groupPins)
+    .where(eq(groupPins.groupId, groupId))
+    .orderBy(desc(groupPins.pinnedAt))
+    .limit(GROUP_PINS_MAX);
+  return rows.map((row) => row.postId);
+}
+
+/**
+ * A moderator takes a post out of the group: it stays in the majlis under its author's name,
+ * without the group's.
+ */
+export async function takePostOutOfGroup(
+  actorId: string,
+  groupId: string,
+  postId: string,
+): Promise<void> {
+  await requireModerator(groupId, actorId);
+  await requireGroupPost(groupId, postId);
+  await getDb().transaction(async (tx) => {
+    await tx
+      .delete(groupPins)
+      .where(and(eq(groupPins.groupId, groupId), eq(groupPins.postId, postId)));
+    await tx
+      .update(posts)
+      .set({ groupId: null })
+      .where(and(eq(posts.id, postId), eq(posts.groupId, groupId)));
+  });
 }
 
 /** The founder changes the group's name, description, category or rules. */
@@ -214,7 +408,7 @@ type GroupRow = {
 function summaries(
   rows: GroupRow[],
   counts: Map<string, number>,
-  roles: Map<string, 'owner' | 'member'>,
+  roles: Map<string, GroupRole>,
 ): GroupSummary[] {
   return rows.map(({ iconUpdatedAt, ...row }) => ({
     ...row,
@@ -440,7 +634,7 @@ export async function getGroupDetail(
 }
 
 /**
- * Who is in a group: the founder first, then the newest members. People the viewer
+ * Who is in a group: the founder, admins and moderators first, then the newest members. People the viewer
  * blocked, or who blocked the viewer, are left out.
  */
 export async function listGroupMembers(
@@ -455,7 +649,7 @@ export async function listGroupMembers(
     display_name: string;
     avatar_updated_at: Date | string | null;
     gender: string | null;
-    role: 'owner' | 'member';
+    role: GroupRole;
     joined_at: Date | string;
     viewer_follows: boolean;
   }>(sql`
@@ -472,7 +666,8 @@ export async function listGroupMembers(
         WHERE (b.blocker_id = ${viewer} AND b.blocked_id = pr.user_id)
            OR (b.blocker_id = pr.user_id AND b.blocked_id = ${viewer})
       )
-    ORDER BY (gm.role = 'owner') DESC, gm.joined_at DESC
+    ORDER BY CASE gm.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 WHEN 'moderator' THEN 2 ELSE 3 END,
+      gm.joined_at DESC
     LIMIT ${limit}
   `);
   return rows.map((row) => ({

@@ -149,6 +149,58 @@ test.describe('open groups', () => {
     await context.close();
   });
 
+  test('the founder appoints a moderator, pins a post, and bans and unbans a member', async ({
+    page,
+    browser,
+  }, testInfo) => {
+    const thought = 'من يحفظ مطلع قصيدة الخيل والليل؟';
+    const context = await browser.newContext(testInfo.project.use as BrowserContextOptions);
+    const memberPage = await context.newPage();
+    await signInWithProfile(memberPage, member.email, member.handle, 'عضو الحلقة');
+    await memberPage.goto(groupUrl);
+    await memberPage.getByRole('button', { name: 'انضم إلى المجموعة' }).click();
+    await expect(memberPage.getByRole('button', { name: 'أنت عضو' })).toBeVisible();
+
+    await signInWithProfile(page, founder.email, founder.handle, 'مؤسس الحلقة');
+    await page.goto(`${groupUrl}?tab=members`);
+    const row = page
+      .locator('#content')
+      .getByTestId('group-member-list')
+      .getByRole('listitem')
+      .filter({ hasText: 'عضو الحلقة' });
+    await row.getByRole('button', { name: 'إدارة عضو الحلقة' }).click();
+    await page.getByRole('menuitem', { name: 'اجعله منسّقًا' }).click();
+    await expect(row.getByTestId('group-role-badge')).toHaveText('منسّق');
+
+    // The founder pins the member's post; it moves into the pinned band at the top.
+    await page.goto(groupUrl);
+    const card = page.locator('#content').getByRole('article').filter({ hasText: thought });
+    await card.getByRole('button', { name: 'خيارات أخرى' }).click();
+    await page.getByRole('menuitem', { name: 'ثبّت في المجموعة' }).click();
+    const pinned = page.locator('#content').getByTestId('group-pinned');
+    await expect(pinned.getByText(thought, { exact: true })).toBeVisible();
+
+    // Banning takes them out and keeps them out until the ban is lifted.
+    await page.goto(`${groupUrl}?tab=members`);
+    await row.getByRole('button', { name: 'إدارة عضو الحلقة' }).click();
+    await page.getByRole('menuitem', { name: 'احظر من المجموعة' }).click();
+    await page.getByTestId('group-member-confirm').getByRole('button', { name: 'احظر' }).click();
+    await expect(row).toHaveCount(0);
+    const bans = page.locator('#content').getByTestId('group-ban-list');
+    await expect(bans.getByRole('listitem')).toHaveCount(1);
+    await expect(bans).toContainText('عضو الحلقة');
+
+    await memberPage.goto(groupUrl);
+    await memberPage.getByRole('button', { name: 'انضم إلى المجموعة' }).click();
+    await expect(
+      memberPage.getByText('لا يمكنك الانضمام إلى هذه المجموعة.', { exact: true }),
+    ).toBeVisible();
+
+    await bans.getByRole('button', { name: 'ارفع الحظر' }).click();
+    await expect(page.locator('#content').getByText('لا أحد محظور.')).toBeVisible();
+    await context.close();
+  });
+
   test('the founder sets an icon, a category and rules, and can delete a group', async ({
     page,
   }) => {

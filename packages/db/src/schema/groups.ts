@@ -92,3 +92,25 @@ export const groupImages = pgTable(
   },
   (t) => [primaryKey({ columns: [t.groupId, t.kind] })],
 );
+
+/**
+ * Readers barred from a group by its founder, an admin or a moderator. A banned reader is
+ * no longer a member and cannot join again until the ban is lifted.
+ */
+export const groupBans = pgTable(
+  'group_bans',
+  {
+    groupId: uuid()
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    bannedBy: text().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.groupId, t.userId] }),
+    index('group_bans_user_idx').on(t.userId),
+  ],
+);

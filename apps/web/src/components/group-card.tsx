@@ -1,16 +1,29 @@
 import Link from 'next/link';
-import type { GroupCard as GroupCardData } from '@/lib/group-rules';
 import { formatCount, MEMBER_FORMS, POST_FORMS } from '@/lib/format';
-import { groupCategoryLabel } from '@/lib/group-rules';
+import {
+  groupCategoryLabel,
+  groupRoleLabel,
+  type GroupCard as GroupCardData,
+  type GroupRole,
+} from '@/lib/group-rules';
 import { GroupMark } from './group-mark';
 import { JoinGroupButton } from './join-group-button';
 import { MemberStack } from './member-stack';
 
 /** Who the reader is in a group, as a small badge. */
-export function GroupRoleBadge({ role }: { role: 'owner' | 'member' }) {
+export function GroupRoleBadge({
+  role,
+  feminine = false,
+}: {
+  role: GroupRole;
+  feminine?: boolean;
+}) {
   return (
-    <span className="inline-flex min-h-6 items-center rounded-full bg-selected px-2.5 text-xs font-medium text-ink">
-      {role === 'owner' ? 'مؤسّسها' : 'عضو'}
+    <span
+      className="inline-flex min-h-6 items-center rounded-full bg-selected px-2.5 text-xs font-medium text-ink"
+      data-testid="group-role-badge"
+    >
+      {groupRoleLabel(role, feminine)}
     </span>
   );
 }
