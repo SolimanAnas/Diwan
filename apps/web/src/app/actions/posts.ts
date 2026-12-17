@@ -33,7 +33,7 @@ import {
 import { postReadableInGroups } from '@/lib/group-access';
 import { isBlockedEitherWay } from '@/lib/posts';
 import { RECORDING_XP, RECORDING_XP_DAILY_LIMIT } from '@/lib/recording-points';
-import { GROUP_ERROR_MESSAGES, groupRole } from '@/lib/groups';
+import { GROUP_ERROR_MESSAGES, groupRole, notifyGroupPost } from '@/lib/groups';
 import { suspendedMessage } from '@/lib/suspension-rules';
 import { activeSuspension } from '@/lib/suspensions';
 import { ACTION_LIMIT_MESSAGE, withinActionLimit } from '@/lib/action-limits';
@@ -407,6 +407,10 @@ export async function publishPost(
     text: values.body ?? null,
     skip: [parentAuthorId, quotedAuthorId].filter((id): id is string => Boolean(id)),
   });
+  if (groupId) {
+    await notifyGroupPost(groupId, created!.id, viewer.user.id);
+    revalidatePath(`/groups/${groupId}`);
+  }
   await syncFramesQuietly(viewer.user.id);
   return { status: 'published', postId: created!.id, xpEarned };
 }

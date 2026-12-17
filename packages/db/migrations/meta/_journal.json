@@ -232,6 +232,13 @@
       "when": 1797472844250,
       "tag": "0032_private_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797474001679,
+      "tag": "0033_group_alerts",
+      "breakpoints": true
     }
   ]
 }

@@ -243,6 +243,17 @@ export interface GroupDetail extends GroupCard {
   viewerRequested: boolean;
   /** A manager invited the viewer; they can accept or decline. */
   viewerInvited: boolean;
+  /** The viewer is a member who asked to hear about each new post. */
+  viewerNotifyPosts: boolean;
+  /** The viewer keeps this group's posts out of their مجلس. */
+  viewerMuted: boolean;
+}
+
+/** A group the reader muted, for the list in settings. */
+export interface MutedGroup {
+  id: string;
+  name: string;
+  iconUrl: string | null;
 }
 
 /** One row of a group's member list. */

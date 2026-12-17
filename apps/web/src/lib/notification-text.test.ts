@@ -151,6 +151,29 @@ describe('group notifications', () => {
     expect(request?.href).toBe('/groups/g1?tab=members');
   });
 
+  it('tells of one new post with its opening, and of several with a count', () => {
+    expect(text({ kind: 'group_post', group })).toBe('نشرت ليلى في مجموعة «حلقة المتنبي»: «خاطرة»');
+    const one = describeNotification(
+      { ...base, kind: 'group_post', group },
+      { handle: 'me', gender: null },
+    );
+    expect(one?.href).toBe('/posts/p1');
+    expect(text({ kind: 'group_post', group, data: { count: 2 } })).toBe(
+      'منشوران جديدان في مجموعة «حلقة المتنبي»، آخرها من ليلى',
+    );
+    expect(text({ kind: 'group_post', group, data: { count: 4 } })).toBe(
+      '٤ منشورات جديدة في مجموعة «حلقة المتنبي»، آخرها من ليلى',
+    );
+    expect(text({ kind: 'group_post', group, data: { count: 12 } })).toBe(
+      '١٢ منشورًا جديدًا في مجموعة «حلقة المتنبي»، آخرها من ليلى',
+    );
+    const many = describeNotification(
+      { ...base, kind: 'group_post', group, data: { count: 3 } },
+      { handle: 'me', gender: null },
+    );
+    expect(many?.href).toBe('/groups/g1');
+  });
+
   it('leaves out a group notification whose group is gone', () => {
     expect(
       describeNotification(

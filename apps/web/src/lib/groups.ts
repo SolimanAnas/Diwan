@@ -27,6 +27,7 @@ import {
   type GroupSummary,
   type GroupSettings,
   type GroupVisibility,
+  type MutedGroup,
   type NewGroup,
 } from './group-rules';
 import { notify } from './notifications';
@@ -39,6 +40,9 @@ const {
   groupPins,
   groupJoinRequests,
   groupInvites,
+  groupMutes,
+  notifications,
+  mutes,
   posts,
   profiles,
   follows,
@@ -394,6 +398,101 @@ export async function leaveGroup(userId: string, groupId: string): Promise<void>
   await getDb()
     .delete(groupMembers)
     .where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, userId)));
+}
+
+/**
+ * Turn a member's alerts for new posts on or off. Turning them on also unmutes the group:
+ * a reader who wants every post wants to see them in the مجلس too.
+ */
+export async function setGroupPostAlerts(
+  userId: string,
+  groupId: string,
+  on: boolean,
+): Promise<void> {
+  await getDb().transaction(async (tx) => {
+    const updated = await tx
+      .update(groupMembers)
+      .set({ notifyPosts: on })
+      .where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, userId)))
+      .returning({ userId: groupMembers.userId });
+    if (updated.length === 0) throw new GroupError('not_member');
+    if (on) {
+      await tx
+        .delete(groupMutes)
+        .where(and(eq(groupMutes.userId, userId), eq(groupMutes.groupId, groupId)));
+    }
+  });
+}
+
+/**
+ * Mute or unmute a group: a muted group's posts stay out of the reader's مجلس tabs, though
+ * its own page still shows them. Muting also stops alerts for its new posts.
+ */
+export async function setGroupMuted(userId: string, groupId: string, on: boolean): Promise<void> {
+  if (!(await exists(groupId))) throw new GroupError('not_found');
+  await getDb().transaction(async (tx) => {
+    if (on) {
+      await tx.insert(groupMutes).values({ userId, groupId }).onConflictDoNothing();
+      await tx
+        .update(groupMembers)
+        .set({ notifyPosts: false })
+        .where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, userId)));
+    } else {
+      await tx
+        .delete(groupMutes)
+        .where(and(eq(groupMutes.userId, userId), eq(groupMutes.groupId, groupId)));
+    }
+  });
+}
+
+/** The groups a reader muted, the latest first. */
+export async function listMutedGroups(userId: string): Promise<MutedGroup[]> {
+  const rows = await getDb()
+    .select({ id: groups.id, name: groups.name, iconUpdatedAt: groups.iconUpdatedAt })
+    .from(groupMutes)
+    .innerJoin(groups, eq(groups.id, groupMutes.groupId))
+    .where(eq(groupMutes.userId, userId))
+    .orderBy(desc(groupMutes.createdAt));
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    iconUrl: groupImageUrl(row.id, 'icon', row.iconUpdatedAt),
+  }));
+}
+
+/**
+ * Tell the members who turned on alerts about a new post in their group. While a member's
+ * alert for the group is unread it is refreshed (newest post and author, one more in the
+ * count) rather than repeated. Members who block or muted the author, or whom the author
+ * blocked, are skipped. Best effort: a failure never fails the post.
+ */
+export async function notifyGroupPost(
+  groupId: string,
+  postId: string,
+  authorId: string,
+): Promise<void> {
+  const key = `group_post:${groupId}`;
+  try {
+    await getDb().execute(sql`
+      INSERT INTO ${notifications} (recipient_id, actor_id, kind, post_id, group_id, data, group_key)
+      SELECT gm.user_id, ${authorId}, 'group_post', ${postId}::uuid, ${groupId}::uuid,
+        '{"count":1}'::jsonb, ${key}
+      FROM ${groupMembers} AS gm
+      WHERE gm.group_id = ${groupId} AND gm.notify_posts AND gm.user_id <> ${authorId}
+        AND NOT EXISTS (SELECT 1 FROM ${blocks} AS b
+          WHERE (b.blocker_id = gm.user_id AND b.blocked_id = ${authorId})
+             OR (b.blocker_id = ${authorId} AND b.blocked_id = gm.user_id))
+        AND NOT EXISTS (SELECT 1 FROM ${mutes} AS m
+          WHERE m.muter_id = gm.user_id AND m.muted_id = ${authorId})
+      ON CONFLICT (recipient_id, group_key) WHERE read_at IS NULL AND group_key IS NOT NULL
+      DO UPDATE SET actor_id = EXCLUDED.actor_id, post_id = EXCLUDED.post_id,
+        data = jsonb_build_object('count',
+          COALESCE((${notifications}.data->>'count')::int, 1) + 1),
+        created_at = now()
+    `);
+  } catch (error) {
+    console.error('group post alerts failed', error);
+  }
 }
 
 /** The viewer's role in a group, or null. */
@@ -932,6 +1031,20 @@ export async function getGroupDetail(
             .where(and(eq(groupInvites.groupId, id), eq(groupInvites.userId, viewerId))),
         ])
       : [[], []];
+  const [alerts, muted] = viewerId
+    ? await Promise.all([
+        card.role === null
+          ? Promise.resolve([])
+          : getDb()
+              .select({ on: groupMembers.notifyPosts })
+              .from(groupMembers)
+              .where(and(eq(groupMembers.groupId, id), eq(groupMembers.userId, viewerId))),
+        getDb()
+          .select({ userId: groupMutes.userId })
+          .from(groupMutes)
+          .where(and(eq(groupMutes.groupId, id), eq(groupMutes.userId, viewerId))),
+      ])
+    : [[], []];
   return {
     ...card,
     createdAt: row.createdAt,
@@ -948,6 +1061,8 @@ export async function getGroupDetail(
       : null,
     viewerRequested: requested.length > 0,
     viewerInvited: invited.length > 0,
+    viewerNotifyPosts: alerts[0]?.on ?? false,
+    viewerMuted: muted.length > 0,
   };
 }
 

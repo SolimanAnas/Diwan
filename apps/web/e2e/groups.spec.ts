@@ -355,3 +355,83 @@ test.describe('private groups', () => {
     await linkContext.close();
   });
 });
+
+test.describe('group alerts and mutes', () => {
+  let founder: { email: string; handle: string };
+  let reader: { email: string; handle: string };
+  const name = `حلقة التنبيهات ${Date.now().toString(36)}`;
+
+  test.beforeAll(({}, testInfo) => {
+    const p = testInfo.project.name.slice(0, 1);
+    const stamp = Date.now().toString(36);
+    founder = { email: uniqueEmail(`ga-f-${testInfo.project.name}`), handle: `af${p}_${stamp}` };
+    reader = { email: uniqueEmail(`ga-r-${testInfo.project.name}`), handle: `ar${p}_${stamp}` };
+  });
+
+  test('a member hears about new posts, and muting keeps the group out of the مجلس', async ({
+    page,
+    browser,
+  }, testInfo) => {
+    await signInWithProfile(page, founder.email, founder.handle, 'مؤسس التنبيهات');
+    await page.goto('/groups/new');
+    await page.getByLabel('اسم المجموعة').fill(name);
+    await page.getByRole('button', { name: 'أسّس المجموعة' }).click();
+    await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/u);
+    const groupUrl = page.url();
+    const groupId = groupUrl.split('/').at(-1)!;
+
+    // The reader joins and turns alerts on; they are off until then.
+    const context = await browser.newContext(testInfo.project.use as BrowserContextOptions);
+    const other = await context.newPage();
+    await signInWithProfile(other, reader.email, reader.handle, 'قارئ التنبيهات');
+    await other.goto(groupUrl);
+    await other.getByRole('button', { name: 'انضم إلى المجموعة' }).click();
+    await expect(other.getByRole('button', { name: 'أنت عضو' })).toBeVisible();
+    const bell = other.getByTestId('group-alerts-toggle');
+    await expect(bell).toHaveAttribute('aria-pressed', 'false');
+    await bell.click();
+    await expect(bell).toHaveAttribute('aria-pressed', 'true');
+    await expect(other.getByTestId('group-feed-status')).toContainText('سيصلك تنبيه');
+
+    // The founder posts, and the reader is told.
+    const thought = `خاطرة للحلقة ${Date.now().toString(36)}`;
+    await page.goto(`/compose?group=${groupId}`);
+    await page.locator('#content').getByText('خاطرة', { exact: true }).click();
+    await page.getByLabel('خاطرتك').fill(thought);
+    await page.getByRole('button', { name: 'انشر', exact: true }).click();
+    await expect(page).toHaveURL(/\/posts\//u);
+    const postPath = new URL(page.url()).pathname;
+
+    await other.goto('/notifications');
+    await expect(other.locator('main')).toContainText(`نشر مؤسس التنبيهات في مجموعة «${name}»`);
+
+    // Muting the group from its post menu in the مجلس takes its posts out of the feed.
+    const post = other.getByRole('article').filter({
+      has: other.getByRole('link').and(other.locator(`a[href="${postPath}"]`)),
+    });
+    await other.goto('/feed');
+    await expect(post.getByText(thought, { exact: true })).toBeVisible();
+    await post.getByRole('button', { name: 'خيارات أخرى' }).click();
+    await other.getByRole('menuitem', { name: `اكتم مجموعة «${name}»` }).click();
+    await expect(post).toHaveCount(0);
+    await other.reload();
+    await expect(post).toHaveCount(0);
+
+    // The group page still shows it, with alerts now off and the mute on.
+    await other.goto(groupUrl);
+    await expect(post.getByText(thought, { exact: true })).toBeVisible();
+    await expect(other.getByTestId('group-alerts-toggle')).toHaveAttribute('aria-pressed', 'false');
+    await expect(other.getByTestId('group-mute-toggle')).toHaveAttribute('aria-pressed', 'true');
+
+    // Unmuting from settings brings it back.
+    await other.goto('/settings');
+    await other.getByText('المجموعات المكتومة', { exact: true }).click();
+    const muted = other.getByTestId('muted-groups');
+    await expect(muted).toContainText(name);
+    await muted.getByRole('button', { name: `ألغِ كتم ${name}` }).click();
+    await expect(muted).toHaveCount(0);
+    await other.goto('/feed');
+    await expect(post.getByText(thought, { exact: true })).toBeVisible();
+    await context.close();
+  });
+});

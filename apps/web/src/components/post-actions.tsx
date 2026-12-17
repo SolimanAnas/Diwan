@@ -4,7 +4,11 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Dialog, DropdownMenu } from 'radix-ui';
 import { useOptimistic, useState, useTransition } from 'react';
-import { setGroupPinAction, takePostOutOfGroupAction } from '@/app/actions/groups';
+import {
+  setGroupMutedAction,
+  setGroupPinAction,
+  takePostOutOfGroupAction,
+} from '@/app/actions/groups';
 import { deletePost } from '@/app/actions/posts';
 import { setMute, toggleLike, toggleRepost, toggleSavePost } from '@/app/actions/social';
 import { formatInteger } from '@/lib/format';
@@ -47,12 +51,15 @@ export function PostActions({
   signedIn,
   canModerate = false,
   groupTools,
+  withinGroupId,
 }: {
   post: PostView;
   signedIn: boolean;
   canModerate?: boolean;
   /** What the viewer may do to this post as one who runs the group it is shown in. */
   groupTools?: GroupPostTools;
+  /** The group whose own page shows this post, if any. */
+  withinGroupId?: string;
 }) {
   const pathname = usePathname();
   const [adminIntent, setAdminIntent] = useState<AdminPostIntent | null>(null);
@@ -165,6 +172,28 @@ export function PostActions({
       }
       setNotice(`كتمت ${post.author.displayName}. ألغِ الكتم من ملفه أو من الإعدادات.`);
       announcePostChange({ type: 'author-hidden', authorId: post.author.userId });
+      router.refresh();
+    });
+  }
+
+  // Muting the group a post sits in, offered wherever the post shows outside that group.
+  const mutableGroup =
+    signedIn && post.group && post.group.id !== (withinGroupId ?? groupTools?.groupId)
+      ? post.group
+      : null;
+
+  function onMuteGroup() {
+    if (!mutableGroup) return;
+    startTransition(async () => {
+      const result = await setGroupMutedAction(mutableGroup.id, true);
+      if (!result.ok) {
+        setNotice(result.message);
+        return;
+      }
+      setNotice(
+        `كتمت مجموعة «${mutableGroup.name}»، فلن تظهر منشوراتها في مجلسك. ألغِ الكتم من صفحتها أو من الإعدادات.`,
+      );
+      announcePostChange({ type: 'group-hidden', groupId: mutableGroup.id });
       router.refresh();
     });
   }
@@ -341,6 +370,11 @@ export function PostActions({
                     {signedIn ? (
                       <DropdownMenu.Item className={menuItem} onSelect={onMuteAuthor}>
                         اكتم {post.author.displayName}
+                      </DropdownMenu.Item>
+                    ) : null}
+                    {mutableGroup ? (
+                      <DropdownMenu.Item className={menuItem} onSelect={onMuteGroup}>
+                        اكتم مجموعة «{mutableGroup.name}»
                       </DropdownMenu.Item>
                     ) : null}
                     <DropdownMenu.Item className={menuItem} onSelect={() => setReportOpen(true)}>

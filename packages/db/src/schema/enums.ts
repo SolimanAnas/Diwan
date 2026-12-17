@@ -210,4 +210,5 @@ export const notificationKind = pgEnum('notification_kind', [
   'group_invite',
   'group_request',
   'group_approved',
+  'group_post',
 ]);
