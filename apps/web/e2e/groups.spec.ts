@@ -425,7 +425,7 @@ test.describe('group alerts and mutes', () => {
 
     // Unmuting from settings brings it back.
     await other.goto('/settings');
-    await other.getByText('المجموعات المكتومة', { exact: true }).click();
+    await other.locator('#settings-muted-groups summary').click();
     const muted = other.getByTestId('muted-groups');
     await expect(muted).toContainText(name);
     await muted.getByRole('button', { name: `ألغِ كتم ${name}` }).click();
