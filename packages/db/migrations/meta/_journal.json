@@ -218,6 +218,13 @@
       "when": 1797471505357,
       "tag": "0030_group_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797472079275,
+      "tag": "0031_group_moderation",
+      "breakpoints": true
     }
   ]
 }

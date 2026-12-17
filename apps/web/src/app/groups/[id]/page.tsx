@@ -10,8 +10,10 @@ import { FeedList } from '@/components/feed-list';
 import { FollowButton } from '@/components/follow-button';
 import { GroupRoleBadge } from '@/components/group-card';
 import { GroupCover, GroupMark } from '@/components/group-mark';
+import { GroupMemberMenu, UnbanButton } from '@/components/group-member-tools';
 import { JoinGroupButton } from '@/components/join-group-button';
 import { MemberStack } from '@/components/member-stack';
+import { PostCard } from '@/components/post-card';
 import { ShareButton } from '@/components/share-button';
 import { ButtonLink, buttonClass } from '@/components/ui/button';
 import { avatarUrlFor } from '@/lib/avatar';
@@ -26,9 +28,24 @@ import {
   MEMBER_FORMS,
   POST_FORMS,
 } from '@/lib/format';
-import { groupCategoryLabel, HOUSE_RULES, type GroupDetail } from '@/lib/group-rules';
-import { getGroup, getGroupDetail, listGroupMembers } from '@/lib/groups';
-import { getGroupPosts } from '@/lib/posts';
+import {
+  assignableGroupRoles,
+  canActOnMember,
+  canModerateGroup,
+  canPinGroupPosts,
+  groupCategoryLabel,
+  HOUSE_RULES,
+  type GroupDetail,
+  type GroupPostTools,
+} from '@/lib/group-rules';
+import {
+  getGroup,
+  getGroupDetail,
+  groupPinnedIds,
+  listGroupBans,
+  listGroupMembers,
+} from '@/lib/groups';
+import { getGroupPosts, getPinnedGroupPosts } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
@@ -96,6 +113,12 @@ const ICONS = {
     <svg {...glyph} className="size-5 shrink-0">
       <path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z" />
       <circle cx="8.5" cy="8.5" r="1.5" />
+    </svg>
+  ),
+  pin: (
+    <svg {...glyph} className="size-4 shrink-0">
+      <path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z" />
+      <path d="M12 14v6" />
     </svg>
   ),
   rules: (
@@ -183,12 +206,23 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
 
   const group = await getGroupDetail(id, viewerId);
   if (!group) notFound();
-  const [feed, members, otherGroups] = await Promise.all([
+  const manages = canModerateGroup(group.role);
+  const canPin = canPinGroupPosts(group.role);
+  const [feed, pinned, pinnedIds, members, bans, otherGroups] = await Promise.all([
     tab === 'posts' ? getGroupPosts(id, viewerId, cursor) : Promise.resolve(null),
+    tab === 'posts' && !cursor ? getPinnedGroupPosts(id, viewerId) : Promise.resolve([]),
+    tab === 'posts' && canPin ? groupPinnedIds(id) : Promise.resolve([]),
     tab === 'members' ? listGroupMembers(id, viewerId) : Promise.resolve([]),
+    tab === 'members' && manages ? listGroupBans(id) : Promise.resolve([]),
     getActiveGroups(6),
   ]);
   const member = group.role !== null;
+  const groupTools: GroupPostTools | undefined = manages
+    ? { groupId: group.id, canPin, canTakeOut: true, pinnedIds }
+    : undefined;
+  // Pinned posts sit above the list, so the first page leaves them out.
+  const pinnedSet = new Set(pinned.map((post) => post.id));
+  const feedPosts = feed ? feed.posts.filter((post) => !pinnedSet.has(post.id)) : [];
   const base = `/groups/${group.id}`;
   const signInHref = `/sign-in?next=${encodeURIComponent(base)}`;
   const categoryLabel = groupCategoryLabel(group.category);
@@ -375,6 +409,33 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
                   />
                 </div>
               ) : null}
+              {pinned.length > 0 ? (
+                <section
+                  aria-labelledby="group-pinned-title"
+                  className="mx-3 mb-3 overflow-hidden rounded-3xl border border-line/80 bg-surface sm:mx-0"
+                  data-testid="group-pinned"
+                >
+                  <h2
+                    id="group-pinned-title"
+                    className="flex items-center gap-1.5 px-4 pt-3 text-sm font-bold text-ink-soft"
+                  >
+                    {ICONS.pin}
+                    منشورات مثبّتة
+                  </h2>
+                  <div className="divide-y divide-line/60">
+                    {pinned.map((post) => (
+                      <PostCard
+                        key={post.id}
+                        post={post}
+                        signedIn={signedIn}
+                        canModerate={viewer?.user.role === 'admin'}
+                        withinGroupId={group.id}
+                        groupTools={groupTools}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ) : null}
               {feed.posts.length === 0 ? (
                 <div className="mx-3 sm:mx-0">
                   {member ? (
@@ -394,13 +455,14 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
                 </div>
               ) : (
                 <FeedList
-                  key={`${cursor?.id ?? ''}:${feed.posts[0]?.id ?? ''}`}
+                  key={`${cursor?.id ?? ''}:${feedPosts[0]?.id ?? ''}`}
                   source={{ type: 'group', groupId: group.id }}
-                  initialPosts={feed.posts}
+                  initialPosts={feedPosts}
                   initialCursor={feed.nextCursor}
                   olderHref={`${base}?cursor={cursor}`}
                   signedIn={signedIn}
                   canModerate={viewer?.user.role === 'admin'}
+                  groupTools={groupTools}
                 />
               )}
             </section>
@@ -499,7 +561,9 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
                         >
                           <bdi>{person.displayName}</bdi>
                         </Link>
-                        {person.role === 'owner' ? <GroupRoleBadge role="owner" /> : null}
+                        {person.role !== 'member' ? (
+                          <GroupRoleBadge role={person.role} feminine={person.feminine} />
+                        ) : null}
                       </div>
                       <span className="mt-0.5 block truncate text-xs text-ink-soft">
                         <bdi dir="ltr">@{person.handle}</bdi>
@@ -517,6 +581,17 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
                         compact
                       />
                     ) : null}
+                    {person.userId !== viewerId && canActOnMember(group.role, person.role) ? (
+                      <GroupMemberMenu
+                        groupId={group.id}
+                        member={{
+                          userId: person.userId,
+                          displayName: person.displayName,
+                          feminine: person.feminine,
+                        }}
+                        roles={assignableGroupRoles(group.role, person.role)}
+                      />
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -525,6 +600,47 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
                   و{formatCount(group.memberCount - members.length, MEMBER_FORMS)} غيرهم.
                 </p>
               ) : null}
+            </section>
+          ) : null}
+
+          {tab === 'members' && manages ? (
+            <section
+              aria-labelledby="group-bans-title"
+              className="mx-3 mt-3 rounded-3xl border border-line/80 bg-surface p-4 sm:mx-0 sm:p-5"
+            >
+              <h2 id="group-bans-title" className="text-base font-bold">
+                المحظورون
+              </h2>
+              <p className="mt-1 text-xs text-ink-soft">
+                لا يراهم إلا من يدير المجموعة. لا يستطيعون الانضمام حتى يُرفع الحظر.
+              </p>
+              {bans.length === 0 ? (
+                <p className="mt-3 text-sm text-ink-soft">لا أحد محظور.</p>
+              ) : (
+                <ul className="mt-2 divide-y divide-line/60" data-testid="group-ban-list">
+                  {bans.map((person) => (
+                    <li key={person.userId} className="flex items-center gap-3 py-3">
+                      <Avatar
+                        displayName={person.displayName}
+                        avatarUrl={person.avatarUrl}
+                        sizeClass="size-10 text-base"
+                      />
+                      <div className="min-w-0 flex-1 leading-tight">
+                        <Link
+                          href={`/u/${person.handle}`}
+                          className="block truncate font-semibold hover:underline"
+                        >
+                          <bdi>{person.displayName}</bdi>
+                        </Link>
+                        <span className="mt-0.5 block truncate text-xs text-ink-soft">
+                          حُظر {formatRelativeTime(person.bannedAt)}
+                        </span>
+                      </div>
+                      <UnbanButton groupId={group.id} userId={person.userId} />
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
           ) : null}
 

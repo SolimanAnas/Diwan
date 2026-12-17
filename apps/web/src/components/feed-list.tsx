@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { memo, useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { loadMorePosts, newPostsSince, reloadPost, type FeedSourceInput } from '@/app/actions/feed';
 import { onPostChange } from '@/lib/post-changes';
+import type { GroupPostTools } from '@/lib/group-rules';
 import type { PostView } from '@/lib/posts';
 import { PostCard } from './post-card';
 import { PostCardSkeleton } from './post-card-skeleton';
@@ -42,6 +43,7 @@ const FeedItem = memo(function FeedItem(props: {
   canModerate: boolean;
   framed: boolean;
   withinGroupId?: string;
+  groupTools?: GroupPostTools;
 }) {
   return (
     <div className={props.framed ? 'feed-item feed-item-framed' : 'feed-item'}>
@@ -61,6 +63,7 @@ export function FeedList({
   maxNewCount = 20,
   framed = true,
   className = 'mt-3 flex flex-col gap-3 px-3 sm:px-0',
+  groupTools,
 }: {
   source: FeedSourceInput;
   initialPosts: PostView[];
@@ -75,6 +78,8 @@ export function FeedList({
   /** Raised cards (the مجلس) or flat rows (groups, profiles). */
   framed?: boolean;
   className?: string;
+  /** On a group's page, the pin and take-out tools for those who run it. */
+  groupTools?: GroupPostTools;
 }) {
   const router = useRouter();
   const [posts, setPosts] = useState(initialPosts);
@@ -227,6 +232,7 @@ export function FeedList({
             canModerate={canModerate}
             framed={framed}
             withinGroupId={source.type === 'group' ? source.groupId : undefined}
+            groupTools={groupTools}
           />
         ))}
         {loading ? (

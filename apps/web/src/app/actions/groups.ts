@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { groupSettingsSchema, newGroupSchema } from '@/lib/group-rules';
+import { groupSettingsSchema, newGroupSchema, type GroupRole } from '@/lib/group-rules';
 import {
   createGroup,
   deleteGroup,
@@ -11,6 +11,11 @@ import {
   GroupError,
   joinGroup,
   leaveGroup,
+  removeMember,
+  setGroupPin,
+  setMemberRole,
+  takePostOutOfGroup,
+  unbanMember,
   updateGroup,
 } from '@/lib/groups';
 import { ACTION_LIMIT_MESSAGE, withinActionLimit } from '@/lib/action-limits';
@@ -133,4 +138,98 @@ export async function deleteGroupAction(
   revalidatePath('/groups');
   revalidatePath('/feed');
   redirect('/groups?tab=mine&deleted=1');
+}
+
+const groupTargetSchema = z.object({ groupId: z.uuid(), targetId: z.string().min(1).max(100) });
+const roleSchema = z.enum(['admin', 'moderator', 'member']);
+
+/** Runs one group management step for the signed-in reader, within the hourly limit. */
+async function manage(
+  groupId: string,
+  step: (actorId: string) => Promise<void>,
+): Promise<MembershipResult> {
+  const viewer = await getViewer();
+  if (!viewer?.profile) return { ok: false, message: 'سجّل الدخول أولًا.' };
+  if (!z.uuid().safeParse(groupId).success) {
+    return { ok: false, message: GROUP_ERROR_MESSAGES.not_found };
+  }
+  if (!(await withinActionLimit(viewer.user.id, 'moderateGroup'))) {
+    return { ok: false, message: ACTION_LIMIT_MESSAGE };
+  }
+  try {
+    await step(viewer.user.id);
+  } catch (error) {
+    if (error instanceof GroupError) {
+      return { ok: false, message: GROUP_ERROR_MESSAGES[error.code] };
+    }
+    throw error;
+  }
+  revalidatePath(`/groups/${groupId}`);
+  return { ok: true };
+}
+
+/** Make a member an admin, a moderator or a plain member again. */
+export async function setMemberRoleAction(
+  groupId: string,
+  targetId: string,
+  role: GroupRole,
+): Promise<MembershipResult> {
+  const parsed = groupTargetSchema.safeParse({ groupId, targetId });
+  const parsedRole = roleSchema.safeParse(role);
+  if (!parsed.success || !parsedRole.success) {
+    return { ok: false, message: 'تحقّق من المدخلات.' };
+  }
+  return manage(groupId, (actorId) => setMemberRole(actorId, groupId, targetId, parsedRole.data));
+}
+
+/** Take a member out of the group, and with `ban` keep them out. */
+export async function removeMemberAction(
+  groupId: string,
+  targetId: string,
+  ban: boolean,
+): Promise<MembershipResult> {
+  if (!groupTargetSchema.safeParse({ groupId, targetId }).success) {
+    return { ok: false, message: 'تحقّق من المدخلات.' };
+  }
+  const result = await manage(groupId, (actorId) =>
+    removeMember(actorId, groupId, targetId, { ban: ban === true }),
+  );
+  if (result.ok) revalidatePath('/groups');
+  return result;
+}
+
+/** Lift a ban. */
+export async function unbanMemberAction(
+  groupId: string,
+  targetId: string,
+): Promise<MembershipResult> {
+  if (!groupTargetSchema.safeParse({ groupId, targetId }).success) {
+    return { ok: false, message: 'تحقّق من المدخلات.' };
+  }
+  return manage(groupId, (actorId) => unbanMember(actorId, groupId, targetId));
+}
+
+/** Pin a post to the top of the group, or unpin it. */
+export async function setGroupPinAction(
+  groupId: string,
+  postId: string,
+  pinned: boolean,
+): Promise<MembershipResult> {
+  if (!z.uuid().safeParse(postId).success) {
+    return { ok: false, message: GROUP_ERROR_MESSAGES.post_not_in_group };
+  }
+  return manage(groupId, (actorId) => setGroupPin(actorId, groupId, postId, pinned === true));
+}
+
+/** Take a post out of the group; it stays in the majlis. */
+export async function takePostOutOfGroupAction(
+  groupId: string,
+  postId: string,
+): Promise<MembershipResult> {
+  if (!z.uuid().safeParse(postId).success) {
+    return { ok: false, message: GROUP_ERROR_MESSAGES.post_not_in_group };
+  }
+  const result = await manage(groupId, (actorId) => takePostOutOfGroup(actorId, groupId, postId));
+  if (result.ok) revalidatePath(`/posts/${postId}`);
+  return result;
 }

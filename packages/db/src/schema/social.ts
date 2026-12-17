@@ -191,6 +191,22 @@ export const posts = pgTable(
  * A poll attached to a post (the question is the post's text). Readers vote once; the
  * result is shown to those who voted, to the author, and to everyone when it closes.
  */
+/** Up to three posts a group's founder or admins keep at the top of the group. */
+export const groupPins = pgTable(
+  'group_pins',
+  {
+    groupId: uuid()
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    postId: uuid()
+      .notNull()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    pinnedBy: text().references(() => users.id, { onDelete: 'set null' }),
+    pinnedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.groupId, t.postId] })],
+);
+
 export const polls = pgTable('polls', {
   postId: uuid()
     .primaryKey()

@@ -264,4 +264,109 @@ describe.skipIf(!baseUrl)('groups (integration)', () => {
       .where(sql`${schema.posts.id} = ${postId}`);
     expect(kept).toEqual({ groupId: null });
   });
+
+  it('lets the founder appoint admins and moderators, each acting only below their rank', async () => {
+    const owner = await user('مؤسس الأدوار');
+    const admin = await user('مشرف الأدوار');
+    const mod = await user('منسق الأدوار');
+    const member = await user('عضو الأدوار');
+    const id = await group('حلقة الأدوار', owner);
+    await handle.db.insert(schema.groupMembers).values([
+      { groupId: id, userId: admin },
+      { groupId: id, userId: mod },
+      { groupId: id, userId: member },
+    ]);
+
+    await groups.setMemberRole(owner, id, admin, 'admin');
+    await groups.setMemberRole(admin, id, mod, 'moderator');
+    await expect(groups.setMemberRole(admin, id, member, 'admin')).rejects.toMatchObject({
+      code: 'not_allowed',
+    });
+    await expect(groups.setMemberRole(mod, id, member, 'moderator')).rejects.toMatchObject({
+      code: 'not_allowed',
+    });
+    await expect(groups.setMemberRole(member, id, mod, 'member')).rejects.toMatchObject({
+      code: 'not_allowed',
+    });
+    await expect(groups.removeMember(admin, id, owner)).rejects.toMatchObject({
+      code: 'not_allowed',
+    });
+    await expect(groups.removeMember(mod, id, admin)).rejects.toMatchObject({
+      code: 'not_allowed',
+    });
+
+    const list = await groups.listGroupMembers(id, null);
+    expect(list.map((person) => person.role)).toEqual(['owner', 'admin', 'moderator', 'member']);
+
+    await groups.removeMember(mod, id, member);
+    expect(await groups.groupRole(id, member)).toBeNull();
+    await groups.joinGroup(member, id);
+    expect(await groups.groupRole(id, member)).toBe('member');
+  });
+
+  it('keeps a banned reader out until the ban is lifted', async () => {
+    const owner = await user('مؤسس الحظر');
+    const troll = await user('محظور');
+    const id = await group('حلقة الحظر', owner);
+    await handle.db.insert(schema.groupMembers).values({ groupId: id, userId: troll });
+    const postId = await post(troll, id);
+
+    await groups.removeMember(owner, id, troll, { ban: true });
+    expect(await groups.groupRole(id, troll)).toBeNull();
+    await expect(groups.joinGroup(troll, id)).rejects.toMatchObject({ code: 'banned' });
+    expect((await groups.listGroupBans(id)).map((ban) => ban.displayName)).toEqual(['محظور']);
+    const [kept] = await handle.db
+      .select({ groupId: schema.posts.groupId })
+      .from(schema.posts)
+      .where(sql`${schema.posts.id} = ${postId}`);
+    expect(kept).toEqual({ groupId: id });
+
+    await groups.unbanMember(owner, id, troll);
+    expect(await groups.listGroupBans(id)).toEqual([]);
+    await groups.joinGroup(troll, id);
+    expect(await groups.groupRole(id, troll)).toBe('member');
+  });
+
+  it('pins up to three posts for admins, and lets moderators take a post out', async () => {
+    const owner = await user('مؤسس التثبيت');
+    const mod = await user('منسق التثبيت');
+    const id = await group('حلقة التثبيت', owner);
+    const other = await group('حلقة أخرى للتثبيت', owner);
+    await handle.db
+      .insert(schema.groupMembers)
+      .values({ groupId: id, userId: mod, role: 'moderator' });
+    const [a, b, c, d] = [
+      await post(owner, id),
+      await post(owner, id),
+      await post(owner, id),
+      await post(owner, id),
+    ];
+    const elsewhere = await post(owner, other);
+
+    await expect(groups.setGroupPin(mod, id, a!, true)).rejects.toMatchObject({
+      code: 'not_allowed',
+    });
+    await expect(groups.setGroupPin(owner, id, elsewhere, true)).rejects.toMatchObject({
+      code: 'post_not_in_group',
+    });
+    await groups.setGroupPin(owner, id, a!, true);
+    await groups.setGroupPin(owner, id, b!, true);
+    await groups.setGroupPin(owner, id, c!, true);
+    await groups.setGroupPin(owner, id, c!, true);
+    await expect(groups.setGroupPin(owner, id, d!, true)).rejects.toMatchObject({
+      code: 'pin_limit',
+    });
+    expect(new Set(await groups.groupPinnedIds(id))).toEqual(new Set([a, b, c]));
+
+    await groups.takePostOutOfGroup(mod, id, b!);
+    expect(new Set(await groups.groupPinnedIds(id))).toEqual(new Set([a, c]));
+    const [moved] = await handle.db
+      .select({ groupId: schema.posts.groupId })
+      .from(schema.posts)
+      .where(sql`${schema.posts.id} = ${b}`);
+    expect(moved).toEqual({ groupId: null });
+
+    await groups.setGroupPin(owner, id, a!, false);
+    expect(await groups.groupPinnedIds(id)).toEqual([c]);
+  });
 });
