@@ -177,4 +177,91 @@ describe.skipIf(!baseUrl)('groups (integration)', () => {
       expect.objectContaining({ id: own, role: 'owner', memberCount: 1, recentPosts: 0 }),
     ]);
   });
+  it('lets only the founder change a group’s settings and rules', async () => {
+    const owner = await user('مؤسس الإعدادات');
+    const member = await user('عضو الإعدادات');
+    const id = await group('حلقة قديمة', owner);
+    await handle.db.insert(schema.groupMembers).values({ groupId: id, userId: member });
+    const settings = {
+      name: 'حلقة جديدة',
+      description: 'وصف جديد',
+      category: 'meter' as const,
+      rules: [{ title: 'التزم بالبحر', body: 'انشر ما كان على البحر الطويل.' }],
+    };
+
+    await expect(groups.updateGroup(member, id, settings)).rejects.toMatchObject({
+      code: 'forbidden',
+    });
+    await groups.updateGroup(owner, id, settings);
+    const detail = await groups.getGroupDetail(id, owner);
+    expect(detail).toMatchObject({
+      name: 'حلقة جديدة',
+      description: 'وصف جديد',
+      category: 'meter',
+      rules: settings.rules,
+    });
+
+    // Clearing the rules brings back the house rules.
+    await groups.updateGroup(owner, id, { ...settings, rules: null });
+    expect((await groups.getGroupDetail(id, owner))?.rules).toBeNull();
+  });
+
+  it('filters the directory by category', async () => {
+    const owner = await user('مؤسس التصنيف');
+    const poet = await group('عشاق البحتري', owner);
+    await handle.db
+      .update(schema.groups)
+      .set({ category: 'poet' })
+      .where(sql`${schema.groups.id} = ${poet}`);
+    const listed = await groups.listGroups(null, { category: 'poet' });
+    expect(listed.map((g) => g.id)).toContain(poet);
+    expect(listed.every((g) => g.category === 'poet')).toBe(true);
+    expect((await groups.listGroups(null, { category: 'region' })).map((g) => g.id)).not.toContain(
+      poet,
+    );
+  });
+
+  it('stores a founder’s cover and icon and clears them again', async () => {
+    const owner = await user('مؤسس الصور');
+    const stranger = await user('غريب الصور');
+    const id = await group('حلقة الصور', owner);
+    const image = { mimeType: 'image/jpeg', data: Buffer.from([0xff, 0xd8, 0xff, 0x00]) };
+
+    await expect(groups.setGroupImage(stranger, id, 'icon', image)).rejects.toMatchObject({
+      code: 'forbidden',
+    });
+    const iconUrl = await groups.setGroupImage(owner, id, 'icon', image);
+    expect(iconUrl).toMatch(new RegExp(`^/api/group-images/${id}/icon\\?v=\\d+$`));
+    await groups.setGroupImage(owner, id, 'cover', image);
+    const detail = await groups.getGroupDetail(id, null);
+    expect(detail?.iconUrl).toBe(iconUrl);
+    expect(detail?.coverUrl).toMatch(/\/cover\?v=/u);
+    expect((await groups.getGroupImage(id, 'icon'))?.mimeType).toBe('image/jpeg');
+
+    await groups.removeGroupImage(owner, id, 'icon');
+    expect((await groups.getGroupDetail(id, null))?.iconUrl).toBeNull();
+    expect(await groups.getGroupImage(id, 'icon')).toBeNull();
+  });
+
+  it('deletes a group only for its founder typing its name, keeping its posts', async () => {
+    const owner = await user('مؤسس الحذف');
+    const member = await user('عضو الحذف');
+    const id = await group('حلقة تُحذف', owner);
+    await handle.db.insert(schema.groupMembers).values({ groupId: id, userId: member });
+    const postId = await post(owner, id);
+
+    await expect(groups.deleteGroup(member, id, 'حلقة تُحذف')).rejects.toMatchObject({
+      code: 'forbidden',
+    });
+    await expect(groups.deleteGroup(owner, id, 'حلقة')).rejects.toMatchObject({
+      code: 'name_mismatch',
+    });
+    await groups.deleteGroup(owner, id, '  حلقة   تُحذف ');
+    expect(await groups.getGroup(id, null)).toBeNull();
+    const [kept] = await handle.db
+      .select({ groupId: schema.posts.groupId })
+      .from(schema.posts)
+      .where(sql`${schema.posts.id} = ${postId}`);
+    expect(kept).toEqual({ groupId: null });
+  });
 });

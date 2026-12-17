@@ -33,13 +33,30 @@ const SIZES = {
 
 export function GroupMark({
   name,
+  imageUrl = null,
   size = 'md',
   className = '',
 }: {
   name: string;
+  /** The group's uploaded icon; the lettered mark stands in without one. */
+  imageUrl?: string | null;
   size?: keyof typeof SIZES;
   className?: string;
 }) {
+  if (imageUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- our own picture route, already shrunk
+      <img
+        src={imageUrl}
+        alt=""
+        width={192}
+        height={192}
+        loading="lazy"
+        className={`shrink-0 bg-paper object-cover ${SIZES[size]} ${className}`}
+        data-testid="group-icon"
+      />
+    );
+  }
   const palette = groupPalette(name);
   return (
     <span
@@ -61,8 +78,29 @@ function latticeUrl(stroke: string): string {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
-/** The band across the top of a group's page, in the group's colours. */
-export function GroupCover({ name, className = '' }: { name: string; className?: string }) {
+/** The band across the top of a group's page: its uploaded cover, or a pattern in its colours. */
+export function GroupCover({
+  name,
+  imageUrl = null,
+  className = '',
+}: {
+  name: string;
+  imageUrl?: string | null;
+  className?: string;
+}) {
+  if (imageUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- our own picture route, already shrunk
+      <img
+        src={imageUrl}
+        alt={`غلاف مجموعة ${name}`}
+        width={1500}
+        height={500}
+        className={`w-full bg-paper object-cover ${className}`}
+        data-testid="group-cover"
+      />
+    );
+  }
   const palette = groupPalette(name);
   return (
     <div

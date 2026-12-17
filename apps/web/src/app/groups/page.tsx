@@ -7,7 +7,13 @@ import { GroupMark } from '@/components/group-mark';
 import { MajlisBanner } from '@/components/majlis-banner';
 import { ButtonLink, buttonClass } from '@/components/ui/button';
 import { formatCount, formatInteger, GROUP_FORMS } from '@/lib/format';
-import { GROUP_SEARCH_MAX, GROUPS_OWNED_MAX } from '@/lib/group-rules';
+import {
+  GROUP_CATEGORIES,
+  GROUP_SEARCH_MAX,
+  groupCategoryLabel,
+  GROUPS_OWNED_MAX,
+  isGroupCategory,
+} from '@/lib/group-rules';
 import { listGroups, myGroups } from '@/lib/groups';
 import { getViewer } from '@/lib/viewer';
 
@@ -84,14 +90,31 @@ export default async function GroupsPage({ searchParams }: PageProps<'/groups'>)
     tab === 'discover' && typeof params.q === 'string'
       ? params.q.trim().slice(0, GROUP_SEARCH_MAX)
       : '';
+  const category = tab === 'discover' && isGroupCategory(params.category) ? params.category : null;
+  const deleted = params.deleted === '1';
 
   const [groups, mine] = await Promise.all([
-    tab === 'discover' ? listGroups(viewerId, { query }) : Promise.resolve([]),
+    tab === 'discover' ? listGroups(viewerId, { query, category }) : Promise.resolve([]),
     signedIn && viewerId ? myGroups(viewerId) : Promise.resolve([]),
   ]);
   const shown = tab === 'mine' ? mine : groups;
   const ownedCount = mine.filter((group) => group.role === 'owner').length;
   const canFound = signedIn && ownedCount < GROUPS_OWNED_MAX;
+
+  /** The directory's address with the search kept and the category changed. */
+  const categoryHref = (key: string | null) => {
+    const search = new URLSearchParams();
+    if (query) search.set('q', query);
+    if (key) search.set('category', key);
+    const qs = search.toString();
+    return qs ? `/groups?${qs}` : '/groups';
+  };
+  const chipClass = (active: boolean) =>
+    `inline-flex min-h-9 shrink-0 items-center rounded-full border px-3.5 text-sm whitespace-nowrap transition-colors ${
+      active
+        ? 'border-transparent bg-action font-semibold text-on-action'
+        : 'border-line/80 bg-surface text-ink-soft hover:border-ink-soft hover:text-ink'
+    }`;
 
   const tabClass = (active: boolean) =>
     `inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-1 text-center text-[0.9375rem] transition-all duration-200 ${
@@ -130,6 +153,7 @@ export default async function GroupsPage({ searchParams }: PageProps<'/groups'>)
               <span className="pointer-events-none absolute inset-y-0 start-4 grid place-items-center text-ink-soft">
                 {ICONS.search}
               </span>
+              {category ? <input type="hidden" name="category" value={category} /> : null}
               <input
                 id="group-search"
                 type="search"
@@ -141,6 +165,41 @@ export default async function GroupsPage({ searchParams }: PageProps<'/groups'>)
                 className="block min-h-12 w-full rounded-full border border-line bg-surface ps-12 pe-4 text-base text-ink placeholder:text-ink-soft/90 hover:border-ink-soft focus-visible:border-focus"
               />
             </form>
+          ) : null}
+
+          {tab === 'discover' ? (
+            <nav
+              aria-label="تصنيفات المجموعات"
+              className="-mx-3 mt-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+              data-testid="group-categories"
+            >
+              <Link
+                href={categoryHref(null)}
+                aria-current={category === null ? 'page' : undefined}
+                className={chipClass(category === null)}
+              >
+                الكل
+              </Link>
+              {GROUP_CATEGORIES.map((item) => (
+                <Link
+                  key={item.key}
+                  href={categoryHref(item.key)}
+                  aria-current={category === item.key ? 'page' : undefined}
+                  className={chipClass(category === item.key)}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          ) : null}
+
+          {deleted ? (
+            <p
+              role="status"
+              className="mt-3 rounded-2xl border border-success/40 bg-surface px-4 py-3 text-sm text-success"
+            >
+              حُذفت المجموعة. بقيت منشوراتها في المجلس.
+            </p>
           ) : null}
 
           {signedIn ? (
@@ -184,7 +243,10 @@ export default async function GroupsPage({ searchParams }: PageProps<'/groups'>)
           {query && shown.length > 0 ? (
             <p className="mt-3 text-sm text-ink-soft" role="status">
               {formatCount(shown.length, GROUP_FORMS)} لـ«<bdi>{query}</bdi>».{' '}
-              <Link href="/groups" className="text-rubric hover:underline">
+              <Link
+                href={category ? `/groups?category=${category}` : '/groups'}
+                className="text-rubric hover:underline"
+              >
                 امسح البحث
               </Link>
             </p>
@@ -192,7 +254,18 @@ export default async function GroupsPage({ searchParams }: PageProps<'/groups'>)
 
           <div className="mt-3">
             {shown.length === 0 ? (
-              query ? (
+              category && !query ? (
+                <Empty
+                  icon={ICONS.groups}
+                  title={`لا مجموعات في «${groupCategoryLabel(category)}» بعد.`}
+                  hint="أسّس أول مجموعة في هذا التصنيف، أو تصفّح المجموعات كلها."
+                >
+                  <Link href="/groups" className={buttonClass('secondary')}>
+                    كل المجموعات
+                  </Link>
+                  {canFound ? <ButtonLink href="/groups/new">أسّس مجموعة</ButtonLink> : null}
+                </Empty>
+              ) : query ? (
                 <Empty
                   icon={ICONS.searchLarge}
                   title="لم نجد مجموعة بهذا الاسم."
@@ -275,7 +348,7 @@ export default async function GroupsPage({ searchParams }: PageProps<'/groups'>)
                         href={`/groups/${group.id}`}
                         className="flex items-center gap-3 rounded-2xl px-2 py-2 transition-colors hover:bg-selected/60"
                       >
-                        <GroupMark name={group.name} size="sm" />
+                        <GroupMark name={group.name} imageUrl={group.iconUrl} size="sm" />
                         <span className="min-w-0 flex-1 leading-tight">
                           <span className="block truncate text-sm font-semibold">
                             <bdi>{group.name}</bdi>

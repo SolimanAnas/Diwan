@@ -4,10 +4,16 @@ import { useActionState, useState } from 'react';
 import { createGroupAction, type NewGroupState } from '@/app/actions/groups';
 import { GroupMark } from '@/components/group-mark';
 import { Button } from '@/components/ui/button';
-import { FormMessage, TextAreaField, TextField } from '@/components/ui/field';
+import { FormMessage, SelectField, TextAreaField, TextField } from '@/components/ui/field';
 import { formatInteger } from '@/lib/format';
 import { submitKeepingInput } from '@/lib/forms';
-import { GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX } from '@/lib/group-rules';
+import {
+  GROUP_CATEGORIES,
+  GROUP_DESCRIPTION_MAX,
+  GROUP_NAME_MAX,
+  groupCategoryLabel,
+  isGroupCategory,
+} from '@/lib/group-rules';
 
 /** «١٢ / ٦٠», turning red near the limit. */
 function Counter({ length, max }: { length: number; max: number }) {
@@ -27,6 +33,8 @@ export function NewGroupForm() {
   const [state, action, pending] = useActionState<NewGroupState, FormData>(createGroupAction, {});
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [category, setCategory] = useState('');
+  const categoryLabel = isGroupCategory(category) ? groupCategoryLabel(category) : null;
   const shownName = name.trim() || 'اسم مجموعتك';
 
   return (
@@ -43,7 +51,9 @@ export function NewGroupForm() {
             >
               <bdi>{shownName}</bdi>
             </p>
-            <p className="mt-0.5 text-sm text-ink-soft">عضو واحد · مجموعة مفتوحة</p>
+            <p className="mt-0.5 text-sm text-ink-soft">
+              عضو واحد · {categoryLabel ?? 'مجموعة مفتوحة'}
+            </p>
             {description.trim() ? (
               <p className="mt-2 line-clamp-2 text-sm leading-6 wrap-anywhere">
                 {description.trim()}
@@ -97,8 +107,23 @@ export function NewGroupForm() {
             </span>
           }
         />
+        <SelectField
+          label="التصنيف"
+          name="category"
+          value={category}
+          onChange={(event) => setCategory(event.target.value)}
+          hint="يساعد القرّاء على إيجادها. يمكنك تغييره لاحقًا من إعدادات المجموعة."
+        >
+          <option value="">بلا تصنيف</option>
+          {GROUP_CATEGORIES.map((item) => (
+            <option key={item.key} value={item.key}>
+              {item.label}
+            </option>
+          ))}
+        </SelectField>
         <p className="rounded-2xl bg-selected/60 px-4 py-3 text-sm leading-6 text-ink-soft">
-          المجموعة مفتوحة: يقرؤها كل زائر، وينشر فيها من ينضم إليها. ستكون مؤسّسها وأول أعضائها.
+          المجموعة مفتوحة: يقرؤها كل زائر، وينشر فيها من ينضم إليها. ستكون مؤسّسها وأول أعضائها،
+          وتضيف الغلاف والشعار والقواعد من إعداداتها.
         </p>
         {state.message ? <FormMessage tone="error">{state.message}</FormMessage> : null}
         <Button type="submit" disabled={pending} className="min-h-12 w-full">

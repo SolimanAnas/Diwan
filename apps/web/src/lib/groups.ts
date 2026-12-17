@@ -8,18 +8,24 @@ import {
   GROUP_MEMBERS_PAGE_SIZE,
   GROUPS_OWNED_MAX,
   GROUPS_PAGE_SIZE,
+  groupImageUrl,
   type GroupCard,
+  type GroupCategory,
   type GroupDetail,
   type GroupMember,
   type GroupMemberPreview,
   type GroupSummary,
+  type GroupSettings,
   type NewGroup,
 } from './group-rules';
 
-const { groups, groupMembers, posts, profiles, follows, blocks } = schema;
+const { groups, groupMembers, groupImages, posts, profiles, follows, blocks } = schema;
 
 export class GroupError extends Error {
-  constructor(public readonly code: 'not_found' | 'limit' | 'owner_cannot_leave' | 'not_member') {
+  constructor(
+    public readonly code:
+      'not_found' | 'limit' | 'owner_cannot_leave' | 'not_member' | 'forbidden' | 'name_mismatch',
+  ) {
     super(code);
   }
 }
@@ -29,10 +35,24 @@ export const GROUP_ERROR_MESSAGES: Record<GroupError['code'], string> = {
   limit: `يمكنك تأسيس ${GROUPS_OWNED_MAX} مجموعات على الأكثر.`,
   owner_cannot_leave: 'مؤسس المجموعة لا يغادرها.',
   not_member: 'انضم إلى المجموعة أولًا لتنشر فيها.',
+  forbidden: 'هذا لمؤسّس المجموعة وحده.',
+  name_mismatch: 'اكتب اسم المجموعة كما هو لتأكيد الحذف.',
+};
+
+/** The columns every group listing needs. */
+const groupColumns = {
+  id: groups.id,
+  name: groups.name,
+  description: groups.description,
+  category: groups.category,
+  iconUpdatedAt: groups.iconUpdatedAt,
 };
 
 /** Found a group; the founder is its first member. */
-export async function createGroup(userId: string, input: NewGroup): Promise<string> {
+export async function createGroup(
+  userId: string,
+  input: Omit<NewGroup, 'category'> & { category?: GroupCategory | null },
+): Promise<string> {
   return getDb().transaction(async (tx) => {
     const [owned] = await tx
       .select({ n: count() })
@@ -41,7 +61,12 @@ export async function createGroup(userId: string, input: NewGroup): Promise<stri
     if ((owned?.n ?? 0) >= GROUPS_OWNED_MAX) throw new GroupError('limit');
     const [group] = await tx
       .insert(groups)
-      .values({ name: input.name, description: input.description, createdBy: userId })
+      .values({
+        name: input.name,
+        description: input.description,
+        category: input.category ?? null,
+        createdBy: userId,
+      })
       .returning({ id: groups.id });
     await tx.insert(groupMembers).values({ groupId: group!.id, userId, role: 'owner' });
     return group!.id;
@@ -81,22 +106,125 @@ export async function groupRole(groupId: string, userId: string | null) {
   return row?.role ?? null;
 }
 
+/** Throws unless `userId` founded the group. */
+async function requireOwner(groupId: string, userId: string): Promise<void> {
+  if (!(await exists(groupId))) throw new GroupError('not_found');
+  if ((await groupRole(groupId, userId)) !== 'owner') throw new GroupError('forbidden');
+}
+
+/** The founder changes the group's name, description, category or rules. */
+export async function updateGroup(
+  userId: string,
+  groupId: string,
+  input: GroupSettings,
+): Promise<void> {
+  await requireOwner(groupId, userId);
+  await getDb()
+    .update(groups)
+    .set({
+      name: input.name,
+      description: input.description,
+      category: input.category,
+      rules: input.rules,
+      updatedAt: new Date(),
+    })
+    .where(eq(groups.id, groupId));
+}
+
+/**
+ * The founder deletes the group. Its members and pictures go with it; its posts stay in
+ * the majlis without the group's name. `confirmName` must match the name exactly.
+ */
+export async function deleteGroup(
+  userId: string,
+  groupId: string,
+  confirmName: string,
+): Promise<void> {
+  await requireOwner(groupId, userId);
+  const [row] = await getDb()
+    .select({ name: groups.name })
+    .from(groups)
+    .where(eq(groups.id, groupId));
+  if (!row) throw new GroupError('not_found');
+  if (confirmName.trim().replace(/\s+/gu, ' ') !== row.name) throw new GroupError('name_mismatch');
+  await getDb().delete(groups).where(eq(groups.id, groupId));
+}
+
+/** The founder sets the group's cover or icon. Returns the picture's new address. */
+export async function setGroupImage(
+  userId: string,
+  groupId: string,
+  kind: 'cover' | 'icon',
+  image: { mimeType: string; data: Buffer },
+): Promise<string> {
+  await requireOwner(groupId, userId);
+  const now = new Date();
+  await getDb().transaction(async (tx) => {
+    await tx
+      .insert(groupImages)
+      .values({ groupId, kind, mimeType: image.mimeType, data: image.data, updatedAt: now })
+      .onConflictDoUpdate({
+        target: [groupImages.groupId, groupImages.kind],
+        set: { mimeType: image.mimeType, data: image.data, updatedAt: now },
+      });
+    await tx
+      .update(groups)
+      .set(kind === 'cover' ? { coverUpdatedAt: now } : { iconUpdatedAt: now })
+      .where(eq(groups.id, groupId));
+  });
+  return groupImageUrl(groupId, kind, now)!;
+}
+
+/** The founder removes the group's cover or icon; the patterned band or lettered mark return. */
+export async function removeGroupImage(
+  userId: string,
+  groupId: string,
+  kind: 'cover' | 'icon',
+): Promise<void> {
+  await requireOwner(groupId, userId);
+  await getDb().transaction(async (tx) => {
+    await tx
+      .delete(groupImages)
+      .where(and(eq(groupImages.groupId, groupId), eq(groupImages.kind, kind)));
+    await tx
+      .update(groups)
+      .set(kind === 'cover' ? { coverUpdatedAt: null } : { iconUpdatedAt: null })
+      .where(eq(groups.id, groupId));
+  });
+}
+
+/** A group's picture for the image route, or null. */
+export async function getGroupImage(groupId: string, kind: 'cover' | 'icon') {
+  const [row] = await getDb()
+    .select({ mimeType: groupImages.mimeType, data: groupImages.data })
+    .from(groupImages)
+    .where(and(eq(groupImages.groupId, groupId), eq(groupImages.kind, kind)))
+    .limit(1);
+  return row ?? null;
+}
+
+type GroupRow = {
+  id: string;
+  name: string;
+  description: string | null;
+  category: GroupCategory | null;
+  iconUpdatedAt: Date | null;
+};
+
 function summaries(
-  rows: { id: string; name: string; description: string | null }[],
+  rows: GroupRow[],
   counts: Map<string, number>,
   roles: Map<string, 'owner' | 'member'>,
 ): GroupSummary[] {
-  return rows.map((row) => ({
+  return rows.map(({ iconUpdatedAt, ...row }) => ({
     ...row,
+    iconUrl: groupImageUrl(row.id, 'icon', iconUpdatedAt),
     memberCount: counts.get(row.id) ?? 0,
     role: roles.get(row.id) ?? null,
   }));
 }
 
-async function enrich(
-  rows: { id: string; name: string; description: string | null }[],
-  viewerId: string | null,
-): Promise<GroupSummary[]> {
+async function enrich(rows: GroupRow[], viewerId: string | null): Promise<GroupSummary[]> {
   if (rows.length === 0) return [];
   const db = getDb();
   const ids = rows.map((row) => row.id);
@@ -121,15 +249,10 @@ async function enrich(
 }
 
 export async function getGroup(id: string, viewerId: string | null): Promise<GroupSummary | null> {
-  const [row] = await getDb()
-    .select({ id: groups.id, name: groups.name, description: groups.description })
-    .from(groups)
-    .where(eq(groups.id, id));
+  const [row] = await getDb().select(groupColumns).from(groups).where(eq(groups.id, id));
   if (!row) return null;
   return (await enrich([row], viewerId))[0] ?? null;
 }
-
-type GroupRow = { id: string; name: string; description: string | null };
 
 function idList(ids: string[]): SQL {
   return sql.join(
@@ -217,22 +340,25 @@ function likePattern(query: string): string {
  */
 export async function listGroups(
   viewerId: string | null,
-  { query = '', limit = GROUPS_PAGE_SIZE }: { query?: string; limit?: number } = {},
+  {
+    query = '',
+    category = null,
+    limit = GROUPS_PAGE_SIZE,
+  }: { query?: string; category?: GroupCategory | null; limit?: number } = {},
 ): Promise<GroupCard[]> {
   const words = query.trim().split(/\s+/u).filter(Boolean).slice(0, 5);
-  const filter = words.length
-    ? and(
-        ...words.map(
-          (word) =>
-            sql`(${groups.name} ILIKE ${likePattern(word)} OR coalesce(${groups.description}, '') ILIKE ${likePattern(word)})`,
-        ),
-      )
-    : undefined;
+  const filter = and(
+    ...words.map(
+      (word) =>
+        sql`(${groups.name} ILIKE ${likePattern(word)} OR coalesce(${groups.description}, '') ILIKE ${likePattern(word)})`,
+    ),
+    category ? eq(groups.category, category) : undefined,
+  );
   const members = sql<number>`(SELECT count(*) FROM ${groupMembers} WHERE ${groupMembers.groupId} = ${groups.id})`;
   const recent = sql<number>`(SELECT count(*) FROM ${posts} AS p WHERE p.group_id = ${groups.id} AND ${countable}
     AND p.created_at > now() - make_interval(days => ${GROUP_ACTIVE_WINDOW_DAYS}))`;
   const rows = await getDb()
-    .select({ id: groups.id, name: groups.name, description: groups.description })
+    .select(groupColumns)
     .from(groups)
     .where(filter)
     .orderBy(desc(recent), desc(members), desc(groups.createdAt))
@@ -243,7 +369,7 @@ export async function listGroups(
 /** The groups a reader belongs to, the most recently joined first. */
 export async function myGroups(userId: string): Promise<GroupCard[]> {
   const rows = await getDb()
-    .select({ id: groups.id, name: groups.name, description: groups.description })
+    .select(groupColumns)
     .from(groupMembers)
     .innerJoin(groups, eq(groups.id, groupMembers.groupId))
     .where(eq(groupMembers.userId, userId))
@@ -258,16 +384,27 @@ export async function getGroupDetail(
 ): Promise<GroupDetail | null> {
   const [row] = await getDb()
     .select({
-      id: groups.id,
-      name: groups.name,
-      description: groups.description,
+      ...groupColumns,
       createdAt: groups.createdAt,
+      coverUpdatedAt: groups.coverUpdatedAt,
+      rules: groups.rules,
     })
     .from(groups)
     .where(eq(groups.id, id));
   if (!row) return null;
   const [[card], totals, founders] = await Promise.all([
-    cards([row], viewerId),
+    cards(
+      [
+        {
+          id: row.id,
+          name: row.name,
+          description: row.description,
+          category: row.category,
+          iconUpdatedAt: row.iconUpdatedAt,
+        },
+      ],
+      viewerId,
+    ),
     getDb().execute<{ n: number | string }>(
       sql`SELECT count(*) AS n FROM ${posts} AS p WHERE p.group_id = ${id} AND ${countable}`,
     ),
@@ -288,6 +425,8 @@ export async function getGroupDetail(
   return {
     ...card,
     createdAt: row.createdAt,
+    coverUrl: groupImageUrl(row.id, 'cover', row.coverUpdatedAt),
+    rules: row.rules && row.rules.length > 0 ? row.rules : null,
     postCount: Number(totals[0]?.n ?? 0),
     founder: founder
       ? {
