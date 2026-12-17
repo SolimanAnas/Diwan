@@ -21,6 +21,9 @@ export const ACTION_LIMITS = {
   avatar: { max: 10, windowMs: HOUR },
   cover: { max: 10, windowMs: HOUR },
   joinGroup: { max: 60, windowMs: HOUR },
+  /** A founder changing a group's settings or pictures. */
+  editGroup: { max: 60, windowMs: HOUR },
+  moderateGroup: { max: 120, windowMs: HOUR },
   /** Handle suggestions while typing a mention. */
   mentionSearch: { max: 600, windowMs: HOUR },
 } as const satisfies Record<string, { max: number; windowMs: number }>;

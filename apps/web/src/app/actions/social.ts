@@ -1,7 +1,7 @@
 'use server';
 
 import { schema } from '@workspace/db';
-import { and, count, eq, gt, isNull, or } from 'drizzle-orm';
+import { and, count, eq, gt, isNull, or, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { ACTION_LIMIT_MESSAGE, withinActionLimit } from '@/lib/action-limits';
@@ -9,18 +9,33 @@ import { getDb } from '@/lib/db';
 import { syncFramesQuietly } from '@/lib/frames-server';
 import { notify } from '@/lib/notifications';
 import { FOLLOWS_PER_DAY } from '@/lib/post-rules';
+import { postReadableInGroups } from '@/lib/group-access';
 import { isBlockedEitherWay } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
 
-const { posts, postReactions, reposts, savedItems, follows, blocks, mutes, users } = schema;
+const { posts, postReactions, reposts, savedItems, follows, blocks, mutes, users, groups } = schema;
 const uuid = z.uuid();
 const userId = z.string().min(1).max(64);
 
-async function visiblePost(postId: string) {
+/** A live post the viewer may read, with whether it sits in a private group. */
+async function visiblePost(postId: string, viewerId: string) {
   const [row] = await getDb()
-    .select({ id: posts.id, authorId: posts.authorId, replyToId: posts.replyToId })
+    .select({
+      id: posts.id,
+      authorId: posts.authorId,
+      replyToId: posts.replyToId,
+      inPrivateGroup: sql<boolean>`EXISTS (SELECT 1 FROM ${groups} AS g
+        WHERE g.id = ${posts.groupId} AND g.visibility = 'private')`,
+    })
     .from(posts)
-    .where(and(eq(posts.id, postId), isNull(posts.deletedAt), eq(posts.moderationState, 'visible')))
+    .where(
+      and(
+        eq(posts.id, postId),
+        isNull(posts.deletedAt),
+        eq(posts.moderationState, 'visible'),
+        postReadableInGroups(viewerId),
+      ),
+    )
     .limit(1);
   return row ?? null;
 }
@@ -30,7 +45,7 @@ export async function toggleLike(
 ): Promise<{ liked: boolean; count: number } | null> {
   const viewer = await getViewer();
   if (!viewer?.profile || !uuid.safeParse(postId).success) return null;
-  const post = await visiblePost(postId);
+  const post = await visiblePost(postId, viewer.user.id);
   if (!post || (await isBlockedEitherWay(viewer.user.id, post.authorId))) return null;
 
   const db = getDb();
@@ -73,8 +88,11 @@ export async function toggleRepost(
     .where(and(eq(reposts.postId, postId), eq(reposts.userId, viewer.user.id)))
     .returning({ postId: reposts.postId });
   if (removed.length === 0) {
-    const post = await visiblePost(postId);
-    if (!post || post.replyToId || post.authorId === viewer.user.id) return null;
+    const post = await visiblePost(postId, viewer.user.id);
+    // A private group's posts stay inside it: they are not reposted to followers.
+    if (!post || post.replyToId || post.inPrivateGroup || post.authorId === viewer.user.id) {
+      return null;
+    }
     if (await isBlockedEitherWay(viewer.user.id, post.authorId)) return null;
     if (!(await withinActionLimit(viewer.user.id, 'repost'))) return null;
     await db.insert(reposts).values({ postId, userId: viewer.user.id }).onConflictDoNothing();
@@ -97,7 +115,7 @@ export async function toggleRepost(
 export async function toggleSavePost(postId: string): Promise<{ saved: boolean } | null> {
   const viewer = await getViewer();
   if (!viewer?.profile || !uuid.safeParse(postId).success) return null;
-  if (!(await visiblePost(postId))) return null;
+  if (!(await visiblePost(postId, viewer.user.id))) return null;
   const db = getDb();
   const removed = await db
     .delete(savedItems)

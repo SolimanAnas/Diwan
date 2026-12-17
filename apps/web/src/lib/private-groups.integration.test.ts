@@ -1,0 +1,289 @@
+import { randomUUID } from 'node:crypto';
+import { createDatabase, schema, type DatabaseHandle } from '@workspace/db';
+import { runMigrations } from '@workspace/db/migrate';
+import { dropEverything } from '@workspace/db/seed';
+import { and, eq, sql } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type * as Groups from './groups';
+import type * as Notifications from './notifications';
+import type * as Posts from './posts';
+
+/*
+ * Private groups against a real Postgres, in their own database (the test database name +
+ * "_private_groups"): who can read their posts, join requests, invites, invite links, and
+ * opening a private group.
+ */
+const baseUrl = process.env.TEST_DATABASE_URL;
+
+describe.skipIf(!baseUrl)('private groups (integration)', () => {
+  let handle: DatabaseHandle;
+  let groups: typeof Groups;
+  let posts: typeof Posts;
+  let notifications: typeof Notifications;
+
+  async function user(name: string) {
+    const id = randomUUID();
+    await handle.db.insert(schema.users).values({ id, name, email: `${id}@example.test` });
+    const userHandle = `u${id.slice(0, 8)}`;
+    await handle.db
+      .insert(schema.profiles)
+      .values({ userId: id, handle: userHandle, displayName: name });
+    return { id, handle: userHandle };
+  }
+
+  async function privateGroup(ownerId: string) {
+    const [row] = await handle.db
+      .insert(schema.groups)
+      .values({ name: 'حلقة خاصة', createdBy: ownerId, visibility: 'private' })
+      .returning({ id: schema.groups.id });
+    await handle.db
+      .insert(schema.groupMembers)
+      .values({ groupId: row!.id, userId: ownerId, role: 'owner' });
+    return row!.id;
+  }
+
+  async function addMember(
+    groupId: string,
+    userId: string,
+    role: 'member' | 'moderator' = 'member',
+  ) {
+    await handle.db.insert(schema.groupMembers).values({ groupId, userId, role });
+  }
+
+  async function post(
+    authorId: string,
+    groupId: string | null,
+    extra: Partial<typeof schema.posts.$inferInsert> = {},
+  ) {
+    const [row] = await handle.db
+      .insert(schema.posts)
+      .values({
+        authorId,
+        groupId,
+        kind: 'thought',
+        attribution: 'original',
+        body: 'خاطرة',
+        ...extra,
+      })
+      .returning({ id: schema.posts.id });
+    return row!.id;
+  }
+
+  async function kinds(userId: string) {
+    return (await notifications.listNotifications(userId)).map((item) => item.kind);
+  }
+
+  beforeAll(async () => {
+    const parsed = new URL(baseUrl!);
+    const name = `${parsed.pathname.slice(1)}_private_groups`;
+    parsed.pathname = `/${name}`;
+    const admin = createDatabase(baseUrl!, { max: 1 });
+    const exists = await admin.db.execute(sql`SELECT 1 FROM pg_database WHERE datname = ${name}`);
+    if (exists.length === 0) await admin.db.execute(sql.raw(`CREATE DATABASE "${name}"`));
+    await admin.close();
+    const reset = createDatabase(parsed.toString(), { max: 1 });
+    await dropEverything(reset.db);
+    await reset.close();
+    await runMigrations(parsed.toString());
+    handle = createDatabase(parsed.toString(), { max: 2 });
+
+    Object.assign(process.env, {
+      DATABASE_URL: parsed.toString(),
+      APP_URL: 'http://localhost:3999',
+      BETTER_AUTH_SECRET: 'integration-test-secret-integration-test-secret',
+      SPEECH_PROVIDER: 'mock',
+    });
+    groups = await import('./groups');
+    posts = await import('./posts');
+    notifications = await import('./notifications');
+  }, 90_000);
+
+  afterAll(async () => {
+    await handle?.close();
+  });
+
+  it('shows a private group’s posts and replies only to its members and their authors', async () => {
+    const owner = await user('مؤسس');
+    const member = await user('عضو');
+    const outsider = await user('غريب');
+    const id = await privateGroup(owner.id);
+    await addMember(id, member.id);
+    const root = await post(owner.id, id);
+    const reply = await post(member.id, null, { replyToId: root, threadRootId: root });
+
+    expect((await posts.getGroupPosts(id, member.id, null)).posts.map((p) => p.id)).toEqual([root]);
+    expect((await posts.getGroupPosts(id, outsider.id, null)).posts).toEqual([]);
+    expect((await posts.getGroupPosts(id, null, null)).posts).toEqual([]);
+    expect(await posts.getPost(root, outsider.id)).toBeNull();
+    expect(await posts.getPost(reply, outsider.id)).toBeNull();
+    expect(await posts.getPost(reply, member.id)).not.toBeNull();
+    const seen = await posts.getPost(root, member.id);
+    expect(seen?.group).toMatchObject({ id, private: true });
+
+    // A member who leaves keeps their own reply, but not the rest.
+    await groups.leaveGroup(member.id, id);
+    expect(await posts.getPost(root, member.id)).toBeNull();
+    expect(await posts.getPost(reply, member.id)).not.toBeNull();
+  });
+
+  it('takes join requests to the managers and lets them accept or decline', async () => {
+    const owner = await user('مؤسسة');
+    const asker = await user('سائل');
+    const other = await user('آخر');
+    const id = await privateGroup(owner.id);
+
+    await expect(groups.joinGroup(asker.id, id)).rejects.toMatchObject({ code: 'private' });
+    expect(await groups.requestToJoin(asker.id, id)).toBe('requested');
+    expect(await groups.requestToJoin(other.id, id)).toBe('requested');
+    expect((await groups.getGroupDetail(id, asker.id))?.viewerRequested).toBe(true);
+    expect((await groups.listJoinRequests(id)).map((r) => r.userId)).toEqual([asker.id, other.id]);
+    const ownerNews = await notifications.listNotifications(owner.id);
+    expect(ownerNews.filter((n) => n.kind === 'group_request')).toHaveLength(1);
+    expect(ownerNews[0]?.group).toMatchObject({ id, name: 'حلقة خاصة' });
+
+    await expect(groups.answerJoinRequest(asker.id, id, other.id, true)).rejects.toMatchObject({
+      code: 'not_allowed',
+    });
+    await groups.answerJoinRequest(owner.id, id, asker.id, true);
+    await groups.answerJoinRequest(owner.id, id, other.id, false);
+    expect(await groups.groupRole(id, asker.id)).toBe('member');
+    expect(await groups.groupRole(id, other.id)).toBeNull();
+    expect(await groups.listJoinRequests(id)).toEqual([]);
+    expect(await kinds(asker.id)).toContain('group_approved');
+    expect(await kinds(other.id)).not.toContain('group_approved');
+
+    // A withdrawn request is gone.
+    await groups.requestToJoin(other.id, id);
+    await groups.cancelJoinRequest(other.id, id);
+    expect(await groups.listJoinRequests(id)).toEqual([]);
+  });
+
+  it('invites readers by handle, letting in at once anyone who had asked', async () => {
+    const owner = await user('مؤسس الدعوات');
+    const guest = await user('ضيف');
+    const asker = await user('طالب');
+    const banned = await user('محظور');
+    const id = await privateGroup(owner.id);
+    await handle.db
+      .insert(schema.groupBans)
+      .values({ groupId: id, userId: banned.id, bannedBy: owner.id });
+
+    expect(await groups.inviteToGroup(owner.id, id, `@${guest.handle.toUpperCase()}`)).toBe(
+      'invited',
+    );
+    expect(await kinds(guest.id)).toContain('group_invite');
+    expect((await groups.getGroupDetail(id, guest.id))?.viewerInvited).toBe(true);
+    await groups.joinGroup(guest.id, id);
+    expect(await groups.groupRole(id, guest.id)).toBe('member');
+
+    await groups.requestToJoin(asker.id, id);
+    expect(await groups.inviteToGroup(owner.id, id, asker.handle)).toBe('joined');
+    expect(await groups.groupRole(id, asker.id)).toBe('member');
+
+    await expect(groups.inviteToGroup(owner.id, id, guest.handle)).rejects.toMatchObject({
+      code: 'already_member',
+    });
+    await expect(groups.inviteToGroup(owner.id, id, banned.handle)).rejects.toMatchObject({
+      code: 'cannot_invite',
+    });
+    await expect(groups.inviteToGroup(owner.id, id, 'nobody_here')).rejects.toMatchObject({
+      code: 'user_not_found',
+    });
+    await expect(groups.inviteToGroup(guest.id, id, banned.handle)).rejects.toMatchObject({
+      code: 'not_allowed',
+    });
+
+    // A declined invite no longer lets the reader in.
+    const later = await user('متأخر');
+    await groups.inviteToGroup(owner.id, id, later.handle);
+    await groups.declineInvite(later.id, id);
+    await expect(groups.joinGroup(later.id, id)).rejects.toMatchObject({ code: 'private' });
+  });
+
+  it('lets the founder and admins run an invite link that can be renewed or switched off', async () => {
+    const owner = await user('صاحب الرابط');
+    const moderator = await user('منسق');
+    const reader = await user('قارئ');
+    const second = await user('ثان');
+    const id = await privateGroup(owner.id);
+    await addMember(id, moderator.id, 'moderator');
+
+    await expect(groups.setGroupInviteLink(moderator.id, id, true)).rejects.toMatchObject({
+      code: 'not_allowed',
+    });
+    expect(await groups.groupInviteCode(id, moderator.id)).toBeNull();
+    const code = await groups.setGroupInviteLink(owner.id, id, true);
+    expect(code).toMatch(/^[A-Za-z0-9]{12}$/u);
+    expect(await groups.groupInviteCode(id, owner.id)).toBe(code);
+    expect(await groups.inviteCodeWorks(id, code!)).toBe(true);
+
+    await groups.joinGroup(reader.id, id, { code: code! });
+    expect(await groups.groupRole(id, reader.id)).toBe('member');
+
+    const renewed = await groups.setGroupInviteLink(owner.id, id, true);
+    expect(renewed).not.toBe(code);
+    await expect(groups.joinGroup(second.id, id, { code: code! })).rejects.toMatchObject({
+      code: 'invite_invalid',
+    });
+    await groups.setGroupInviteLink(owner.id, id, false);
+    await expect(groups.joinGroup(second.id, id, { code: renewed! })).rejects.toMatchObject({
+      code: 'invite_invalid',
+    });
+  });
+
+  it('opening a private group lets in everyone who asked, and deletes posts taken out of a private group', async () => {
+    const owner = await user('فاتح');
+    const asker = await user('منتظر');
+    const id = await privateGroup(owner.id);
+    await groups.requestToJoin(asker.id, id);
+    const removed = await post(owner.id, id);
+
+    await groups.takePostOutOfGroup(owner.id, id, removed);
+    const [row] = await handle.db
+      .select({ deletedAt: schema.posts.deletedAt, groupId: schema.posts.groupId })
+      .from(schema.posts)
+      .where(eq(schema.posts.id, removed));
+    expect(row?.deletedAt).not.toBeNull();
+    expect(row?.groupId).toBe(id);
+
+    await groups.updateGroup(owner.id, id, {
+      name: 'حلقة مفتوحة الآن',
+      description: null,
+      category: null,
+      rules: null,
+      visibility: 'open',
+    });
+    expect(await groups.groupRole(id, asker.id)).toBe('member');
+    expect(await groups.listJoinRequests(id)).toEqual([]);
+    expect(await kinds(asker.id)).toContain('group_approved');
+    const visible = await post(owner.id, id);
+    expect(await posts.getPost(visible, null)).not.toBeNull();
+  });
+
+  it('hides a notification about a private group’s post from a reader who left', async () => {
+    const owner = await user('كاتب');
+    const member = await user('مذكور');
+    const id = await privateGroup(owner.id);
+    await addMember(id, member.id);
+    const mentioned = await post(owner.id, id);
+    await notifications.notify({
+      recipientId: member.id,
+      actorId: owner.id,
+      kind: 'mention',
+      postId: mentioned,
+    });
+    expect(await kinds(member.id)).toContain('mention');
+    await groups.leaveGroup(member.id, id);
+    expect(await kinds(member.id)).not.toContain('mention');
+    const [stored] = await handle.db
+      .select({ id: schema.notifications.id })
+      .from(schema.notifications)
+      .where(
+        and(
+          eq(schema.notifications.recipientId, member.id),
+          eq(schema.notifications.kind, 'mention'),
+        ),
+      );
+    expect(stored).toBeDefined();
+  });
+});

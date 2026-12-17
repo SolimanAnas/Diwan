@@ -3,7 +3,24 @@ import { pgEnum } from 'drizzle-orm/pg-core';
 /* Identity ----------------------------------------------------------------- */
 
 export const userRole = pgEnum('user_role', ['user', 'moderator', 'admin']);
-export const groupRole = pgEnum('group_role', ['owner', 'member']);
+/** Owner founded the group; admins and moderators help run it. */
+export const groupRole = pgEnum('group_role', ['owner', 'admin', 'moderator', 'member']);
+
+/** What a group is about, for finding it in the directory. */
+export const groupCategory = pgEnum('group_category', [
+  'poet', // one poet
+  'era', // an age of poetry
+  'meter', // a meter, or prosody
+  'theme', // a purpose: ghazal, elegy, praise
+  'region', // a land or a city
+  'learning', // study circles
+  'general',
+]);
+
+/** The two pictures a group can carry. */
+export const groupImageKind = pgEnum('group_image_kind', ['cover', 'icon']);
+/** Open: anyone reads it and joins. Private: only members read its posts; joining is by request or invitation. */
+export const groupVisibility = pgEnum('group_visibility', ['open', 'private']);
 
 /** A reader's gender, used to address them and to refer to them correctly in Arabic. */
 export const gender = pgEnum('gender', ['male', 'female']);
@@ -190,4 +207,8 @@ export const notificationKind = pgEnum('notification_kind', [
   'mention',
   'repost',
   'quote',
+  'group_invite',
+  'group_request',
+  'group_approved',
+  'group_post',
 ]);

@@ -4,9 +4,15 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Dialog, DropdownMenu } from 'radix-ui';
 import { useOptimistic, useState, useTransition } from 'react';
+import {
+  setGroupMutedAction,
+  setGroupPinAction,
+  takePostOutOfGroupAction,
+} from '@/app/actions/groups';
 import { deletePost } from '@/app/actions/posts';
 import { setMute, toggleLike, toggleRepost, toggleSavePost } from '@/app/actions/social';
 import { formatInteger } from '@/lib/format';
+import type { GroupPostTools } from '@/lib/group-rules';
 import { announcePostChange } from '@/lib/post-changes';
 import type { PostView } from '@/lib/posts';
 import { AdminPostDialog, type AdminPostIntent } from './admin-post-dialog';
@@ -44,10 +50,16 @@ export function PostActions({
   post,
   signedIn,
   canModerate = false,
+  groupTools,
+  withinGroupId,
 }: {
   post: PostView;
   signedIn: boolean;
   canModerate?: boolean;
+  /** What the viewer may do to this post as one who runs the group it is shown in. */
+  groupTools?: GroupPostTools;
+  /** The group whose own page shows this post, if any. */
+  withinGroupId?: string;
 }) {
   const pathname = usePathname();
   const [adminIntent, setAdminIntent] = useState<AdminPostIntent | null>(null);
@@ -75,7 +87,9 @@ export function PostActions({
   );
   const [quoting, setQuoting] = useState(false);
   // Replies stay inside their conversation: only top-level posts are shared onward.
-  const shareable = !post.replyTo;
+  // A private group's post stays with its members: no reposts or quotes.
+  const shareable = !post.replyTo && !post.group?.private;
+  const privateGroup = Boolean(post.group?.private);
   // Staff may take out a caption only where the post keeps its poetry or recording.
   const canRedactText =
     Boolean(post.body) &&
@@ -86,6 +100,38 @@ export function PostActions({
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const signInHref = `/sign-in?next=${encodeURIComponent(`/posts/${post.id}`)}`;
+  // Group tools apply only to a top-level post that is in the group whose page this is.
+  const inGroup =
+    groupTools && !post.replyTo && post.group?.id === groupTools.groupId ? groupTools : null;
+  const pinned = inGroup ? inGroup.pinnedIds.includes(post.id) : false;
+  const [confirmTakeOut, setConfirmTakeOut] = useState(false);
+
+  function onPin() {
+    if (!inGroup) return;
+    startTransition(async () => {
+      const result = await setGroupPinAction(inGroup.groupId, post.id, !pinned);
+      if (!result.ok) {
+        setNotice(result.message);
+        return;
+      }
+      setNotice(pinned ? 'أُلغي تثبيت المنشور.' : 'ثُبّت المنشور في أعلى المجموعة.');
+      router.refresh();
+    });
+  }
+
+  function onTakeOut() {
+    if (!inGroup) return;
+    startTransition(async () => {
+      const result = await takePostOutOfGroupAction(inGroup.groupId, post.id);
+      setConfirmTakeOut(false);
+      if (!result.ok) {
+        setNotice(result.message);
+        return;
+      }
+      announcePostChange({ type: 'removed', postId: post.id });
+      router.refresh();
+    });
+  }
 
   function onLike() {
     if (!optimisticLike.liked) setLikePulse((n) => n + 1);
@@ -126,6 +172,28 @@ export function PostActions({
       }
       setNotice(`كتمت ${post.author.displayName}. ألغِ الكتم من ملفه أو من الإعدادات.`);
       announcePostChange({ type: 'author-hidden', authorId: post.author.userId });
+      router.refresh();
+    });
+  }
+
+  // Muting the group a post sits in, offered wherever the post shows outside that group.
+  const mutableGroup =
+    signedIn && post.group && post.group.id !== (withinGroupId ?? groupTools?.groupId)
+      ? post.group
+      : null;
+
+  function onMuteGroup() {
+    if (!mutableGroup) return;
+    startTransition(async () => {
+      const result = await setGroupMutedAction(mutableGroup.id, true);
+      if (!result.ok) {
+        setNotice(result.message);
+        return;
+      }
+      setNotice(
+        `كتمت مجموعة «${mutableGroup.name}»، فلن تظهر منشوراتها في مجلسك. ألغِ الكتم من صفحتها أو من الإعدادات.`,
+      );
+      announcePostChange({ type: 'group-hidden', groupId: mutableGroup.id });
       router.refresh();
     });
   }
@@ -304,11 +372,34 @@ export function PostActions({
                         اكتم {post.author.displayName}
                       </DropdownMenu.Item>
                     ) : null}
+                    {mutableGroup ? (
+                      <DropdownMenu.Item className={menuItem} onSelect={onMuteGroup}>
+                        اكتم مجموعة «{mutableGroup.name}»
+                      </DropdownMenu.Item>
+                    ) : null}
                     <DropdownMenu.Item className={menuItem} onSelect={() => setReportOpen(true)}>
                       بلّغ عن المنشور
                     </DropdownMenu.Item>
                   </>
                 )}
+                {inGroup ? (
+                  <>
+                    <DropdownMenu.Separator className="my-1 border-t border-line" />
+                    {inGroup.canPin ? (
+                      <DropdownMenu.Item className={menuItem} onSelect={onPin}>
+                        {pinned ? 'ألغِ التثبيت' : 'ثبّت في المجموعة'}
+                      </DropdownMenu.Item>
+                    ) : null}
+                    {inGroup.canTakeOut ? (
+                      <DropdownMenu.Item
+                        className={`${menuItem} text-rubric`}
+                        onSelect={() => setConfirmTakeOut(true)}
+                      >
+                        {privateGroup ? 'احذف من المجموعة' : 'أخرج من المجموعة'}
+                      </DropdownMenu.Item>
+                    ) : null}
+                  </>
+                ) : null}
                 {canModerate ? (
                   <>
                     <DropdownMenu.Separator className="my-1 border-t border-line" />
@@ -431,6 +522,34 @@ export function PostActions({
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
+      {inGroup ? (
+        <Dialog.Root open={confirmTakeOut} onOpenChange={setConfirmTakeOut}>
+          <Dialog.Portal>
+            <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/40" />
+            <Dialog.Content
+              dir="rtl"
+              className="fixed start-1/2 top-1/2 z-50 w-[min(26rem,calc(100vw-2rem))] translate-x-1/2 -translate-y-1/2 rounded-(--radius-sheet) border border-line bg-surface p-5 shadow-xl"
+            >
+              <Dialog.Title className="font-verse text-xl font-bold">
+                {privateGroup ? 'احذف المنشور من المجموعة؟' : 'أخرج المنشور من المجموعة؟'}
+              </Dialog.Title>
+              <Dialog.Description className="mt-2 text-sm text-ink-soft">
+                {privateGroup
+                  ? 'المجموعة خاصة، فيُحذف المنشور ولا يظهر في المجلس. لا يمكن التراجع عن هذا.'
+                  : 'يبقى المنشور في المجلس باسم صاحبه، دون اسم المجموعة.'}
+              </Dialog.Description>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <Button variant="danger" onClick={onTakeOut}>
+                  {privateGroup ? 'احذف' : 'أخرج'}
+                </Button>
+                <Button variant="secondary" onClick={() => setConfirmTakeOut(false)}>
+                  تراجع
+                </Button>
+              </div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
+      ) : null}
     </div>
   );
 }

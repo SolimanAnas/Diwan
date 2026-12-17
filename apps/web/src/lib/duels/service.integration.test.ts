@@ -1332,7 +1332,7 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
       .returning({ id: schema.posts.id });
     const feed = await postsLib.getGroupPosts(id, null, null);
     expect(feed.posts.map((p) => p.id)).toEqual([post!.id]);
-    expect(feed.posts[0]?.group).toEqual({ id, name: input.name });
+    expect(feed.posts[0]?.group).toEqual({ id, name: input.name, private: false });
     expect((await postsLib.getPost(outside!.id, null))?.group).toBeNull();
     expect((await postsLib.getPost(post!.id, null))?.group?.name).toBe(input.name);
 

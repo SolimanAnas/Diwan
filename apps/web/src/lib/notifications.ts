@@ -16,9 +16,10 @@ import {
 import { alias } from 'drizzle-orm/pg-core';
 import { avatarUrlFor } from './avatar';
 import { getDb } from './db';
+import { readableInGroups } from './group-access';
 import type { NotificationReader, NotificationView } from './notification-text';
 
-const { notifications, profiles, posts, blocks, mutes, postReactions } = schema;
+const { notifications, profiles, posts, blocks, mutes, postReactions, groups } = schema;
 
 /** Kinds a mute silences. Duel and system notifications still arrive, so a match never stalls. */
 export const MUTABLE_KINDS = [
@@ -28,6 +29,7 @@ export const MUTABLE_KINDS = [
   'mention',
   'repost',
   'quote',
+  'group_post',
 ] as const satisfies readonly NotificationKind[];
 
 type Db = ReturnType<typeof getDb>;
@@ -41,6 +43,8 @@ export interface NewNotification {
   kind: NotificationKind;
   postId?: string | null;
   duelId?: string | null;
+  /** The group a group_* notification is about. */
+  groupId?: string | null;
   data?: NotificationData | null;
   /**
    * While an unread notification with the same key exists, refresh it instead of adding
@@ -87,6 +91,7 @@ async function insertNotifications(db: Db | Tx, items: readonly NewNotification[
       kind: n.kind,
       postId: n.postId ?? null,
       duelId: n.duelId ?? null,
+      groupId: n.groupId ?? null,
       data: n.data ?? null,
       groupKey: n.groupKey ?? null,
     };
@@ -130,7 +135,7 @@ export async function notify(...items: NewNotification[]): Promise<void> {
 
 /**
  * A notification is visible while what it points at still is: its post not deleted or
- * hidden, no block between the recipient and the actor in either direction, and for social
+ * hidden (nor in a private group the recipient has left), no block between the recipient and the actor in either direction, and for social
  * kinds, an actor the recipient has not muted.
  */
 function visibleTo(userId: string) {
@@ -138,8 +143,16 @@ function visibleTo(userId: string) {
     eq(notifications.recipientId, userId),
     or(
       isNull(notifications.postId),
-      sql`EXISTS (SELECT 1 FROM ${posts} WHERE ${posts.id} = ${notifications.postId}
-        AND ${posts.deletedAt} IS NULL AND ${posts.moderationState} = 'visible')`,
+      sql`EXISTS (SELECT 1 FROM ${posts} AS pointed WHERE pointed.id = ${notifications.postId}
+        AND pointed.deleted_at IS NULL AND pointed.moderation_state = 'visible'
+        AND ${readableInGroups(
+          {
+            groupId: sql.raw('pointed.group_id'),
+            threadRootId: sql.raw('pointed.thread_root_id'),
+            authorId: sql.raw('pointed.author_id'),
+          },
+          userId,
+        )})`,
     ),
     or(
       isNull(notifications.actorId),
@@ -184,6 +197,8 @@ export interface NotificationItem {
   /** like: everyone who likes the post now, the actor included. */
   likeCount: number;
   duelId: string | null;
+  /** The group a group_* notification is about. */
+  group: { id: string; name: string } | null;
   data: NotificationData | null;
 }
 
@@ -218,11 +233,14 @@ export async function listNotifications(userId: string): Promise<NotificationIte
       postBody: posts.body,
       postLines: posts.poetryLines,
       duelId: notifications.duelId,
+      groupId: groups.id,
+      groupName: groups.name,
       data: notifications.data,
     })
     .from(notifications)
     .leftJoin(actor, eq(actor.userId, notifications.actorId))
     .leftJoin(posts, eq(posts.id, notifications.postId))
+    .leftJoin(groups, eq(groups.id, notifications.groupId))
     .where(visibleTo(userId))
     .orderBy(desc(notifications.createdAt))
     .limit(NOTIFICATIONS_PAGE_SIZE);
@@ -257,6 +275,7 @@ export async function listNotifications(userId: string): Promise<NotificationIte
     postExcerpt: excerpt(r.postBody, r.postLines),
     likeCount: r.postId ? (likeCounts.get(r.postId) ?? 0) : 0,
     duelId: r.duelId,
+    group: r.groupId && r.groupName ? { id: r.groupId, name: r.groupName } : null,
     data: r.data,
   }));
 }

@@ -3,6 +3,7 @@ import { index, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizz
 import { users } from './auth';
 import { duels } from './duels';
 import { notificationKind } from './enums';
+import { groups } from './groups';
 import { posts } from './social';
 
 /** Small extras a notification needs to read well, by kind. */
@@ -23,6 +24,8 @@ export interface NotificationData {
     /** redact_post: what was taken out of the post. */
     removed?: ('image' | 'text')[];
   };
+  /** group_post: how many new posts this unread row stands for. */
+  count?: number;
 }
 
 /**
@@ -45,6 +48,8 @@ export const notifications = pgTable(
     kind: notificationKind().notNull(),
     postId: uuid().references(() => posts.id, { onDelete: 'cascade' }),
     duelId: uuid().references(() => duels.id, { onDelete: 'cascade' }),
+    /** group_invite, group_request, group_approved, group_post: the group it is about. */
+    groupId: uuid().references(() => groups.id, { onDelete: 'cascade' }),
     data: jsonb().$type<NotificationData>(),
     groupKey: text(),
     readAt: timestamp({ withTimezone: true }),

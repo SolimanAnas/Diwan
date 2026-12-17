@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { memo, useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { loadMorePosts, newPostsSince, reloadPost, type FeedSourceInput } from '@/app/actions/feed';
 import { onPostChange } from '@/lib/post-changes';
+import type { GroupPostTools } from '@/lib/group-rules';
 import type { PostView } from '@/lib/posts';
 import { PostCard } from './post-card';
 import { PostCardSkeleton } from './post-card-skeleton';
@@ -41,6 +42,8 @@ const FeedItem = memo(function FeedItem(props: {
   signedIn: boolean;
   canModerate: boolean;
   framed: boolean;
+  withinGroupId?: string;
+  groupTools?: GroupPostTools;
 }) {
   return (
     <div className={props.framed ? 'feed-item feed-item-framed' : 'feed-item'}>
@@ -60,6 +63,7 @@ export function FeedList({
   maxNewCount = 20,
   framed = true,
   className = 'mt-3 flex flex-col gap-3 px-3 sm:px-0',
+  groupTools,
 }: {
   source: FeedSourceInput;
   initialPosts: PostView[];
@@ -74,6 +78,8 @@ export function FeedList({
   /** Raised cards (the مجلس) or flat rows (groups, profiles). */
   framed?: boolean;
   className?: string;
+  /** On a group's page, the pin and take-out tools for those who run it. */
+  groupTools?: GroupPostTools;
 }) {
   const router = useRouter();
   const [posts, setPosts] = useState(initialPosts);
@@ -97,6 +103,7 @@ export function FeedList({
   const sentinel = useRef<HTMLDivElement>(null);
   const inFlight = useRef(false);
   const sourceKey = JSON.stringify(source);
+  const hidesMutedGroups = source.type === 'feed' && source.tab !== 'mine';
 
   const loadMore = useCallback(async () => {
     if (!cursor || inFlight.current) return;
@@ -137,6 +144,13 @@ export function FeedList({
   useEffect(
     () =>
       onPostChange((change) => {
+        if (change.type === 'group-hidden') {
+          // A muted group leaves the مجلس tabs only; its own page and profiles keep its posts.
+          if (hidesMutedGroups) {
+            setPosts((current) => current.filter((post) => post.group?.id !== change.groupId));
+          }
+          return;
+        }
         if (change.type === 'author-hidden') {
           setPosts((current) => current.filter((post) => post.author.userId !== change.authorId));
           return;
@@ -157,7 +171,7 @@ export function FeedList({
             // Offline: the next visit shows the change.
           });
       }),
-    [],
+    [hidesMutedGroups],
   );
 
   // Watch for newer posts while the page is open and visible.
@@ -225,6 +239,8 @@ export function FeedList({
             signedIn={signedIn}
             canModerate={canModerate}
             framed={framed}
+            withinGroupId={source.type === 'group' ? source.groupId : undefined}
+            groupTools={groupTools}
           />
         ))}
         {loading ? (

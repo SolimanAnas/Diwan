@@ -30,9 +30,10 @@ import {
   POSTS_PER_HOUR,
   postInputSchema,
 } from '@/lib/post-rules';
+import { postReadableInGroups } from '@/lib/group-access';
 import { isBlockedEitherWay } from '@/lib/posts';
 import { RECORDING_XP, RECORDING_XP_DAILY_LIMIT } from '@/lib/recording-points';
-import { GROUP_ERROR_MESSAGES, groupRole } from '@/lib/groups';
+import { GROUP_ERROR_MESSAGES, groupRole, notifyGroupPost } from '@/lib/groups';
 import { suspendedMessage } from '@/lib/suspension-rules';
 import { activeSuspension } from '@/lib/suspensions';
 import { ACTION_LIMIT_MESSAGE, withinActionLimit } from '@/lib/action-limits';
@@ -168,6 +169,7 @@ export async function publishPost(
           eq(posts.id, input.replyToId),
           isNull(posts.deletedAt),
           eq(posts.moderationState, 'visible'),
+          postReadableInGroups(viewer.user.id),
         ),
       )
       .limit(1);
@@ -339,6 +341,9 @@ export async function publishPost(
           isNull(posts.replyToId),
           isNull(posts.deletedAt),
           eq(posts.moderationState, 'visible'),
+          // A private group's posts stay inside it.
+          sql`NOT EXISTS (SELECT 1 FROM ${schema.groups} AS g
+            WHERE g.id = ${posts.groupId} AND g.visibility = 'private')`,
         ),
       )
       .limit(1);
@@ -402,6 +407,10 @@ export async function publishPost(
     text: values.body ?? null,
     skip: [parentAuthorId, quotedAuthorId].filter((id): id is string => Boolean(id)),
   });
+  if (groupId) {
+    await notifyGroupPost(groupId, created!.id, viewer.user.id);
+    revalidatePath(`/groups/${groupId}`);
+  }
   await syncFramesQuietly(viewer.user.id);
   return { status: 'published', postId: created!.id, xpEarned };
 }

@@ -125,6 +125,22 @@ export const RESULT_FORMS: CountForms = {
   other: 'نتيجة',
 };
 
+export const MEMBER_FORMS: CountForms = {
+  one: 'عضو واحد',
+  two: 'عضوان',
+  few: 'أعضاء',
+  many: 'عضوًا',
+  other: 'عضو',
+};
+
+export const GROUP_FORMS: CountForms = {
+  one: 'مجموعة واحدة',
+  two: 'مجموعتان',
+  few: 'مجموعات',
+  many: 'مجموعة',
+  other: 'مجموعة',
+};
+
 export const REPORT_FORMS: CountForms = {
   one: 'بلاغ واحد',
   two: 'بلاغان',

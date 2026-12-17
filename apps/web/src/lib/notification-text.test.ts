@@ -133,6 +133,57 @@ describe('notification sentences agree in gender', () => {
   });
 });
 
+describe('group notifications', () => {
+  const group = { id: 'g1', name: 'حلقة المتنبي' };
+
+  it('names the group and links to it', () => {
+    expect(text({ kind: 'group_invite', group })).toBe('دعتك ليلى إلى مجموعة «حلقة المتنبي»');
+    expect(text({ kind: 'group_request', group })).toBe(
+      'طلبت ليلى الانضمام إلى مجموعة «حلقة المتنبي»',
+    );
+    expect(text({ kind: 'group_approved', group, actor: null }, 'female')).toBe(
+      'صرتِ عضوة في مجموعة «حلقة المتنبي» — تستطيعين الآن القراءة والنشر فيها',
+    );
+    const request = describeNotification(
+      { ...base, kind: 'group_request', group },
+      { handle: 'me', gender: null },
+    );
+    expect(request?.href).toBe('/groups/g1?tab=members');
+  });
+
+  it('tells of one new post with its opening, and of several with a count', () => {
+    expect(text({ kind: 'group_post', group })).toBe('نشرت ليلى في مجموعة «حلقة المتنبي»: «خاطرة»');
+    const one = describeNotification(
+      { ...base, kind: 'group_post', group },
+      { handle: 'me', gender: null },
+    );
+    expect(one?.href).toBe('/posts/p1');
+    expect(text({ kind: 'group_post', group, data: { count: 2 } })).toBe(
+      'منشوران جديدان في مجموعة «حلقة المتنبي»، آخرها من ليلى',
+    );
+    expect(text({ kind: 'group_post', group, data: { count: 4 } })).toBe(
+      '٤ منشورات جديدة في مجموعة «حلقة المتنبي»، آخرها من ليلى',
+    );
+    expect(text({ kind: 'group_post', group, data: { count: 12 } })).toBe(
+      '١٢ منشورًا جديدًا في مجموعة «حلقة المتنبي»، آخرها من ليلى',
+    );
+    const many = describeNotification(
+      { ...base, kind: 'group_post', group, data: { count: 3 } },
+      { handle: 'me', gender: null },
+    );
+    expect(many?.href).toBe('/groups/g1');
+  });
+
+  it('leaves out a group notification whose group is gone', () => {
+    expect(
+      describeNotification(
+        { ...base, kind: 'group_invite', group: null },
+        { handle: 'me', gender: null },
+      ),
+    ).toBeNull();
+  });
+});
+
 describe('groupNotifications', () => {
   const at = (hoursAgo: number) =>
     new Date(Date.UTC(2026, 11, 16, 12) - hoursAgo * 3_600_000).toISOString();

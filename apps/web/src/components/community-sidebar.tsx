@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { ActiveGroup, SuggestedReader, TrendingPoet, TrendingVerse } from '@/lib/community';
-import { formatInteger } from '@/lib/format';
+import { formatCount, formatInteger, MEMBER_FORMS, POST_FORMS } from '@/lib/format';
 import { Avatar } from './avatar';
+import { GroupMark } from './group-mark';
 import { FollowButton } from './follow-button';
 
-function Panel({
+export function Panel({
   title,
   action,
   children,
@@ -157,20 +158,15 @@ export function CommunitySidebar({
                   href={`/groups/${group.id}`}
                   className="flex items-center gap-3 rounded-2xl px-2 py-2 transition-colors hover:bg-selected/60"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="grid size-9 shrink-0 place-items-center rounded-xl bg-selected font-verse text-lg font-bold text-ink"
-                  >
-                    {[...group.name.trim()][0] ?? '؟'}
-                  </span>
+                  <GroupMark name={group.name} imageUrl={group.iconUrl} size="sm" />
                   <span className="min-w-0 flex-1 leading-tight">
                     <span className="block truncate text-sm font-semibold">
                       <bdi>{group.name}</bdi>
                     </span>
                     <span className="block truncate text-xs text-ink-soft">
-                      {formatInteger(group.memberCount)} عضوًا
+                      {formatCount(group.memberCount, MEMBER_FORMS)}
                       {group.recentPosts > 0
-                        ? ` · ${formatInteger(group.recentPosts)} منشورًا هذا الشهر`
+                        ? ` · ${formatCount(group.recentPosts, POST_FORMS)} هذا الشهر`
                         : ''}
                     </span>
                   </span>

@@ -38,6 +38,8 @@ export interface NotificationView {
   /** Set by groupNotifications: the other readers folded into this row, newest first. */
   others?: { handle: string; displayName: string; avatarUrl: string | null }[];
   duelId: string | null;
+  /** The group a group_* notification is about. */
+  group?: { id: string; name: string } | null;
   data: {
     result?: string;
     achievementKey?: string;
@@ -49,6 +51,7 @@ export interface NotificationView {
       note?: string;
       removed?: ('image' | 'text')[];
     };
+    count?: number;
   } | null;
 }
 
@@ -106,6 +109,16 @@ function andOthers(count: number): string {
   if (count === 1) return ' وآخر';
   if (count === 2) return ' وآخران';
   return ` و${formatInteger(count)} آخرون`;
+}
+
+/** «منشور جديد», «منشوران جديدان», «٣ منشورات جديدة» or «١١ منشورًا جديدًا». */
+function newPosts(count: number): string {
+  if (count <= 1) return 'منشور جديد';
+  if (count === 2) return 'منشوران جديدان';
+  const n = formatInteger(count);
+  const rest = count % 100;
+  if (rest >= 3 && rest <= 10) return `${n} منشورات جديدة`;
+  return `${n} منشورًا جديدًا`;
 }
 
 /** A run of text: plain, the actor's name (bold), or a quote / aside (muted). */
@@ -180,6 +193,72 @@ export function describeNotification(
         href: postHref,
         parts: [{ text: byGender(g, 'اقتبس ', 'اقتبست ') }, who, { text: ' منشورك:' }, ...quote],
       };
+    case 'group_invite':
+      if (!who || !item.group) return null;
+      return {
+        href: `/groups/${item.group.id}`,
+        parts: [
+          { text: byGender(g, 'دعاك ', 'دعتك ') },
+          who,
+          { text: ' إلى مجموعة ' },
+          { text: `«${item.group.name}»`, tone: 'strong' },
+        ],
+      };
+    case 'group_request':
+      if (!who || !item.group) return null;
+      return {
+        href: `/groups/${item.group.id}?tab=members`,
+        parts: [
+          { text: byGender(g, 'طلب ', 'طلبت ') },
+          who,
+          { text: ' الانضمام إلى مجموعة ' },
+          { text: `«${item.group.name}»`, tone: 'strong' },
+        ],
+      };
+    case 'group_approved':
+      if (!item.group) return null;
+      return {
+        href: `/groups/${item.group.id}`,
+        parts: [
+          { text: byGender(reader.gender, 'صرت عضوًا في مجموعة ', 'صرتِ عضوة في مجموعة ') },
+          { text: `«${item.group.name}»`, tone: 'strong' },
+          {
+            text: byGender(
+              reader.gender,
+              ' — تستطيع الآن القراءة والنشر فيها',
+              ' — تستطيعين الآن القراءة والنشر فيها',
+            ),
+            tone: 'soft',
+          },
+        ],
+      };
+    case 'group_post': {
+      if (!who || !item.group) return null;
+      const many = (item.data?.count ?? 1) > 1;
+      if (many) {
+        return {
+          href: `/groups/${item.group.id}`,
+          parts: [
+            { text: `${newPosts(item.data?.count ?? 1)} في مجموعة ` },
+            { text: `«${item.group.name}»`, tone: 'strong' },
+            { text: '، آخرها من ' },
+            who,
+          ],
+        };
+      }
+      if (!postHref) return null;
+      return {
+        href: postHref,
+        parts: [
+          { text: byGender(g, 'نشر ', 'نشرت ') },
+          who,
+          { text: ' في مجموعة ' },
+          { text: `«${item.group.name}»`, tone: 'strong' },
+          { text: ':' },
+          ...quote,
+        ],
+      };
+    }
     case 'follow':
       if (!who || !item.actor) return null;
       return {

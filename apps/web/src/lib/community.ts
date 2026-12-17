@@ -4,6 +4,8 @@ import { sql } from 'drizzle-orm';
 import { avatarUrlFor } from './avatar';
 import { getDb } from './db';
 import { isFrameKey, type FrameKey } from './frames';
+import { readableInGroups } from './group-access';
+import { groupImageUrl } from './group-rules';
 
 const {
   posts,
@@ -89,6 +91,8 @@ export async function getSuggestedReaders(
 export interface ActiveGroup {
   id: string;
   name: string;
+  /** The group's uploaded icon, or null for its lettered mark. */
+  iconUrl: string | null;
   memberCount: number;
   recentPosts: number;
 }
@@ -98,10 +102,11 @@ export async function getActiveGroups(limit = 5): Promise<ActiveGroup[]> {
   const rows = await getDb().execute<{
     id: string;
     name: string;
+    icon_updated_at: Date | string | null;
     member_count: number | string;
     recent_posts: number | string;
   }>(sql`
-    SELECT g.id, g.name,
+    SELECT g.id, g.name, g.icon_updated_at,
       (SELECT count(*) FROM ${groupMembers} AS gm WHERE gm.group_id = g.id) AS member_count,
       (SELECT count(*) FROM ${posts} AS p
         WHERE p.group_id = g.id AND p.reply_to_id IS NULL AND p.deleted_at IS NULL
@@ -114,6 +119,7 @@ export async function getActiveGroups(limit = 5): Promise<ActiveGroup[]> {
   return rows.map((row) => ({
     id: row.id,
     name: row.name,
+    iconUrl: groupImageUrl(row.id, 'icon', row.icon_updated_at),
     memberCount: Number(row.member_count),
     recentPosts: Number(row.recent_posts),
   }));
@@ -126,7 +132,8 @@ const TRENDING_WINDOW_DAYS = 7;
 function openToViewer(viewer: string) {
   return sql`p.deleted_at IS NULL AND p.moderation_state = 'visible' AND p.visibility = 'public'
     AND NOT EXISTS (SELECT 1 FROM ${blocks} AS b WHERE (b.blocker_id = ${viewer} AND b.blocked_id = p.author_id) OR (b.blocker_id = p.author_id AND b.blocked_id = ${viewer}))
-    AND NOT EXISTS (SELECT 1 FROM ${mutes} AS m WHERE m.muter_id = ${viewer} AND m.muted_id = p.author_id)`;
+    AND NOT EXISTS (SELECT 1 FROM ${mutes} AS m WHERE m.muter_id = ${viewer} AND m.muted_id = p.author_id)
+    AND ${readableInGroups({ groupId: sql`p.group_id`, threadRootId: sql`p.thread_root_id`, authorId: sql`p.author_id` }, viewer || null)}`;
 }
 
 export interface TrendingVerse {

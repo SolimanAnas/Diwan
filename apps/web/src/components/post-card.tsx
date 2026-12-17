@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { formatRelativeTime } from '@/lib/format';
+import type { GroupPostTools } from '@/lib/group-rules';
 import type { PostView } from '@/lib/posts';
 import { Avatar } from './avatar';
 import { AvatarFrame } from './avatar-frame';
@@ -32,6 +33,10 @@ interface PostCardProps {
   linkToPost?: boolean;
   /** Raised, rounded card (the مجلس feed) instead of a flat row. */
   framed?: boolean;
+  /** The group whose page this is: its own «في …» badge would only repeat the page. */
+  withinGroupId?: string;
+  /** Pin and take-out tools for those who run that group. */
+  groupTools?: GroupPostTools;
 }
 
 export function PostCard({
@@ -40,6 +45,8 @@ export function PostCard({
   canModerate = false,
   linkToPost = true,
   framed = false,
+  withinGroupId,
+  groupTools,
 }: PostCardProps) {
   const createdAt = new Date(post.createdAt);
   const time = (
@@ -122,7 +129,7 @@ export function PostCard({
                 ? 'إلقاء من نظمه'
                 : KIND_LABELS[post.kind]}
             </span>
-            {post.group ? (
+            {post.group && post.group.id !== withinGroupId ? (
               <Link
                 href={`/groups/${post.group.id}`}
                 className="inline-block rounded-full border border-line/70 bg-paper/75 px-2.5 py-0.5 text-xs wrap-anywhere text-ink-soft transition-colors hover:border-ink-soft hover:text-ink"
@@ -205,7 +212,13 @@ export function PostCard({
           </PostCollapse>
         </div>
 
-        <PostActions post={post} signedIn={signedIn} canModerate={canModerate} />
+        <PostActions
+          post={post}
+          signedIn={signedIn}
+          canModerate={canModerate}
+          groupTools={groupTools}
+          withinGroupId={withinGroupId}
+        />
       </div>
     </article>
   );

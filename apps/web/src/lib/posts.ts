@@ -7,6 +7,8 @@ import { isFrameKey, type FrameKey } from './frames';
 import { and, asc, count, desc, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { columns, sharesPublicly } from './audio-access';
+import { postReadableInGroups } from './group-access';
+import { GROUP_PINS_MAX } from './group-rules';
 import { attachGroups } from './groups';
 import { attachPolls } from './polls';
 import type { PollView } from './poll-rules';
@@ -26,7 +28,9 @@ const {
   follows,
   blocks,
   mutes,
+  groupMutes,
   reposts,
+  groupPins,
 } = schema;
 
 const parent = alias(posts, 'parent_post');
@@ -119,7 +123,7 @@ export interface PostView {
   /** A poll the author attached; its counts are withheld until the viewer may see them. */
   poll: PollView | null;
   /** The group it was published into, if any. */
-  group: { id: string; name: string } | null;
+  group: { id: string; name: string; private: boolean } | null;
   replyCount: number;
   repostCount: number;
   /**
@@ -134,7 +138,11 @@ export interface PostView {
 
 /** Not deleted, not hidden by moderation, and no block between author and viewer. */
 function visibleTo(viewerId: string | null): SQL {
-  const base = and(isNull(posts.deletedAt), eq(posts.moderationState, 'visible'))!;
+  const base = and(
+    isNull(posts.deletedAt),
+    eq(posts.moderationState, 'visible'),
+    postReadableInGroups(viewerId),
+  )!;
   if (!viewerId) return base;
   return and(
     base,
@@ -146,6 +154,16 @@ function visibleTo(viewerId: string | null): SQL {
 function notMutedBy(viewerId: string | null): SQL | undefined {
   if (!viewerId) return undefined;
   return sql`NOT EXISTS (SELECT 1 FROM ${mutes} WHERE ${mutes.muterId} = ${viewerId} AND ${mutes.mutedId} = ${posts.authorId})`;
+}
+
+/**
+ * Leaves out posts in groups the viewer muted. مجلس tabs only: the group's own page still
+ * shows them. The column is qualified because it is read inside a subquery.
+ */
+function notInMutedGroup(viewerId: string | null): SQL | undefined {
+  if (!viewerId) return undefined;
+  return sql`NOT EXISTS (SELECT 1 FROM ${groupMutes} AS muted_group
+    WHERE muted_group.user_id = ${viewerId} AND muted_group.group_id = ${sql.raw('"posts"."group_id"')})`;
 }
 
 /**
@@ -597,6 +615,7 @@ function sourceConditions(source: FeedSource, viewerId: string | null): (SQL | u
       topLevel,
       byOrRepostedBy(actors),
       source.type === 'feed' ? notMutedBy(viewerId) : undefined,
+      source.type === 'feed' ? notInMutedGroup(viewerId) : undefined,
     ];
   }
   switch (source.type) {
@@ -613,12 +632,17 @@ function sourceConditions(source: FeedSource, viewerId: string | null): (SQL | u
       ];
     case 'feed':
       if (source.tab === 'recordings') {
-        return [topLevel, eq(posts.kind, 'recitation'), notMutedBy(viewerId)];
+        return [
+          topLevel,
+          eq(posts.kind, 'recitation'),
+          notMutedBy(viewerId),
+          notInMutedGroup(viewerId),
+        ];
       }
       if (source.tab === 'mine' && viewerId) {
         return [topLevel, eq(posts.authorId, viewerId)];
       }
-      return [topLevel, notMutedBy(viewerId)];
+      return [topLevel, notMutedBy(viewerId), notInMutedGroup(viewerId)];
   }
 }
 
@@ -696,6 +720,31 @@ export function getPoemRecordings(poemId: string, viewerId: string | null) {
 /** A group's top-level posts, most recent first. */
 export function getGroupPosts(groupId: string, viewerId: string | null, cursor: FeedCursor | null) {
   return getSourcePage({ type: 'group', groupId }, viewerId, cursor);
+}
+
+/** The posts pinned at the top of a group that the viewer may see, the latest pin first. */
+export async function getPinnedGroupPosts(
+  groupId: string,
+  viewerId: string | null,
+): Promise<PostView[]> {
+  const pinnedAt = sql`(SELECT ${groupPins.pinnedAt} FROM ${groupPins}
+    WHERE ${groupPins.groupId} = ${groupId} AND ${groupPins.postId} = ${posts.id})`;
+  const rows = await postSelect(viewerId)
+    .where(
+      and(
+        visibleTo(viewerId),
+        isNull(posts.replyToId),
+        eq(posts.groupId, groupId),
+        sql`${pinnedAt} IS NOT NULL`,
+        notMutedBy(viewerId),
+      ),
+    )
+    .orderBy(desc(pinnedAt))
+    .limit(GROUP_PINS_MAX);
+  return decorate(
+    rows.map((row) => toView(row, viewerId)),
+    viewerId,
+  );
 }
 
 /**
