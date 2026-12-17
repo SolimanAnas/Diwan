@@ -20,16 +20,26 @@ import {
   guestRecitation,
   GUEST_RULES,
 } from '@/lib/duels/guest-practice';
-import { BOT_NOTE, botProfile, MODE_LABELS, REASON_LABELS } from '@/lib/duels/shared';
+import { ShareButton } from '@/components/share-button';
+import {
+  BOT_NOTE,
+  botProfile,
+  MODE_LABELS,
+  REASON_LABELS,
+  VERDICT_LABELS,
+} from '@/lib/duels/shared';
 import { formatInteger } from '@/lib/format';
 import { AnswerVerse, latestCountedVerse } from '../[id]/answer-verse';
 import { TurnBar, type TurnBarView } from '../[id]/turn-bar';
+import { summarizeTrial, type LostAttempts } from './guest-summary';
 
 const COMPLETED = 'diwan:guest-duel-completed:v1';
 const EXAMPLE_VERSE = 'قفا نبك من ذكرى حبيب ومنزل * بسقط اللوى بين الدخول فحومل';
 /** The trial's opponent plays at the middle level, under that level's name. */
 const BOT_LEVEL = 'medium';
 const BOT_NAME = botProfile(BOT_LEVEL).name;
+const ZWJ = '\u200D';
+const COUNTED = new Set(['valid', 'accepted_unverified']);
 
 function trialComplete() {
   try {
@@ -59,43 +69,92 @@ export function GuestDuel({ continueHref }: { continueHref: string }) {
     return (
       <section className="manuscript-frame space-y-4 p-4 sm:p-6" aria-label="تجربة السجال">
         <h2 className="font-brand text-xl font-bold">
-          {completed ? 'أكملت تجربتك المجانية' : 'سجال كامل ضد خصم افتراضي'}
+          {completed ? 'أكملت تجربتك المجانية' : 'ساجِل بالشعر: آخر حرف يصير أول حرف'}
         </h2>
-        <p className="text-sm leading-relaxed text-ink-soft">
-          {completed
-            ? 'سجّل دخولك لتواصل السجال مجانًا، مع خصم افتراضي أو مع أصدقائك.'
-            : 'ابدأ بأي بيت، ثم أجب ببيت يبدأ بآخر حرف من بيت خصمك. لا حساب ولا ميكروفون للتجربة.'}
-        </p>
-        <div className="flex flex-wrap gap-2">
+        {completed ? (
+          <p className="text-sm leading-relaxed text-ink-soft">
+            سجّل دخولك لتواصل السجال مجانًا، مع خصم افتراضي أو مع أصدقائك.
+          </p>
+        ) : (
+          <>
+            <RuleExample />
+            <ul className="flex flex-wrap gap-2 text-sm" aria-label="قواعد التجربة">
+              <li className="rounded-full bg-paper px-3 py-1">
+                {formatInteger(GUEST_RULES.maxTurns)} دورًا
+              </li>
+              <li className="rounded-full bg-paper px-3 py-1">
+                {formatInteger(GUEST_RULES.turnSeconds)} ثانية للبيت
+              </li>
+              <li className="rounded-full bg-paper px-3 py-1">
+                {formatInteger(GUEST_RULES.strikesToLose)} محاولات
+              </li>
+            </ul>
+          </>
+        )}
+        <div className="space-y-2">
           {completed ? null : (
-            <Button
-              disabled={completed === null}
-              onClick={() =>
-                setGame(
-                  startDuel({
-                    rules: GUEST_RULES,
-                    players: ['human', 'library_bot'],
-                    firstSeat: 0,
-                    at: new Date(),
-                  }).state,
-                )
-              }
-            >
-              جرّب سجالًا واحدًا
-            </Button>
+            <>
+              <Button
+                disabled={completed === null}
+                className="min-h-12 w-full"
+                onClick={() =>
+                  setGame(
+                    startDuel({
+                      rules: GUEST_RULES,
+                      players: ['human', 'library_bot'],
+                      firstSeat: 0,
+                      at: new Date(),
+                    }).state,
+                  )
+                }
+              >
+                ابدأ سجالًا تجريبيًا
+              </Button>
+              <p className="text-center text-xs text-ink-soft">
+                دون حساب ولا ميكروفون، ضد {BOT_NAME}.
+              </p>
+            </>
           )}
-          <ButtonLink href={continueHref} variant={completed ? 'primary' : 'secondary'}>
+          <ButtonLink
+            href={continueHref}
+            variant={completed ? 'primary' : 'secondary'}
+            className="w-full"
+          >
             سجّل الدخول والعب مجانًا
           </ButtonLink>
-          <ButtonLink href="/saved?tab=duel" variant="quiet">
-            أبيات السجال المحفوظة
-          </ButtonLink>
         </div>
+        <ButtonLink href="/saved?tab=duel" variant="quiet">
+          أبيات السجال المحفوظة
+        </ButtonLink>
       </section>
     );
   }
 
   return <GuestRoom game={game} setGame={setGame} continueHref={continueHref} />;
+}
+
+/** The last-letter rule shown on a real pair of verses before the trial starts. */
+function RuleExample() {
+  const mark = 'rounded-sm bg-danger/15 text-danger';
+  return (
+    <figure
+      className="rounded-(--radius-control) border border-line bg-paper px-3 py-2.5"
+      aria-label="مثال على السجال بآخر حرف"
+    >
+      <p className="text-xs text-ink-soft">خصمك ينشد:</p>
+      <p className="font-verse text-xl leading-loose">
+        …بَيْنَ الدَّخولِ فَحَوْمَ{ZWJ}
+        <mark className={mark}>{ZWJ}لِ</mark>
+      </p>
+      <p className="text-sm font-medium text-gilt">
+        <span aria-hidden="true">↓ </span>تبدأ أنت بحرف «ل»
+      </p>
+      <p className="font-verse text-xl leading-loose">
+        <mark className={mark}>لَ{ZWJ}</mark>
+        {ZWJ}مّا رَأَيْتُ القَوْمَ أَقْبَلَ جَمْعُهُمْ…
+      </p>
+    </figure>
+  );
 }
 
 function GuestRoom({
@@ -349,27 +408,12 @@ function GuestRoom({
                 variant="quiet"
                 onClick={() => run({ type: 'pass', seat: 0, at: new Date() })}
               >
-                تخطَّ الدور
+                تخطَّ الدور (يُحتسب خطأ)
               </Button>
             ) : null}
           </div>
         ) : (
-          <div className="space-y-3">
-            <p role="status" className="font-verse text-2xl font-bold">
-              {game.result?.winner === 0
-                ? 'فزت بالسجال!'
-                : game.result?.winner === 1
-                  ? 'فاز خصمك هذه المرّة'
-                  : 'انتهى السجال بالتعادل'}
-            </p>
-            <p className="text-sm text-ink-soft">سجّل دخولك لتلعب المزيد مجانًا.</p>
-            <div className="flex flex-wrap gap-2">
-              <ButtonLink href={continueHref}>سجّل الدخول والعب مجانًا</ButtonLink>
-              <ButtonLink href="/saved?tab=duel" variant="quiet">
-                أبيات السجال المحفوظة
-              </ButtonLink>
-            </div>
-          </div>
+          <TrialResult game={game} continueHref={continueHref} />
         )}
         {error ? (
           <p role="alert" className="mt-3 text-sm text-danger">
@@ -377,23 +421,59 @@ function GuestRoom({
           </p>
         ) : null}
       </section>
-      {game.history.some((entry) => entry.verse) ? (
+      {game.history.length > 0 ? (
         <section aria-label="أبيات السجال" className="mt-6">
-          <ol className="space-y-2">
-            {[...game.history].reverse().map(({ verse, number, seat, points, reason }) => {
-              if (!verse) return null;
-              const favorite = guestCorpusVerse(verse.verseId);
+          {active ? null : (
+            <>
+              <h2 className="font-verse text-xl font-bold">أبيات مرّت بك في هذا السجال</h2>
+              <p className="mt-0.5 text-sm text-ink-soft">
+                احفظ ما أعجبك لتستعمله في سجالك القادم.
+              </p>
+            </>
+          )}
+          <ol className="mt-3 space-y-2">
+            {[...game.history].reverse().map(({ verse, number, seat, points, reason, verdict }) => {
+              const counted = COUNTED.has(verdict);
+              const favorite = verse ? guestCorpusVerse(verse.verseId) : null;
+              const failure = reason
+                ? REASON_LABELS[reason]
+                : verdict === 'passed'
+                  ? seat === 0
+                    ? 'تخطّيت الدور'
+                    : 'تخطّى الدور'
+                  : VERDICT_LABELS[verdict];
               return (
-                <li key={number} className="rounded-lg border border-line bg-surface p-3">
-                  <p className="text-sm text-ink-soft">
-                    {seat === 0 ? 'بيتك' : 'بيت خصمك'} ·{' '}
-                    {points
-                      ? `+${formatInteger(points)}`
-                      : reason
-                        ? REASON_LABELS[reason]
-                        : 'دون نقاط'}
+                <li
+                  key={number}
+                  data-testid="guest-turn"
+                  className={`rounded-lg border bg-surface p-3 ${
+                    counted ? 'border-line' : 'border-danger/40'
+                  }`}
+                >
+                  <p className="text-sm">
+                    <span className="text-ink-soft">
+                      {verse
+                        ? seat === 0
+                          ? 'بيتك'
+                          : 'بيت خصمك'
+                        : seat === 0
+                          ? 'دورك'
+                          : `دور ${BOT_NAME}`}
+                    </span>
+                    {' · '}
+                    {counted ? (
+                      <span className="font-semibold text-success">
+                        {points ? `+${formatInteger(points)}` : 'مقبول'}
+                      </span>
+                    ) : (
+                      <span className="font-semibold text-danger">
+                        {failure} · {seat === 0 ? 'خسرت محاولة' : 'خسر محاولة'}
+                      </span>
+                    )}
                   </p>
-                  <Verse sadr={verse.sadr} ajuz={verse.ajuz} className="verse-compact" />
+                  {verse ? (
+                    <Verse sadr={verse.sadr} ajuz={verse.ajuz} className="verse-compact" />
+                  ) : null}
                   {favorite ? (
                     <div className="flex items-center gap-2 text-sm">
                       <Link
@@ -411,6 +491,101 @@ function GuestRoom({
           </ol>
         </section>
       ) : null}
+    </div>
+  );
+}
+
+function times(count: number): string {
+  if (count === 1) return 'مرّة';
+  if (count === 2) return 'مرّتين';
+  return `${formatInteger(count)} ${count <= 10 ? 'مرّات' : 'مرّة'}`;
+}
+
+/** Where the player's attempts went, as one sentence; null when none were lost. */
+function lostSentence(lost: LostAttempts): string | null {
+  const parts = [
+    lost.wrongLetter ? `بدأت بحرف خاطئ ${times(lost.wrongLetter)}` : null,
+    lost.repeated ? `كرّرت بيتًا سبق إنشاده ${times(lost.repeated)}` : null,
+    lost.passed ? `تخطّيت الدور ${times(lost.passed)}` : null,
+    lost.timedOut ? `انتهى وقتك ${times(lost.timedOut)}` : null,
+  ].filter((part): part is string => part !== null);
+  return parts.length ? `${parts.join('، و')}.` : null;
+}
+
+/** The trial's end: who won and why, a few figures, and what to do next. */
+function TrialResult({ game, continueHref }: { game: DuelState; continueHref: string }) {
+  const result = game.result;
+  const summary = summarizeTrial(game.history, 0);
+  const lost = lostSentence(summary.lost);
+  const mine = game.players[0].score;
+  const theirs = game.players[1].score;
+  const reason =
+    result?.reason === 'strikes'
+      ? result.winner === 1
+        ? `فاز ${BOT_NAME} لأن محاولاتك الثلاث نفدت.`
+        : `فزت لأن محاولات ${BOT_NAME} الثلاث نفدت.`
+      : result?.winner === null
+        ? 'اكتملت الأدوار وتساويتما في النقاط.'
+        : `اكتملت الأدوار، والفوز لصاحب النقاط الأعلى: ${formatInteger(mine)} مقابل ${formatInteger(theirs)}.`;
+  const stats = [
+    { label: 'بيت مقبول', value: formatInteger(summary.accepted) },
+    { label: 'أطول سلسلة', value: formatInteger(summary.longestChain) },
+    {
+      label: 'متوسط ردّك',
+      value: summary.averageSeconds == null ? '—' : `${formatInteger(summary.averageSeconds)} ث`,
+    },
+  ];
+
+  return (
+    <div className="space-y-4" data-testid="guest-result">
+      <div>
+        <p role="status" className="font-verse text-2xl font-bold">
+          {result?.winner === 0
+            ? 'فزت بالسجال!'
+            : result?.winner === 1
+              ? 'فاز خصمك هذه المرّة'
+              : 'انتهى السجال بالتعادل'}
+        </p>
+        <p
+          className={`mt-1 text-sm font-medium ${
+            result?.winner === 1 ? 'text-danger' : 'text-ink-soft'
+          }`}
+        >
+          {reason}
+        </p>
+      </div>
+      <dl className="grid grid-cols-3 gap-2 border-y border-line py-3 text-center">
+        {stats.map((stat) => (
+          <div key={stat.label} className="flex flex-col-reverse">
+            <dt className="text-xs text-ink-soft">{stat.label}</dt>
+            <dd className="font-verse text-2xl font-bold tabular-nums">{stat.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {lost ? (
+        <div className="rounded-(--radius-control) bg-paper px-3 py-2.5">
+          <p className="font-medium">أين ذهبت المحاولات؟</p>
+          <p className="mt-0.5 text-sm leading-relaxed text-ink-soft">{lost}</p>
+        </div>
+      ) : null}
+      <div className="space-y-2">
+        <ButtonLink href={continueHref} className="min-h-12 w-full">
+          سجّل الدخول والعب مجانًا
+        </ButtonLink>
+        <div className="flex flex-wrap items-center gap-2">
+          <ShareButton
+            title="نتيجة سجال شعري"
+            text={`ساجلتُ ${BOT_NAME} في ديوان: ${formatInteger(mine)} مقابل ${formatInteger(theirs)}. جرّب أنت.`}
+            path="/duels"
+          />
+          <ButtonLink href="/saved?tab=duel" variant="quiet">
+            أبيات السجال المحفوظة
+          </ButtonLink>
+        </div>
+        <p className="text-sm text-ink-soft">
+          مع الحساب: سجالات بلا حدّ، ومنافسة مصنّفة، وتحدّي الأصدقاء.
+        </p>
+      </div>
     </div>
   );
 }

@@ -15,7 +15,7 @@ test('a visitor completes a duel and keeps a public verse in the device-only fav
     'href',
     '/sign-in?next=%2Fduels',
   );
-  await page.getByRole('button', { name: 'جرّب سجالًا واحدًا' }).click();
+  await page.getByRole('button', { name: 'ابدأ سجالًا تجريبيًا' }).click();
   await page.getByRole('button', { name: 'استعمل بيتًا للبدء' }).click();
   await page.getByRole('button', { name: 'تحقّق من البيت' }).click();
   await expect(page.getByText('البيت موثّق في المكتبة.')).toBeVisible();
@@ -33,6 +33,8 @@ test('a visitor completes a duel and keeps a public verse in the device-only fav
 
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'تخطَّ الدور' }).click();
   await expect(page.getByText('فاز خصمك هذه المرّة')).toBeVisible();
+  await expect(page.getByText('فاز المُساجِل لأن محاولاتك الثلاث نفدت.')).toBeVisible();
+  await expect(page.getByText('تخطّيت الدور ٣ مرّات.')).toBeVisible();
   await page.getByRole('link', { name: 'أبيات السجال المحفوظة' }).click();
   await expect(page.getByRole('button', { name: /أبيات السجال \(/u })).toHaveAttribute(
     'aria-pressed',
