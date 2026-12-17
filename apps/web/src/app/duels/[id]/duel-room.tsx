@@ -12,9 +12,7 @@ import {
   submitVerseTextAction,
 } from '@/app/actions/duels';
 import { grantRecordingConsent } from '@/app/actions/voice';
-import { Avatar } from '@/components/avatar';
 import { BotLevelDot } from '@/components/bot-level';
-import Image from 'next/image';
 import { progressToNextRank } from '@workspace/duel-engine';
 import { RankBadge } from '@/components/rank-badge';
 import { ShareButton } from '@/components/share-button';
@@ -22,7 +20,6 @@ import { Button, ButtonLink } from '@/components/ui/button';
 import { LibraryTextOffer } from '@/components/library-text-offer';
 import { Verse } from '@/components/verse';
 import { formatInteger, formatRelativeTime } from '@/lib/format';
-import { RECOGNITION_SECONDS } from '@workspace/duel-engine';
 import { AUDIO_RETENTION_DAYS } from '@workspace/recognition/policy';
 import {
   BOT_NOTE,
@@ -39,8 +36,9 @@ import { VoiceTurn } from './voice-turn';
 import { ThumbDock } from '@/components/thumb-dock';
 import { TASMEE_MODEL_MB } from '@/lib/tasmee/config';
 import { useDictation, type Dictation, type DictationChoice } from '@/lib/tasmee/use-dictation';
-import { useHydrated } from '@/lib/use-hydrated';
-import { useDuel, useRemaining } from './use-duel';
+import { useDuel } from './use-duel';
+import { AnswerVerse, latestCountedVerse } from './answer-verse';
+import { TurnBar } from './turn-bar';
 import { useDuelSounds } from './use-duel-sounds';
 import { DuelSoundToggle } from '@/components/duel-sound-toggle';
 
@@ -154,88 +152,6 @@ function Panel({ children, tone }: { children: React.ReactNode; tone?: 'turn' })
   );
 }
 
-/**
- * Who is playing, the score, and the clock, in one bar that stays in view
- * while the player records or types. The clock is the required letter inside
- * a ring that runs down with the time, shifting from green through gold to
- * red; a line along the bar's edge runs down with it.
- */
-function TurnBar({ view, offset }: { view: DuelView; offset: number }) {
-  const turn = view.status === 'active' ? view.turn : null;
-  const acting = turn ? (turn.phase === 'reviewing' ? 1 - turn.seat : turn.seat) : null;
-  return (
-    <div
-      className={`${turn ? 'turn-bar sticky z-30 mb-9 mt-12' : 'relative mt-3'} rounded-(--radius-sheet) border border-line bg-surface/95 backdrop-blur-md`}
-    >
-      <div
-        className="grid grid-cols-[minmax(0,1fr)_7.5rem_minmax(0,1fr)] items-center gap-3 px-3 pt-2.5 pb-3 sm:px-4"
-        aria-label="النتيجة"
-      >
-        <PlayerScore view={view} seat={view.viewerSeat} acting={acting} />
-        {turn ? (
-          <TurnClock turn={turn} view={view} offset={offset} />
-        ) : (
-          <span aria-hidden="true" className="h-10 w-px bg-line" />
-        )}
-        <PlayerScore view={view} seat={(1 - view.viewerSeat) as 0 | 1} acting={acting} />
-      </div>
-    </div>
-  );
-}
-
-function PlayerScore({
-  view,
-  seat,
-  acting,
-}: {
-  view: DuelView;
-  seat: 0 | 1;
-  acting: number | null;
-}) {
-  const player = view.players[seat];
-  const mine = seat === view.viewerSeat;
-  const end = mine ? '' : 'justify-end';
-  return (
-    <div data-testid={mine ? 'my-score' : 'their-score'} className="min-w-0">
-      <p
-        className={`flex items-center gap-1.5 text-sm ${end} ${
-          acting === seat ? 'font-semibold text-ink' : 'text-ink-soft'
-        }`}
-      >
-        {player?.kind === 'library_bot' ? (
-          <BotLevelDot level={player.botLevel} />
-        ) : player ? (
-          <Avatar
-            displayName={player.name}
-            avatarUrl={player.avatarUrl}
-            sizeClass="size-6 text-xs"
-          />
-        ) : null}
-        <span className="truncate">{mine ? 'أنت' : (player?.name ?? 'بانتظار صديقك')}</span>
-      </p>
-      <p className={`flex items-center gap-2 ${end}`}>
-        <span className="font-verse text-2xl leading-tight font-bold tabular-nums">
-          {formatInteger(player?.score ?? 0)}
-        </span>
-        <span
-          className="flex gap-1"
-          aria-label={`الأخطاء: ${formatInteger(player?.strikes ?? 0)} من ${formatInteger(view.rules.strikesToLose)}`}
-        >
-          {Array.from({ length: view.rules.strikesToLose }, (_, index) => (
-            <span
-              key={index}
-              aria-hidden="true"
-              className={`size-2 rounded-full border ${
-                index < (player?.strikes ?? 0) ? 'border-danger bg-danger' : 'border-line'
-              }`}
-            />
-          ))}
-        </span>
-      </p>
-    </div>
-  );
-}
-
 function LobbyPanel({
   view,
   inviteUrl,
@@ -297,135 +213,6 @@ function LobbyPanel({
   );
 }
 
-/** Seconds the current phase lasted when it began (for the dial's full circle). */
-function phaseSeconds(turn: CurrentTurnView, view: DuelView): number {
-  if (turn.phase === 'reciting') return view.rules.turnSeconds;
-  if (turn.phase === 'recognizing') return RECOGNITION_SECONDS;
-  return view.rules.reviewSeconds;
-}
-
-/** Green with time to spare, gold at half time, red as it runs out. */
-function clockColor(fraction: number): string {
-  if (fraction >= 0.5) {
-    const green = Math.round((fraction - 0.5) * 200);
-    return `color-mix(in oklab, var(--color-success) ${green}%, var(--color-gilt))`;
-  }
-  const gold = Math.round(fraction * 200);
-  return `color-mix(in oklab, var(--color-gilt) ${gold}%, var(--color-danger))`;
-}
-
-function TurnClock({
-  turn,
-  view,
-  offset,
-}: {
-  turn: CurrentTurnView;
-  view: DuelView;
-  offset: number;
-}) {
-  const total = phaseSeconds(turn, view) * 1000;
-  // The server's clock and the browser's differ: until hydrated, show a full
-  // clock, so both render the same markup.
-  const hydrated = useHydrated();
-  const live = useRemaining(turn.deadline, offset) ?? 0;
-  const remaining = hydrated ? live : total;
-  const seconds = Math.max(0, Math.ceil(remaining / 1000));
-  const fraction = Math.max(0, Math.min(1, remaining / total));
-  const color = clockColor(fraction);
-  const urgent = seconds <= 10;
-  const mm = Math.floor(seconds / 60);
-  const ss = seconds % 60;
-  const digital = `${formatInteger(mm)}:${ss < 10 ? '٠' : ''}${formatInteger(ss)}`;
-  // The watch art is 720x737; its dial is centred at (361, 392) with a radius of 190. The run-down
-  // arc rides the gilt bezel just outside the dial.
-  const arcRadius = 203;
-  const circumference = 2 * Math.PI * arcRadius;
-
-  return (
-    <>
-      <div className="relative h-12">
-        {/* The antique watch floats over the bar: its crown above, its dial hanging below. */}
-        <div
-          className={`absolute left-1/2 -top-10 z-10 w-32 -translate-x-1/2 sm:w-36 ${
-            urgent
-              ? 'animate-[clock-urgent_1s_ease-in-out_infinite] motion-reduce:animate-none'
-              : ''
-          }`}
-          style={{ aspectRatio: '720 / 737' }}
-          data-testid="turn-clock"
-        >
-          <Image
-            src="/brand/duel/clock.webp"
-            alt=""
-            width={720}
-            height={737}
-            sizes="144px"
-            priority
-            className="absolute inset-0 size-full drop-shadow-[0_8px_10px_rgb(0_0_0/0.3)]"
-          />
-          <svg viewBox="0 0 720 737" className="absolute inset-0 size-full" aria-hidden="true">
-            <g transform="rotate(-90 361 392)">
-              <circle
-                cx="361"
-                cy="392"
-                r={arcRadius}
-                fill="none"
-                strokeWidth="13"
-                stroke="rgb(60 40 10 / 0.28)"
-              />
-              <circle
-                cx="361"
-                cy="392"
-                r={arcRadius}
-                fill="none"
-                strokeWidth="13"
-                strokeLinecap="round"
-                stroke={color}
-                strokeDasharray={circumference}
-                strokeDashoffset={circumference * (1 - fraction)}
-                className="transition-[stroke-dashoffset,stroke] duration-300 ease-linear motion-reduce:transition-none"
-              />
-            </g>
-          </svg>
-          <span
-            aria-hidden="true"
-            className="absolute inset-x-0 flex flex-col items-center justify-center gap-0.5 leading-none"
-            style={{ top: '30%', height: '48%' }}
-          >
-            <span
-              className={`font-verse font-bold text-[#4a2a14] ${
-                turn.requiredLetter ? 'text-3xl sm:text-4xl' : 'text-xl'
-              }`}
-            >
-              {turn.requiredLetter ?? 'حرّ'}
-            </span>
-            <span
-              className={`rounded-md px-1.5 py-0.5 font-mono text-xs font-bold tabular-nums sm:text-sm ${
-                urgent ? 'bg-rubric text-paper' : 'bg-[#2b1d10] text-[#f3dfa8]'
-              }`}
-              dir="ltr"
-              data-testid="countdown"
-              aria-label={`الوقت المتبقي ${formatInteger(seconds)} ثانية`}
-            >
-              {seconds > 0 ? digital : '٠:٠٠'}
-            </span>
-          </span>
-        </div>
-      </div>
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
-      >
-        <span className="absolute inset-x-0 bottom-0 h-2 bg-line/60" />
-        <span
-          className="absolute start-0 bottom-0 h-2 transition-[width,background-color] duration-300 ease-linear motion-reduce:transition-none"
-          style={{ width: `${fraction * 100}%`, backgroundColor: color }}
-        />
-      </span>
-    </>
-  );
-}
-
 function ActiveTurn({
   view,
   turn,
@@ -441,6 +228,8 @@ function ActiveTurn({
 }) {
   const mine = turn.seat === view.viewerSeat;
   const opponentName = view.players[(1 - view.viewerSeat) as 0 | 1]?.name ?? 'خصمك';
+  // In a last-letter duel, the verse being answered stays above the input while the player works.
+  const answering = view.mode === 'last_letter' ? latestCountedVerse(view.history) : null;
 
   let status: string;
   if (turn.phase === 'reviewing') {
@@ -479,6 +268,25 @@ function ActiveTurn({
         </span>
         {' · '}الدور {formatInteger(turn.number)} من {formatInteger(view.rules.maxTurns)}
       </p>
+
+      {mine &&
+      answering?.verse &&
+      turn.requiredLetter &&
+      (turn.phase === 'reciting' || turn.phase === 'confirming') ? (
+        <div className="mt-3">
+          <AnswerVerse
+            sadr={answering.verse.sadr}
+            ajuz={answering.verse.ajuz}
+            letter={turn.requiredLetter}
+            label={
+              answering.seat === view.viewerSeat
+                ? 'أكمل من آخر بيت في السلسلة'
+                : `أجِب على بيت ${opponentName}`
+            }
+            footer={answering.verse.corpus?.poetName ?? null}
+          />
+        </div>
+      ) : null}
 
       {mine && turn.phase === 'reciting' ? (
         <RecitePanel view={view} turn={turn} run={run} pending={pending} listening={listening} />
@@ -865,11 +673,12 @@ function ConfirmPanel({
       <ThumbDock>
         <div className="flex flex-wrap gap-3">
           <Button
+            variant={verse?.problem ? 'danger' : 'primary'}
             disabled={pending || empty}
             onClick={() => run(() => confirmVerseAction(view.id, turn.number))}
             className="min-h-12 flex-1 sm:flex-none"
           >
-            {verse?.problem ? 'أرسله رغم ذلك' : 'أرسله إلى خصمك'}
+            {verse?.problem ? 'أرسله رغم ذلك · تخسر محاولة' : 'أرسله إلى خصمك'}
           </Button>
           <Button
             variant="quiet"
