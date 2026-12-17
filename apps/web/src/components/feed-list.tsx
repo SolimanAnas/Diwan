@@ -41,6 +41,7 @@ const FeedItem = memo(function FeedItem(props: {
   signedIn: boolean;
   canModerate: boolean;
   framed: boolean;
+  withinGroupId?: string;
 }) {
   return (
     <div className={props.framed ? 'feed-item feed-item-framed' : 'feed-item'}>
@@ -225,6 +226,7 @@ export function FeedList({
             signedIn={signedIn}
             canModerate={canModerate}
             framed={framed}
+            withinGroupId={source.type === 'group' ? source.groupId : undefined}
           />
         ))}
         {loading ? (

@@ -5,7 +5,7 @@ import { formatInteger } from '@/lib/format';
 import { Avatar } from './avatar';
 import { FollowButton } from './follow-button';
 
-function Panel({
+export function Panel({
   title,
   action,
   children,
