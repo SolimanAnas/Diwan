@@ -28,6 +28,7 @@ const {
   follows,
   blocks,
   mutes,
+  groupMutes,
   reposts,
   groupPins,
 } = schema;
@@ -153,6 +154,16 @@ function visibleTo(viewerId: string | null): SQL {
 function notMutedBy(viewerId: string | null): SQL | undefined {
   if (!viewerId) return undefined;
   return sql`NOT EXISTS (SELECT 1 FROM ${mutes} WHERE ${mutes.muterId} = ${viewerId} AND ${mutes.mutedId} = ${posts.authorId})`;
+}
+
+/**
+ * Leaves out posts in groups the viewer muted. مجلس tabs only: the group's own page still
+ * shows them. The column is qualified because it is read inside a subquery.
+ */
+function notInMutedGroup(viewerId: string | null): SQL | undefined {
+  if (!viewerId) return undefined;
+  return sql`NOT EXISTS (SELECT 1 FROM ${groupMutes} AS muted_group
+    WHERE muted_group.user_id = ${viewerId} AND muted_group.group_id = ${sql.raw('"posts"."group_id"')})`;
 }
 
 /**
@@ -604,6 +615,7 @@ function sourceConditions(source: FeedSource, viewerId: string | null): (SQL | u
       topLevel,
       byOrRepostedBy(actors),
       source.type === 'feed' ? notMutedBy(viewerId) : undefined,
+      source.type === 'feed' ? notInMutedGroup(viewerId) : undefined,
     ];
   }
   switch (source.type) {
@@ -620,12 +632,17 @@ function sourceConditions(source: FeedSource, viewerId: string | null): (SQL | u
       ];
     case 'feed':
       if (source.tab === 'recordings') {
-        return [topLevel, eq(posts.kind, 'recitation'), notMutedBy(viewerId)];
+        return [
+          topLevel,
+          eq(posts.kind, 'recitation'),
+          notMutedBy(viewerId),
+          notInMutedGroup(viewerId),
+        ];
       }
       if (source.tab === 'mine' && viewerId) {
         return [topLevel, eq(posts.authorId, viewerId)];
       }
-      return [topLevel, notMutedBy(viewerId)];
+      return [topLevel, notMutedBy(viewerId), notInMutedGroup(viewerId)];
   }
 }
 

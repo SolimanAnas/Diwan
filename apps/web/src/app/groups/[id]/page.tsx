@@ -17,6 +17,7 @@ import {
 import { GroupRoleBadge } from '@/components/group-card';
 import { GroupCover, GroupMark } from '@/components/group-mark';
 import { GroupMemberMenu, UnbanButton } from '@/components/group-member-tools';
+import { GroupFeedControls } from '@/components/group-feed-controls';
 import { JoinGroupButton } from '@/components/join-group-button';
 import { MemberStack } from '@/components/member-stack';
 import { PostCard } from '@/components/post-card';
@@ -406,6 +407,15 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
                   >
                     انشر في المجموعة
                   </Link>
+                ) : null}
+                {signedIn && !locked ? (
+                  <GroupFeedControls
+                    groupId={group.id}
+                    groupName={group.name}
+                    member={member}
+                    initialAlerts={group.viewerNotifyPosts}
+                    initialMuted={group.viewerMuted}
+                  />
                 ) : null}
               </div>
             </div>

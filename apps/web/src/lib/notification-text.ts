@@ -51,6 +51,7 @@ export interface NotificationView {
       note?: string;
       removed?: ('image' | 'text')[];
     };
+    count?: number;
   } | null;
 }
 
@@ -108,6 +109,16 @@ function andOthers(count: number): string {
   if (count === 1) return ' وآخر';
   if (count === 2) return ' وآخران';
   return ` و${formatInteger(count)} آخرون`;
+}
+
+/** «منشور جديد», «منشوران جديدان», «٣ منشورات جديدة» or «١١ منشورًا جديدًا». */
+function newPosts(count: number): string {
+  if (count <= 1) return 'منشور جديد';
+  if (count === 2) return 'منشوران جديدان';
+  const n = formatInteger(count);
+  const rest = count % 100;
+  if (rest >= 3 && rest <= 10) return `${n} منشورات جديدة`;
+  return `${n} منشورًا جديدًا`;
 }
 
 /** A run of text: plain, the actor's name (bold), or a quote / aside (muted). */
@@ -221,6 +232,33 @@ export function describeNotification(
           },
         ],
       };
+    case 'group_post': {
+      if (!who || !item.group) return null;
+      const many = (item.data?.count ?? 1) > 1;
+      if (many) {
+        return {
+          href: `/groups/${item.group.id}`,
+          parts: [
+            { text: `${newPosts(item.data?.count ?? 1)} في مجموعة ` },
+            { text: `«${item.group.name}»`, tone: 'strong' },
+            { text: '، آخرها من ' },
+            who,
+          ],
+        };
+      }
+      if (!postHref) return null;
+      return {
+        href: postHref,
+        parts: [
+          { text: byGender(g, 'نشر ', 'نشرت ') },
+          who,
+          { text: ' في مجموعة ' },
+          { text: `«${item.group.name}»`, tone: 'strong' },
+          { text: ':' },
+          ...quote,
+        ],
+      };
+    }
     case 'follow':
       if (!who || !item.actor) return null;
       return {

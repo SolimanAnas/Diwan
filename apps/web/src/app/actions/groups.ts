@@ -23,6 +23,8 @@ import {
   removeMember,
   requestToJoin,
   setGroupInviteLink,
+  setGroupMuted,
+  setGroupPostAlerts,
   setGroupPin,
   setMemberRole,
   takePostOutOfGroup,
@@ -364,4 +366,47 @@ export async function setInviteLinkAction(groupId: string, on: boolean): Promise
     code = await setGroupInviteLink(actorId, groupId, on === true);
   });
   return result.ok ? { ok: true, code } : result;
+}
+
+/** A member turns alerts for the group's new posts on or off. */
+export async function setGroupPostAlertsAction(
+  groupId: string,
+  on: boolean,
+): Promise<MembershipResult> {
+  const viewer = await getViewer();
+  if (!viewer?.profile) return { ok: false, message: 'سجّل الدخول أولًا.' };
+  if (!z.uuid().safeParse(groupId).success) {
+    return { ok: false, message: GROUP_ERROR_MESSAGES.not_found };
+  }
+  try {
+    await setGroupPostAlerts(viewer.user.id, groupId, on);
+  } catch (error) {
+    if (error instanceof GroupError) {
+      return { ok: false, message: GROUP_ERROR_MESSAGES[error.code] };
+    }
+    throw error;
+  }
+  revalidatePath(`/groups/${groupId}`);
+  return { ok: true };
+}
+
+/** A reader keeps a group's posts out of their مجلس, or lets them back in. */
+export async function setGroupMutedAction(groupId: string, on: boolean): Promise<MembershipResult> {
+  const viewer = await getViewer();
+  if (!viewer?.profile) return { ok: false, message: 'سجّل الدخول أولًا.' };
+  if (!z.uuid().safeParse(groupId).success) {
+    return { ok: false, message: GROUP_ERROR_MESSAGES.not_found };
+  }
+  try {
+    await setGroupMuted(viewer.user.id, groupId, on);
+  } catch (error) {
+    if (error instanceof GroupError) {
+      return { ok: false, message: GROUP_ERROR_MESSAGES[error.code] };
+    }
+    throw error;
+  }
+  revalidatePath(`/groups/${groupId}`);
+  revalidatePath('/feed');
+  revalidatePath('/settings');
+  return { ok: true };
 }

@@ -217,6 +217,7 @@ export function PostCard({
           signedIn={signedIn}
           canModerate={canModerate}
           groupTools={groupTools}
+          withinGroupId={withinGroupId}
         />
       </div>
     </article>

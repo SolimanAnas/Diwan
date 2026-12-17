@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   customType,
   index,
@@ -76,6 +77,8 @@ export const groupMembers = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     role: groupRole().notNull().default('member'),
+    /** Tell this member about each new post in the group (off unless they turn it on). */
+    notifyPosts: boolean().notNull().default(false),
     joinedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -156,4 +159,22 @@ export const groupInvites = pgTable(
     primaryKey({ columns: [t.groupId, t.userId] }),
     index('group_invites_user_idx').on(t.userId),
   ],
+);
+
+/**
+ * Groups a reader muted: their posts stay out of the reader's مجلس tabs. The group's own
+ * page still shows them. Any reader may mute a group they can see, member or not.
+ */
+export const groupMutes = pgTable(
+  'group_mutes',
+  {
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    groupId: uuid()
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.groupId] })],
 );

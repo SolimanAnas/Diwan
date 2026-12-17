@@ -29,6 +29,7 @@ export const MUTABLE_KINDS = [
   'mention',
   'repost',
   'quote',
+  'group_post',
 ] as const satisfies readonly NotificationKind[];
 
 type Db = ReturnType<typeof getDb>;

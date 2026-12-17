@@ -103,6 +103,7 @@ export function FeedList({
   const sentinel = useRef<HTMLDivElement>(null);
   const inFlight = useRef(false);
   const sourceKey = JSON.stringify(source);
+  const hidesMutedGroups = source.type === 'feed' && source.tab !== 'mine';
 
   const loadMore = useCallback(async () => {
     if (!cursor || inFlight.current) return;
@@ -143,6 +144,13 @@ export function FeedList({
   useEffect(
     () =>
       onPostChange((change) => {
+        if (change.type === 'group-hidden') {
+          // A muted group leaves the مجلس tabs only; its own page and profiles keep its posts.
+          if (hidesMutedGroups) {
+            setPosts((current) => current.filter((post) => post.group?.id !== change.groupId));
+          }
+          return;
+        }
         if (change.type === 'author-hidden') {
           setPosts((current) => current.filter((post) => post.author.userId !== change.authorId));
           return;
@@ -163,7 +171,7 @@ export function FeedList({
             // Offline: the next visit shows the change.
           });
       }),
-    [],
+    [hidesMutedGroups],
   );
 
   // Watch for newer posts while the page is open and visible.

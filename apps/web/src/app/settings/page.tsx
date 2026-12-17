@@ -9,9 +9,11 @@ import { InstallApp } from '@/components/install-app';
 import { ButtonLink } from '@/components/ui/button';
 import { getDb } from '@/lib/db';
 import { getTaste, getTasteOptions, TASTE_MAX } from '@/lib/taste';
+import { listMutedGroups } from '@/lib/groups';
 import { getMutedAccounts } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
 import { MutedAccounts } from './muted-accounts';
+import { MutedGroups } from './muted-groups';
 import { activePublicSharingConsent, activeRecordingConsent } from '@/lib/voice';
 import { AppearanceSettings } from './appearance-settings';
 import { ProfileForm } from './profile-form';
@@ -66,11 +68,13 @@ export default async function SettingsPage({
             .where(eq(schema.profiles.userId, viewer.user.id))
             .limit(1),
           getMutedAccounts(viewer.user.id),
-        ]).then(([taste, options, voice, [prefs], muted]) => ({
+          listMutedGroups(viewer.user.id),
+        ]).then(([taste, options, voice, [prefs], muted, mutedGroups]) => ({
           taste,
           options,
           voice,
           muted,
+          mutedGroups,
           prefs: prefs ?? { gender: null, duelOpponentGender: 'any' as const },
         }))),
       }
@@ -162,6 +166,14 @@ export default async function SettingsPage({
             hint="من لا تظهر منشوراتهم في المجلس"
           >
             <MutedAccounts initial={account.muted} />
+          </SettingsRow>
+          <SettingsRow
+            id="settings-muted-groups"
+            icon="volume-mute"
+            title="المجموعات المكتومة"
+            hint="مجموعات لا تظهر منشوراتها في مجلسك"
+          >
+            <MutedGroups initial={account.mutedGroups} />
           </SettingsRow>
           <SettingsLink
             href="/my-library"
