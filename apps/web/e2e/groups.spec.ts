@@ -387,11 +387,15 @@ test.describe('group alerts and mutes', () => {
     await other.goto(groupUrl);
     await other.getByRole('button', { name: 'انضم إلى المجموعة' }).click();
     await expect(other.getByRole('button', { name: 'أنت عضو' })).toBeVisible();
-    const bell = other.getByTestId('group-alerts-toggle');
+    // Role locators skip any hidden copy of the page that is still being swapped in.
+    const bell = other.getByRole('button').and(other.getByTestId('group-alerts-toggle'));
+    const mute = other.getByRole('button').and(other.getByTestId('group-mute-toggle'));
     await expect(bell).toHaveAttribute('aria-pressed', 'false');
     await bell.click();
     await expect(bell).toHaveAttribute('aria-pressed', 'true');
-    await expect(other.getByTestId('group-feed-status')).toContainText('سيصلك تنبيه');
+    await expect(
+      other.getByRole('status').and(other.getByTestId('group-feed-status')),
+    ).toContainText('سيصلك تنبيه');
 
     // The founder posts, and the reader is told.
     const thought = `خاطرة للحلقة ${Date.now().toString(36)}`;
@@ -420,13 +424,13 @@ test.describe('group alerts and mutes', () => {
     // The group page still shows it, with alerts now off and the mute on.
     await other.goto(groupUrl);
     await expect(post.getByText(thought, { exact: true })).toBeVisible();
-    await expect(other.getByTestId('group-alerts-toggle')).toHaveAttribute('aria-pressed', 'false');
-    await expect(other.getByTestId('group-mute-toggle')).toHaveAttribute('aria-pressed', 'true');
+    await expect(bell).toHaveAttribute('aria-pressed', 'false');
+    await expect(mute).toHaveAttribute('aria-pressed', 'true');
 
     // Unmuting from settings brings it back.
     await other.goto('/settings');
     await other.locator('#settings-muted-groups summary').click();
-    const muted = other.getByTestId('muted-groups');
+    const muted = other.getByRole('list').and(other.getByTestId('muted-groups'));
     await expect(muted).toContainText(name);
     await muted.getByRole('button', { name: `ألغِ كتم ${name}` }).click();
     await expect(muted).toHaveCount(0);
