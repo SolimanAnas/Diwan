@@ -1,6 +1,11 @@
 import { expect, test, type BrowserContextOptions } from '@playwright/test';
 import { signInWithProfile, uniqueEmail } from './helpers';
 
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64',
+);
+
 test.describe.configure({ mode: 'serial' });
 
 test.describe('open groups', () => {
@@ -38,7 +43,9 @@ test.describe('open groups', () => {
     groupUrl = page.url();
     await expect(page.getByRole('heading', { name })).toBeVisible();
     await expect(page.locator('#content').getByTestId('group-members')).toHaveText('عضو واحد');
-    await expect(page.locator('#content').getByText('أنت مؤسّس هذه المجموعة')).toBeVisible();
+    await expect(
+      page.locator('#content').getByRole('link', { name: 'إعدادات المجموعة' }),
+    ).toBeVisible();
     await expect(page.locator('#content').getByText('لا منشورات بعد.')).toBeVisible();
 
     // The about tab names the founder and carries the house rules.
@@ -140,5 +147,64 @@ test.describe('open groups', () => {
     await expect(page.getByRole('button', { name: 'انضم إلى المجموعة' })).toBeVisible();
     await expect(page.locator('#content').getByTestId('group-members')).toHaveText('عضو واحد');
     await context.close();
+  });
+
+  test('the founder sets an icon, a category and rules, and can delete a group', async ({
+    page,
+  }) => {
+    await signInWithProfile(page, founder.email, founder.handle, 'مؤسس الحلقة');
+    const groupPath = new URL(groupUrl).pathname;
+
+    await page.goto(groupUrl);
+    await page.locator('#content').getByRole('link', { name: 'إعدادات المجموعة' }).click();
+    await expect(page).toHaveURL(new RegExp(`${groupPath}/settings$`, 'u'));
+
+    const icon = page.getByTestId('group-icon-editor');
+    await icon.locator('input[type="file"]').setInputFiles({
+      name: 'icon.png',
+      mimeType: 'image/png',
+      buffer: PNG,
+    });
+    await expect(icon.getByRole('button', { name: 'أزل الصورة' })).toBeVisible();
+
+    const form = page.getByTestId('group-settings-form');
+    await form.getByLabel('التصنيف').selectOption('poet');
+    await form.getByRole('button', { name: 'ابدأ من الآداب العامة' }).click();
+    await expect(form.getByTestId('group-rule-list').getByRole('listitem')).toHaveCount(3);
+    await form.getByRole('button', { name: 'أضف قاعدة' }).click();
+    await form.getByLabel('العنوان').last().fill('بيت واحد في كل منشور');
+    await form.getByRole('button', { name: 'احفظ التغييرات' }).click();
+    await expect(form.getByText('حُفظت التغييرات.')).toBeVisible();
+
+    await page.goto(`${groupUrl}?tab=about`);
+    const about = page.locator('#content').getByTestId('group-about');
+    await expect(about.getByTestId('group-rules').getByRole('listitem')).toHaveCount(4);
+    await expect(about.getByText('بيت واحد في كل منشور')).toBeVisible();
+    await expect(page.locator('#content').getByTestId('group-category')).toHaveText('شاعر بعينه');
+    await expect(page.locator('#content').getByTestId('group-icon').first()).toBeVisible();
+
+    // The category chip narrows the directory to it.
+    await page.goto('/groups?category=poet');
+    await expect(
+      page.locator('#content').getByTestId('group-list').getByRole('link', { name }),
+    ).toBeVisible();
+
+    // A second group, founded only to be deleted.
+    const doomed = `حلقة للحذف ${Date.now().toString(36)}`;
+    await page.goto('/groups/new');
+    await page.getByLabel('اسم المجموعة').fill(doomed);
+    await page.getByRole('button', { name: 'أسّس المجموعة' }).click();
+    await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/u);
+    await page.goto(`${page.url()}/settings`);
+    await page.getByRole('button', { name: 'أريد حذف المجموعة' }).click();
+    const confirm = page.getByRole('button', { name: 'احذف المجموعة نهائيًا' });
+    await expect(confirm).toBeDisabled();
+    await page.getByLabel(`اكتب «${doomed}» للتأكيد`).fill(doomed);
+    await confirm.click();
+    await expect(page).toHaveURL(/\/groups\?tab=mine&deleted=1$/u);
+    await expect(page.locator('#content').getByText('حُذفت المجموعة.')).toBeVisible();
+    await expect(
+      page.locator('#content').getByTestId('group-list').getByRole('link', { name: doomed }),
+    ).toHaveCount(0);
   });
 });

@@ -7,6 +7,78 @@ export const GROUP_DESCRIPTION_MAX = 300;
 export const GROUPS_OWNED_MAX = 3;
 export const GROUPS_PAGE_SIZE = 30;
 
+/** What a group can be about, in the directory's order, with its Arabic label. */
+export const GROUP_CATEGORIES = [
+  { key: 'poet', label: 'شاعر بعينه' },
+  { key: 'era', label: 'عصور الشعر' },
+  { key: 'meter', label: 'البحور والعروض' },
+  { key: 'theme', label: 'أغراض الشعر' },
+  { key: 'region', label: 'بلدان وأقاليم' },
+  { key: 'learning', label: 'حلقات تعلّم' },
+  { key: 'general', label: 'مجالس عامة' },
+] as const;
+export type GroupCategory = (typeof GROUP_CATEGORIES)[number]['key'];
+const CATEGORY_KEYS = GROUP_CATEGORIES.map((c) => c.key) as [GroupCategory, ...GroupCategory[]];
+
+export function isGroupCategory(value: unknown): value is GroupCategory {
+  return typeof value === 'string' && (CATEGORY_KEYS as string[]).includes(value);
+}
+
+export function groupCategoryLabel(category: GroupCategory | null): string | null {
+  return GROUP_CATEGORIES.find((c) => c.key === category)?.label ?? null;
+}
+
+/** A form's category field: empty means none picked. */
+const categoryField = z
+  .string()
+  .transform((value) => value.trim())
+  .refine((value) => value === '' || isGroupCategory(value), 'اختر تصنيفًا من القائمة.')
+  .transform((value) => (value === '' ? null : (value as GroupCategory)));
+
+export const GROUP_RULES_MAX = 8;
+export const GROUP_RULE_TITLE_MAX = 60;
+export const GROUP_RULE_BODY_MAX = 240;
+
+export interface GroupRule {
+  title: string;
+  body: string;
+}
+
+/** How every group asks its members to behave, until its founder writes its own rules. */
+export const HOUSE_RULES: readonly GroupRule[] = [
+  {
+    title: 'انسب الشعر إلى قائله',
+    body: 'اذكر الشاعر حين تنشر بيتًا لغيرك، ونبّه إن كنت غير متأكد من نسبته.',
+  },
+  { title: 'الأدب في الحوار', body: 'اختلف مع الرأي لا مع صاحبه، ولا مكان للسخرية أو الإساءة.' },
+  {
+    title: 'ابقَ في موضوع الحلقة',
+    body: 'انشر ما يناسب المجموعة، ولا إعلانات ولا روابط دعائية.',
+  },
+];
+
+export const groupRulesSchema = z
+  .array(
+    z.object({
+      title: z
+        .string()
+        .transform((value) => value.trim().replace(/\s+/gu, ' '))
+        .pipe(
+          z
+            .string()
+            .min(2, 'عنوان القاعدة حرفان على الأقل.')
+            .max(GROUP_RULE_TITLE_MAX, `عنوان القاعدة أطول من ${GROUP_RULE_TITLE_MAX} حرفًا.`),
+        ),
+      body: z
+        .string()
+        .transform((value) => value.trim())
+        .pipe(
+          z.string().max(GROUP_RULE_BODY_MAX, `شرح القاعدة أطول من ${GROUP_RULE_BODY_MAX} حرف.`),
+        ),
+    }),
+  )
+  .max(GROUP_RULES_MAX, `للمجموعة ${GROUP_RULES_MAX} قواعد على الأكثر.`);
+
 export const newGroupSchema = z.object({
   name: z
     .string()
@@ -22,8 +94,16 @@ export const newGroupSchema = z.object({
     .transform((value) => value.trim())
     .pipe(z.string().max(GROUP_DESCRIPTION_MAX, `الوصف أطول من ${GROUP_DESCRIPTION_MAX} حرف.`))
     .transform((value) => (value === '' ? null : value)),
+  category: categoryField,
 });
 export type NewGroup = z.infer<typeof newGroupSchema>;
+
+/** What a founder can change after founding: the same fields plus the group's own rules. */
+export const groupSettingsSchema = newGroupSchema.extend({
+  /** Empty means «use the house rules». */
+  rules: groupRulesSchema.transform((rules) => (rules.length === 0 ? null : rules)),
+});
+export type GroupSettings = z.infer<typeof groupSettingsSchema>;
 
 export interface GroupSummary {
   id: string;
@@ -32,6 +112,9 @@ export interface GroupSummary {
   memberCount: number;
   /** Whether the viewer belongs to it, and as what. */
   role: 'owner' | 'member' | null;
+  category: GroupCategory | null;
+  /** The uploaded icon, or null for the lettered mark. */
+  iconUrl: string | null;
 }
 
 /** Enough of a member to show their picture and name. */
@@ -53,6 +136,10 @@ export interface GroupCard extends GroupSummary {
 /** A group's own page: the card plus its history and founder. */
 export interface GroupDetail extends GroupCard {
   createdAt: Date;
+  /** The uploaded cover band, or null for the patterned one. */
+  coverUrl: string | null;
+  /** The founder's rules, or null when the group follows the house rules. */
+  rules: GroupRule[] | null;
   /** Every visible top-level post ever published into it. */
   postCount: number;
   founder: GroupMemberPreview | null;
@@ -70,5 +157,17 @@ export interface GroupMember extends GroupMemberPreview {
 export const GROUP_ACTIVE_WINDOW_DAYS = 30;
 /** Members shown on the members tab; the rest are counted. */
 export const GROUP_MEMBERS_PAGE_SIZE = 60;
+/** The largest picture a group accepts, after the browser shrinks it. */
+export const GROUP_IMAGE_MAX_BYTES = 650_000;
+
+export function groupImageUrl(
+  groupId: string,
+  kind: 'cover' | 'icon',
+  updatedAt: Date | string | null,
+): string | null {
+  if (!updatedAt) return null;
+  return `/api/group-images/${groupId}/${kind}?v=${new Date(updatedAt).getTime()}`;
+}
+
 /** The longest search the directory accepts. */
 export const GROUP_SEARCH_MAX = 60;

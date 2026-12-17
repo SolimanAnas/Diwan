@@ -89,6 +89,35 @@ export function TextAreaField({
   );
 }
 
+export function SelectField({
+  label,
+  hint,
+  error,
+  className,
+  children,
+  ...props
+}: Omit<ComponentProps<'select'>, 'id'> & {
+  label: string;
+  hint?: ReactNode;
+  error?: string | undefined;
+}) {
+  return (
+    <FieldShell label={label} hint={hint} error={error}>
+      {({ id, describedBy }) => (
+        <select
+          id={id}
+          aria-describedby={describedBy}
+          aria-invalid={error ? true : undefined}
+          className={[control, 'min-h-12 appearance-auto', className].filter(Boolean).join(' ')}
+          {...props}
+        >
+          {children}
+        </select>
+      )}
+    </FieldShell>
+  );
+}
+
 /** A form-level message (success or error) announced to assistive technology. */
 export function FormMessage({
   tone,

@@ -26,7 +26,7 @@ import {
   MEMBER_FORMS,
   POST_FORMS,
 } from '@/lib/format';
-import type { GroupDetail } from '@/lib/group-rules';
+import { groupCategoryLabel, HOUSE_RULES, type GroupDetail } from '@/lib/group-rules';
 import { getGroup, getGroupDetail, listGroupMembers } from '@/lib/groups';
 import { getGroupPosts } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
@@ -86,6 +86,18 @@ const ICONS = {
       <path d="M8 9h8M8 12.5h8M8 16h5" />
     </svg>
   ),
+  gear: (
+    <svg {...glyph} className="size-4 shrink-0">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 2.8v2.4M12 18.8v2.4M4.6 4.6l1.7 1.7M17.7 17.7l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.6 19.4l1.7-1.7M17.7 6.3l1.7-1.7" />
+    </svg>
+  ),
+  tag: (
+    <svg {...glyph} className="size-5 shrink-0">
+      <path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z" />
+      <circle cx="8.5" cy="8.5" r="1.5" />
+    </svg>
+  ),
   rules: (
     <svg {...glyph} className="size-5 shrink-0">
       <path d="M12 3.5 4.5 6.5v5c0 4.4 3.1 7.9 7.5 9 4.4-1.1 7.5-4.6 7.5-9v-5z" />
@@ -93,19 +105,6 @@ const ICONS = {
     </svg>
   ),
 } as const;
-
-/** How every group asks its members to behave; the same words for all until groups carry their own. */
-const HOUSE_RULES = [
-  {
-    title: 'انسب الشعر إلى قائله',
-    body: 'اذكر الشاعر حين تنشر بيتًا لغيرك، ونبّه إن كنت غير متأكد من نسبته.',
-  },
-  { title: 'الأدب في الحوار', body: 'اختلف مع الرأي لا مع صاحبه، ولا مكان للسخرية أو الإساءة.' },
-  {
-    title: 'ابقَ في موضوع الحلقة',
-    body: 'انشر ما يناسب المجموعة، ولا إعلانات ولا روابط دعائية.',
-  },
-] as const;
 
 function Empty({ title, hint, children }: { title: string; hint: string; children?: ReactNode }) {
   return (
@@ -130,6 +129,7 @@ function Fact({ icon, children }: { icon: ReactNode; children: ReactNode }) {
 }
 
 function GroupFacts({ group }: { group: GroupDetail }) {
+  const category = groupCategoryLabel(group.category);
   return (
     <ul className="space-y-3">
       <Fact icon={ICONS.globe}>
@@ -158,6 +158,13 @@ function GroupFacts({ group }: { group: GroupDetail }) {
           </span>
         ) : null}
       </Fact>
+      {category ? (
+        <Fact icon={ICONS.tag}>
+          <Link href={`/groups?category=${group.category}`} className="font-medium hover:underline">
+            {category}
+          </Link>
+        </Fact>
+      ) : null}
       <Fact icon={ICONS.calendar}>أُسّست في {formatDate(group.createdAt)}</Fact>
     </ul>
   );
@@ -184,6 +191,8 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
   const member = group.role !== null;
   const base = `/groups/${group.id}`;
   const signInHref = `/sign-in?next=${encodeURIComponent(base)}`;
+  const categoryLabel = groupCategoryLabel(group.category);
+  const rules = group.rules ?? HOUSE_RULES;
   const nearby = otherGroups.filter((other) => other.id !== group.id).slice(0, 4);
   const viewerAvatar =
     viewer?.profile != null ? avatarUrlFor(viewer.user.id, viewer.profile.avatarUpdatedAt) : null;
@@ -225,10 +234,19 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
           </nav>
 
           <header className="mx-3 overflow-hidden rounded-(--radius-sheet) border border-line/80 bg-surface shadow-[0_10px_30px_-22px_rgb(80_55_10/0.45)] sm:mx-0">
-            <GroupCover name={group.name} className="h-24 sm:h-32" />
+            <GroupCover
+              name={group.name}
+              imageUrl={group.coverUrl}
+              className={group.coverUrl ? 'aspect-[3/1] h-auto max-h-56' : 'h-24 sm:h-32'}
+            />
             <div className="px-4 pb-4 sm:px-6 sm:pb-5">
               <div className="-mt-10 flex items-end justify-between gap-3 sm:-mt-12">
-                <GroupMark name={group.name} size="lg" className="shadow-lg ring-4 ring-surface" />
+                <GroupMark
+                  name={group.name}
+                  imageUrl={group.iconUrl}
+                  size="lg"
+                  className="shadow-lg ring-4 ring-surface"
+                />
                 <ShareButton
                   title={group.name}
                   text={`مجموعة «${group.name}» في المجلس`}
@@ -244,6 +262,18 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
                   <span className="[&_svg]:size-4">{ICONS.globe}</span>
                   مجموعة مفتوحة
                 </span>
+                {categoryLabel ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <Link
+                      href={`/groups?category=${group.category}`}
+                      className="hover:text-ink hover:underline"
+                      data-testid="group-category"
+                    >
+                      {categoryLabel}
+                    </Link>
+                  </>
+                ) : null}
                 <span aria-hidden="true">·</span>
                 <span data-testid="group-members">
                   {formatCount(group.memberCount, MEMBER_FORMS)}
@@ -274,9 +304,13 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 {signedIn ? (
                   group.role === 'owner' ? (
-                    <span className="inline-flex min-h-10 items-center gap-2 rounded-(--radius-control) bg-selected px-4 text-sm font-medium">
-                      أنت مؤسّس هذه المجموعة
-                    </span>
+                    <Link
+                      href={`${base}/settings`}
+                      className={buttonClass('primary', 'min-h-10 px-4 text-sm')}
+                    >
+                      {ICONS.gear}
+                      إعدادات المجموعة
+                    </Link>
                   ) : (
                     <JoinGroupButton
                       groupId={group.id}
@@ -400,9 +434,12 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
                   {ICONS.rules}
                   آداب المجموعة
                 </h2>
-                <ol className="mt-3 space-y-3">
-                  {HOUSE_RULES.map((rule, index) => (
-                    <li key={rule.title} className="flex gap-3">
+                {group.rules ? null : (
+                  <p className="mt-1 text-xs text-ink-soft">الآداب العامة لكل المجموعات.</p>
+                )}
+                <ol className="mt-3 space-y-3" data-testid="group-rules">
+                  {rules.map((rule, index) => (
+                    <li key={`${index}:${rule.title}`} className="flex gap-3">
                       <span
                         aria-hidden="true"
                         className="grid size-6 shrink-0 place-items-center rounded-full bg-selected text-xs font-bold tabular-nums"
@@ -410,8 +447,12 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
                         {formatInteger(index + 1)}
                       </span>
                       <span className="min-w-0 text-sm leading-6">
-                        <span className="block font-semibold">{rule.title}</span>
-                        <span className="text-ink-soft">{rule.body}</span>
+                        <span className="block font-semibold wrap-anywhere">{rule.title}</span>
+                        {rule.body ? (
+                          <span className="whitespace-pre-line wrap-anywhere text-ink-soft">
+                            {rule.body}
+                          </span>
+                        ) : null}
                       </span>
                     </li>
                   ))}
@@ -514,7 +555,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
                         href={`/groups/${other.id}`}
                         className="flex items-center gap-3 rounded-2xl px-2 py-2 transition-colors hover:bg-selected/60"
                       >
-                        <GroupMark name={other.name} size="sm" />
+                        <GroupMark name={other.name} imageUrl={other.iconUrl} size="sm" />
                         <span className="min-w-0 flex-1 leading-tight">
                           <span className="block truncate text-sm font-semibold">
                             <bdi>{other.name}</bdi>

@@ -5,6 +5,20 @@ import { pgEnum } from 'drizzle-orm/pg-core';
 export const userRole = pgEnum('user_role', ['user', 'moderator', 'admin']);
 export const groupRole = pgEnum('group_role', ['owner', 'member']);
 
+/** What a group is about, for finding it in the directory. */
+export const groupCategory = pgEnum('group_category', [
+  'poet', // one poet
+  'era', // an age of poetry
+  'meter', // a meter, or prosody
+  'theme', // a purpose: ghazal, elegy, praise
+  'region', // a land or a city
+  'learning', // study circles
+  'general',
+]);
+
+/** The two pictures a group can carry. */
+export const groupImageKind = pgEnum('group_image_kind', ['cover', 'icon']);
+
 /** A reader's gender, used to address them and to refer to them correctly in Arabic. */
 export const gender = pgEnum('gender', ['male', 'female']);
 
