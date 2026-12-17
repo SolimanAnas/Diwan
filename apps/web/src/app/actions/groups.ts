@@ -3,15 +3,26 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { groupSettingsSchema, newGroupSchema, type GroupRole } from '@/lib/group-rules';
 import {
+  GROUP_INVITE_CODE_RE,
+  groupSettingsSchema,
+  newGroupSchema,
+  type GroupRole,
+} from '@/lib/group-rules';
+import {
+  answerJoinRequest,
+  cancelJoinRequest,
   createGroup,
+  declineInvite,
   deleteGroup,
   GROUP_ERROR_MESSAGES,
   GroupError,
+  inviteToGroup,
   joinGroup,
   leaveGroup,
   removeMember,
+  requestToJoin,
+  setGroupInviteLink,
   setGroupPin,
   setMemberRole,
   takePostOutOfGroup,
@@ -107,6 +118,7 @@ export async function updateGroupAction(
     description: String(formData.get('description') ?? ''),
     category: String(formData.get('category') ?? ''),
     rules: rulesFrom(formData),
+    visibility: String(formData.get('visibility') ?? 'open'),
   });
   if (!parsed.success) return { message: parsed.error.issues[0]?.message ?? 'تحقّق من المدخلات.' };
   try {
@@ -232,4 +244,124 @@ export async function takePostOutOfGroupAction(
   const result = await manage(groupId, (actorId) => takePostOutOfGroup(actorId, groupId, postId));
   if (result.ok) revalidatePath(`/posts/${postId}`);
   return result;
+}
+
+/** Join a private group through its invite link. */
+export async function joinWithInviteAction(
+  groupId: string,
+  code: string,
+): Promise<MembershipResult> {
+  const viewer = await getViewer();
+  if (!viewer?.profile) return { ok: false, message: 'سجّل الدخول لتنضم.' };
+  if (!z.uuid().safeParse(groupId).success || !GROUP_INVITE_CODE_RE.test(code)) {
+    return { ok: false, message: GROUP_ERROR_MESSAGES.invite_invalid };
+  }
+  if (!(await withinActionLimit(viewer.user.id, 'joinGroup'))) {
+    return { ok: false, message: ACTION_LIMIT_MESSAGE };
+  }
+  try {
+    await joinGroup(viewer.user.id, groupId, { code });
+  } catch (error) {
+    if (error instanceof GroupError) {
+      return { ok: false, message: GROUP_ERROR_MESSAGES[error.code] };
+    }
+    throw error;
+  }
+  revalidatePath(`/groups/${groupId}`);
+  revalidatePath('/groups');
+  return { ok: true };
+}
+
+export type JoinRequestResult = { ok: true; joined: boolean } | { ok: false; message: string };
+
+/** Ask to join a private group, or withdraw the request. */
+export async function setJoinRequestAction(
+  groupId: string,
+  requested: boolean,
+): Promise<JoinRequestResult> {
+  const viewer = await getViewer();
+  if (!viewer?.profile) return { ok: false, message: 'سجّل الدخول لتطلب الانضمام.' };
+  if (!z.uuid().safeParse(groupId).success) {
+    return { ok: false, message: GROUP_ERROR_MESSAGES.not_found };
+  }
+  if (!(await withinActionLimit(viewer.user.id, 'joinGroup'))) {
+    return { ok: false, message: ACTION_LIMIT_MESSAGE };
+  }
+  let joined = false;
+  try {
+    if (requested) joined = (await requestToJoin(viewer.user.id, groupId)) === 'joined';
+    else await cancelJoinRequest(viewer.user.id, groupId);
+  } catch (error) {
+    if (error instanceof GroupError) {
+      return { ok: false, message: GROUP_ERROR_MESSAGES[error.code] };
+    }
+    throw error;
+  }
+  revalidatePath(`/groups/${groupId}`);
+  if (joined) revalidatePath('/groups');
+  return { ok: true, joined };
+}
+
+/** Turn down an invite to a group. */
+export async function declineInviteAction(groupId: string): Promise<MembershipResult> {
+  const viewer = await getViewer();
+  if (!viewer?.profile) return { ok: false, message: 'سجّل الدخول أولًا.' };
+  if (!z.uuid().safeParse(groupId).success) {
+    return { ok: false, message: GROUP_ERROR_MESSAGES.not_found };
+  }
+  await declineInvite(viewer.user.id, groupId);
+  revalidatePath(`/groups/${groupId}`);
+  return { ok: true };
+}
+
+/** A manager lets a reader in, or turns their request down. */
+export async function answerJoinRequestAction(
+  groupId: string,
+  targetId: string,
+  approve: boolean,
+): Promise<MembershipResult> {
+  if (!groupTargetSchema.safeParse({ groupId, targetId }).success) {
+    return { ok: false, message: 'تحقّق من المدخلات.' };
+  }
+  return manage(groupId, (actorId) =>
+    answerJoinRequest(actorId, groupId, targetId, approve === true),
+  );
+}
+
+export interface InviteState {
+  message?: string;
+  sent?: string;
+}
+
+/** A manager invites a reader by their handle. */
+export async function inviteToGroupAction(
+  groupId: string,
+  _previous: InviteState,
+  formData: FormData,
+): Promise<InviteState> {
+  const handle = String(formData.get('handle') ?? '').slice(0, 40);
+  if (!handle.trim()) return { message: 'اكتب معرّف القارئ الذي تدعوه.' };
+  let outcome = 'invited' as 'invited' | 'joined';
+  const result = await manage(groupId, async (actorId) => {
+    outcome = await inviteToGroup(actorId, groupId, handle);
+  });
+  if (!result.ok) return { message: result.message };
+  const name = handle.trim().replace(/^@/u, '');
+  return {
+    sent:
+      outcome === 'joined'
+        ? `كان @${name} قد طلب الانضمام، فصار عضوًا.`
+        : `أُرسلت الدعوة إلى @${name}.`,
+  };
+}
+
+export type InviteLinkResult = { ok: true; code: string | null } | { ok: false; message: string };
+
+/** The founder or an admin makes a new invite link, or switches it off. */
+export async function setInviteLinkAction(groupId: string, on: boolean): Promise<InviteLinkResult> {
+  let code: string | null = null;
+  const result = await manage(groupId, async (actorId) => {
+    code = await setGroupInviteLink(actorId, groupId, on === true);
+  });
+  return result.ok ? { ok: true, code } : result;
 }

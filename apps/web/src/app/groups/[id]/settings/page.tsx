@@ -60,6 +60,7 @@ export default async function GroupSettingsPage({ params }: PageProps<'/groups/[
               description: group.description,
               category: group.category,
               rules: group.rules,
+              visibility: group.visibility,
             }}
           />
           <DeleteGroupForm groupId={group.id} groupName={group.name} />

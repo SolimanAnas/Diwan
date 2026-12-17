@@ -2,6 +2,7 @@ import 'server-only';
 import { schema } from '@workspace/db';
 import { and, eq, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import { getDb } from './db';
+import { readableInGroups } from './group-access';
 import type { Viewer } from './viewer';
 import { PUBLIC_SHARING_TERMS_VERSION } from './voice';
 
@@ -41,6 +42,8 @@ export function recapIsPublic(duel: SQL) {
 /** Qualified column references for use inside the subqueries above. */
 export const columns = {
   postAuthor: sql.raw('"posts"."author_id"'),
+  postGroup: sql.raw('"posts"."group_id"'),
+  postThreadRoot: sql.raw('"posts"."thread_root_id"'),
   duelId: sql.raw('"duels"."id"'),
   turnDuelId: sql.raw('"duel_turns"."duel_id"'),
 };
@@ -53,7 +56,8 @@ export const columns = {
  * - The owner, always.
  * - Players of the duel it was recited in.
  * - Anyone who can see the published post (or reply) it belongs to, while the
- *   owner allows public sharing. Moderators can hear reported posts.
+ *   owner allows public sharing; in a private group, only its members.
+ *   Moderators can hear reported posts.
  * - Anyone, on a public duel recap, when its owner chose to include their
  *   recordings and allows public sharing.
  */
@@ -72,13 +76,26 @@ export async function mayListen(
       blocked: viewerId
         ? sql<boolean>`EXISTS (SELECT 1 FROM blocks AS b WHERE (b.blocker_id = ${viewerId} AND b.blocked_id = ${columns.postAuthor}) OR (b.blocker_id = ${columns.postAuthor} AND b.blocked_id = ${viewerId}))`
         : sql<boolean>`false`,
+      readable: sql<boolean>`${readableInGroups(
+        {
+          groupId: columns.postGroup,
+          threadRootId: columns.postThreadRoot,
+          authorId: columns.postAuthor,
+        },
+        viewerId,
+      )}`,
     })
     .from(posts)
     .where(and(eq(posts.audioAssetId, asset.id), isNull(posts.deletedAt)))
     .limit(1);
   if (post) {
     if (viewer && (viewer.user.role === 'moderator' || viewer.user.role === 'admin')) return true;
-    return post.moderationState === 'visible' && Boolean(post.shared) && !post.blocked;
+    return (
+      post.moderationState === 'visible' &&
+      Boolean(post.shared) &&
+      !post.blocked &&
+      Boolean(post.readable)
+    );
   }
 
   const turns = await db

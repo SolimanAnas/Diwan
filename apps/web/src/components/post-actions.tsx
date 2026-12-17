@@ -80,7 +80,9 @@ export function PostActions({
   );
   const [quoting, setQuoting] = useState(false);
   // Replies stay inside their conversation: only top-level posts are shared onward.
-  const shareable = !post.replyTo;
+  // A private group's post stays with its members: no reposts or quotes.
+  const shareable = !post.replyTo && !post.group?.private;
+  const privateGroup = Boolean(post.group?.private);
   // Staff may take out a caption only where the post keeps its poetry or recording.
   const canRedactText =
     Boolean(post.body) &&
@@ -359,7 +361,7 @@ export function PostActions({
                         className={`${menuItem} text-rubric`}
                         onSelect={() => setConfirmTakeOut(true)}
                       >
-                        أخرج من المجموعة
+                        {privateGroup ? 'احذف من المجموعة' : 'أخرج من المجموعة'}
                       </DropdownMenu.Item>
                     ) : null}
                   </>
@@ -495,14 +497,16 @@ export function PostActions({
               className="fixed start-1/2 top-1/2 z-50 w-[min(26rem,calc(100vw-2rem))] translate-x-1/2 -translate-y-1/2 rounded-(--radius-sheet) border border-line bg-surface p-5 shadow-xl"
             >
               <Dialog.Title className="font-verse text-xl font-bold">
-                أخرج المنشور من المجموعة؟
+                {privateGroup ? 'احذف المنشور من المجموعة؟' : 'أخرج المنشور من المجموعة؟'}
               </Dialog.Title>
               <Dialog.Description className="mt-2 text-sm text-ink-soft">
-                يبقى المنشور في المجلس باسم صاحبه، دون اسم المجموعة.
+                {privateGroup
+                  ? 'المجموعة خاصة، فيُحذف المنشور ولا يظهر في المجلس. لا يمكن التراجع عن هذا.'
+                  : 'يبقى المنشور في المجلس باسم صاحبه، دون اسم المجموعة.'}
               </Dialog.Description>
               <div className="mt-5 flex flex-wrap gap-3">
                 <Button variant="danger" onClick={onTakeOut}>
-                  أخرج
+                  {privateGroup ? 'احذف' : 'أخرج'}
                 </Button>
                 <Button variant="secondary" onClick={() => setConfirmTakeOut(false)}>
                   تراجع

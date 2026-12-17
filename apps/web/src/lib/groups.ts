@@ -1,4 +1,5 @@
 import 'server-only';
+import { randomBytes } from 'node:crypto';
 import { schema } from '@workspace/db';
 import { and, count, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { avatarUrlFor } from './avatar';
@@ -6,6 +7,7 @@ import { getDb } from './db';
 import {
   assignableGroupRoles,
   canActOnMember,
+  canManageGroupInvites,
   canModerateGroup,
   canPinGroupPosts,
   GROUP_ACTIVE_WINDOW_DAYS,
@@ -18,13 +20,16 @@ import {
   type GroupCard,
   type GroupCategory,
   type GroupDetail,
+  type GroupJoinRequest,
   type GroupMember,
   type GroupMemberPreview,
   type GroupRole,
   type GroupSummary,
   type GroupSettings,
+  type GroupVisibility,
   type NewGroup,
 } from './group-rules';
+import { notify } from './notifications';
 
 const {
   groups,
@@ -32,6 +37,8 @@ const {
   groupImages,
   groupBans,
   groupPins,
+  groupJoinRequests,
+  groupInvites,
   posts,
   profiles,
   follows,
@@ -50,7 +57,12 @@ export class GroupError extends Error {
       | 'not_allowed'
       | 'banned'
       | 'pin_limit'
-      | 'post_not_in_group',
+      | 'post_not_in_group'
+      | 'private'
+      | 'invite_invalid'
+      | 'already_member'
+      | 'user_not_found'
+      | 'cannot_invite',
   ) {
     super(code);
   }
@@ -67,6 +79,11 @@ export const GROUP_ERROR_MESSAGES: Record<GroupError['code'], string> = {
   banned: 'لا يمكنك الانضمام إلى هذه المجموعة.',
   pin_limit: `يُثبَّت ${GROUP_PINS_MAX} منشورات على الأكثر. ألغِ تثبيت واحد أولًا.`,
   post_not_in_group: 'هذا المنشور ليس في المجموعة.',
+  private: 'هذه مجموعة خاصة. اطلب الانضمام، أو ادخل بدعوة من مشرفيها.',
+  invite_invalid: 'رابط الدعوة هذا لم يعد يعمل. اطلب رابطًا جديدًا ممن أرسله.',
+  already_member: 'هذا القارئ عضو في المجموعة.',
+  user_not_found: 'لم نجد قارئًا بهذا المعرّف.',
+  cannot_invite: 'لا يمكن دعوة هذا القارئ إلى المجموعة.',
 };
 
 /** The columns every group listing needs. */
@@ -76,6 +93,7 @@ const groupColumns = {
   description: groups.description,
   category: groups.category,
   iconUpdatedAt: groups.iconUpdatedAt,
+  visibility: groups.visibility,
 };
 
 /** Found a group; the founder is its first member. */
@@ -116,11 +134,254 @@ async function isBanned(groupId: string, userId: string): Promise<boolean> {
   return Boolean(row);
 }
 
-/** Join an open group. Joining twice is harmless; a banned reader cannot join. */
-export async function joinGroup(userId: string, groupId: string): Promise<void> {
-  if (!(await exists(groupId))) throw new GroupError('not_found');
+/** A group's visibility and invite code, or a GroupError when it is gone. */
+async function accessOf(groupId: string): Promise<{
+  visibility: GroupVisibility;
+  inviteCode: string | null;
+}> {
+  const [row] = await getDb()
+    .select({ visibility: groups.visibility, inviteCode: groups.inviteCode })
+    .from(groups)
+    .where(eq(groups.id, groupId));
+  if (!row) throw new GroupError('not_found');
+  return row;
+}
+
+async function isInvited(groupId: string, userId: string): Promise<boolean> {
+  const [row] = await getDb()
+    .select({ userId: groupInvites.userId })
+    .from(groupInvites)
+    .where(and(eq(groupInvites.groupId, groupId), eq(groupInvites.userId, userId)));
+  return Boolean(row);
+}
+
+/** Make `userId` a member, clearing any invite or request they had. */
+async function admit(groupId: string, userId: string): Promise<void> {
+  await getDb().transaction(async (tx) => {
+    await tx.insert(groupMembers).values({ groupId, userId }).onConflictDoNothing();
+    await tx
+      .delete(groupInvites)
+      .where(and(eq(groupInvites.groupId, groupId), eq(groupInvites.userId, userId)));
+    await tx
+      .delete(groupJoinRequests)
+      .where(and(eq(groupJoinRequests.groupId, groupId), eq(groupJoinRequests.userId, userId)));
+  });
+}
+
+/**
+ * Join a group. Anyone joins an open group; a private one takes an invite to this reader or
+ * the group's current invite code. Joining twice is harmless; a banned reader cannot join.
+ */
+export async function joinGroup(
+  userId: string,
+  groupId: string,
+  { code = null }: { code?: string | null } = {},
+): Promise<void> {
+  const access = await accessOf(groupId);
   if (await isBanned(groupId, userId)) throw new GroupError('banned');
-  await getDb().insert(groupMembers).values({ groupId, userId }).onConflictDoNothing();
+  if (access.visibility === 'private' && (await groupRole(groupId, userId)) === null) {
+    const byCode = Boolean(code) && code === access.inviteCode;
+    if (code && !byCode && !(await isInvited(groupId, userId))) {
+      throw new GroupError('invite_invalid');
+    }
+    if (!byCode && !(await isInvited(groupId, userId))) throw new GroupError('private');
+  }
+  await admit(groupId, userId);
+}
+
+/** Whether `code` is the group's live invite code. */
+export async function inviteCodeWorks(groupId: string, code: string): Promise<boolean> {
+  const [row] = await getDb()
+    .select({ id: groups.id })
+    .from(groups)
+    .where(and(eq(groups.id, groupId), eq(groups.inviteCode, code)));
+  return Boolean(row);
+}
+
+/** Everyone who helps run a group: who hears of join requests. */
+async function managerIds(groupId: string): Promise<string[]> {
+  const rows = await getDb()
+    .select({ userId: groupMembers.userId })
+    .from(groupMembers)
+    .where(
+      and(
+        eq(groupMembers.groupId, groupId),
+        inArray(groupMembers.role, ['owner', 'admin', 'moderator']),
+      ),
+    );
+  return rows.map((row) => row.userId);
+}
+
+/**
+ * Ask to join a private group. A reader who was already invited joins straight away; the
+ * group's managers hear of a new request.
+ */
+export async function requestToJoin(
+  userId: string,
+  groupId: string,
+): Promise<'requested' | 'joined'> {
+  const access = await accessOf(groupId);
+  if (await isBanned(groupId, userId)) throw new GroupError('banned');
+  if ((await groupRole(groupId, userId)) !== null) return 'joined';
+  if (access.visibility === 'open' || (await isInvited(groupId, userId))) {
+    await admit(groupId, userId);
+    return 'joined';
+  }
+  const inserted = await getDb()
+    .insert(groupJoinRequests)
+    .values({ groupId, userId })
+    .onConflictDoNothing()
+    .returning({ userId: groupJoinRequests.userId });
+  if (inserted.length > 0) {
+    const managers = await managerIds(groupId);
+    await notify(
+      ...managers.map((recipientId) => ({
+        recipientId,
+        actorId: userId,
+        kind: 'group_request' as const,
+        groupId,
+        groupKey: `group_request:${groupId}`,
+      })),
+    );
+  }
+  return 'requested';
+}
+
+/** Withdraw one's own request to join. */
+export async function cancelJoinRequest(userId: string, groupId: string): Promise<void> {
+  await getDb()
+    .delete(groupJoinRequests)
+    .where(and(eq(groupJoinRequests.groupId, groupId), eq(groupJoinRequests.userId, userId)));
+}
+
+/** Readers waiting to join, the oldest request first. */
+export async function listJoinRequests(groupId: string): Promise<GroupJoinRequest[]> {
+  const rows = await getDb()
+    .select({
+      userId: profiles.userId,
+      handle: profiles.handle,
+      displayName: profiles.displayName,
+      avatarUpdatedAt: profiles.avatarUpdatedAt,
+      requestedAt: groupJoinRequests.createdAt,
+    })
+    .from(groupJoinRequests)
+    .innerJoin(profiles, eq(profiles.userId, groupJoinRequests.userId))
+    .where(eq(groupJoinRequests.groupId, groupId))
+    .orderBy(groupJoinRequests.createdAt)
+    .limit(200);
+  return rows.map(({ avatarUpdatedAt, ...row }) => ({
+    ...row,
+    avatarUrl: avatarUrlFor(row.userId, avatarUpdatedAt),
+  }));
+}
+
+/** A manager accepts or declines a request to join. Accepting tells the reader. */
+export async function answerJoinRequest(
+  actorId: string,
+  groupId: string,
+  targetId: string,
+  approve: boolean,
+): Promise<void> {
+  await requireModerator(groupId, actorId);
+  const removed = await getDb()
+    .delete(groupJoinRequests)
+    .where(and(eq(groupJoinRequests.groupId, groupId), eq(groupJoinRequests.userId, targetId)))
+    .returning({ userId: groupJoinRequests.userId });
+  if (!approve || removed.length === 0 || (await isBanned(groupId, targetId))) return;
+  await admit(groupId, targetId);
+  await notify({ recipientId: targetId, actorId, kind: 'group_approved', groupId });
+}
+
+/**
+ * A manager invites a reader by their handle. A reader who had asked to join is let in
+ * at once; anyone else gets an invite to accept.
+ */
+export async function inviteToGroup(
+  actorId: string,
+  groupId: string,
+  rawHandle: string,
+): Promise<'invited' | 'joined'> {
+  await requireModerator(groupId, actorId);
+  const handle = rawHandle.trim().replace(/^@/u, '').toLowerCase();
+  const [target] = handle
+    ? await getDb()
+        .select({ userId: profiles.userId })
+        .from(profiles)
+        .where(eq(profiles.handle, handle))
+        .limit(1)
+    : [];
+  if (!target) throw new GroupError('user_not_found');
+  const targetId = target.userId;
+  if ((await groupRole(groupId, targetId)) !== null) throw new GroupError('already_member');
+  const [blocked] = await getDb()
+    .select({ id: blocks.blockerId })
+    .from(blocks)
+    .where(
+      sql`(${blocks.blockerId} = ${actorId} AND ${blocks.blockedId} = ${targetId})
+        OR (${blocks.blockerId} = ${targetId} AND ${blocks.blockedId} = ${actorId})`,
+    )
+    .limit(1);
+  if (blocked || (await isBanned(groupId, targetId))) throw new GroupError('cannot_invite');
+  const [request] = await getDb()
+    .select({ userId: groupJoinRequests.userId })
+    .from(groupJoinRequests)
+    .where(and(eq(groupJoinRequests.groupId, groupId), eq(groupJoinRequests.userId, targetId)));
+  if (request) {
+    await admit(groupId, targetId);
+    await notify({ recipientId: targetId, actorId, kind: 'group_approved', groupId });
+    return 'joined';
+  }
+  const inserted = await getDb()
+    .insert(groupInvites)
+    .values({ groupId, userId: targetId, invitedBy: actorId })
+    .onConflictDoNothing()
+    .returning({ userId: groupInvites.userId });
+  if (inserted.length > 0) {
+    await notify({
+      recipientId: targetId,
+      actorId,
+      kind: 'group_invite',
+      groupId,
+      groupKey: `group_invite:${groupId}`,
+    });
+  }
+  return 'invited';
+}
+
+/** Turn down an invite. */
+export async function declineInvite(userId: string, groupId: string): Promise<void> {
+  await getDb()
+    .delete(groupInvites)
+    .where(and(eq(groupInvites.groupId, groupId), eq(groupInvites.userId, userId)));
+}
+
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+
+function newInviteCode(): string {
+  return [...randomBytes(12)].map((byte) => CODE_ALPHABET[byte % CODE_ALPHABET.length]).join('');
+}
+
+/** The group's invite code, for its founder and admins; null when there is none. */
+export async function groupInviteCode(groupId: string, viewerId: string): Promise<string | null> {
+  if (!canManageGroupInvites(await groupRole(groupId, viewerId))) return null;
+  return (await accessOf(groupId)).inviteCode;
+}
+
+/**
+ * The founder or an admin makes a new invite link (the old one stops working) or switches
+ * it off. Returns the new code, or null.
+ */
+export async function setGroupInviteLink(
+  actorId: string,
+  groupId: string,
+  on: boolean,
+): Promise<string | null> {
+  await accessOf(groupId);
+  if (!canManageGroupInvites(await groupRole(groupId, actorId)))
+    throw new GroupError('not_allowed');
+  const code = on ? newInviteCode() : null;
+  await getDb().update(groups).set({ inviteCode: code }).where(eq(groups.id, groupId));
+  return code;
 }
 
 export async function leaveGroup(userId: string, groupId: string): Promise<void> {
@@ -200,6 +461,12 @@ export async function removeMember(
         .insert(groupBans)
         .values({ groupId, userId: targetId, bannedBy: actorId })
         .onConflictDoNothing();
+      await tx
+        .delete(groupJoinRequests)
+        .where(and(eq(groupJoinRequests.groupId, groupId), eq(groupJoinRequests.userId, targetId)));
+      await tx
+        .delete(groupInvites)
+        .where(and(eq(groupInvites.groupId, groupId), eq(groupInvites.userId, targetId)));
     }
   });
 }
@@ -285,8 +552,9 @@ export async function groupPinnedIds(groupId: string): Promise<string[]> {
 }
 
 /**
- * A moderator takes a post out of the group: it stays in the majlis under its author's name,
- * without the group's.
+ * A moderator takes a post out of the group. From an open group it stays in the majlis under
+ * its author's name, without the group's. A private group's post was written for members
+ * only, so it is deleted rather than made public.
  */
 export async function takePostOutOfGroup(
   actorId: string,
@@ -295,34 +563,65 @@ export async function takePostOutOfGroup(
 ): Promise<void> {
   await requireModerator(groupId, actorId);
   await requireGroupPost(groupId, postId);
+  const { visibility } = await accessOf(groupId);
   await getDb().transaction(async (tx) => {
     await tx
       .delete(groupPins)
       .where(and(eq(groupPins.groupId, groupId), eq(groupPins.postId, postId)));
     await tx
       .update(posts)
-      .set({ groupId: null })
+      .set(visibility === 'private' ? { deletedAt: new Date() } : { groupId: null })
       .where(and(eq(posts.id, postId), eq(posts.groupId, groupId)));
   });
 }
 
-/** The founder changes the group's name, description, category or rules. */
+/**
+ * The founder changes the group's name, description, category, rules or who can read it.
+ * Opening a private group lets in everyone who had asked to join.
+ */
 export async function updateGroup(
   userId: string,
   groupId: string,
   input: GroupSettings,
 ): Promise<void> {
   await requireOwner(groupId, userId);
-  await getDb()
-    .update(groups)
-    .set({
-      name: input.name,
-      description: input.description,
-      category: input.category,
-      rules: input.rules,
-      updatedAt: new Date(),
-    })
-    .where(eq(groups.id, groupId));
+  const waiting = await getDb().transaction(async (tx) => {
+    await tx
+      .update(groups)
+      .set({
+        name: input.name,
+        description: input.description,
+        category: input.category,
+        rules: input.rules,
+        visibility: input.visibility,
+        updatedAt: new Date(),
+      })
+      .where(eq(groups.id, groupId));
+    if (input.visibility !== 'open') return [];
+    const requests = await tx
+      .delete(groupJoinRequests)
+      .where(eq(groupJoinRequests.groupId, groupId))
+      .returning({ userId: groupJoinRequests.userId });
+    await tx.delete(groupInvites).where(eq(groupInvites.groupId, groupId));
+    const admitted = requests.map((row) => row.userId);
+    if (admitted.length > 0) {
+      await tx
+        .insert(groupMembers)
+        .values(admitted.map((member) => ({ groupId, userId: member })))
+        .onConflictDoNothing();
+    }
+    return admitted;
+  });
+  if (waiting.length > 0) {
+    await notify(
+      ...waiting.map((recipientId) => ({
+        recipientId,
+        actorId: userId,
+        kind: 'group_approved' as const,
+        groupId,
+      })),
+    );
+  }
 }
 
 /**
@@ -403,6 +702,7 @@ type GroupRow = {
   description: string | null;
   category: GroupCategory | null;
   iconUpdatedAt: Date | null;
+  visibility: GroupVisibility;
 };
 
 function summaries(
@@ -519,7 +819,9 @@ async function cards(rows: GroupRow[], viewerId: string | null): Promise<GroupCa
   return base.map((group) => ({
     ...group,
     recentPosts: recent.get(group.id) ?? 0,
-    previewMembers: previews.get(group.id) ?? [],
+    // Who is in a private group is for its members to see.
+    previewMembers:
+      group.visibility === 'private' && group.role === null ? [] : (previews.get(group.id) ?? []),
   }));
 }
 
@@ -595,6 +897,7 @@ export async function getGroupDetail(
           description: row.description,
           category: row.category,
           iconUpdatedAt: row.iconUpdatedAt,
+          visibility: row.visibility,
         },
       ],
       viewerId,
@@ -616,6 +919,19 @@ export async function getGroupDetail(
   ]);
   if (!card) return null;
   const founder = founders[0];
+  const [requested, invited] =
+    viewerId && card.role === null && card.visibility === 'private'
+      ? await Promise.all([
+          getDb()
+            .select({ userId: groupJoinRequests.userId })
+            .from(groupJoinRequests)
+            .where(and(eq(groupJoinRequests.groupId, id), eq(groupJoinRequests.userId, viewerId))),
+          getDb()
+            .select({ userId: groupInvites.userId })
+            .from(groupInvites)
+            .where(and(eq(groupInvites.groupId, id), eq(groupInvites.userId, viewerId))),
+        ])
+      : [[], []];
   return {
     ...card,
     createdAt: row.createdAt,
@@ -630,6 +946,8 @@ export async function getGroupDetail(
           avatarUrl: avatarUrlFor(founder.userId, founder.avatarUpdatedAt),
         }
       : null,
+    viewerRequested: requested.length > 0,
+    viewerInvited: invited.length > 0,
   };
 }
 
@@ -682,13 +1000,18 @@ export async function listGroupMembers(
   }));
 }
 
-/** For each post id, the group it was published into. */
+/** For each post id, the group it was published into, and whether that group is private. */
 export async function attachGroups<
-  T extends { id: string; group: { id: string; name: string } | null },
+  T extends { id: string; group: { id: string; name: string; private: boolean } | null },
 >(views: T[]): Promise<T[]> {
   if (views.length === 0) return views;
   const rows = await getDb()
-    .select({ postId: schema.posts.id, id: groups.id, name: groups.name })
+    .select({
+      postId: schema.posts.id,
+      id: groups.id,
+      name: groups.name,
+      visibility: groups.visibility,
+    })
     .from(schema.posts)
     .innerJoin(groups, eq(groups.id, schema.posts.groupId))
     .where(
@@ -698,6 +1021,11 @@ export async function attachGroups<
       ),
     );
   if (rows.length === 0) return views;
-  const byPost = new Map(rows.map((row) => [row.postId, { id: row.id, name: row.name }]));
+  const byPost = new Map(
+    rows.map((row) => [
+      row.postId,
+      { id: row.id, name: row.name, private: row.visibility === 'private' },
+    ]),
+  );
   return views.map((view) => ({ ...view, group: byPost.get(view.id) ?? null }));
 }

@@ -36,11 +36,14 @@ export function JoinGroupButton({
   groupName,
   initiallyMember,
   compact = false,
+  privateGroup = false,
 }: {
   groupId: string;
   groupName: string;
   initiallyMember: boolean;
   compact?: boolean;
+  /** Leaving a private group means asking again to come back, so the prompt says so. */
+  privateGroup?: boolean;
 }) {
   const router = useRouter();
   const hydrated = useHydrated();
@@ -101,7 +104,10 @@ export function JoinGroupButton({
         className="flex w-full flex-wrap items-center gap-2 rounded-2xl border border-line bg-paper/70 p-2 ps-3"
       >
         <p className="min-w-0 flex-1 basis-40 text-sm">
-          تغادر «<bdi>{groupName}</bdi>»؟ يمكنك العودة متى شئت.
+          تغادر «<bdi>{groupName}</bdi>»؟{' '}
+          {privateGroup
+            ? 'المجموعة خاصة، فلتعود تحتاج إلى قبول مشرفيها أو دعوة منهم.'
+            : 'يمكنك العودة متى شئت.'}
         </p>
         <span className="flex items-center gap-1">
           <button

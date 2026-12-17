@@ -38,6 +38,8 @@ export interface NotificationView {
   /** Set by groupNotifications: the other readers folded into this row, newest first. */
   others?: { handle: string; displayName: string; avatarUrl: string | null }[];
   duelId: string | null;
+  /** The group a group_* notification is about. */
+  group?: { id: string; name: string } | null;
   data: {
     result?: string;
     achievementKey?: string;
@@ -179,6 +181,45 @@ export function describeNotification(
       return {
         href: postHref,
         parts: [{ text: byGender(g, 'اقتبس ', 'اقتبست ') }, who, { text: ' منشورك:' }, ...quote],
+      };
+    case 'group_invite':
+      if (!who || !item.group) return null;
+      return {
+        href: `/groups/${item.group.id}`,
+        parts: [
+          { text: byGender(g, 'دعاك ', 'دعتك ') },
+          who,
+          { text: ' إلى مجموعة ' },
+          { text: `«${item.group.name}»`, tone: 'strong' },
+        ],
+      };
+    case 'group_request':
+      if (!who || !item.group) return null;
+      return {
+        href: `/groups/${item.group.id}?tab=members`,
+        parts: [
+          { text: byGender(g, 'طلب ', 'طلبت ') },
+          who,
+          { text: ' الانضمام إلى مجموعة ' },
+          { text: `«${item.group.name}»`, tone: 'strong' },
+        ],
+      };
+    case 'group_approved':
+      if (!item.group) return null;
+      return {
+        href: `/groups/${item.group.id}`,
+        parts: [
+          { text: byGender(reader.gender, 'صرت عضوًا في مجموعة ', 'صرتِ عضوة في مجموعة ') },
+          { text: `«${item.group.name}»`, tone: 'strong' },
+          {
+            text: byGender(
+              reader.gender,
+              ' — تستطيع الآن القراءة والنشر فيها',
+              ' — تستطيعين الآن القراءة والنشر فيها',
+            ),
+            tone: 'soft',
+          },
+        ],
       };
     case 'follow':
       if (!who || !item.actor) return null;

@@ -8,10 +8,11 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { users } from './auth';
-import { groupCategory, groupImageKind, groupRole } from './enums';
+import { groupCategory, groupImageKind, groupRole, groupVisibility } from './enums';
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
   dataType: () => 'bytea',
@@ -24,8 +25,9 @@ export interface GroupRuleEntry {
 }
 
 /**
- * A group: an open circle of readers around a taste (a poet, a meter, a region). Anyone can
- * read it and join; members publish into it. A post in a group is still a post, seen in the
+ * A group: a circle of readers around a taste (a poet, a meter, a region). An open group is
+ * read by anyone and joined in one tap; a private one shows its posts to members only and
+ * takes new members by request, invitation or invite link. Members publish into it. A post in a group is still a post, seen in the
  * majlis as usual, with the group's name on it.
  */
 export const groups = pgTable(
@@ -44,6 +46,9 @@ export const groups = pgTable(
     coverUpdatedAt: timestamp({ withTimezone: true }),
     iconUpdatedAt: timestamp({ withTimezone: true }),
     updatedAt: timestamp({ withTimezone: true }),
+    visibility: groupVisibility().notNull().default('open'),
+    /** The secret in the group's invite link; null when the link is off. */
+    inviteCode: text(),
   },
   (t) => [
     check('groups_name_len', sql`char_length(${t.name}) BETWEEN 2 AND 60`),
@@ -57,6 +62,7 @@ export const groups = pgTable(
     ),
     index('groups_created_idx').on(t.createdAt),
     index('groups_category_idx').on(t.category),
+    unique('groups_invite_code_unique').on(t.inviteCode),
   ],
 );
 
@@ -112,5 +118,42 @@ export const groupBans = pgTable(
   (t) => [
     primaryKey({ columns: [t.groupId, t.userId] }),
     index('group_bans_user_idx').on(t.userId),
+  ],
+);
+
+/** A reader asking to join a private group, waiting for a founder, admin or moderator. */
+export const groupJoinRequests = pgTable(
+  'group_join_requests',
+  {
+    groupId: uuid()
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.groupId, t.userId] }),
+    index('group_join_requests_user_idx').on(t.userId),
+  ],
+);
+
+/** A reader invited into a group by one who runs it; they accept or decline. */
+export const groupInvites = pgTable(
+  'group_invites',
+  {
+    groupId: uuid()
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    invitedBy: text().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.groupId, t.userId] }),
+    index('group_invites_user_idx').on(t.userId),
   ],
 );
