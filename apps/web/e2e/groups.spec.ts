@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContextOptions } from '@playwright/test';
+import { expect, test, type BrowserContextOptions, type Page } from '@playwright/test';
 import { signInWithProfile, uniqueEmail } from './helpers';
 
 const PNG = Buffer.from(
@@ -328,8 +328,13 @@ test.describe('private groups', () => {
     await requests.getByRole('button', { name: 'اقبل طالب الانضمام' }).click();
     await expect(requests).toHaveCount(0);
 
+    // Match the visible card for this post, not another copy of the same words.
+    const cardOn = (reader: Page) =>
+      reader.getByRole('article').filter({
+        has: reader.getByRole('link').and(reader.locator(`a[href="${postPath}"]`)),
+      });
     await other.goto(groupUrl);
-    await expect(other.getByText(thought, { exact: true })).toBeVisible();
+    await expect(cardOn(other).getByText(thought, { exact: true })).toBeVisible();
     await context.close();
 
     // The founder makes an invite link; a third reader joins through it.
@@ -346,7 +351,7 @@ test.describe('private groups', () => {
     await expect(third.getByTestId('group-join-invite')).toContainText(name);
     await third.getByRole('button', { name: 'انضم إلى المجموعة' }).click();
     await expect(third).toHaveURL(new RegExp(`/groups/${groupId}$`, 'u'));
-    await expect(third.getByText(thought, { exact: true })).toBeVisible();
+    await expect(cardOn(third).getByText(thought, { exact: true })).toBeVisible();
     await linkContext.close();
   });
 });
