@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContextOptions } from '@playwright/test';
+import { expect, test, type BrowserContextOptions, type Page } from '@playwright/test';
 import { signInWithProfile, uniqueEmail } from './helpers';
 
 const PNG = Buffer.from(
@@ -258,5 +258,100 @@ test.describe('open groups', () => {
     await expect(
       page.locator('#content').getByTestId('group-list').getByRole('link', { name: doomed }),
     ).toHaveCount(0);
+  });
+});
+
+test.describe('private groups', () => {
+  let founder: { email: string; handle: string };
+  let asker: { email: string; handle: string };
+  let linked: { email: string; handle: string };
+  const name = `حلقة خاصة ${Date.now().toString(36)}`;
+  const thought = 'بيت لا يقرؤه إلا أهل الحلقة';
+
+  test.beforeAll(({}, testInfo) => {
+    const p = testInfo.project.name.slice(0, 1);
+    const stamp = Date.now().toString(36);
+    founder = { email: uniqueEmail(`gp-f-${testInfo.project.name}`), handle: `pf${p}_${stamp}` };
+    asker = { email: uniqueEmail(`gp-a-${testInfo.project.name}`), handle: `pa${p}_${stamp}` };
+    linked = { email: uniqueEmail(`gp-l-${testInfo.project.name}`), handle: `pl${p}_${stamp}` };
+  });
+
+  test('a private group keeps its posts for members, who join by request or invite link', async ({
+    page,
+    browser,
+  }, testInfo) => {
+    // The founder makes the group private and posts into it.
+    await signInWithProfile(page, founder.email, founder.handle, 'مؤسس الخاصة');
+    await page.goto('/groups/new');
+    await page.getByLabel('اسم المجموعة').fill(name);
+    await page.getByRole('button', { name: 'أسّس المجموعة' }).click();
+    await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/u);
+    const groupUrl = page.url();
+    const groupId = groupUrl.split('/').at(-1)!;
+    await page.goto(`${groupUrl}/settings`);
+    const form = page.getByTestId('group-settings-form');
+    await form.getByRole('radio', { name: /^خاصة/u }).check();
+    await form.getByRole('button', { name: 'احفظ التغييرات' }).click();
+    await expect(form.getByText('حُفظت التغييرات.')).toBeVisible();
+    await page.goto(`/compose?group=${groupId}`);
+    await page.locator('#content').getByText('خاطرة', { exact: true }).click();
+    await page.getByLabel('خاطرتك').fill(thought);
+    await page.getByRole('button', { name: 'انشر', exact: true }).click();
+    await expect(page).toHaveURL(/\/posts\//u);
+    const postPath = new URL(page.url()).pathname;
+    // A private group's post offers no repost or quote.
+    await expect(
+      page.locator('#content').getByRole('button', { name: 'أعد النشر أو اقتبس' }),
+    ).toHaveCount(0);
+
+    // A reader outside sees that it is private, but not its posts.
+    const context = await browser.newContext(testInfo.project.use as BrowserContextOptions);
+    const other = await context.newPage();
+    await signInWithProfile(other, asker.email, asker.handle, 'طالب الانضمام');
+    await other.goto(groupUrl);
+    await expect(other.locator('#content').getByTestId('group-visibility')).toHaveText(
+      'مجموعة خاصة',
+    );
+    await expect(other.locator('#content').getByTestId('group-locked')).toBeVisible();
+    await expect(other.getByText(thought, { exact: true })).toHaveCount(0);
+    await other.goto(postPath);
+    await expect(other.getByText(thought, { exact: true })).toHaveCount(0);
+
+    // They ask to join; the founder accepts from the members tab.
+    await other.goto(groupUrl);
+    await other.getByRole('button', { name: 'اطلب الانضمام' }).click();
+    await expect(other.getByTestId('group-request-pending')).toBeVisible();
+
+    await page.goto(`${groupUrl}?tab=members`);
+    const requests = page.locator('#content').getByTestId('group-request-list');
+    await expect(requests).toContainText('طالب الانضمام');
+    await requests.getByRole('button', { name: 'اقبل طالب الانضمام' }).click();
+    await expect(requests).toHaveCount(0);
+
+    // Match the visible card for this post, not another copy of the same words.
+    const cardOn = (reader: Page) =>
+      reader.getByRole('article').filter({
+        has: reader.getByRole('link').and(reader.locator(`a[href="${postPath}"]`)),
+      });
+    await other.goto(groupUrl);
+    await expect(cardOn(other).getByText(thought, { exact: true })).toBeVisible();
+    await context.close();
+
+    // The founder makes an invite link; a third reader joins through it.
+    await page.goto(`${groupUrl}?tab=members`);
+    const link = page.locator('#content').getByTestId('group-invite-link');
+    await link.getByRole('button', { name: 'أنشئ رابط دعوة' }).click();
+    const invitePath = await link.getByTestId('group-invite-url').textContent();
+    expect(invitePath).toMatch(/\/join\?code=/u);
+
+    const linkContext = await browser.newContext(testInfo.project.use as BrowserContextOptions);
+    const third = await linkContext.newPage();
+    await signInWithProfile(third, linked.email, linked.handle, 'قادم بالرابط');
+    await third.goto(invitePath!);
+    await expect(third.getByTestId('group-join-invite')).toContainText(name);
+    await third.getByRole('button', { name: 'انضم إلى المجموعة' }).click();
+    await expect(third).toHaveURL(new RegExp(`/groups/${groupId}$`, 'u'));
+    await expect(cardOn(third).getByText(thought, { exact: true })).toBeVisible();
+    await linkContext.close();
   });
 });

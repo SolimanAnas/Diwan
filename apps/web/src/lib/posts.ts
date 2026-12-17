@@ -7,6 +7,7 @@ import { isFrameKey, type FrameKey } from './frames';
 import { and, asc, count, desc, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { columns, sharesPublicly } from './audio-access';
+import { postReadableInGroups } from './group-access';
 import { GROUP_PINS_MAX } from './group-rules';
 import { attachGroups } from './groups';
 import { attachPolls } from './polls';
@@ -121,7 +122,7 @@ export interface PostView {
   /** A poll the author attached; its counts are withheld until the viewer may see them. */
   poll: PollView | null;
   /** The group it was published into, if any. */
-  group: { id: string; name: string } | null;
+  group: { id: string; name: string; private: boolean } | null;
   replyCount: number;
   repostCount: number;
   /**
@@ -136,7 +137,11 @@ export interface PostView {
 
 /** Not deleted, not hidden by moderation, and no block between author and viewer. */
 function visibleTo(viewerId: string | null): SQL {
-  const base = and(isNull(posts.deletedAt), eq(posts.moderationState, 'visible'))!;
+  const base = and(
+    isNull(posts.deletedAt),
+    eq(posts.moderationState, 'visible'),
+    postReadableInGroups(viewerId),
+  )!;
   if (!viewerId) return base;
   return and(
     base,

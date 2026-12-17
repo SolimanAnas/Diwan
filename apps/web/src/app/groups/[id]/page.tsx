@@ -8,6 +8,12 @@ import { Panel } from '@/components/community-sidebar';
 import { FeedComposerPrompt } from '@/components/feed-composer-prompt';
 import { FeedList } from '@/components/feed-list';
 import { FollowButton } from '@/components/follow-button';
+import {
+  InviteByHandleForm,
+  InviteLinkPanel,
+  JoinRequestButtons,
+  PrivateGroupAccess,
+} from '@/components/group-access-tools';
 import { GroupRoleBadge } from '@/components/group-card';
 import { GroupCover, GroupMark } from '@/components/group-mark';
 import { GroupMemberMenu, UnbanButton } from '@/components/group-member-tools';
@@ -31,6 +37,7 @@ import {
 import {
   assignableGroupRoles,
   canActOnMember,
+  canManageGroupInvites,
   canModerateGroup,
   canPinGroupPosts,
   groupCategoryLabel,
@@ -41,9 +48,11 @@ import {
 import {
   getGroup,
   getGroupDetail,
+  groupInviteCode,
   groupPinnedIds,
   listGroupBans,
   listGroupMembers,
+  listJoinRequests,
 } from '@/lib/groups';
 import { getGroupPosts, getPinnedGroupPosts } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
@@ -76,6 +85,12 @@ const ICONS = {
     <svg {...glyph} className="size-7">
       <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" />
       <path d="M13.5 6.5l4 4" />
+    </svg>
+  ),
+  lock: (
+    <svg {...glyph} className="size-5 shrink-0">
+      <rect x="5" y="10.5" width="14" height="9.5" rx="2.5" />
+      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
     </svg>
   ),
   globe: (
@@ -155,10 +170,19 @@ function GroupFacts({ group }: { group: GroupDetail }) {
   const category = groupCategoryLabel(group.category);
   return (
     <ul className="space-y-3">
-      <Fact icon={ICONS.globe}>
-        <span className="font-semibold">مجموعة مفتوحة</span>
-        <span className="block text-ink-soft">يقرأ منشوراتها الجميع، وينشر فيها أعضاؤها.</span>
-      </Fact>
+      {group.visibility === 'private' ? (
+        <Fact icon={ICONS.lock}>
+          <span className="font-semibold">مجموعة خاصة</span>
+          <span className="block text-ink-soft">
+            يجدها الجميع، ولا يقرأ منشوراتها ولا يرى أعضاءها إلا أعضاؤها.
+          </span>
+        </Fact>
+      ) : (
+        <Fact icon={ICONS.globe}>
+          <span className="font-semibold">مجموعة مفتوحة</span>
+          <span className="block text-ink-soft">يقرأ منشوراتها الجميع، وينشر فيها أعضاؤها.</span>
+        </Fact>
+      )}
       <Fact icon={ICONS.people}>
         {formatCount(group.memberCount, MEMBER_FORMS)}
         {group.founder ? (
@@ -208,15 +232,25 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
   if (!group) notFound();
   const manages = canModerateGroup(group.role);
   const canPin = canPinGroupPosts(group.role);
-  const [feed, pinned, pinnedIds, members, bans, otherGroups] = await Promise.all([
-    tab === 'posts' ? getGroupPosts(id, viewerId, cursor) : Promise.resolve(null),
-    tab === 'posts' && !cursor ? getPinnedGroupPosts(id, viewerId) : Promise.resolve([]),
-    tab === 'posts' && canPin ? groupPinnedIds(id) : Promise.resolve([]),
-    tab === 'members' ? listGroupMembers(id, viewerId) : Promise.resolve([]),
-    tab === 'members' && manages ? listGroupBans(id) : Promise.resolve([]),
-    getActiveGroups(6),
-  ]);
   const member = group.role !== null;
+  const isPrivate = group.visibility === 'private';
+  // A private group's posts and members are for its members.
+  const locked = isPrivate && !member;
+  const [feed, pinned, pinnedIds, members, bans, requests, inviteCode, otherGroups] =
+    await Promise.all([
+      tab === 'posts' && !locked ? getGroupPosts(id, viewerId, cursor) : Promise.resolve(null),
+      tab === 'posts' && !locked && !cursor
+        ? getPinnedGroupPosts(id, viewerId)
+        : Promise.resolve([]),
+      tab === 'posts' && canPin ? groupPinnedIds(id) : Promise.resolve([]),
+      tab === 'members' && !locked ? listGroupMembers(id, viewerId) : Promise.resolve([]),
+      tab === 'members' && manages ? listGroupBans(id) : Promise.resolve([]),
+      tab === 'members' && manages ? listJoinRequests(id) : Promise.resolve([]),
+      tab === 'members' && isPrivate && canManageGroupInvites(group.role) && viewerId
+        ? groupInviteCode(id, viewerId)
+        : Promise.resolve(null),
+      getActiveGroups(6),
+    ]);
   const groupTools: GroupPostTools | undefined = manages
     ? { groupId: group.id, canPin, canTakeOut: true, pinnedIds }
     : undefined;
@@ -292,9 +326,9 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
                 <bdi>{group.name}</bdi>
               </h1>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
-                <span className="inline-flex items-center gap-1">
-                  <span className="[&_svg]:size-4">{ICONS.globe}</span>
-                  مجموعة مفتوحة
+                <span className="inline-flex items-center gap-1" data-testid="group-visibility">
+                  <span className="[&_svg]:size-4">{isPrivate ? ICONS.lock : ICONS.globe}</span>
+                  {isPrivate ? 'مجموعة خاصة' : 'مجموعة مفتوحة'}
                 </span>
                 {categoryLabel ? (
                   <>
@@ -345,16 +379,24 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
                       {ICONS.gear}
                       إعدادات المجموعة
                     </Link>
+                  ) : locked ? (
+                    <PrivateGroupAccess
+                      groupId={group.id}
+                      groupName={group.name}
+                      requested={group.viewerRequested}
+                      invited={group.viewerInvited}
+                    />
                   ) : (
                     <JoinGroupButton
                       groupId={group.id}
                       groupName={group.name}
                       initiallyMember={member}
+                      privateGroup={isPrivate}
                     />
                   )
                 ) : (
                   <ButtonLink href={signInHref} className="min-h-10 px-5 text-sm">
-                    سجّل الدخول لتنضم
+                    {isPrivate ? 'سجّل الدخول لتطلب الانضمام' : 'سجّل الدخول لتنضم'}
                   </ButtonLink>
                 )}
                 {member ? (
@@ -397,6 +439,29 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
               </Link>
             </div>
           </nav>
+
+          {locked && tab !== 'about' ? (
+            <div className="mx-3 mt-1 sm:mx-0" data-testid="group-locked">
+              <div className="rounded-3xl border border-dashed border-line bg-surface/70 px-6 py-10 text-center">
+                <span className="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-selected text-ink [&_svg]:size-7">
+                  {ICONS.lock}
+                </span>
+                <p className="text-lg font-semibold">هذه مجموعة خاصة.</p>
+                <p className="mx-auto mt-2 max-w-[40ch] text-pretty text-ink-soft">
+                  {tab === 'members'
+                    ? 'لا يرى أعضاءها إلا من انضم إليها.'
+                    : group.viewerRequested
+                      ? 'طلبك عند مشرفيها. ستصلك رسالة حين يقبلونه.'
+                      : 'منشوراتها لأعضائها وحدهم. اطلب الانضمام، أو ادخل بدعوة من مشرفيها.'}
+                </p>
+                {signedIn ? null : (
+                  <div className="mt-6 flex justify-center">
+                    <ButtonLink href={signInHref}>سجّل الدخول لتطلب الانضمام</ButtonLink>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : null}
 
           {tab === 'posts' && feed ? (
             <section aria-label="منشورات المجموعة" className="mt-1">
@@ -530,7 +595,77 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
             </div>
           ) : null}
 
-          {tab === 'members' ? (
+          {tab === 'members' && manages && (isPrivate || requests.length > 0) ? (
+            <section
+              aria-labelledby="group-requests-title"
+              className="mx-3 mt-1 mb-3 rounded-3xl border border-line/80 bg-surface p-4 sm:mx-0 sm:p-5"
+            >
+              <h2 id="group-requests-title" className="text-base font-bold">
+                طلبات الانضمام
+              </h2>
+              {requests.length === 0 ? (
+                <p className="mt-2 text-sm text-ink-soft">لا طلبات تنتظر.</p>
+              ) : (
+                <ul className="mt-2 divide-y divide-line/60" data-testid="group-request-list">
+                  {requests.map((person) => (
+                    <li key={person.userId} className="flex items-center gap-3 py-3">
+                      <Link href={`/u/${person.handle}`} aria-hidden="true" tabIndex={-1}>
+                        <Avatar
+                          displayName={person.displayName}
+                          avatarUrl={person.avatarUrl}
+                          sizeClass="size-10 text-base"
+                        />
+                      </Link>
+                      <div className="min-w-0 flex-1 leading-tight">
+                        <Link
+                          href={`/u/${person.handle}`}
+                          className="block truncate font-semibold hover:underline"
+                        >
+                          <bdi>{person.displayName}</bdi>
+                        </Link>
+                        <span className="mt-0.5 block truncate text-xs text-ink-soft">
+                          طلب {formatRelativeTime(person.requestedAt)}
+                        </span>
+                      </div>
+                      <JoinRequestButtons
+                        groupId={group.id}
+                        userId={person.userId}
+                        displayName={person.displayName}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ) : null}
+
+          {tab === 'members' && manages ? (
+            <section
+              aria-labelledby="group-invite-title"
+              className="mx-3 mt-1 mb-3 rounded-3xl border border-line/80 bg-surface p-4 sm:mx-0 sm:p-5"
+            >
+              <h2 id="group-invite-title" className="text-base font-bold">
+                ادعُ قرّاء إلى المجموعة
+              </h2>
+              <p className="mt-1 text-xs text-ink-soft">
+                {isPrivate
+                  ? 'تصل المدعوَّ رسالة، فيقبل الدعوة ويدخل دون انتظار.'
+                  : 'تصل المدعوَّ رسالة بدعوتك.'}
+              </p>
+              <InviteByHandleForm groupId={group.id} />
+              {isPrivate && canManageGroupInvites(group.role) ? (
+                <div className="mt-4 border-t border-line/60 pt-4">
+                  <h3 className="text-sm font-semibold">رابط الدعوة</h3>
+                  <p className="mt-1 text-xs text-ink-soft">
+                    من فتح الرابط وهو مسجّل يدخل المجموعة مباشرة. أوقفه أو جدّده متى شئت.
+                  </p>
+                  <InviteLinkPanel groupId={group.id} initialCode={inviteCode} />
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          {tab === 'members' && !locked ? (
             <section
               aria-labelledby="group-members-title"
               className="mx-3 mt-1 rounded-3xl border border-line/80 bg-surface p-4 sm:mx-0 sm:p-5"

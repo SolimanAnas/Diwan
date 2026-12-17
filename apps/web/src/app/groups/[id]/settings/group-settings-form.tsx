@@ -20,7 +20,21 @@ import {
   HOUSE_RULES,
   type GroupCategory,
   type GroupRule,
+  type GroupVisibility,
 } from '@/lib/group-rules';
+
+const VISIBILITY_CHOICES: { value: GroupVisibility; title: string; body: string }[] = [
+  {
+    value: 'open',
+    title: 'مفتوحة',
+    body: 'يقرأ منشوراتها الجميع، وينضم إليها من شاء بلمسة.',
+  },
+  {
+    value: 'private',
+    title: 'خاصة',
+    body: 'يجدها الجميع، لكن منشوراتها وأعضاءها لأعضائها وحدهم. يدخلها من تقبلون طلبه أو تدعونه.',
+  },
+];
 
 /** «١٢ / ٦٠», turning red near the limit. */
 function Counter({ length, max }: { length: number; max: number }) {
@@ -47,6 +61,7 @@ export function GroupSettingsForm({
     description: string | null;
     category: GroupCategory | null;
     rules: GroupRule[] | null;
+    visibility: GroupVisibility;
   };
 }) {
   const [state, action, pending] = useActionState<GroupSettingsState, FormData>(
@@ -55,6 +70,7 @@ export function GroupSettingsForm({
   );
   const [name, setName] = useState(initial.name);
   const [description, setDescription] = useState(initial.description ?? '');
+  const [visibility, setVisibility] = useState<GroupVisibility>(initial.visibility);
   const [nextKey, setNextKey] = useState((initial.rules?.length ?? 0) + 1);
   const [rules, setRules] = useState<DraftRule[]>(
     (initial.rules ?? []).map((rule, index) => ({ ...rule, key: index })),
@@ -126,6 +142,51 @@ export function GroupSettingsForm({
           ))}
         </SelectField>
       </section>
+
+      <fieldset
+        className="space-y-3 rounded-3xl border border-line/80 bg-surface p-4 sm:p-5"
+        data-testid="group-visibility-field"
+      >
+        <legend className="sr-only">من يقرأ المجموعة</legend>
+        <h2 aria-hidden="true" className="text-base font-bold">
+          من يقرأ المجموعة
+        </h2>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {VISIBILITY_CHOICES.map((choice) => (
+            <label
+              key={choice.value}
+              className={`flex cursor-pointer gap-3 rounded-2xl border p-3 transition-colors ${
+                visibility === choice.value
+                  ? 'border-ink bg-selected/60'
+                  : 'border-line hover:border-ink-soft'
+              }`}
+            >
+              <input
+                type="radio"
+                name="visibility"
+                value={choice.value}
+                checked={visibility === choice.value}
+                onChange={() => setVisibility(choice.value)}
+                className="mt-1 size-4 accent-current"
+              />
+              <span className="min-w-0 text-sm leading-6">
+                <span className="block font-semibold">{choice.title}</span>
+                <span className="text-ink-soft">{choice.body}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        {initial.visibility === 'private' && visibility === 'open' ? (
+          <p className="text-sm text-ink-soft" role="note">
+            حين تفتحها يصير كل ما نُشر فيها مقروءًا للجميع، ويدخلها من كان قد طلب الانضمام.
+          </p>
+        ) : null}
+        {initial.visibility === 'open' && visibility === 'private' ? (
+          <p className="text-sm text-ink-soft" role="note">
+            حين تجعلها خاصة لا يقرأ منشوراتها السابقة إلا أعضاؤها، ويبقى أعضاؤها الحاليون فيها.
+          </p>
+        ) : null}
+      </fieldset>
 
       <section
         aria-labelledby="group-rules-heading"

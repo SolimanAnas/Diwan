@@ -133,6 +133,34 @@ describe('notification sentences agree in gender', () => {
   });
 });
 
+describe('group notifications', () => {
+  const group = { id: 'g1', name: 'حلقة المتنبي' };
+
+  it('names the group and links to it', () => {
+    expect(text({ kind: 'group_invite', group })).toBe('دعتك ليلى إلى مجموعة «حلقة المتنبي»');
+    expect(text({ kind: 'group_request', group })).toBe(
+      'طلبت ليلى الانضمام إلى مجموعة «حلقة المتنبي»',
+    );
+    expect(text({ kind: 'group_approved', group, actor: null }, 'female')).toBe(
+      'صرتِ عضوة في مجموعة «حلقة المتنبي» — تستطيعين الآن القراءة والنشر فيها',
+    );
+    const request = describeNotification(
+      { ...base, kind: 'group_request', group },
+      { handle: 'me', gender: null },
+    );
+    expect(request?.href).toBe('/groups/g1?tab=members');
+  });
+
+  it('leaves out a group notification whose group is gone', () => {
+    expect(
+      describeNotification(
+        { ...base, kind: 'group_invite', group: null },
+        { handle: 'me', gender: null },
+      ),
+    ).toBeNull();
+  });
+});
+
 describe('groupNotifications', () => {
   const at = (hoursAgo: number) =>
     new Date(Date.UTC(2026, 11, 16, 12) - hoursAgo * 3_600_000).toISOString();

@@ -38,8 +38,9 @@ export function groupMeta(group: { memberCount: number; recentPosts: number }): 
 
 /**
  * One group in the directory: its mark, name and activity, the start of its
- * description, a glance at its members, and a one-tap join. The whole card opens
- * the group; the join pill sits above that link.
+ * description, a glance at its members, and a one-tap join (a private group is
+ * joined from its page, by request or invite). The whole card opens the group; the
+ * join pill sits above that link.
  */
 export function GroupCard({ group, signedIn }: { group: GroupCardData; signedIn: boolean }) {
   return (
@@ -60,6 +61,30 @@ export function GroupCard({ group, signedIn }: { group: GroupCardData; signedIn:
               </Link>
             </h2>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-ink-soft">
+              {group.visibility === 'private' ? (
+                <>
+                  <span
+                    className="inline-flex items-center gap-1"
+                    data-testid="group-private-badge"
+                  >
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      className="size-3.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <rect x="5" y="10.5" width="14" height="9.5" rx="2.5" />
+                      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+                    </svg>
+                    خاصة
+                  </span>
+                  <span aria-hidden="true">·</span>
+                </>
+              ) : null}
               <span>{groupMeta(group)}</span>
               {group.category ? (
                 <>
@@ -77,7 +102,7 @@ export function GroupCard({ group, signedIn }: { group: GroupCardData; signedIn:
           </div>
           {group.role ? (
             <GroupRoleBadge role={group.role} />
-          ) : signedIn ? (
+          ) : signedIn && group.visibility === 'open' ? (
             <JoinGroupButton
               groupId={group.id}
               groupName={group.name}

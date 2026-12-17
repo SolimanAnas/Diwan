@@ -187,6 +187,7 @@ describe.skipIf(!baseUrl)('groups (integration)', () => {
       description: 'وصف جديد',
       category: 'meter' as const,
       rules: [{ title: 'التزم بالبحر', body: 'انشر ما كان على البحر الطويل.' }],
+      visibility: 'open' as const,
     };
 
     await expect(groups.updateGroup(member, id, settings)).rejects.toMatchObject({

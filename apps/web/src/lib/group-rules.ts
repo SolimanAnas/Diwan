@@ -98,10 +98,22 @@ export const newGroupSchema = z.object({
 });
 export type NewGroup = z.infer<typeof newGroupSchema>;
 
+/**
+ * Who can read a group. Open: anyone reads it and joins with one tap. Private: anyone finds
+ * it in the directory, but only members read its posts and see who is in it; others ask to
+ * join, are invited, or follow an invite link.
+ */
+export type GroupVisibility = 'open' | 'private';
+
+export function isGroupVisibility(value: unknown): value is GroupVisibility {
+  return value === 'open' || value === 'private';
+}
+
 /** What a founder can change after founding: the same fields plus the group's own rules. */
 export const groupSettingsSchema = newGroupSchema.extend({
   /** Empty means «use the house rules». */
   rules: groupRulesSchema.transform((rules) => (rules.length === 0 ? null : rules)),
+  visibility: z.enum(['open', 'private'], 'اختر من يقرأ المجموعة.'),
 });
 export type GroupSettings = z.infer<typeof groupSettingsSchema>;
 
@@ -131,6 +143,11 @@ export function canModerateGroup(role: GroupRole | null): boolean {
 
 /** Whether a role may pin posts to the top of the group. */
 export function canPinGroupPosts(role: GroupRole | null): boolean {
+  return role !== null && ROLE_RANK[role] >= ROLE_RANK.admin;
+}
+
+/** Whether a role may make, renew or switch off the group's invite link. */
+export function canManageGroupInvites(role: GroupRole | null): boolean {
   return role !== null && ROLE_RANK[role] >= ROLE_RANK.admin;
 }
 
@@ -165,6 +182,19 @@ export interface GroupPostTools {
   pinnedIds: string[];
 }
 
+/** A reader waiting to join a private group, as its managers see them. */
+export interface GroupJoinRequest extends GroupMemberPreview {
+  requestedAt: Date;
+}
+
+/** An invite link's code: letters and digits only. */
+export const GROUP_INVITE_CODE_RE = /^[A-Za-z0-9]{8,32}$/u;
+
+/** The page an invite link opens. */
+export function groupInvitePath(groupId: string, code: string): string {
+  return `/groups/${groupId}/join?code=${encodeURIComponent(code)}`;
+}
+
 /** A reader barred from a group, as its managers see them. */
 export interface GroupBan extends GroupMemberPreview {
   bannedAt: Date;
@@ -180,6 +210,7 @@ export interface GroupSummary {
   category: GroupCategory | null;
   /** The uploaded icon, or null for the lettered mark. */
   iconUrl: string | null;
+  visibility: GroupVisibility;
 }
 
 /** Enough of a member to show their picture and name. */
@@ -208,6 +239,10 @@ export interface GroupDetail extends GroupCard {
   /** Every visible top-level post ever published into it. */
   postCount: number;
   founder: GroupMemberPreview | null;
+  /** The viewer asked to join this private group and is waiting. */
+  viewerRequested: boolean;
+  /** A manager invited the viewer; they can accept or decline. */
+  viewerInvited: boolean;
 }
 
 /** One row of a group's member list. */

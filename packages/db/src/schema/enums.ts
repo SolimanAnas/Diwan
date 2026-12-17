@@ -19,6 +19,8 @@ export const groupCategory = pgEnum('group_category', [
 
 /** The two pictures a group can carry. */
 export const groupImageKind = pgEnum('group_image_kind', ['cover', 'icon']);
+/** Open: anyone reads it and joins. Private: only members read its posts; joining is by request or invitation. */
+export const groupVisibility = pgEnum('group_visibility', ['open', 'private']);
 
 /** A reader's gender, used to address them and to refer to them correctly in Arabic. */
 export const gender = pgEnum('gender', ['male', 'female']);
@@ -205,4 +207,7 @@ export const notificationKind = pgEnum('notification_kind', [
   'mention',
   'repost',
   'quote',
+  'group_invite',
+  'group_request',
+  'group_approved',
 ]);
