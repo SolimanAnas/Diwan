@@ -74,29 +74,51 @@ const SHORTCUTS: Shortcut[] = [
 export function FeedComposerPrompt({
   displayName,
   avatarUrl,
+  group,
 }: {
   displayName: string;
   avatarUrl: string | null;
+  /** Publish into this group: the links carry it, and polls (which cannot) are left out. */
+  group?: { id: string; name: string };
 }) {
   const firstName = displayName.trim().split(/\s+/u)[0] ?? displayName;
+  const composeHref = group ? `/compose?group=${group.id}` : '/compose';
+  const shortcuts = group
+    ? SHORTCUTS.filter((shortcut) => shortcut.href.startsWith('/compose?')).map((shortcut) => ({
+        ...shortcut,
+        href: `${shortcut.href}&group=${group.id}`,
+      }))
+    : SHORTCUTS;
   return (
     <section
-      aria-label="انشر في المجلس"
+      aria-label={group ? `انشر في «${group.name}»` : 'انشر في المجلس'}
       className="rounded-3xl border border-line/80 bg-surface p-3 shadow-[0_8px_24px_-16px_rgb(80_55_10/0.35)] sm:p-4"
     >
       <div className="flex items-center gap-3">
         <Avatar displayName={displayName} avatarUrl={avatarUrl} sizeClass="size-11 text-xl" />
         <Link
-          href="/compose"
+          href={composeHref}
           className="flex min-h-11 min-w-0 flex-1 items-center rounded-full border border-line bg-paper/70 px-4 text-start text-ink-soft transition-colors duration-150 hover:border-ink-soft hover:bg-paper hover:text-ink"
         >
           <span className="truncate">
-            ماذا يجول في خاطرك يا <bdi>{firstName}</bdi>؟
+            {group ? (
+              <>
+                شارك أهل المجموعة بيتًا أو خاطرة يا <bdi>{firstName}</bdi>…
+              </>
+            ) : (
+              <>
+                ماذا يجول في خاطرك يا <bdi>{firstName}</bdi>؟
+              </>
+            )}
           </span>
         </Link>
       </div>
-      <ul className="mt-3 grid grid-cols-4 gap-1 border-t border-line/60 pt-2">
-        {SHORTCUTS.map((shortcut) => (
+      <ul
+        className={`mt-3 grid gap-1 border-t border-line/60 pt-2 ${
+          shortcuts.length === 3 ? 'grid-cols-3' : 'grid-cols-4'
+        }`}
+      >
+        {shortcuts.map((shortcut) => (
           <li key={shortcut.href}>
             <Link
               href={shortcut.href}

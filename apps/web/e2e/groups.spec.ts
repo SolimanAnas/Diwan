@@ -24,22 +24,48 @@ test.describe('open groups', () => {
       .getByRole('link', { name: 'المجموعات' })
       .click();
     await expect(page).toHaveURL(/\/groups$/u);
-    await page.getByRole('link', { name: 'أسّس مجموعة' }).click();
+    await page.getByRole('link', { name: 'أسّس مجموعة', exact: true }).click();
 
     await page.getByRole('button', { name: 'أسّس المجموعة' }).click();
     await expect(page.getByText('اسم المجموعة حرفان على الأقل.')).toBeVisible();
     await page.getByLabel('اسم المجموعة').fill(name);
     await page.getByLabel('وصف قصير (اختياري)').fill('نقرأ المتنبي معًا.');
+    // The preview follows what is typed.
+    await expect(page.getByRole('region', { name: 'معاينة المجموعة' })).toContainText(name);
     await page.getByRole('button', { name: 'أسّس المجموعة' }).click();
 
     await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/u);
     groupUrl = page.url();
     await expect(page.getByRole('heading', { name })).toBeVisible();
-    await expect(page.getByTestId('group-members')).toHaveText('1 عضوًا');
-    await expect(page.getByText('أنت مؤسّس هذه المجموعة.')).toBeVisible();
+    await expect(page.getByTestId('group-members')).toHaveText('عضو واحد');
+    await expect(page.getByText('أنت مؤسّس هذه المجموعة')).toBeVisible();
+    await expect(page.getByText('لا منشورات بعد.')).toBeVisible();
+
+    // The about tab names the founder and carries the house rules.
+    await page
+      .getByRole('navigation', { name: 'أقسام المجموعة' })
+      .getByRole('link', { name: 'عن المجموعة' })
+      .click();
+    await expect(page).toHaveURL(/\?tab=about$/u);
+    const about = page.getByTestId('group-about');
+    await expect(about.getByText('نقرأ المتنبي معًا.')).toBeVisible();
+    await expect(about.getByRole('link', { name: 'مؤسس الحلقة' })).toBeVisible();
+    await expect(about.getByRole('heading', { name: 'آداب المجموعة' })).toBeVisible();
 
     await page.goto('/groups');
     await expect(page.getByTestId('group-list').getByText(name)).toBeVisible();
+    await page.goto('/groups?tab=mine');
+    await expect(page.getByTestId('group-list').getByText(name)).toBeVisible();
+
+    // Searching finds it by a word of its name, and an unknown word finds nothing.
+    await page.goto('/groups');
+    await page.getByRole('searchbox', { name: 'ابحث في المجموعات' }).fill(name);
+    await page.getByRole('searchbox', { name: 'ابحث في المجموعات' }).press('Enter');
+    await expect(page).toHaveURL(/\/groups\?q=/u);
+    await expect(page.getByTestId('group-card')).toHaveCount(1);
+    await expect(page.getByTestId('group-card')).toContainText(name);
+    await page.goto(`/groups?q=${encodeURIComponent(`لا-توجد-${Date.now()}`)}`);
+    await expect(page.getByText('لم نجد مجموعة بهذا الاسم.')).toBeVisible();
   });
 
   test('another reader joins, posts into it, and the post carries the group', async ({
@@ -57,8 +83,20 @@ test.describe('open groups', () => {
     await page.goto(groupUrl);
     await expect(page.getByRole('link', { name: 'انشر في المجموعة' })).toHaveCount(0);
     await page.getByRole('button', { name: 'انضم إلى المجموعة' }).click();
-    await expect(page.getByRole('button', { name: 'أنت عضو · غادر' })).toBeVisible();
-    await expect(page.getByTestId('group-members')).toHaveText('2 عضوًا');
+    await expect(page.getByRole('button', { name: 'أنت عضو' })).toBeVisible();
+    await expect(page.getByTestId('group-members')).toHaveText('عضوان');
+
+    // Both members are listed, the founder first and marked.
+    await page
+      .getByRole('navigation', { name: 'أقسام المجموعة' })
+      .getByRole('link', { name: 'الأعضاء' })
+      .click();
+    const members = page.getByTestId('group-member-list').getByRole('listitem');
+    await expect(members).toHaveCount(2);
+    await expect(members.first()).toContainText('مؤسس الحلقة');
+    await expect(members.first()).toContainText('مؤسّسها');
+    await expect(members.nth(1)).toContainText('عضو الحلقة');
+    await page.goto(groupUrl);
 
     await page.getByRole('link', { name: 'انشر في المجموعة' }).click();
     await expect(page.getByTestId('composer-group')).toContainText(name);
@@ -78,15 +116,21 @@ test.describe('open groups', () => {
     });
     await page.goto(groupUrl);
     await expect(post.getByText(thought, { exact: true })).toBeVisible();
+    // On the group's own page the «في …» badge would only repeat the page.
+    await expect(post.getByTestId('post-group')).toHaveCount(0);
     await page.goto('/feed');
     await expect(post.getByText(thought, { exact: true })).toBeVisible();
     await expect(post.getByTestId('post-group').and(groupBadge)).toHaveAttribute('href', groupPath);
 
-    // Leaving works.
+    // Leaving asks first; «ابقَ» keeps the membership.
     await page.goto(groupUrl);
-    await page.getByRole('button', { name: 'أنت عضو · غادر' }).click();
+    await page.getByRole('button', { name: 'أنت عضو' }).click();
+    await page.getByRole('button', { name: 'ابقَ' }).click();
+    await expect(page.getByRole('button', { name: 'أنت عضو' })).toBeVisible();
+    await page.getByRole('button', { name: 'أنت عضو' }).click();
+    await page.getByRole('button', { name: 'غادر المجموعة' }).click();
     await expect(page.getByRole('button', { name: 'انضم إلى المجموعة' })).toBeVisible();
-    await expect(page.getByTestId('group-members')).toHaveText('1 عضوًا');
+    await expect(page.getByTestId('group-members')).toHaveText('عضو واحد');
     await context.close();
   });
 });

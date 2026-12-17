@@ -33,3 +33,42 @@ export interface GroupSummary {
   /** Whether the viewer belongs to it, and as what. */
   role: 'owner' | 'member' | null;
 }
+
+/** Enough of a member to show their picture and name. */
+export interface GroupMemberPreview {
+  userId: string;
+  handle: string;
+  displayName: string;
+  avatarUrl: string | null;
+}
+
+/** A group as the directory shows it: who is in it and whether people are talking. */
+export interface GroupCard extends GroupSummary {
+  /** Top-level posts in the last month. */
+  recentPosts: number;
+  /** A few members' pictures, those with one first. */
+  previewMembers: GroupMemberPreview[];
+}
+
+/** A group's own page: the card plus its history and founder. */
+export interface GroupDetail extends GroupCard {
+  createdAt: Date;
+  /** Every visible top-level post ever published into it. */
+  postCount: number;
+  founder: GroupMemberPreview | null;
+}
+
+/** One row of a group's member list. */
+export interface GroupMember extends GroupMemberPreview {
+  role: 'owner' | 'member';
+  joinedAt: Date;
+  feminine: boolean;
+  viewerFollows: boolean;
+}
+
+/** How far back a group's «recent» activity looks, in days. */
+export const GROUP_ACTIVE_WINDOW_DAYS = 30;
+/** Members shown on the members tab; the rest are counted. */
+export const GROUP_MEMBERS_PAGE_SIZE = 60;
+/** The longest search the directory accepts. */
+export const GROUP_SEARCH_MAX = 60;

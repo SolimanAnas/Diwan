@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  GROUP_FORMS,
+  MEMBER_FORMS,
   POEM_FORMS,
   VERSE_FORMS,
   formatCount,
@@ -36,6 +38,14 @@ describe('formatCount (Arabic number agreement)', () => {
   it('agrees feminine nouns too', () => {
     expect(formatCount(1, POEM_FORMS)).toBe('قصيدة واحدة');
     expect(formatCount(5, POEM_FORMS)).toBe('٥ قصائد');
+  });
+
+  it('counts group members and groups', () => {
+    expect(formatCount(1, MEMBER_FORMS)).toBe('عضو واحد');
+    expect(formatCount(2, MEMBER_FORMS)).toBe('عضوان');
+    expect(formatCount(7, MEMBER_FORMS)).toBe('٧ أعضاء');
+    expect(formatCount(25, MEMBER_FORMS)).toBe('٢٥ عضوًا');
+    expect(formatCount(3, GROUP_FORMS)).toBe('٣ مجموعات');
   });
 });
 
