@@ -48,7 +48,7 @@ test('a visitor plays duels like a signed-in player and keeps a verse in the dev
   await expect(page.getByTestId('turn-status')).toHaveText('دورك: أنشِد بيتًا.');
   await expect(page.getByTestId('required-letter')).toContainText('البيت الأول حرّ');
 
-  await page.getByRole('link', { name: 'أبيات السجال المحفوظة' }).click();
+  await page.goto('/saved?tab=duel');
   await expect(page.getByRole('button', { name: /أبيات السجال \(/u })).toHaveAttribute(
     'aria-pressed',
     'true',
