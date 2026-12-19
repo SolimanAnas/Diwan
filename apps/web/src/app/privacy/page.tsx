@@ -1,12 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LegalList, LegalPage, LegalSection } from '@/components/legal-page';
-import {
-  DELETION_DAYS,
-  LEGAL_UPDATED,
-  PRIVATE_AUDIO_RETENTION_DAYS,
-  SUPPORT_EMAIL,
-} from '@/lib/site-info';
+import { DELETION_DAYS, PRIVATE_AUDIO_RETENTION_DAYS, SUPPORT_EMAIL } from '@/lib/site-info';
 
 export const metadata: Metadata = {
   title: 'سياسة الخصوصية',
@@ -19,7 +14,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="سياسة الخصوصية"
-      updated={LEGAL_UPDATED}
+      updated="19 ديسمبر 2026"
       intro={
         <p>
           نجمع أقل ما يلزم لتشغيل ديوان، ولا نبيع بياناتك، ولا نعرض إعلانات، ولا نستعمل أدوات تتبّع
@@ -40,8 +35,9 @@ export default function PrivacyPage() {
               المحفوظة، والمتابَعات، والبلاغات، ونتائج السجال.
             </>,
             <>
-              <strong className="text-ink">الصوت:</strong> لا نسجّل شيئًا إلا بعد موافقتك الصريحة في
-              الإعدادات. المقاطع خاصة افتراضيًا ولا تُنشر إلا بموافقة منفصلة.
+              <strong className="text-ink">الصوت:</strong> لا يبدأ التسجيل إلا بعد موافقتك الصريحة.
+              يمكنك الموافقة من الإعدادات إذا كنت مسجّل الدخول، أو داخل السجال إذا كنت ضيفًا. مقاطع
+              الحساب خاصة افتراضيًا ولا تُنشر إلا بموافقة منفصلة.
             </>,
             <>
               <strong className="text-ink">بيانات تقنية:</strong> عنوان الشبكة ونوع المتصفح ضمن سجل
@@ -78,6 +74,12 @@ export default function PrivacyPage() {
           بعد {PRIVATE_AUDIO_RETENTION_DAYS} يومًا. والمقطع الذي تنشره علنًا يبقى ظاهرًا ما دمت قد سمحت
           بنشره، ويمكنك سحب الموافقة أو حذف المنشور. وإن فُعِّلت خدمة التعرّف على الصوت فقد يُرسل المقطع
           إلى المزوّد الذي نختاره لتحويله إلى نص.
+        </p>
+        <p>
+          لا تحفظ ديوان تسجيلات سجال الضيوف ولا تنشرها. عند إرسال تسجيل للتحويل إلى نص قد تمرّره
+          ديوان إلى خدمة التعرّف على الكلام؛ وإذا اخترت تحويل المتصفح فقد يستخدم المتصفح خدمة التعرّف
+          الخاصة به. التحويل على الجهاز لا يرسل الصوت. تقتصر موافقة الضيف على السجال الحالي ويمكن
+          سحبها من السجال، أو يمكنك الكتابة دون تسجيل.
         </p>
       </LegalSection>
 

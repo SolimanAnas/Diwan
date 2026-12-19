@@ -17,6 +17,7 @@ import {
   MODE_LABELS,
   STRIKE_OPTIONS,
   TURN_SECONDS_OPTIONS,
+  type BotLevel,
   type DuelMode,
 } from '@/lib/duels/shared';
 import { formatInteger } from '@/lib/format';
@@ -58,15 +59,47 @@ export interface DuelChallenge {
   displayName: string;
 }
 
+/** A duel against the bot played in the browser, without an account. */
+export interface PracticeSetup {
+  botLevel: BotLevel;
+  mode: DuelMode;
+  letter: string | null;
+  turnSeconds: number;
+  strikesToLose: number;
+}
+
+function practiceSetup(form: FormData): PracticeSetup {
+  const level = String(form.get('botLevel'));
+  const mode = form.get('mode') === 'same_letter' ? 'same_letter' : 'last_letter';
+  const letter = String(form.get('letter') ?? '');
+  const seconds = Number(form.get('turnSeconds'));
+  const strikes = Number(form.get('strikesToLose'));
+  return {
+    botLevel: (BOT_LEVELS as readonly string[]).includes(level) ? (level as BotLevel) : 'medium',
+    mode,
+    letter:
+      mode === 'same_letter' && (DUEL_LETTERS as readonly string[]).includes(letter)
+        ? letter
+        : mode === 'same_letter'
+          ? DUEL_LETTERS[0]
+          : null,
+    turnSeconds: (TURN_SECONDS_OPTIONS as readonly number[]).includes(seconds) ? seconds : 60,
+    strikesToLose: (STRIKE_OPTIONS as readonly number[]).includes(strikes) ? strikes : 3,
+  };
+}
+
 export function NewDuelForm({
   opponent,
   onOpponentChange,
   challenge,
+  onPractice,
 }: {
   opponent: DuelOpponent;
   onOpponentChange: (value: DuelOpponent) => void;
   /** Send the duel to this reader instead of making a link. */
   challenge?: DuelChallenge;
+  /** Play against the bot in the browser instead of creating the duel on the server. */
+  onPractice?: (setup: PracticeSetup) => void;
 }) {
   const [state, action, pending] = useActionState<NewDuelState, FormData>(createDuelAction, {});
   const [mode, setMode] = useState<DuelMode>('last_letter');
@@ -77,6 +110,11 @@ export function NewDuelForm({
     <form
       onSubmit={(event) => {
         unlockDuelSound();
+        if (onPractice) {
+          event.preventDefault();
+          onPractice(practiceSetup(new FormData(event.currentTarget)));
+          return;
+        }
         submitKeepingInput(action)(event);
       }}
       className="space-y-3"
@@ -88,7 +126,7 @@ export function NewDuelForm({
           <input type="hidden" name="inviteeHandle" value={challenge.handle} />
         </>
       ) : null}
-      <fieldset hidden={Boolean(challenge)}>
+      <fieldset hidden={Boolean(challenge || onPractice)}>
         <legend className="mb-1.5 text-sm font-medium">الخصم</legend>
         <div className="grid grid-cols-2 gap-2">
           <DuelChoice

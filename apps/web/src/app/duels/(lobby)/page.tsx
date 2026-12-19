@@ -12,6 +12,7 @@ import { formatInteger, formatRelativeTime } from '@/lib/format';
 import { MODE_LABELS } from '@/lib/duels/shared';
 import { listMyDuels, type DuelListItem } from '@/lib/duels/view';
 import { getViewer } from '@/lib/viewer';
+import { getRecognizer } from '@/lib/voice';
 import { DuelHub } from './duel-hub';
 import { GuestDuel } from './guest-duel';
 import { publicMetadata } from '@/lib/seo';
@@ -111,6 +112,7 @@ export default async function DuelsPage() {
         <div className="mx-auto w-full max-w-2xl px-4 pb-8 pt-2 sm:px-6">
           <GuestDuel
             continueHref={viewer ? '/onboarding?next=%2Fduels' : '/sign-in?next=%2Fduels'}
+            mockRecognizer={getRecognizer().isMock}
           />
         </div>
       </>

@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, useSyncExternalStore, useTransition } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import {
   cancelDuelAction,
+  checkVerseAction,
   setRecapSharingAction,
   confirmVerseAction,
   forfeitDuelAction,
@@ -16,6 +17,7 @@ import { BotLevelDot } from '@/components/bot-level';
 import { progressToNextRank } from '@workspace/duel-engine';
 import { RankBadge } from '@/components/rank-badge';
 import { ShareButton } from '@/components/share-button';
+import { uploadRecording } from '@/components/recorder';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { LibraryTextOffer } from '@/components/library-text-offer';
 import { Verse } from '@/components/verse';
@@ -30,9 +32,10 @@ import {
   type CurrentTurnView,
   type DuelActionResult,
   type DuelView,
+  type VersePreviewResult,
 } from '@/lib/duels/shared';
 import { DuelHistory, VerseAudio, VerseSource } from './duel-history';
-import { VoiceTurn } from './voice-turn';
+import { VoiceTurn, type TurnSend } from './voice-turn';
 import { ThumbDock } from '@/components/thumb-dock';
 import { TASMEE_MODEL_MB } from '@/lib/tasmee/config';
 import { useDictation, type Dictation, type DictationChoice } from '@/lib/tasmee/use-dictation';
@@ -289,7 +292,13 @@ function ActiveTurn({
       ) : null}
 
       {mine && turn.phase === 'reciting' ? (
-        <RecitePanel view={view} turn={turn} run={run} pending={pending} listening={listening} />
+        <ServerRecitePanel
+          view={view}
+          turn={turn}
+          run={run}
+          pending={pending}
+          listening={listening}
+        />
       ) : null}
       {mine && turn.phase === 'confirming' ? (
         <ConfirmPanel
@@ -480,7 +489,8 @@ function DictationStatus({ dictation }: { dictation: Dictation }) {
   );
 }
 
-function RecitePanel({
+/** The reciting panel of a duel kept on the server: checks and sends go through its actions. */
+function ServerRecitePanel({
   view,
   turn,
   run,
@@ -493,13 +503,89 @@ function RecitePanel({
   pending: boolean;
   listening: Listening;
 }) {
-  const { dictation } = listening;
+  function send({ clip, text, libraryVerseId, seenProblem }: TurnSend, consentLost: () => void) {
+    run(async () => {
+      let result: DuelActionResult | undefined;
+      if (clip) {
+        try {
+          result = await uploadRecording<DuelActionResult>(
+            `/api/duels/${view.id}/recitation`,
+            clip,
+            { turn: String(turn.number) },
+          );
+        } catch {
+          return { ok: false, message: 'تعذّر الإرسال. تحقق من الاتصال وأعد المحاولة.' };
+        }
+        if (!result.ok) {
+          if (result.code === 'consent_required') consentLost();
+          return result;
+        }
+      }
+      if (!text) return result;
+      result = await submitVerseTextAction(view.id, turn.number, text, libraryVerseId ?? undefined);
+      if (!result.ok) return result;
+      const now = result.view.turn;
+      if (now?.number !== turn.number || now.phase !== 'confirming' || !now.pending) return result;
+      // A rule problem the player has not seen yet waits for them on the confirm screen.
+      if (now.pending.problem && now.pending.problem !== seenProblem) return result;
+      return confirmVerseAction(view.id, turn.number);
+    });
+  }
+  return (
+    <RecitePanel
+      againstBot={view.players.some((player) => player?.kind === 'library_bot')}
+      mockRecognizer={view.mockRecognizer}
+      canRecord={view.canRecord}
+      checkVerse={(text) => checkVerseAction(view.id, turn.number, text)}
+      send={send}
+      onPass={() => run(() => passTurnAction(view.id, turn.number))}
+      pending={pending}
+      dictation={listening.dictation}
+    />
+  );
+}
+
+/**
+ * The player's turn to recite: the microphone or the text box, how speech becomes text, the
+ * device's preferred way to answer, and passing. Shared by signed-in duels and the signed-out duel
+ * (`guest`), which asks separately and does not save recordings.
+ */
+export function RecitePanel({
+  againstBot,
+  mockRecognizer,
+  canRecord,
+  checkVerse,
+  send,
+  onPass,
+  pending,
+  dictation,
+  guest = false,
+  onGuestConsent,
+}: {
+  againstBot: boolean;
+  mockRecognizer: boolean;
+  /** The player already granted the applicable recording consent. */
+  canRecord: boolean;
+  checkVerse: (text: string) => Promise<VersePreviewResult>;
+  /** Send the turn; `consentLost` asks for consent again when the server no longer has it. */
+  send: (turn: TurnSend, consentLost: () => void) => void;
+  onPass: () => void;
+  pending: boolean;
+  dictation: Dictation;
+  guest?: boolean;
+  onGuestConsent?: (granted: boolean) => void;
+}) {
   // Consent given in this room, until the server says it is no longer there
   // (withdrawn in Settings, or the terms or speech provider changed).
   const [grantedHere, setGrantedHere] = useState(false);
-  const consented = view.canRecord || grantedHere;
+  const consented = canRecord || (!guest && grantedHere);
   // Asked when the player first reaches for the microphone (typing needs no consent).
   const [askConsent, setAskConsent] = useState(false);
+  const guestConsentNotice = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = guestConsentNotice.current;
+    if (guest && askConsent && !consented && dialog && !dialog.open) dialog.showModal();
+  }, [guest, askConsent, consented]);
   // The reader's preferred way to answer, kept on this device: «record» (the default) or «type».
   const defaultMode = useSyncExternalStore(subscribeInputMode, readInputMode, () => 'record');
   function changeDefault(type: boolean) {
@@ -515,59 +601,125 @@ function RecitePanel({
   const dictating = dictation.choice === 'browser' || dictation.choice === 'offline';
   return (
     <div className="mt-3 space-y-3">
-      {!consented && askConsent ? (
+      {!consented && askConsent && guest ? (
+        <dialog
+          ref={guestConsentNotice}
+          onCancel={(event) => {
+            event.preventDefault();
+            setAskConsent(false);
+          }}
+          aria-label="قبل أن تسجّل صوتك"
+          className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-(--radius-control) border border-line bg-paper p-4 text-ink shadow-xl backdrop:bg-black/45"
+        >
+          <h3 className="font-medium">قبل أن تسجّل صوتك</h3>
+          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+            {mockRecognizer
+              ? 'التحويل على الجهاز يبقي الصوت عليه. إذا اخترت تحويل المتصفح، فقد يرسل المتصفح الصوت إلى خدمة التعرّف الخاصة به.'
+              : 'عند إرسال التسجيل، تمرّره ديوان إلى خدمة التعرّف على الكلام لتحويله إلى نص.'}{' '}
+            لا تحفظ ديوان تسجيلات الضيوف ولا تنشرها. موافقتك لهذا السجال فقط. يمكنك الكتابة بدلًا من
+            التسجيل.
+          </p>
+          <p className="mt-2 text-sm">
+            <Link
+              href="/privacy"
+              target="_blank"
+              rel="noopener"
+              className="underline underline-offset-4"
+            >
+              سياسة الخصوصية
+            </Link>
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button
+              onClick={() => {
+                onGuestConsent?.(true);
+                setAskConsent(false);
+              }}
+            >
+              أوافق على تسجيل الصوت
+            </Button>
+            <Button variant="quiet" onClick={() => setAskConsent(false)}>
+              ليس الآن
+            </Button>
+          </div>
+        </dialog>
+      ) : null}
+      {!consented && askConsent && !guest ? (
         <ConsentPanel
-          mock={view.mockRecognizer}
+          mock={mockRecognizer}
           onGranted={() => {
             setGrantedHere(true);
             setAskConsent(false);
           }}
         />
       ) : null}
-      <VoiceTurn
-        view={view}
-        turn={turn}
-        run={run}
-        pending={pending}
-        dictation={dictation}
-        canRecord={consented}
-        onNeedConsent={() => setAskConsent(true)}
-        startTyping={defaultMode === 'type'}
-        onConsentLost={() => {
-          setGrantedHere(false);
-          setAskConsent(true);
-        }}
-        intro={
-          // Until the player picks how to turn speech into text, the picker says it all.
-          <>
-            {view.mockRecognizer && consented && !(canDictate && dictation.choice === null) ? (
-              <p className="text-sm text-ink-soft" data-testid="mock-notice">
-                {dictating ? (
-                  <>
-                    <DictationStatus dictation={dictation} /> يُعرض بيتك على خصمك ليقبله أو يعترض.
-                  </>
-                ) : (
-                  <>
-                    {canDictate
-                      ? 'التحويل إلى نص متوقف: نحفظ تسجيلك ليسمعه خصمك، واكتب نصه.'
-                      : 'متصفحك لا يحوّل الكلام إلى نص: نحفظ تسجيلك ليسمعه خصمك، واكتب نصه.'}
-                    {canDictate && dictation.choice === 'off' ? (
-                      <>
-                        {' '}
-                        <DictationStatus dictation={dictation} />
-                      </>
-                    ) : null}
-                  </>
-                )}
-              </p>
-            ) : null}
-            {view.mockRecognizer && consented && canDictate && dictation.choice === null ? (
-              <DictationPicker dictation={dictation} />
-            ) : null}
-          </>
-        }
-      />
+      <div>
+        <VoiceTurn
+          key={guest ? String(consented) : undefined}
+          againstBot={againstBot}
+          mockRecognizer={mockRecognizer}
+          checkVerse={checkVerse}
+          onSend={(turn) =>
+            send(turn, () => {
+              setGrantedHere(false);
+              setAskConsent(true);
+            })
+          }
+          pending={pending}
+          dictation={dictation}
+          canRecord={consented}
+          onNeedConsent={() => setAskConsent(true)}
+          startTyping={defaultMode === 'type'}
+          intro={
+            // Until the player picks how to turn speech into text, the picker says it all.
+            <>
+              {mockRecognizer && consented && !(canDictate && dictation.choice === null) ? (
+                <p className="text-sm text-ink-soft" data-testid="mock-notice">
+                  {dictating ? (
+                    <>
+                      <DictationStatus dictation={dictation} />
+                      {guest ? null : ' يُعرض بيتك على خصمك ليقبله أو يعترض.'}
+                    </>
+                  ) : (
+                    <>
+                      {guest
+                        ? canDictate
+                          ? 'التحويل إلى نص متوقف: اكتب نص بيتك.'
+                          : 'متصفحك لا يحوّل الكلام إلى نص: اكتب نص بيتك.'
+                        : canDictate
+                          ? 'التحويل إلى نص متوقف: نحفظ تسجيلك ليسمعه خصمك، واكتب نصه.'
+                          : 'متصفحك لا يحوّل الكلام إلى نص: نحفظ تسجيلك ليسمعه خصمك، واكتب نصه.'}
+                      {canDictate && dictation.choice === 'off' ? (
+                        <>
+                          {' '}
+                          <DictationStatus dictation={dictation} />
+                        </>
+                      ) : null}
+                    </>
+                  )}
+                </p>
+              ) : null}
+              {mockRecognizer && consented && canDictate && dictation.choice === null ? (
+                <DictationPicker dictation={dictation} />
+              ) : null}
+            </>
+          }
+        />
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
+        {guest && consented ? (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              dictation.discard();
+              onGuestConsent?.(false);
+            }}
+            className="min-h-10 text-ink-soft underline underline-offset-4 disabled:opacity-50"
+          >
+            اسحب موافقة التسجيل
+          </button>
+        ) : null}
         <label className="flex min-h-10 cursor-pointer items-center gap-2 text-ink-soft">
           <input
             type="checkbox"
@@ -580,7 +732,7 @@ function RecitePanel({
         <button
           type="button"
           disabled={pending}
-          onClick={() => run(() => passTurnAction(view.id, turn.number))}
+          onClick={onPass}
           className="min-h-10 text-ink-soft underline underline-offset-4 disabled:opacity-50"
         >
           تخطَّ الدور (يُحتسب خطأ)

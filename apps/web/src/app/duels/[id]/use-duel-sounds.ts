@@ -4,12 +4,20 @@ import { useEffect, useRef } from 'react';
 import { duelSound } from '@/lib/duels/duel-sound';
 import type { DuelView } from '@/lib/duels/shared';
 
+/** The parts of a duel the cues follow: enough for a duel played in the browser to build too. */
+export type DuelSoundView = Pick<DuelView, 'id' | 'status' | 'viewerSeat' | 'result'> & {
+  /** Newest first. */
+  history: readonly Pick<DuelView['history'][number], 'seat' | 'verdict'>[];
+  players: readonly (Pick<DuelView['players'][0], 'strikes'> | null)[];
+  turn: Pick<NonNullable<DuelView['turn']>, 'number' | 'seat' | 'phase' | 'deadline'> | null;
+};
+
 /**
  * Turns changes in the duel (as the server reports them) into foley cues. Nothing is played
  * for the state the page opens with, except the opening announcement of a duel that has just begun.
  */
-export function useDuelSounds(view: DuelView, offset: number) {
-  const prev = useRef<DuelView | null>(null);
+export function useDuelSounds(view: DuelSoundView, offset: number) {
+  const prev = useRef<DuelSoundView | null>(null);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const latest = useRef({ view, offset });
   const opening = useRef(0);
