@@ -64,3 +64,41 @@ test('a visitor plays duels like a signed-in player and keeps a verse in the dev
   expect(duelRequests.length).toBeGreaterThan(0);
   expect(duelRequests.every((path) => /^\/api\/duels\/guest\/(verse|bot)$/u.test(path))).toBe(true);
 });
+
+test('guest recording requires opt-in and keeps typing available after withdrawal', async ({
+  page,
+}) => {
+  const asks: boolean[] = [];
+  await page.exposeFunction('markGuestMicrophoneRequest', () => asks.push(true));
+  await page.addInitScript(() => {
+    const getUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async (constraints) => {
+      await (
+        window as Window & { markGuestMicrophoneRequest?: () => Promise<void> }
+      ).markGuestMicrophoneRequest?.();
+      return getUserMedia(constraints);
+    };
+  });
+  await page.goto('/duels');
+  await page.getByRole('button', { name: 'ابدأ السجال' }).click();
+  const mic = page.getByTestId('hold-to-record');
+  const notice = page.getByRole('region', { name: 'قبل أن تسجّل صوتك' });
+  await mic.click();
+  await expect(notice).toBeVisible();
+  expect(asks).toHaveLength(0);
+  await notice.getByRole('button', { name: 'ليس الآن' }).click();
+  await expect(notice).toHaveCount(0);
+  expect(asks).toHaveLength(0);
+  await mic.click();
+  await notice.getByRole('button', { name: 'أوافق على تسجيل الصوت' }).click();
+  await expect(notice).toHaveCount(0);
+  expect(asks).toHaveLength(0);
+  await mic.click();
+  await expect(page.getByTestId('recording-meter')).toBeVisible();
+  expect(asks).toHaveLength(1);
+  await page.getByRole('button', { name: 'اسحب موافقة التسجيل' }).click();
+  await expect(mic).toHaveAttribute('data-state', 'idle');
+  await typeVerse(page, QIFA, { send: false });
+  await expect(page.getByTestId('library-badge')).toBeVisible();
+  expect(asks).toHaveLength(1);
+});

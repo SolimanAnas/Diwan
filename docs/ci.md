@@ -26,3 +26,9 @@ Concurrent sign-in code requests remain covered by the existing integration suit
 The ranked matchmaking test verifies the final queue state after the app's normal poll. A join may legitimately report “waiting” while a concurrent write is settling. The test still requires exactly one duel, distinct players, and one unmatched reader; cleanup runs even if an assertion fails.
 
 The social browser suite waits for the like and save response headers, then confirms persisted state in a fresh page before reloading the original tab. It does not wait for the streamed action body to close; CI demonstrated that the stream can remain open after the action has responded. The moderation test checks visibility and removal by the created post’s URL, not by repeated verse text. A serial retry can leave a different post with identical text; that post must not determine whether moderation passed.
+
+## Vercel preview builds
+
+`apps/web/vercel.json` sets Vercel's Ignored Build Step to `apps/web/scripts/vercel-ignore-build.mjs`. Production builds from `main` always run. A preview build is skipped when every file changed since that branch's last deployment is documentation, a test, CI configuration or the static edition (`apps/pages`), because none of these change the deployed web app. The first deployment of a branch always builds, and so does any push the script cannot compare (for example when the last deployed commit is outside Vercel's shallow clone). GitHub Actions is unaffected: every check above still runs on every push. No test or check reads a preview URL.
+
+Fewer previews means fewer deployments kept in Vercel's storage. The number of days old previews are kept is a separate project setting in the Vercel dashboard.

@@ -31,6 +31,11 @@ export interface GuestBotReply {
 
 export type GuestResult<T> = ({ ok: true } & T) | { ok: false; message: string };
 
+// Bump the affirmation version when the guest recording notice materially changes.
+export const GUEST_RECORDING_CONSENT_HEADER = 'x-diwan-guest-recording-consent';
+export const GUEST_RECORDING_CONSENT_VERSION = '1';
+export const GUEST_RECORDING_CONSENT_REQUIRED = 'وافق على تسجيل الصوت أولًا، أو اكتب بيتك.';
+
 export const GUEST_RATE_LIMITED = 'محاولات كثيرة في وقت قصير. انتظر قليلًا ثم أعد المحاولة.';
 const OFFLINE = 'تعذّر الاتصال. تحقق من الاتصال وأعد المحاولة.';
 

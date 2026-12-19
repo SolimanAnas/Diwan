@@ -226,6 +226,8 @@ export function VoiceTurn({
   function onPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
     if (event.button !== 0 || busy || pending) return;
     if (!canRecord) {
+      // Keep the browser from taking focus back from the consent prompt.
+      event.preventDefault();
       onNeedConsent();
       return;
     }

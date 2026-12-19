@@ -38,6 +38,7 @@ export function useVoiceRecorder({
   const [levels, setLevels] = useState<number[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
 
+  const opening = useRef(0);
   const media = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const audio = useRef<AudioContext | null>(null);
@@ -63,6 +64,7 @@ export function useVoiceRecorder({
 
   useEffect(
     () => () => {
+      opening.current += 1;
       keep.current = false;
       if (media.current && media.current.state !== 'inactive') media.current.stop();
       release();
@@ -102,17 +104,26 @@ export function useVoiceRecorder({
       setProblem('متصفحك لا يدعم التسجيل. اكتب البيت بدلًا من ذلك.');
       return false;
     }
+    const request = ++opening.current;
     setStatus('starting');
     try {
       await beforeStart?.();
     } catch {
       // Waiting is best effort.
     }
+    if (request !== opening.current) return false;
     try {
-      stream.current = await navigator.mediaDevices.getUserMedia({
+      const acquired = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true },
       });
+      // A recording consent can be withdrawn while the browser is opening the mic.
+      if (request !== opening.current) {
+        acquired.getTracks().forEach((track) => track.stop());
+        return false;
+      }
+      stream.current = acquired;
     } catch (error) {
+      if (request !== opening.current) return false;
       setStatus('idle');
       const name = (error as DOMException)?.name;
       setProblem(

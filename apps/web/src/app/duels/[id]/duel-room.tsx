@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, useSyncExternalStore, useTransition } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import {
   cancelDuelAction,
   checkVerseAction,
@@ -548,7 +548,7 @@ function ServerRecitePanel({
 /**
  * The player's turn to recite: the microphone or the text box, how speech becomes text, the
  * device's preferred way to answer, and passing. Shared by signed-in duels and the signed-out duel
- * (`guest`), which keeps no recordings and so asks for no consent.
+ * (`guest`), which asks separately and does not save recordings.
  */
 export function RecitePanel({
   againstBot,
@@ -560,10 +560,11 @@ export function RecitePanel({
   pending,
   dictation,
   guest = false,
+  onGuestConsent,
 }: {
   againstBot: boolean;
   mockRecognizer: boolean;
-  /** The server has the player's consent to keep recordings. */
+  /** The player already granted the applicable recording consent. */
   canRecord: boolean;
   checkVerse: (text: string) => Promise<VersePreviewResult>;
   /** Send the turn; `consentLost` asks for consent again when the server no longer has it. */
@@ -572,13 +573,18 @@ export function RecitePanel({
   pending: boolean;
   dictation: Dictation;
   guest?: boolean;
+  onGuestConsent?: (granted: boolean) => void;
 }) {
   // Consent given in this room, until the server says it is no longer there
   // (withdrawn in Settings, or the terms or speech provider changed).
   const [grantedHere, setGrantedHere] = useState(false);
-  const consented = guest || canRecord || grantedHere;
+  const consented = canRecord || (!guest && grantedHere);
   // Asked when the player first reaches for the microphone (typing needs no consent).
   const [askConsent, setAskConsent] = useState(false);
+  const guestConsentNotice = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (guest && askConsent && !consented) guestConsentNotice.current?.focus();
+  }, [guest, askConsent, consented]);
   // The reader's preferred way to answer, kept on this device: «record» (the default) or «type».
   const defaultMode = useSyncExternalStore(subscribeInputMode, readInputMode, () => 'record');
   function changeDefault(type: boolean) {
@@ -594,7 +600,47 @@ export function RecitePanel({
   const dictating = dictation.choice === 'browser' || dictation.choice === 'offline';
   return (
     <div className="mt-3 space-y-3">
-      {!consented && askConsent ? (
+      {!consented && askConsent && guest ? (
+        <section
+          ref={guestConsentNotice}
+          tabIndex={-1}
+          aria-label="قبل أن تسجّل صوتك"
+          className="rounded-(--radius-control) border border-line bg-paper p-4"
+        >
+          <h3 className="font-medium">قبل أن تسجّل صوتك</h3>
+          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+            {mockRecognizer
+              ? 'التحويل على الجهاز يبقي الصوت عليه. إذا اخترت تحويل المتصفح، فقد يرسل المتصفح الصوت إلى خدمة التعرّف الخاصة به.'
+              : 'عند إرسال التسجيل، تمرّره ديوان إلى خدمة التعرّف على الكلام لتحويله إلى نص.'}{' '}
+            لا تحفظ ديوان تسجيلات الضيوف ولا تنشرها. موافقتك لهذا السجال فقط. يمكنك الكتابة بدلًا من
+            التسجيل.
+          </p>
+          <p className="mt-2 text-sm">
+            <Link
+              href="/privacy"
+              target="_blank"
+              rel="noopener"
+              className="underline underline-offset-4"
+            >
+              سياسة الخصوصية
+            </Link>
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button
+              onClick={() => {
+                onGuestConsent?.(true);
+                setAskConsent(false);
+              }}
+            >
+              أوافق على تسجيل الصوت
+            </Button>
+            <Button variant="quiet" onClick={() => setAskConsent(false)}>
+              ليس الآن
+            </Button>
+          </div>
+        </section>
+      ) : null}
+      {!consented && askConsent && !guest ? (
         <ConsentPanel
           mock={mockRecognizer}
           onGranted={() => {
@@ -604,6 +650,7 @@ export function RecitePanel({
         />
       ) : null}
       <VoiceTurn
+        key={guest ? String(consented) : undefined}
         againstBot={againstBot}
         mockRecognizer={mockRecognizer}
         checkVerse={checkVerse}
@@ -654,6 +701,19 @@ export function RecitePanel({
         }
       />
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
+        {guest && consented ? (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              dictation.discard();
+              onGuestConsent?.(false);
+            }}
+            className="min-h-10 text-ink-soft underline underline-offset-4 disabled:opacity-50"
+          >
+            اسحب موافقة التسجيل
+          </button>
+        ) : null}
         <label className="flex min-h-10 cursor-pointer items-center gap-2 text-ink-soft">
           <input
             type="checkbox"

@@ -41,6 +41,7 @@ export async function uploadRecording<T extends UploadAnswer>(
   endpoint: string,
   clip: Pick<RecordedClip, 'blob' | 'durationMs'>,
   fields: Record<string, string> = {},
+  headers?: HeadersInit,
 ): Promise<T> {
   const body = new FormData();
   const extension = clip.blob.type.includes('mp4')
@@ -51,7 +52,7 @@ export async function uploadRecording<T extends UploadAnswer>(
   body.append('audio', clip.blob, `recitation.${extension}`);
   body.append('durationMs', String(clip.durationMs));
   for (const [name, value] of Object.entries(fields)) body.append(name, value);
-  const response = await fetch(endpoint, { method: 'POST', body });
+  const response = await fetch(endpoint, { method: 'POST', body, headers });
   return (await response.json()) as T;
 }
 

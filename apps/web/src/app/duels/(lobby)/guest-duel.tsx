@@ -22,6 +22,8 @@ import { Verse } from '@/components/verse';
 import {
   fetchGuestBotReply,
   fetchGuestCheck,
+  GUEST_RECORDING_CONSENT_HEADER,
+  GUEST_RECORDING_CONSENT_VERSION,
   type GuestCheck,
   type GuestLibraryRef,
   type GuestResult,
@@ -59,7 +61,7 @@ export function GuestDuel({
   mockRecognizer,
 }: {
   continueHref: string;
-  /** Speech becomes text on the visitor's device (no speech provider is configured). */
+  /** The browser or device handles dictation instead of Diwan's server. */
   mockRecognizer: boolean;
 }) {
   const [match, setMatch] = useState<{ id: number; setup: PracticeSetup; game: DuelState } | null>(
@@ -178,6 +180,7 @@ function GuestRoom({
 }) {
   const [game, setGame] = useState(initial);
   const [pending, setPending] = useState(false);
+  const [recordingConsent, setRecordingConsent] = useState(false);
   const [editing, setEditing] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [botRetry, setBotRetry] = useState(0);
@@ -304,11 +307,18 @@ function GuestRoom({
           submitChecked(result.check, libraryVerseId, seenProblem);
           return;
         }
-        if (!clip || mockRecognizer) return;
+        if (!clip || mockRecognizer || !recordingConsent) return;
         // A real speech provider: the recording is turned into text, then judged here.
         let result: GuestResult<{ text: string; check: GuestCheck | null }>;
         try {
-          result = await uploadRecording('/api/duels/guest/recitation', clip);
+          result = await uploadRecording(
+            '/api/duels/guest/recitation',
+            clip,
+            {},
+            {
+              [GUEST_RECORDING_CONSENT_HEADER]: GUEST_RECORDING_CONSENT_VERSION,
+            },
+          );
         } catch {
           return setMessage('تعذّر الإرسال. تحقق من الاتصال وأعد المحاولة.');
         }
@@ -458,7 +468,8 @@ function GuestRoom({
                 guest
                 againstBot
                 mockRecognizer={mockRecognizer}
-                canRecord
+                canRecord={recordingConsent}
+                onGuestConsent={setRecordingConsent}
                 checkVerse={checkVerse}
                 send={send}
                 onPass={() => run({ type: 'pass', seat: 0, at: new Date() })}

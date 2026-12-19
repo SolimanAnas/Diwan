@@ -144,14 +144,14 @@ export async function guestCheck(text: string): Promise<GuestCheck> {
   };
 }
 
-/** True while recordings are turned into text on the visitor's device (the mock provider). */
+/** True when speech is handled by the visitor’s browser or device rather than Diwan’s server. */
 export function guestSpeechOnDevice(): boolean {
   return getRecognizer().isMock;
 }
 
 /**
  * A signed-out player's recording, turned into text by the speech provider and identified. The
- * audio is only passed to the provider: nothing is stored, so no recording consent is involved.
+ * route requires affirmative guest consent before forwarding the clip. Diwan does not save it.
  */
 export async function guestTranscribe(
   input: RecordingInput,
