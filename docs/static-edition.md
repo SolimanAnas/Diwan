@@ -47,8 +47,9 @@ remove a poem here, set `"publish": false` in its corpus file.
   it stores the core (home, library, search index, scripts, styles, fonts,
   about 2 MB), so the app opens and search works offline. Poem and poet pages
   are stored as they are opened. A page never opened shows an offline notice.
-- The cache is named after a hash of the files, so each deployment replaces
-  it.
+- The shell cache is named after a hash of the file list and sizes. On
+  activation the worker only retires older Diwan shell caches, leaving the
+  offline archive runtime and other apps’ caches on the same origin alone.
 
 ## Commands
 
