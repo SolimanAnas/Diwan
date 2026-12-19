@@ -581,9 +581,10 @@ export function RecitePanel({
   const consented = canRecord || (!guest && grantedHere);
   // Asked when the player first reaches for the microphone (typing needs no consent).
   const [askConsent, setAskConsent] = useState(false);
-  const guestConsentNotice = useRef<HTMLElement>(null);
+  const guestConsentNotice = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (guest && askConsent && !consented) guestConsentNotice.current?.focus();
+    const dialog = guestConsentNotice.current;
+    if (guest && askConsent && !consented && dialog && !dialog.open) dialog.showModal();
   }, [guest, askConsent, consented]);
   // The reader's preferred way to answer, kept on this device: «record» (the default) or «type».
   const defaultMode = useSyncExternalStore(subscribeInputMode, readInputMode, () => 'record');
@@ -601,11 +602,14 @@ export function RecitePanel({
   return (
     <div className="mt-3 space-y-3">
       {!consented && askConsent && guest ? (
-        <section
+        <dialog
           ref={guestConsentNotice}
-          tabIndex={-1}
+          onCancel={(event) => {
+            event.preventDefault();
+            setAskConsent(false);
+          }}
           aria-label="قبل أن تسجّل صوتك"
-          className="rounded-(--radius-control) border border-line bg-paper p-4"
+          className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-(--radius-control) border border-line bg-paper p-4 text-ink shadow-xl backdrop:bg-black/45"
         >
           <h3 className="font-medium">قبل أن تسجّل صوتك</h3>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">
@@ -638,7 +642,7 @@ export function RecitePanel({
               ليس الآن
             </Button>
           </div>
-        </section>
+        </dialog>
       ) : null}
       {!consented && askConsent && !guest ? (
         <ConsentPanel
@@ -649,57 +653,59 @@ export function RecitePanel({
           }}
         />
       ) : null}
-      <VoiceTurn
-        key={guest ? String(consented) : undefined}
-        againstBot={againstBot}
-        mockRecognizer={mockRecognizer}
-        checkVerse={checkVerse}
-        onSend={(turn) =>
-          send(turn, () => {
-            setGrantedHere(false);
-            setAskConsent(true);
-          })
-        }
-        pending={pending}
-        dictation={dictation}
-        canRecord={consented}
-        onNeedConsent={() => setAskConsent(true)}
-        startTyping={defaultMode === 'type'}
-        intro={
-          // Until the player picks how to turn speech into text, the picker says it all.
-          <>
-            {mockRecognizer && consented && !(canDictate && dictation.choice === null) ? (
-              <p className="text-sm text-ink-soft" data-testid="mock-notice">
-                {dictating ? (
-                  <>
-                    <DictationStatus dictation={dictation} />
-                    {guest ? null : ' يُعرض بيتك على خصمك ليقبله أو يعترض.'}
-                  </>
-                ) : (
-                  <>
-                    {guest
-                      ? canDictate
-                        ? 'التحويل إلى نص متوقف: اكتب نص بيتك.'
-                        : 'متصفحك لا يحوّل الكلام إلى نص: اكتب نص بيتك.'
-                      : canDictate
-                        ? 'التحويل إلى نص متوقف: نحفظ تسجيلك ليسمعه خصمك، واكتب نصه.'
-                        : 'متصفحك لا يحوّل الكلام إلى نص: نحفظ تسجيلك ليسمعه خصمك، واكتب نصه.'}
-                    {canDictate && dictation.choice === 'off' ? (
-                      <>
-                        {' '}
-                        <DictationStatus dictation={dictation} />
-                      </>
-                    ) : null}
-                  </>
-                )}
-              </p>
-            ) : null}
-            {mockRecognizer && consented && canDictate && dictation.choice === null ? (
-              <DictationPicker dictation={dictation} />
-            ) : null}
-          </>
-        }
-      />
+      <div>
+        <VoiceTurn
+          key={guest ? String(consented) : undefined}
+          againstBot={againstBot}
+          mockRecognizer={mockRecognizer}
+          checkVerse={checkVerse}
+          onSend={(turn) =>
+            send(turn, () => {
+              setGrantedHere(false);
+              setAskConsent(true);
+            })
+          }
+          pending={pending}
+          dictation={dictation}
+          canRecord={consented}
+          onNeedConsent={() => setAskConsent(true)}
+          startTyping={defaultMode === 'type'}
+          intro={
+            // Until the player picks how to turn speech into text, the picker says it all.
+            <>
+              {mockRecognizer && consented && !(canDictate && dictation.choice === null) ? (
+                <p className="text-sm text-ink-soft" data-testid="mock-notice">
+                  {dictating ? (
+                    <>
+                      <DictationStatus dictation={dictation} />
+                      {guest ? null : ' يُعرض بيتك على خصمك ليقبله أو يعترض.'}
+                    </>
+                  ) : (
+                    <>
+                      {guest
+                        ? canDictate
+                          ? 'التحويل إلى نص متوقف: اكتب نص بيتك.'
+                          : 'متصفحك لا يحوّل الكلام إلى نص: اكتب نص بيتك.'
+                        : canDictate
+                          ? 'التحويل إلى نص متوقف: نحفظ تسجيلك ليسمعه خصمك، واكتب نصه.'
+                          : 'متصفحك لا يحوّل الكلام إلى نص: نحفظ تسجيلك ليسمعه خصمك، واكتب نصه.'}
+                      {canDictate && dictation.choice === 'off' ? (
+                        <>
+                          {' '}
+                          <DictationStatus dictation={dictation} />
+                        </>
+                      ) : null}
+                    </>
+                  )}
+                </p>
+              ) : null}
+              {mockRecognizer && consented && canDictate && dictation.choice === null ? (
+                <DictationPicker dictation={dictation} />
+              ) : null}
+            </>
+          }
+        />
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
         {guest && consented ? (
           <button

@@ -82,7 +82,7 @@ test('guest recording requires opt-in and keeps typing available after withdrawa
   await page.goto('/duels');
   await page.getByRole('button', { name: 'ابدأ السجال' }).click();
   const mic = page.getByTestId('hold-to-record');
-  const notice = page.getByRole('region', { name: 'قبل أن تسجّل صوتك' });
+  const notice = page.getByRole('dialog', { name: 'قبل أن تسجّل صوتك' });
   await mic.click();
   await expect(notice).toBeVisible();
   expect(asks).toHaveLength(0);
