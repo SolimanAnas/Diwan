@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
 import {
+  fromOurPages,
   guestBotReply,
   guestCallAllowed,
   parseBotLevel,
   parseUsedKeys,
 } from '@/lib/duels/guest-library';
 import { GUEST_RATE_LIMITED } from '@/lib/duels/guest-shared';
-import { isSameOrigin } from '@/lib/http';
 
 function failure(message: string, status: number) {
   return NextResponse.json({ ok: false, message }, { status });
@@ -17,7 +17,7 @@ function failure(message: string, status: number) {
  * signed-out duel, chosen from the whole verified library as in a signed-in duel.
  */
 export async function POST(request: Request) {
-  if (!isSameOrigin(request)) return failure('طلب من مصدر غير معروف.', 403);
+  if (!fromOurPages(request)) return failure('طلب من مصدر غير معروف.', 403);
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const level = parseBotLevel(body?.level);
   const usedKeys = parseUsedKeys(body?.usedKeys);

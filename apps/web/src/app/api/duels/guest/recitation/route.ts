@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
-import { guestCallAllowed, guestSpeechOnDevice, guestTranscribe } from '@/lib/duels/guest-library';
+import {
+  fromOurPages,
+  guestCallAllowed,
+  guestSpeechOnDevice,
+  guestTranscribe,
+} from '@/lib/duels/guest-library';
 import { GUEST_RATE_LIMITED } from '@/lib/duels/guest-shared';
 import { MAX_RECORDING_BYTES, MAX_RECORDING_SECONDS } from '@/lib/duels/shared';
-import { isSameOrigin } from '@/lib/http';
 import { readRecordingUpload } from '@/lib/recording-upload';
 
 function failure(message: string, status: number) {
@@ -16,7 +20,7 @@ function failure(message: string, status: number) {
  * do here (the browser turns speech into text itself).
  */
 export async function POST(request: Request) {
-  if (!isSameOrigin(request)) return failure('طلب من مصدر غير معروف.', 403);
+  if (!fromOurPages(request)) return failure('طلب من مصدر غير معروف.', 403);
   if (guestSpeechOnDevice()) return failure('اكتب نص البيت الذي أنشدته.', 409);
   if (!(await guestCallAllowed('transcribe', request.headers))) {
     return failure(GUEST_RATE_LIMITED, 429);

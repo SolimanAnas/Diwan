@@ -6,6 +6,7 @@ import { ipLimitKey, trustedClientIp } from '../client-ip';
 import { getDb } from '../db';
 import { serverEnv } from '../env';
 import { hitFixedWindow } from '../fixed-window';
+import { isSameOrigin } from '../http';
 import type { RecordingInput } from '../recordings';
 import { getRecognizer } from '../voice';
 import { recite } from './recite';
@@ -46,6 +47,16 @@ export async function guestCallAllowed(
     hitFixedWindow(ipLimitKey(`guest-duel-${scope}-d`, ip, secret), perDay, 86_400_000),
   ]);
   return minute && day;
+}
+
+/**
+ * The request comes from our own pages. Besides the usual check against APP_URL, the browser's
+ * own `Sec-Fetch-Site` is accepted, so preview deployments (on another host than APP_URL) work
+ * too. These endpoints act for nobody (no session), so this is not what protects them: the
+ * per-visitor limits are.
+ */
+export function fromOurPages(request: Request): boolean {
+  return request.headers.get('sec-fetch-site') === 'same-origin' || isSameOrigin(request);
 }
 
 /** The poem a library verse belongs to, for its citation and the device-only favorites. */
