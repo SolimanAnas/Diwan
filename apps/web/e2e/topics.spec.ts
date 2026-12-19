@@ -47,7 +47,7 @@ test('a visitor can jump to the quoted verse and try the guest duel', async ({ p
   await expect(page.locator('#v60')).toBeInViewport();
   await page.goBack();
   await page.getByRole('link', { name: 'جرّب المساجلة الآن' }).click();
-  await expect(page.getByRole('button', { name: 'ابدأ سجالًا تجريبيًا' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'ابدأ السجال' })).toBeVisible();
 });
 
 test('the library opens collections on request and from topic links', async ({ page }) => {

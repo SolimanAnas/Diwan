@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState, useSyncExternalStore, useTransition } from 'react';
 import {
   cancelDuelAction,
+  checkVerseAction,
   setRecapSharingAction,
   confirmVerseAction,
   forfeitDuelAction,
@@ -16,6 +17,7 @@ import { BotLevelDot } from '@/components/bot-level';
 import { progressToNextRank } from '@workspace/duel-engine';
 import { RankBadge } from '@/components/rank-badge';
 import { ShareButton } from '@/components/share-button';
+import { uploadRecording } from '@/components/recorder';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { LibraryTextOffer } from '@/components/library-text-offer';
 import { Verse } from '@/components/verse';
@@ -30,9 +32,10 @@ import {
   type CurrentTurnView,
   type DuelActionResult,
   type DuelView,
+  type VersePreviewResult,
 } from '@/lib/duels/shared';
 import { DuelHistory, VerseAudio, VerseSource } from './duel-history';
-import { VoiceTurn } from './voice-turn';
+import { VoiceTurn, type TurnSend } from './voice-turn';
 import { ThumbDock } from '@/components/thumb-dock';
 import { TASMEE_MODEL_MB } from '@/lib/tasmee/config';
 import { useDictation, type Dictation, type DictationChoice } from '@/lib/tasmee/use-dictation';
@@ -289,7 +292,13 @@ function ActiveTurn({
       ) : null}
 
       {mine && turn.phase === 'reciting' ? (
-        <RecitePanel view={view} turn={turn} run={run} pending={pending} listening={listening} />
+        <ServerRecitePanel
+          view={view}
+          turn={turn}
+          run={run}
+          pending={pending}
+          listening={listening}
+        />
       ) : null}
       {mine && turn.phase === 'confirming' ? (
         <ConfirmPanel
@@ -480,7 +489,8 @@ function DictationStatus({ dictation }: { dictation: Dictation }) {
   );
 }
 
-function RecitePanel({
+/** The reciting panel of a duel kept on the server: checks and sends go through its actions. */
+function ServerRecitePanel({
   view,
   turn,
   run,
@@ -493,11 +503,80 @@ function RecitePanel({
   pending: boolean;
   listening: Listening;
 }) {
-  const { dictation } = listening;
+  function send({ clip, text, libraryVerseId, seenProblem }: TurnSend, consentLost: () => void) {
+    run(async () => {
+      let result: DuelActionResult | undefined;
+      if (clip) {
+        try {
+          result = await uploadRecording<DuelActionResult>(
+            `/api/duels/${view.id}/recitation`,
+            clip,
+            { turn: String(turn.number) },
+          );
+        } catch {
+          return { ok: false, message: 'تعذّر الإرسال. تحقق من الاتصال وأعد المحاولة.' };
+        }
+        if (!result.ok) {
+          if (result.code === 'consent_required') consentLost();
+          return result;
+        }
+      }
+      if (!text) return result;
+      result = await submitVerseTextAction(view.id, turn.number, text, libraryVerseId ?? undefined);
+      if (!result.ok) return result;
+      const now = result.view.turn;
+      if (now?.number !== turn.number || now.phase !== 'confirming' || !now.pending) return result;
+      // A rule problem the player has not seen yet waits for them on the confirm screen.
+      if (now.pending.problem && now.pending.problem !== seenProblem) return result;
+      return confirmVerseAction(view.id, turn.number);
+    });
+  }
+  return (
+    <RecitePanel
+      againstBot={view.players.some((player) => player?.kind === 'library_bot')}
+      mockRecognizer={view.mockRecognizer}
+      canRecord={view.canRecord}
+      checkVerse={(text) => checkVerseAction(view.id, turn.number, text)}
+      send={send}
+      onPass={() => run(() => passTurnAction(view.id, turn.number))}
+      pending={pending}
+      dictation={listening.dictation}
+    />
+  );
+}
+
+/**
+ * The player's turn to recite: the microphone or the text box, how speech becomes text, the
+ * device's preferred way to answer, and passing. Shared by signed-in duels and the signed-out duel
+ * (`guest`), which keeps no recordings and so asks for no consent.
+ */
+export function RecitePanel({
+  againstBot,
+  mockRecognizer,
+  canRecord,
+  checkVerse,
+  send,
+  onPass,
+  pending,
+  dictation,
+  guest = false,
+}: {
+  againstBot: boolean;
+  mockRecognizer: boolean;
+  /** The server has the player's consent to keep recordings. */
+  canRecord: boolean;
+  checkVerse: (text: string) => Promise<VersePreviewResult>;
+  /** Send the turn; `consentLost` asks for consent again when the server no longer has it. */
+  send: (turn: TurnSend, consentLost: () => void) => void;
+  onPass: () => void;
+  pending: boolean;
+  dictation: Dictation;
+  guest?: boolean;
+}) {
   // Consent given in this room, until the server says it is no longer there
   // (withdrawn in Settings, or the terms or speech provider changed).
   const [grantedHere, setGrantedHere] = useState(false);
-  const consented = view.canRecord || grantedHere;
+  const consented = guest || canRecord || grantedHere;
   // Asked when the player first reaches for the microphone (typing needs no consent).
   const [askConsent, setAskConsent] = useState(false);
   // The reader's preferred way to answer, kept on this device: «record» (the default) or «type».
@@ -517,7 +596,7 @@ function RecitePanel({
     <div className="mt-3 space-y-3">
       {!consented && askConsent ? (
         <ConsentPanel
-          mock={view.mockRecognizer}
+          mock={mockRecognizer}
           onGranted={() => {
             setGrantedHere(true);
             setAskConsent(false);
@@ -525,32 +604,39 @@ function RecitePanel({
         />
       ) : null}
       <VoiceTurn
-        view={view}
-        turn={turn}
-        run={run}
+        againstBot={againstBot}
+        mockRecognizer={mockRecognizer}
+        checkVerse={checkVerse}
+        onSend={(turn) =>
+          send(turn, () => {
+            setGrantedHere(false);
+            setAskConsent(true);
+          })
+        }
         pending={pending}
         dictation={dictation}
         canRecord={consented}
         onNeedConsent={() => setAskConsent(true)}
         startTyping={defaultMode === 'type'}
-        onConsentLost={() => {
-          setGrantedHere(false);
-          setAskConsent(true);
-        }}
         intro={
           // Until the player picks how to turn speech into text, the picker says it all.
           <>
-            {view.mockRecognizer && consented && !(canDictate && dictation.choice === null) ? (
+            {mockRecognizer && consented && !(canDictate && dictation.choice === null) ? (
               <p className="text-sm text-ink-soft" data-testid="mock-notice">
                 {dictating ? (
                   <>
-                    <DictationStatus dictation={dictation} /> يُعرض بيتك على خصمك ليقبله أو يعترض.
+                    <DictationStatus dictation={dictation} />
+                    {guest ? null : ' يُعرض بيتك على خصمك ليقبله أو يعترض.'}
                   </>
                 ) : (
                   <>
-                    {canDictate
-                      ? 'التحويل إلى نص متوقف: نحفظ تسجيلك ليسمعه خصمك، واكتب نصه.'
-                      : 'متصفحك لا يحوّل الكلام إلى نص: نحفظ تسجيلك ليسمعه خصمك، واكتب نصه.'}
+                    {guest
+                      ? canDictate
+                        ? 'التحويل إلى نص متوقف: اكتب نص بيتك.'
+                        : 'متصفحك لا يحوّل الكلام إلى نص: اكتب نص بيتك.'
+                      : canDictate
+                        ? 'التحويل إلى نص متوقف: نحفظ تسجيلك ليسمعه خصمك، واكتب نصه.'
+                        : 'متصفحك لا يحوّل الكلام إلى نص: نحفظ تسجيلك ليسمعه خصمك، واكتب نصه.'}
                     {canDictate && dictation.choice === 'off' ? (
                       <>
                         {' '}
@@ -561,7 +647,7 @@ function RecitePanel({
                 )}
               </p>
             ) : null}
-            {view.mockRecognizer && consented && canDictate && dictation.choice === null ? (
+            {mockRecognizer && consented && canDictate && dictation.choice === null ? (
               <DictationPicker dictation={dictation} />
             ) : null}
           </>
@@ -580,7 +666,7 @@ function RecitePanel({
         <button
           type="button"
           disabled={pending}
-          onClick={() => run(() => passTurnAction(view.id, turn.number))}
+          onClick={onPass}
           className="min-h-10 text-ink-soft underline underline-offset-4 disabled:opacity-50"
         >
           تخطَّ الدور (يُحتسب خطأ)

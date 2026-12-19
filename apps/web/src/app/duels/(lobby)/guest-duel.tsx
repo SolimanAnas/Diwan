@@ -1,139 +1,123 @@
 'use client';
 
 import {
+  DEFAULT_RULES,
   advance,
   apply,
   ruleProblem,
   startDuel,
   type Command,
   type DuelState,
+  type RecitedVerse,
 } from '@workspace/duel-engine';
 import Link from 'next/link';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BotLevelDot } from '@/components/bot-level';
 import { DuelFavoriteButton } from '@/components/duel-favorite-button';
+import { DuelSoundToggle } from '@/components/duel-sound-toggle';
+import { uploadRecording } from '@/components/recorder';
+import { ShareButton } from '@/components/share-button';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Verse } from '@/components/verse';
 import {
-  guestAnswer,
-  guestCorpusVerse,
-  guestRecitation,
-  GUEST_RULES,
-} from '@/lib/duels/guest-practice';
-import { ShareButton } from '@/components/share-button';
+  fetchGuestBotReply,
+  fetchGuestCheck,
+  type GuestCheck,
+  type GuestLibraryRef,
+  type GuestResult,
+} from '@/lib/duels/guest-shared';
+import { libraryTextChoice } from '@/lib/duels/library-text';
 import {
   BOT_NOTE,
-  botProfile,
+  MAX_VERSE_CHARS,
   MODE_LABELS,
   REASON_LABELS,
   VERDICT_LABELS,
+  botProfile,
+  type BotLevel,
+  type VersePreview,
+  type VersePreviewResult,
 } from '@/lib/duels/shared';
 import { formatInteger } from '@/lib/format';
+import { useDictation } from '@/lib/tasmee/use-dictation';
 import { AnswerVerse, latestCountedVerse } from '../[id]/answer-verse';
+import { RecitePanel } from '../[id]/duel-room';
 import { TurnBar, type TurnBarView } from '../[id]/turn-bar';
+import { useDuelSounds, type DuelSoundView } from '../[id]/use-duel-sounds';
+import type { TurnSend } from '../[id]/voice-turn';
 import { summarizeTrial, type LostAttempts } from './guest-summary';
+import { NewDuelForm, type PracticeSetup } from './new-duel-form';
 
-const COMPLETED = 'diwan:guest-duel-completed:v1';
-const EXAMPLE_VERSE = 'قفا نبك من ذكرى حبيب ومنزل * بسقط اللوى بين الدخول فحومل';
-/** The trial's opponent plays at the middle level, under that level's name. */
-const BOT_LEVEL = 'medium';
-const BOT_NAME = botProfile(BOT_LEVEL).name;
 const ZWJ = '\u200D';
 const COUNTED = new Set(['valid', 'accepted_unverified']);
+/** The bot answers after at least this long, so its verse does not land on top of yours. */
+const BOT_PAUSE_MS = 700;
 
-function trialComplete() {
-  try {
-    return localStorage.getItem(COMPLETED) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function subscribeToTrial(listener: () => void) {
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === COMPLETED || event.key === null) listener();
-  };
-  window.addEventListener('storage', onStorage);
-  return () => window.removeEventListener('storage', onStorage);
-}
-
-export function GuestDuel({ continueHref }: { continueHref: string }) {
-  const [game, setGame] = useState<DuelState | null>(null);
-  const completed = useSyncExternalStore<boolean | null>(
-    subscribeToTrial,
-    trialComplete,
-    () => null,
+/** A duel against the bot without an account: the same rules and turn, played in the browser. */
+export function GuestDuel({
+  continueHref,
+  mockRecognizer,
+}: {
+  continueHref: string;
+  /** Speech becomes text on the visitor's device (no speech provider is configured). */
+  mockRecognizer: boolean;
+}) {
+  const [match, setMatch] = useState<{ id: number; setup: PracticeSetup; game: DuelState } | null>(
+    null,
   );
 
-  if (!game) {
+  function start(setup: PracticeSetup) {
+    const rules = {
+      ...DEFAULT_RULES,
+      mode: setup.mode,
+      letter: setup.letter,
+      turnSeconds: setup.turnSeconds,
+      strikesToLose: setup.strikesToLose,
+    };
+    const game = startDuel({
+      rules,
+      players: ['human', 'library_bot'],
+      firstSeat: 0,
+      at: new Date(),
+    }).state;
+    setMatch((current) => ({ id: (current?.id ?? 0) + 1, setup, game }));
+  }
+
+  if (!match) {
     return (
-      <section className="manuscript-frame space-y-4 p-4 sm:p-6" aria-label="تجربة السجال">
-        <h2 className="font-brand text-xl font-bold">
-          {completed ? 'أكملت تجربتك المجانية' : 'ساجِل بالشعر: آخر حرف يصير أول حرف'}
-        </h2>
-        {completed ? (
-          <p className="text-sm leading-relaxed text-ink-soft">
-            سجّل دخولك لتواصل السجال مجانًا، مع خصم افتراضي أو مع أصدقائك.
-          </p>
-        ) : (
-          <>
-            <RuleExample />
-            <ul className="flex flex-wrap gap-2 text-sm" aria-label="قواعد التجربة">
-              <li className="rounded-full bg-paper px-3 py-1">
-                {formatInteger(GUEST_RULES.maxTurns)} دورًا
-              </li>
-              <li className="rounded-full bg-paper px-3 py-1">
-                {formatInteger(GUEST_RULES.turnSeconds)} ثانية للبيت
-              </li>
-              <li className="rounded-full bg-paper px-3 py-1">
-                {formatInteger(GUEST_RULES.strikesToLose)} محاولات
-              </li>
-            </ul>
-          </>
-        )}
-        <div className="space-y-2">
-          {completed ? null : (
-            <>
-              <Button
-                disabled={completed === null}
-                className="min-h-12 w-full"
-                onClick={() =>
-                  setGame(
-                    startDuel({
-                      rules: GUEST_RULES,
-                      players: ['human', 'library_bot'],
-                      firstSeat: 0,
-                      at: new Date(),
-                    }).state,
-                  )
-                }
-              >
-                ابدأ سجالًا تجريبيًا
-              </Button>
-              <p className="text-center text-xs text-ink-soft">
-                دون حساب ولا ميكروفون، ضد {BOT_NAME}.
-              </p>
-            </>
-          )}
-          <ButtonLink
-            href={continueHref}
-            variant={completed ? 'primary' : 'secondary'}
-            className="w-full"
-          >
+      <section className="manuscript-frame space-y-4 p-4 sm:p-6" aria-label="سجال دون حساب">
+        <h2 className="font-brand text-xl font-bold">ساجِل بالشعر: آخر حرف يصير أول حرف</h2>
+        <RuleExample />
+        <NewDuelForm opponent="library" onOpponentChange={() => {}} onPractice={start} />
+        <p className="text-center text-xs leading-relaxed text-ink-soft">
+          تلعب الآن دون حساب. سجّل دخولك لتُحتسب نقاط الخبرة والتصنيف، ولتساجل أصدقاءك.
+        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <ButtonLink href={continueHref} variant="secondary">
             سجّل الدخول والعب مجانًا
           </ButtonLink>
+          <ButtonLink href="/saved?tab=duel" variant="quiet">
+            أبيات السجال المحفوظة
+          </ButtonLink>
         </div>
-        <ButtonLink href="/saved?tab=duel" variant="quiet">
-          أبيات السجال المحفوظة
-        </ButtonLink>
       </section>
     );
   }
 
-  return <GuestRoom game={game} setGame={setGame} continueHref={continueHref} />;
+  return (
+    <GuestRoom
+      key={match.id}
+      initial={match.game}
+      setup={match.setup}
+      mockRecognizer={mockRecognizer}
+      continueHref={continueHref}
+      onRematch={() => start(match.setup)}
+      onNewSetup={() => setMatch(null)}
+    />
+  );
 }
 
-/** The last-letter rule shown on a real pair of verses before the trial starts. */
+/** The last-letter rule shown on a real pair of verses before the duel starts. */
 function RuleExample() {
   const mark = 'rounded-sm bg-danger/15 text-danger';
   return (
@@ -157,74 +141,198 @@ function RuleExample() {
   );
 }
 
+/** What the library check found about a text, as a signed-in duel shows it before sending. */
+function previewOf(game: DuelState, { verse, library }: GuestCheck): VersePreview {
+  return {
+    sadr: verse.sadr,
+    ajuz: verse.ajuz,
+    recognition: verse.recognition,
+    library: library
+      ? {
+          sadr: library.sadr,
+          ajuz: library.ajuz,
+          poetName: library.poetName,
+          poemTitle: library.poemTitle,
+          verseId: library.verseId,
+        }
+      : null,
+    canUseLibraryText: Boolean(libraryTextChoice(game, verse, library)),
+    problem: verse.firstLetter ? ruleProblem(game, verse) : null,
+  };
+}
+
 function GuestRoom({
-  game,
-  setGame,
+  initial,
+  setup,
+  mockRecognizer,
   continueHref,
+  onRematch,
+  onNewSetup,
 }: {
-  game: DuelState;
-  setGame: React.Dispatch<React.SetStateAction<DuelState | null>>;
+  initial: DuelState;
+  setup: PracticeSetup;
+  mockRecognizer: boolean;
   continueHref: string;
+  onRematch: () => void;
+  onNewSetup: () => void;
 }) {
-  const [draft, setDraft] = useState('');
+  const [game, setGame] = useState(initial);
+  const [pending, setPending] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [error, setError] = useState('');
+  const [message, setMessage] = useState<string | null>(null);
+  const [botRetry, setBotRetry] = useState(0);
+  const [refs, setRefs] = useState<ReadonlyMap<string, GuestLibraryRef>>(new Map());
+  const dictation = useDictation();
+  const latest = useRef(game);
+  // Library checks by text, so «أرسل» reuses the check the player has just seen.
+  const checks = useRef(new Map<string, GuestCheck>());
+  useEffect(() => {
+    latest.current = game;
+  });
+
+  const level: BotLevel = setup.botLevel;
+  const botName = botProfile(level).name;
   const turn = game.turn;
   const number = turn?.number;
   const active = game.status === 'active';
   const mine = turn?.seat === 0;
+  const botReciting = active && turn?.seat === 1 && turn.phase === 'reciting';
 
   useEffect(() => {
-    if (!active) {
-      try {
-        localStorage.setItem(COMPLETED, '1');
-      } catch {
-        // Nothing to persist in browsers with storage disabled.
-      }
-      return;
-    }
+    if (!active) return;
     const timer = window.setInterval(() => {
-      setGame((current) => (current ? advance(current, new Date()).state : current));
+      setGame((current) => advance(current, new Date()).state);
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [active, setGame]);
+  }, [active]);
 
+  // The bot's turn: the same choice from the whole library as in a signed-in duel.
   useEffect(() => {
-    if (!active || mine || number == null) return;
-    const timer = window.setTimeout(() => {
-      setGame((current) => {
-        if (!current || current.turn?.number !== number || current.turn.seat !== 1) return current;
-        const verse = guestAnswer(current);
+    if (!botReciting || number == null) return;
+    let cancelled = false;
+    const startedAt = Date.now();
+    const current = latest.current;
+    void fetchGuestBotReply({
+      requiredLetter: current.turn?.requiredLetter ?? null,
+      usedKeys: current.usedKeys,
+      level,
+    }).then(async (result) => {
+      const wait = BOT_PAUSE_MS - (Date.now() - startedAt);
+      if (wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait));
+      if (cancelled) return;
+      if (!result.ok) {
+        setMessage(`تعذّر أن يجيب ${botName}: ${result.message}`);
+        return;
+      }
+      const { verse, ref } = result.reply;
+      const verseId = verse?.verseId;
+      if (verseId && ref) setRefs((known) => new Map(known).set(verseId, ref));
+      setGame((state) => {
+        if (state.turn?.number !== number || state.turn.seat !== 1) return state;
         const at = new Date();
-        const result = apply(
-          current,
-          verse ? { type: 'submit', seat: 1, verse, at } : { type: 'pass', seat: 1, at },
-        );
-        return result.ok ? result.state : current;
+        const command: Command = verse
+          ? { type: 'submit', seat: 1, verse, at }
+          : { type: 'pass', seat: 1, at };
+        const applied = apply(state, command);
+        return applied.ok ? applied.state : state;
       });
-    }, 700);
-    return () => window.clearTimeout(timer);
-  }, [active, mine, number, setGame]);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [botReciting, number, level, botName, botRetry]);
 
-  function run(command: Command) {
-    const result = apply(game, command);
+  /** Apply a command to the current game; null (with a message) when the engine refuses it. */
+  function run(command: Command): DuelState | null {
+    const result = apply(latest.current, command);
     if (!result.ok) {
-      setError('انتهى وقت هذا الدور أو تعذّر تنفيذ الطلب.');
-      return;
+      setMessage('انتهى وقت هذا الدور أو تعذّر تنفيذ الطلب.');
+      return null;
     }
+    latest.current = result.state;
     setGame(result.state);
-    if (result.state.turn?.number !== number) setDraft('');
-    setError('');
-    setEditing(false);
+    setMessage(null);
+    return result.state;
   }
 
-  function submit() {
-    const verse = guestRecitation(draft);
-    if (!verse.firstLetter) {
-      setError('اكتب بيتًا بالعربية.');
+  async function checkText(text: string): Promise<GuestResult<{ check: GuestCheck }>> {
+    const key = text.trim();
+    const known = checks.current.get(key);
+    if (known) return { ok: true, check: known };
+    const result = await fetchGuestCheck(key);
+    if (result.ok) checks.current.set(key, result.check);
+    return result;
+  }
+
+  async function checkVerse(text: string): Promise<VersePreviewResult> {
+    const result = await checkText(text);
+    if (!result.ok) return result;
+    return { ok: true, preview: previewOf(latest.current, result.check) };
+  }
+
+  /** Submit a checked verse; confirm it at once unless it breaks a rule the player has not seen. */
+  function submitChecked(check: GuestCheck, libraryVerseId: string | null, seen?: string | null) {
+    const state = latest.current;
+    const turnNumber = state.turn?.number;
+    let verse: RecitedVerse = check.verse;
+    if (libraryVerseId && check.library?.verseId === libraryVerseId) {
+      verse = libraryTextChoice(state, verse, check.library) ?? verse;
+    }
+    const library = check.library;
+    const verseId = verse.verseId;
+    if (verseId && verse.recognition === 'verified' && library?.verified) {
+      setRefs((known) => new Map(known).set(verseId, library));
+    }
+    const submitted = run({ type: 'submit', seat: 0, verse, at: new Date() });
+    const now = submitted?.turn;
+    if (!submitted || now?.number !== turnNumber || now?.phase !== 'confirming' || !now.pending) {
       return;
     }
-    run({ type: 'submit', seat: 0, verse, at: new Date() });
+    const problem = ruleProblem(submitted, now.pending);
+    if (problem && problem !== seen) return;
+    run({ type: 'confirm', seat: 0, at: new Date() });
+  }
+
+  function send({ clip, text, libraryVerseId, seenProblem }: TurnSend) {
+    setPending(true);
+    setMessage(null);
+    void (async () => {
+      try {
+        if (text) {
+          const result = await checkText(text);
+          if (!result.ok) return setMessage(result.message);
+          submitChecked(result.check, libraryVerseId, seenProblem);
+          return;
+        }
+        if (!clip || mockRecognizer) return;
+        // A real speech provider: the recording is turned into text, then judged here.
+        let result: GuestResult<{ text: string; check: GuestCheck | null }>;
+        try {
+          result = await uploadRecording('/api/duels/guest/recitation', clip);
+        } catch {
+          return setMessage('تعذّر الإرسال. تحقق من الاتصال وأعد المحاولة.');
+        }
+        if (!result.ok) return setMessage(result.message);
+        if (!result.check) {
+          return setMessage('لم نتعرّف على كلام في التسجيل. سجّله مرة أخرى، أو اكتب نصه.');
+        }
+        submitChecked(
+          { ...result.check, verse: { ...result.check.verse, source: 'speech' } },
+          null,
+        );
+      } finally {
+        setPending(false);
+      }
+    })();
+  }
+
+  async function correct(text: string) {
+    setPending(true);
+    const result = await checkText(text);
+    setPending(false);
+    if (!result.ok) return setMessage(result.message);
+    setEditing(false);
+    submitChecked(result.check, null);
   }
 
   // The same score bar and clock as a signed-in duel, built from the local game.
@@ -243,8 +351,8 @@ function GuestRoom({
       },
       {
         kind: 'library_bot',
-        botLevel: BOT_LEVEL,
-        name: BOT_NAME,
+        botLevel: level,
+        name: botName,
         avatarUrl: null,
         score: game.players[1].score,
         strikes: game.players[1].strikes,
@@ -252,21 +360,42 @@ function GuestRoom({
     ],
     turn,
   };
+  // The same sound cues as a signed-in duel.
+  const sounds: DuelSoundView = useMemo(
+    () => ({
+      id: 'guest',
+      status: game.status,
+      viewerSeat: 0,
+      result: game.result,
+      history: [...game.history].reverse(),
+      players: game.players,
+      turn: game.turn,
+    }),
+    [game],
+  );
+  useDuelSounds(sounds, 0);
 
-  const pending = turn?.pending;
-  const problem = pending ? ruleProblem(game, pending) : null;
-  const latest = game.history.at(-1);
-  const answering = turn?.requiredLetter ? latestCountedVerse([...game.history].reverse()) : null;
-  const writing = mine && (turn?.phase === 'reciting' || (turn?.phase === 'confirming' && editing));
+  const pendingVerse = turn?.pending;
+  const problem = pendingVerse ? ruleProblem(game, pendingVerse) : null;
+  const latestTurn = game.history.at(-1);
+  const answering =
+    game.rules.mode === 'last_letter' && turn?.requiredLetter
+      ? latestCountedVerse([...game.history].reverse())
+      : null;
+  const answeringId = answering?.verse?.verseId;
   return (
     <div data-testid="guest-duel">
-      <p className="text-sm text-ink-soft">
-        سجال تجريبي · {MODE_LABELS[game.rules.mode]} · {formatInteger(game.rules.turnSeconds)} ثانية
-        لكل بيت
-      </p>
+      <div className="flex items-start justify-between gap-3">
+        <p className="min-w-0 text-sm text-ink-soft">
+          سجال دون حساب · {MODE_LABELS[game.rules.mode]}
+          {game.rules.letter ? ` — حرف ${game.rules.letter}` : ''} ·{' '}
+          {formatInteger(game.rules.turnSeconds)} ثانية لكل بيت
+        </p>
+        <DuelSoundToggle className="-mt-2" />
+      </div>
       <p className="mt-0.5 flex items-center gap-1.5 text-sm text-ink-soft">
-        <BotLevelDot level={BOT_LEVEL} />
-        {BOT_NAME}: {BOT_NOTE}
+        <BotLevelDot level={level} />
+        {botName}: {BOT_NOTE}
       </p>
 
       <TurnBar view={bar} offset={0} />
@@ -275,38 +404,40 @@ function GuestRoom({
         className={`mt-4 rounded-(--radius-sheet) border bg-surface p-4 sm:p-5 ${
           active && mine ? 'border-ink' : 'border-line'
         }`}
-        aria-label="السجال التجريبي"
+        aria-label="دورك في السجال"
       >
         {active && turn ? (
           <div className="space-y-3">
             <div>
               <p role="status" className="font-medium" data-testid="turn-status">
                 {mine
-                  ? turn.phase === 'confirming' && !editing
+                  ? turn.phase === 'confirming'
                     ? 'راجِع نص بيتك قبل إرساله.'
-                    : 'دورك: اكتب بيتًا.'
-                  : `دور ${BOT_NAME}: يختار بيته…`}
+                    : 'دورك: أنشِد بيتًا.'
+                  : `دور ${botName}: ينشد الآن.`}
               </p>
               <p className="mt-0.5 text-sm text-ink-soft">
-                {turn.requiredLetter ? (
-                  <>
-                    يبدأ البيت بحرف{' '}
-                    <span className="font-verse text-lg font-bold text-rubric">
-                      {turn.requiredLetter}
-                    </span>
-                  </>
-                ) : (
-                  'البيت الأول حرّ: ابدأ بما شئت.'
-                )}
+                <span data-testid="required-letter">
+                  {turn.requiredLetter ? (
+                    <>
+                      يبدأ البيت بحرف{' '}
+                      <span className="font-verse text-lg font-bold text-rubric">
+                        {turn.requiredLetter}
+                      </span>
+                    </>
+                  ) : (
+                    'البيت الأول حرّ: ابدأ بما شئت.'
+                  )}
+                </span>
                 {' · '}الدور {formatInteger(turn.number)} من {formatInteger(game.rules.maxTurns)}
               </p>
             </div>
-            {latest && !latest.verse ? (
+            {latestTurn && !latestTurn.verse ? (
               <p className="text-sm text-ink-soft">
-                {latest.verdict === 'timed_out'
+                {latestTurn.verdict === 'timed_out'
                   ? 'انتهى وقت الدور السابق.'
-                  : latest.seat === 1
-                    ? `تخطّى ${BOT_NAME} دوره.`
+                  : latestTurn.seat === 1
+                    ? `تخطّى ${botName} دوره.`
                     : 'تخطّيت الدور السابق.'}
               </p>
             ) : null}
@@ -316,63 +447,45 @@ function GuestRoom({
                 ajuz={answering.verse.ajuz}
                 letter={turn.requiredLetter}
                 label={
-                  answering.seat === 1 ? `أجِب على بيت ${BOT_NAME}` : 'أكمل من آخر بيت في السلسلة'
+                  answering.seat === 1 ? `أجِب على بيت ${botName}` : 'أكمل من آخر بيت في السلسلة'
                 }
+                footer={answeringId ? (refs.get(answeringId)?.poetName ?? null) : null}
               />
             ) : null}
-            {writing ? (
-              <form
+            {mine && turn.phase === 'reciting' ? (
+              <RecitePanel
                 key={turn.number}
-                className="space-y-2"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  submit();
-                }}
-              >
-                <label htmlFor="guest-duel-verse" className="block text-sm font-medium">
-                  {turn.requiredLetter ? `بيتك يبدأ بحرف «${turn.requiredLetter}»` : 'اكتب بيتك'}
-                </label>
-                <textarea
-                  id="guest-duel-verse"
-                  aria-describedby="guest-verse-hint"
-                  rows={3}
-                  maxLength={420}
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  className="w-full rounded-lg border border-line bg-paper p-3 font-verse text-xl"
-                />
-                <p id="guest-verse-hint" className="text-xs text-ink-soft">
-                  افصل بين الشطرين بنجمة * أو بسطر جديد.
-                </p>
-                {turn.number === 1 ? (
-                  <button
-                    type="button"
-                    className="block min-h-9 text-sm underline underline-offset-4"
-                    onClick={() => setDraft(EXAMPLE_VERSE)}
-                  >
-                    استعمل بيتًا للبدء
-                  </button>
-                ) : null}
-                <Button type="submit" disabled={!draft.trim()} className="w-full sm:w-auto">
-                  تحقّق من البيت
-                </Button>
-              </form>
+                guest
+                againstBot
+                mockRecognizer={mockRecognizer}
+                canRecord
+                checkVerse={checkVerse}
+                send={send}
+                onPass={() => run({ type: 'pass', seat: 0, at: new Date() })}
+                pending={pending}
+                dictation={dictation}
+              />
             ) : null}
-            {mine && pending && turn.phase === 'confirming' && !editing ? (
-              <div className="space-y-3" data-testid="guest-pending-verse">
-                <Verse sadr={pending.sadr} ajuz={pending.ajuz} className="verse-compact" />
-                {problem ? (
-                  <p role="alert" className="text-sm font-medium text-danger">
-                    {REASON_LABELS[problem]}. إن أرسلته هكذا يُحتسب عليك خطأ.
-                  </p>
-                ) : (
-                  <p className="text-sm text-ink-soft">
-                    {pending.recognition === 'verified'
-                      ? 'البيت موثّق في المكتبة.'
-                      : 'لم نجده في مختارات التجربة. يمكنك إرساله دون توثيق.'}
-                  </p>
-                )}
-                {problem ? (
+            {mine && pendingVerse && turn.phase === 'confirming' ? (
+              editing ? (
+                <CorrectionForm
+                  key={`${turn.number}:${pendingVerse.sadr}`}
+                  initialText={[pendingVerse.sadr, pendingVerse.ajuz].filter(Boolean).join('\n')}
+                  pending={pending}
+                  onSubmit={(text) => void correct(text)}
+                />
+              ) : (
+                <div className="space-y-3" data-testid="pending-verse">
+                  <Verse
+                    sadr={pendingVerse.sadr}
+                    ajuz={pendingVerse.ajuz}
+                    className="verse-compact"
+                  />
+                  {problem ? (
+                    <p role="alert" className="text-sm font-medium text-danger">
+                      {REASON_LABELS[problem]}. إن أرسلته هكذا يُحتسب عليك خطأ.
+                    </p>
+                  ) : null}
                   <div className="flex flex-wrap gap-3">
                     <Button
                       onClick={() => setEditing(true)}
@@ -381,44 +494,48 @@ function GuestRoom({
                       عدّل البيت
                     </Button>
                     <Button
-                      variant="danger"
+                      variant={problem ? 'danger' : 'secondary'}
                       onClick={() => run({ type: 'confirm', seat: 0, at: new Date() })}
                       className="min-h-12 flex-1 sm:flex-none"
                     >
-                      أرسله رغم ذلك · تخسر محاولة
+                      {problem ? 'أرسله رغم ذلك · تخسر محاولة' : 'أرسل البيت'}
                     </Button>
                   </div>
-                ) : (
-                  <div className="flex flex-wrap gap-3">
-                    <Button
-                      onClick={() => run({ type: 'confirm', seat: 0, at: new Date() })}
-                      className="min-h-12 flex-1 sm:flex-none"
-                    >
-                      أرسل البيت
-                    </Button>
-                    <Button variant="quiet" onClick={() => setEditing(true)} className="min-h-12">
-                      صحّح النص
-                    </Button>
-                  </div>
-                )}
-              </div>
-            ) : null}
-            {mine ? (
-              <Button
-                variant="quiet"
-                onClick={() => run({ type: 'pass', seat: 0, at: new Date() })}
-              >
-                تخطَّ الدور (يُحتسب خطأ)
-              </Button>
+                  <button
+                    type="button"
+                    onClick={() => run({ type: 'pass', seat: 0, at: new Date() })}
+                    className="min-h-10 text-sm text-ink-soft underline underline-offset-4"
+                  >
+                    تخطَّ الدور (يُحتسب خطأ)
+                  </button>
+                </div>
+              )
             ) : null}
           </div>
         ) : (
-          <TrialResult game={game} continueHref={continueHref} />
+          <MatchResult
+            game={game}
+            botName={botName}
+            continueHref={continueHref}
+            onRematch={onRematch}
+            onNewSetup={onNewSetup}
+          />
         )}
-        {error ? (
-          <p role="alert" className="mt-3 text-sm text-danger">
-            {error}
-          </p>
+        {message ? (
+          <div role="alert" className="mt-3 space-y-2 text-sm text-danger">
+            <p>{message}</p>
+            {botReciting ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setMessage(null);
+                  setBotRetry((count) => count + 1);
+                }}
+              >
+                أعد المحاولة
+              </Button>
+            ) : null}
+          </div>
         ) : null}
       </section>
       {game.history.length > 0 ? (
@@ -434,7 +551,7 @@ function GuestRoom({
           <ol className="mt-3 space-y-2">
             {[...game.history].reverse().map(({ verse, number, seat, points, reason, verdict }) => {
               const counted = COUNTED.has(verdict);
-              const favorite = verse ? guestCorpusVerse(verse.verseId) : null;
+              const ref = verse?.verseId ? refs.get(verse.verseId) : undefined;
               const failure = reason
                 ? REASON_LABELS[reason]
                 : verdict === 'passed'
@@ -458,7 +575,7 @@ function GuestRoom({
                           : 'بيت خصمك'
                         : seat === 0
                           ? 'دورك'
-                          : `دور ${BOT_NAME}`}
+                          : `دور ${botName}`}
                     </span>
                     {' · '}
                     {counted ? (
@@ -474,15 +591,24 @@ function GuestRoom({
                   {verse ? (
                     <Verse sadr={verse.sadr} ajuz={verse.ajuz} className="verse-compact" />
                   ) : null}
-                  {favorite ? (
+                  {verse && ref ? (
                     <div className="flex items-center gap-2 text-sm">
                       <Link
-                        href={`/poems/${encodeURIComponent(favorite.poemSlug)}`}
+                        href={`/poems/${encodeURIComponent(ref.poemSlug)}`}
                         className="min-w-0 underline underline-offset-4"
                       >
-                        {favorite.poetName} · {favorite.poemTitle}
+                        {ref.poetName ? `${ref.poetName} · ` : ''}
+                        {ref.poemTitle ?? 'القصيدة'}
                       </Link>
-                      <DuelFavoriteButton verse={favorite} />
+                      <DuelFavoriteButton
+                        verse={{
+                          poemSlug: ref.poemSlug,
+                          poemTitle: ref.poemTitle,
+                          poetName: ref.poetName,
+                          sadr: verse.sadr,
+                          ajuz: verse.ajuz,
+                        }}
+                      />
                     </div>
                   ) : null}
                 </li>
@@ -492,6 +618,44 @@ function GuestRoom({
         </section>
       ) : null}
     </div>
+  );
+}
+
+/** The verse text on the confirm screen, corrected and checked again. */
+function CorrectionForm({
+  initialText,
+  pending,
+  onSubmit,
+}: {
+  initialText: string;
+  pending: boolean;
+  onSubmit: (text: string) => void;
+}) {
+  const [text, setText] = useState(initialText);
+  return (
+    <form
+      className="space-y-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (text.trim()) onSubmit(text);
+      }}
+    >
+      <label className="block space-y-1.5">
+        <span className="block text-sm font-medium">نص البيت</span>
+        <textarea
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          rows={2}
+          maxLength={MAX_VERSE_CHARS}
+          dir="rtl"
+          placeholder="الصدر، ثم العجز في سطر جديد"
+          className="block w-full rounded-(--radius-control) border border-line bg-surface px-4 py-2.5 font-verse text-xl leading-loose hover:border-ink-soft focus-visible:border-ink focus-visible:ring-2 focus-visible:ring-gilt/45 focus-visible:outline-none"
+        />
+      </label>
+      <Button type="submit" disabled={pending || !text.trim()} className="min-h-12">
+        {pending ? 'نبحث عنه في المكتبة…' : 'تحقّق من النص'}
+      </Button>
+    </form>
   );
 }
 
@@ -512,18 +676,39 @@ function lostSentence(lost: LostAttempts): string | null {
   return parts.length ? `${parts.join('، و')}.` : null;
 }
 
-/** The trial's end: who won and why, a few figures, and what to do next. */
-function TrialResult({ game, continueHref }: { game: DuelState; continueHref: string }) {
+/** «نفدت محاولاتك الثلاث» and the like, for the number of strikes that lose (one to three). */
+function attemptsRanOut(strikes: number, owner: 'you' | 'bot'): string {
+  const you = owner === 'you';
+  if (strikes === 1) return you ? 'نفدت محاولتك الوحيدة' : 'نفدت محاولته الوحيدة';
+  if (strikes === 2) return you ? 'نفدت محاولتاك' : 'نفدت محاولتاه';
+  return you ? 'محاولاتك الثلاث نفدت' : 'محاولاته الثلاث نفدت';
+}
+
+/** The duel's end: who won and why, a few figures, and what to do next. */
+function MatchResult({
+  game,
+  botName,
+  continueHref,
+  onRematch,
+  onNewSetup,
+}: {
+  game: DuelState;
+  botName: string;
+  continueHref: string;
+  onRematch: () => void;
+  onNewSetup: () => void;
+}) {
   const result = game.result;
   const summary = summarizeTrial(game.history, 0);
   const lost = lostSentence(summary.lost);
   const mine = game.players[0].score;
   const theirs = game.players[1].score;
+  const strikes = game.rules.strikesToLose;
   const reason =
     result?.reason === 'strikes'
       ? result.winner === 1
-        ? `فاز ${BOT_NAME} لأن محاولاتك الثلاث نفدت.`
-        : `فزت لأن محاولات ${BOT_NAME} الثلاث نفدت.`
+        ? `فاز ${botName} لأن ${attemptsRanOut(strikes, 'you')}.`
+        : `فزت لأن ${attemptsRanOut(strikes, 'bot')}.`
       : result?.winner === null
         ? 'اكتملت الأدوار وتساويتما في النقاط.'
         : `اكتملت الأدوار، والفوز لصاحب النقاط الأعلى: ${formatInteger(mine)} مقابل ${formatInteger(theirs)}.`;
@@ -569,13 +754,18 @@ function TrialResult({ game, continueHref }: { game: DuelState; continueHref: st
         </div>
       ) : null}
       <div className="space-y-2">
-        <ButtonLink href={continueHref} className="min-h-12 w-full">
-          سجّل الدخول والعب مجانًا
-        </ButtonLink>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={onRematch} className="min-h-12 flex-1">
+            سجال جديد
+          </Button>
+          <Button variant="secondary" onClick={onNewSetup} className="min-h-12 flex-1">
+            غيّر الخصم والقواعد
+          </Button>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <ShareButton
             title="نتيجة سجال شعري"
-            text={`ساجلتُ ${BOT_NAME} في ديوان: ${formatInteger(mine)} مقابل ${formatInteger(theirs)}. جرّب أنت.`}
+            text={`ساجلتُ ${botName} في ديوان: ${formatInteger(mine)} مقابل ${formatInteger(theirs)}. جرّب أنت.`}
             path="/duels"
           />
           <ButtonLink href="/saved?tab=duel" variant="quiet">
@@ -583,7 +773,11 @@ function TrialResult({ game, continueHref }: { game: DuelState; continueHref: st
           </ButtonLink>
         </div>
         <p className="text-sm text-ink-soft">
-          مع الحساب: سجالات بلا حدّ، ومنافسة مصنّفة، وتحدّي الأصدقاء.
+          لا يُحفظ هذا السجال ولا تُحتسب نقاطه.{' '}
+          <Link href={continueHref} className="underline underline-offset-4">
+            سجّل الدخول
+          </Link>{' '}
+          لتُحتسب نقاط الخبرة والتصنيف، ولتتحدّى أصدقاءك.
         </p>
       </div>
     </div>

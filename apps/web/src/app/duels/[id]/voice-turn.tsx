@@ -1,10 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { checkVerseAction, confirmVerseAction, submitVerseTextAction } from '@/app/actions/duels';
 import { LibraryTextOffer } from '@/components/library-text-offer';
 import { AudioPlayer } from '@/components/audio-player';
-import { uploadRecording, type RecordedClip } from '@/components/recorder';
+import type { RecordedClip } from '@/components/recorder';
 import { ThumbDock } from '@/components/thumb-dock';
 import { Verse } from '@/components/verse';
 import { duelSound } from '@/lib/duels/duel-sound';
@@ -13,17 +12,24 @@ import {
   MAX_RECORDING_SECONDS,
   MAX_VERSE_CHARS,
   REASON_LABELS,
-  type CurrentTurnView,
-  type DuelActionResult,
-  type DuelView,
   type VersePreview,
+  type VersePreviewResult,
 } from '@/lib/duels/shared';
 import { formatInteger } from '@/lib/format';
 import { holdGesture, holdProgress } from '@/lib/hold-gesture';
 import type { Dictation } from '@/lib/tasmee/use-dictation';
 import { useVoiceRecorder } from '@/lib/use-voice-recorder';
 
-type Run = (action: () => Promise<DuelActionResult | void>) => void;
+/** What the player sends at «أرسل»: the recording, the text, or both. */
+export interface TurnSend {
+  clip: RecordedClip | null;
+  /** The text as the player left it (empty when only a recording is sent). */
+  text: string;
+  /** The library's wording, when the player chose it over theirs. */
+  libraryVerseId: string | null;
+  /** The rule problem the player already saw for this text, if they checked it. */
+  seenProblem: VersePreview['problem'] | undefined;
+}
 
 const ARABIC_WORD = /[؀-ۿ]{2,}/gu;
 /** Fewer words than half a verse is noise the recogniser made up (a cough, a tone), not a verse. */
@@ -52,20 +58,25 @@ function splitLines(text: string): { sadr: string; ajuz: string | null } {
  * Nothing reaches the duel until «أرسل»: until then the player can record again or type.
  */
 export function VoiceTurn({
-  view,
-  turn,
-  run,
+  againstBot,
+  mockRecognizer,
+  checkVerse,
+  onSend,
   pending,
   dictation,
   canRecord,
   onNeedConsent,
   startTyping,
-  onConsentLost,
   intro,
 }: {
-  view: DuelView;
-  turn: CurrentTurnView;
-  run: Run;
+  /** The opponent is the library bot (it never reviews, so a likely match is not swapped in). */
+  againstBot: boolean;
+  /** Speech becomes text on the device, not on the server. */
+  mockRecognizer: boolean;
+  /** Check a text against the library and the duel's rules, changing nothing. */
+  checkVerse: (text: string) => Promise<VersePreviewResult>;
+  /** Send the turn (the caller shows progress through `pending`). */
+  onSend: (turn: TurnSend) => void;
   pending: boolean;
   dictation: Dictation;
   /** The player agreed to recording; without it the microphone asks for consent first. */
@@ -73,8 +84,6 @@ export function VoiceTurn({
   onNeedConsent: () => void;
   /** Open the text box first (the player's default on this device). */
   startTyping: boolean;
-  /** The server no longer has the player's consent to record. */
-  onConsentLost: () => void;
   /** How speech becomes text: shown until there is a verse, then it makes room for it. */
   intro?: React.ReactNode;
 }) {
@@ -83,7 +92,6 @@ export function VoiceTurn({
   const [heard, setHeard] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ text: string; verse: VersePreview } | null>(null);
   const [useLibraryText, setUseLibraryText] = useState(false);
-  const againstBot = view.players.some((player) => player?.kind === 'library_bot');
   const [checking, setChecking] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [editing, setEditing] = useState(startTyping);
@@ -109,7 +117,7 @@ export function VoiceTurn({
     setUseLibraryText(false);
     setChecking(true);
     setNote(null);
-    const result = await checkVerseAction(view.id, turn.number, text);
+    const result = await checkVerse(text);
     if (gen !== generation.current) return;
     setChecking(false);
     if (!result.ok) {
@@ -146,7 +154,7 @@ export function VoiceTurn({
       setPreview(null);
       setHeard(null);
       setNote(null);
-      if (!view.mockRecognizer) {
+      if (!mockRecognizer) {
         // The server's recogniser turns it into text once sent.
         dictation.discard();
         setDraft('');
@@ -189,7 +197,7 @@ export function VoiceTurn({
       setLocked(false);
       return;
     }
-    if (view.mockRecognizer) dictation.begin();
+    if (mockRecognizer) dictation.begin();
     if (cancelOnStart.current) cancelRecording();
   }
   function cancelRecording() {
@@ -259,7 +267,7 @@ export function VoiceTurn({
 
   const text = draft.trim();
   const fresh = preview !== null && preview.text === draft;
-  const needsText = view.mockRecognizer || !clip;
+  const needsText = mockRecognizer || !clip;
   const canSend =
     !pending &&
     !busy &&
@@ -269,35 +277,13 @@ export function VoiceTurn({
     (!needsText || text !== '');
 
   function send() {
-    const sentClip = clip;
     const choice =
       fresh && useLibraryText && preview.verse.canUseLibraryText ? preview.verse.library : null;
-    const seenProblem = fresh ? preview.verse.problem : undefined;
-    run(async () => {
-      let result: DuelActionResult | undefined;
-      if (sentClip) {
-        try {
-          result = await uploadRecording<DuelActionResult>(
-            `/api/duels/${view.id}/recitation`,
-            sentClip,
-            { turn: String(turn.number) },
-          );
-        } catch {
-          return { ok: false, message: 'تعذّر الإرسال. تحقق من الاتصال وأعد المحاولة.' };
-        }
-        if (!result.ok) {
-          if (result.code === 'consent_required') onConsentLost();
-          return result;
-        }
-      }
-      if (!text) return result;
-      result = await submitVerseTextAction(view.id, turn.number, text, choice?.verseId);
-      if (!result.ok) return result;
-      const now = result.view.turn;
-      if (now?.number !== turn.number || now.phase !== 'confirming' || !now.pending) return result;
-      // A rule problem the player has not seen yet waits for them on the confirm screen.
-      if (now.pending.problem && now.pending.problem !== seenProblem) return result;
-      return confirmVerseAction(view.id, turn.number);
+    onSend({
+      clip,
+      text,
+      libraryVerseId: choice?.verseId ?? null,
+      seenProblem: fresh ? preview.verse.problem : undefined,
     });
   }
 

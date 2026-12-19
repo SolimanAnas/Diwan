@@ -253,8 +253,8 @@ async function persist(ctx: Locked, state: DuelState, events: TaggedEvent[], now
  * A random verified corpus verse that starts with the required letter and has
  * not been used in this duel. The bot only ever recites real corpus verses.
  */
-async function pickLibraryVerse(
-  tx: Tx,
+export async function pickLibraryVerse(
+  tx: Tx | Db,
   requiredLetter: string | null,
   usedKeys: readonly string[],
   level: BotLevel,
