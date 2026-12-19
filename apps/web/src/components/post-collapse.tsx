@@ -2,33 +2,52 @@
 
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 
+/** Height of the fade at the bottom of a folded post, in pixels. */
+const FADE = 62;
+const FADE_MASK = `linear-gradient(#000 calc(100% - ${FADE}px), rgb(0 0 0 / 0.35) calc(100% - 18px), transparent)`;
+
 /**
  * A post's body folds to a fixed height with a fade and «عرض المزيد»; pressing
  * it again restores the fold. A body that already fits shows no control.
  * `enabled` is off on a post's own page, where everything is shown.
+ *
+ * An element marked `data-collapse-keep` (a post's verse) is never cut: the
+ * fold grows to show it whole, up to `keepLimit`, and the fade starts below it.
  */
 export function PostCollapse({
   children,
   enabled = true,
   maxHeight = 220,
+  keepLimit = 480,
 }: {
   children: ReactNode;
   enabled?: boolean;
   maxHeight?: number;
+  keepLimit?: number;
 }) {
   const inner = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [overflows, setOverflows] = useState(false);
+  const [foldHeight, setFoldHeight] = useState(maxHeight);
 
   useLayoutEffect(() => {
     const element = inner.current;
     if (!element || !enabled) return;
-    const measure = () => setOverflows(element.offsetHeight > maxHeight + 24);
+    const measure = () => {
+      const keep = element.querySelector<HTMLElement>('[data-collapse-keep]');
+      const keepBottom = keep
+        ? keep.getBoundingClientRect().bottom - element.getBoundingClientRect().top
+        : 0;
+      // Room below the kept block for the fade, so the verse itself stays solid.
+      const height = Math.min(Math.max(maxHeight, Math.ceil(keepBottom) + FADE), keepLimit);
+      setFoldHeight(height);
+      setOverflows(element.offsetHeight > height + 24);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [enabled, maxHeight]);
+  }, [enabled, maxHeight, keepLimit]);
 
   // A tap on the text folds or unfolds; taps on links, controls, or a text selection do not.
   function onBodyClick(event: React.MouseEvent<HTMLDivElement>) {
@@ -45,11 +64,13 @@ export function PostCollapse({
       <div
         onClick={enabled && overflows ? onBodyClick : undefined}
         className={`${enabled && overflows ? 'cursor-pointer' : ''} ${
-          folded
-            ? 'overflow-hidden [mask-image:linear-gradient(#000_72%,rgb(0_0_0/0.35)_92%,transparent)]'
-            : ''
+          folded ? 'overflow-hidden' : ''
         }`}
-        style={folded ? { maxHeight } : undefined}
+        style={
+          folded
+            ? { maxHeight: foldHeight, maskImage: FADE_MASK, WebkitMaskImage: FADE_MASK }
+            : undefined
+        }
       >
         <div ref={inner}>{children}</div>
       </div>

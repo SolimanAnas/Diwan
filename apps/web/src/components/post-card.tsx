@@ -169,13 +169,18 @@ export function PostCard({
               post.verse &&
               post.attribution !== 'unverified' ? (
                 // Linked to the corpus: show the corpus wording, not the typed one.
-                <PostVerse>
-                  <Verse sadr={post.verse.sadr} ajuz={post.verse.ajuz} className="verse-post" />
-                </PostVerse>
+                // The verse is the post: the fold in a feed never cuts through it.
+                <div data-collapse-keep>
+                  <PostVerse>
+                    <Verse sadr={post.verse.sadr} ajuz={post.verse.ajuz} className="verse-post" />
+                  </PostVerse>
+                </div>
               ) : post.poetryLines ? (
-                <PostVerse>
-                  <Poetry lines={post.poetryLines} className="verse-post" />
-                </PostVerse>
+                <div data-collapse-keep>
+                  <PostVerse>
+                    <Poetry lines={post.poetryLines} className="verse-post" />
+                  </PostVerse>
+                </div>
               ) : null}
 
               {post.kind === 'recitation' && post.poem && !post.verse ? (
