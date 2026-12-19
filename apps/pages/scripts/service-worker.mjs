@@ -6,8 +6,8 @@
  * The archive's worker and SQLite runtime are kept in their own cache that survives
  * updates, and a poem or poet page that is not stored opens from the downloaded
  * archive when there is one. Everything here is public poetry; there is nothing personal to cache.
- * The cache name is a hash of the file list and sizes, so each deployment
- * replaces the previous cache.
+ * The cache name is a hash of the file list and sizes. A worker-only update
+ * keeps the current shell cache (including previously opened pages).
  */
 import { createHash } from 'node:crypto';
 import { readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -64,7 +64,15 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE && key !== RUNTIME).map((key) => caches.delete(key))))
+      // Cache Storage is shared across this origin, not scoped to /Diwan/.
+      // Only the generated static shell family can be retired here.
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== CACHE && /^diwan-library-[0-9a-f]{12}$/.test(key))
+            .map((key) => caches.delete(key)),
+        ),
+      )
       .then(() => self.clients.claim()),
   );
 });
