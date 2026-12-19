@@ -686,7 +686,7 @@ function ConfirmPanel({
             onClick={() => run(() => passTurnAction(view.id, turn.number))}
             className="min-h-12"
           >
-            تخطَّ الدور
+            تخطَّ الدور (يُحتسب خطأ)
           </Button>
         </div>
       </ThumbDock>
