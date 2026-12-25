@@ -1,14 +1,14 @@
 import { revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { serverEnv } from '@/lib/env';
-import { LIBRARY_TAG } from '@/lib/library-tag';
+import { WITHDRAWN_TAG } from '@/lib/library-tags';
 import { secretsMatch } from '@/lib/secret-compare';
 
 const headers = { 'Cache-Control': 'no-store' };
 
 /**
- * POST /api/library/refresh — show library changes made outside the app (the import scripts, a
- * direct database edit) on the next visit instead of within a day. Needs `CRON_SECRET`, passed as
+ * POST /api/library/refresh — hide the poems unpublished in the database (or show them again) from
+ * the next visit instead of within a day. Needs `CRON_SECRET`, passed as
  * `Authorization: Bearer <CRON_SECRET>`; returns 404 when none is configured.
  */
 export async function POST(request: Request) {
@@ -18,6 +18,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401, headers });
   }
   // Expired at once, not served stale while refreshing: a takedown must not show once more.
-  revalidateTag(LIBRARY_TAG, { expire: 0 });
+  revalidateTag(WITHDRAWN_TAG, { expire: 0 });
   return NextResponse.json({ refreshed: true }, { headers });
 }

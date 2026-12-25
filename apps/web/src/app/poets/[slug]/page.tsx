@@ -9,8 +9,7 @@ import { PageHero } from '@/components/page-hero';
 import { PoetProfileCard } from '@/components/poet-profile-card';
 import { Verse } from '@/components/verse';
 import { formatCount, formatHijriGregorian, VERSE_FORMS } from '@/lib/format';
-import type { PoemListItem, PoetPoemSort } from '@/lib/library';
-import { getCachedPoet } from '@/lib/library-cache';
+import { getPoetPage, type PoemListItem, type PoetPoemSort } from '@/lib/library';
 import { libraryHref } from '@/lib/library-params';
 import { poemDisplayTitle } from '@/lib/poem-title';
 import { JsonLd } from '@/components/json-ld';
@@ -48,7 +47,7 @@ function sortPoems(poems: PoemListItem[], sort: PoetPoemSort): PoemListItem[] {
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
-const loadPoet = cache(async (slug: string) => (SLUG_RE.test(slug) ? getCachedPoet(slug) : null));
+const loadPoet = cache(async (slug: string) => (SLUG_RE.test(slug) ? getPoetPage(slug) : null));
 
 export async function generateMetadata({ params }: PageProps<'/poets/[slug]'>): Promise<Metadata> {
   const page = await loadPoet((await params).slug);

@@ -87,7 +87,9 @@ Public-domain reasoning:
 ## Import format
 
 One JSON file per collection in `packages/db/seed/corpus/`. Parsing rejects
-unknown keys, so typos cannot silently drop data.
+unknown keys, so typos cannot silently drop data. The site is built from these files: follow
+"Changing the library" in `architecture.md` after editing one, and add a new file to
+`packages/db/src/library.ts`.
 
 ```jsonc
 {

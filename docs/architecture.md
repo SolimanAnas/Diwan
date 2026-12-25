@@ -186,38 +186,50 @@ has been evaluated).
   - An integration test (`show_trgm` on Arabic) guards it.
   - Check this when choosing a managed Postgres provider.
 
-## Cached library
+## The library ships with the site
 
-Public library pages (home, library, poets, poems, verses, topics, sitemap) read
-Vercel's data cache through `src/lib/library-cache.ts`, so most visits do not
-wake the database.
+Poems, poets, verses and biographies are read from the files in `packages/db/seed`, bundled with
+the web app and held in memory (`src/lib/published-library.ts`). Library pages, search, the daily
+picks and the topic pages need no database, and open while it is paused.
 
-- **The snapshot** lists what is published and holds a fingerprint of the
-  library's rows. It is one entry, read again after a day or when the `library`
-  tag expires.
-- **Everything else** (a poem, a poet, the lists, browsing by filter) is stored
-  under that fingerprint, with no time limit. An unchanged library keeps every
-  entry; a changed one gets new keys. A daily limit per page would not do: the
-  entries would expire at different moments and keep the database awake.
-- **Verse pages** are taken from their poem's entry.
-- **Bounded filter caching:** only published single-category filters and their first
-  three pages are cached. Unknown filter categories return an empty result without
-  adding cache keys; valid combinations and deeper pages read live.
-- **Not cached:** typed searches, and anything that depends on the reader.
-  Saved items and sign-in load in the browser. Recordings are read when a reader
-  reaches them, because who may hear one can change at any moment. Client view state
-  is scoped to the current account and never reused across account transitions. A guest
-  stays a guest while the session is checked again, so returning to the tab reloads nothing.
-- **A failed query is never stored.** Loaders must let the error through.
-- **After changing the library**, refresh it with «حدّث المكتبة الآن» in
-  `/moderation` (admins) or `POST /api/library/refresh`. The import scripts call
-  the latter when `LIBRARY_REFRESH_URL` and `CRON_SECRET` are set. Without a
-  refresh the change shows within a day.
-- **When the shape of a cached value changes**, raise `SHAPE_VERSION`: entries
-  outlive deployments.
+- **The database** keeps what people create: accounts, posts, saved items and duels. It holds the
+  same poems too, because those rows point at them.
+- **Ids.** The database's ids are random, so `seed/library-ids.json` records them and pages link to
+  the same poem and verse the database knows. The import gives new rows the recorded ids.
+- **Search** (`src/lib/verse-search.ts`) runs on the server, in memory. Opening a page never sends
+  the library to the browser. Similar words are matched by the pg_trgm rule (`src/lib/trigrams.ts`),
+  and an integration test compares the two on the whole library.
+- **Still read from the database**, once a day at most and never required
+  (`src/lib/optional-read.ts`): the poems withdrawn since the release, and how often each poem was
+  shared, saved and recorded.
+- **Still joined in the database:** posts and the feed, saving, reports and moderation, the bot's
+  verses in duels, and matching a typed or recited verse to the library.
 - Do not call `revalidatePath('/', 'layout')`. It empties the whole data cache.
 
-Development and tests read the database directly.
+### Changing the library
+
+A correction shows with the next release, not with a database edit.
+
+1. Edit the file in `packages/db/seed/corpus` (or `seed/poet-bios.json`).
+2. Import it into the live database: `pnpm --filter @workspace/db import:corpus <file>` (or
+   `import:poet-bios`).
+3. If poems or verses were added, removed or re-ordered, run
+   `pnpm --filter @workspace/db export:library-ids` against that database.
+4. Run `pnpm --filter @workspace/db check:library`. It reads only, and fails when the files and the
+   database differ.
+5. Commit and release.
+
+CI fails when a poem or verse has no recorded id, or when a freshly seeded database differs from the
+files. CI cannot see the live database, so step 4 is what covers it; «حدّث المكتبة الآن» in
+`/moderation` runs the same comparison.
+
+### Withdrawing a poem quickly
+
+Unpublish it in the database (`is_published = false`), then press «حدّث المكتبة الآن» in
+`/moderation` (admins) or call `POST /api/library/refresh`. Its page, verses and search results are
+gone from the next visit; without a refresh, within a day. Then take it out of the files in the next
+release: if the stored list is lost while the database is also down, the site shows what it shipped
+with. Searches in readers' own offline archive are not affected.
 
 ## Attribution of posts (Milestone 3)
 

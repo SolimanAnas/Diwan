@@ -2,7 +2,6 @@ import { createDatabase, requireDatabaseUrl } from '../client';
 import { importPoetBios } from '../poet-bios';
 import { loadPoetBios } from '../seed';
 import { loadRootEnv } from './env';
-import { refreshPublishedLibrary } from './refresh-library';
 
 /**
  * Write seed/poet-bios.json onto the poets of whichever database DATABASE_URL points at,
@@ -24,7 +23,7 @@ if (!dryRun) {
     console.log(`  wrote ${summary.poets} biographies`);
     if (summary.missing.length > 0)
       console.log(`  not in the database: ${summary.missing.join(', ')}`);
-    await refreshPublishedLibrary();
+    console.log('  The site reads biographies from the file, so they show with the next release.');
   } finally {
     await handle.close();
   }

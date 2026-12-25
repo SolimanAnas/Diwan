@@ -3,8 +3,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { PageHero } from '@/components/page-hero';
 import { formatCount, formatHijriGregorian, formatInteger, POEM_FORMS } from '@/lib/format';
-import type { PoetBioListItem } from '@/lib/library';
-import { cachedPoetBios } from '@/lib/library-cache';
+import { listPoetsWithBios, type PoetBioListItem } from '@/lib/library';
 import { publicMetadata } from '@/lib/seo';
 
 export const metadata: Metadata = publicMetadata({
@@ -68,7 +67,7 @@ function PoetCard({ poet }: { poet: PoetBioListItem }) {
 export default async function PoetBiographiesPage() {
   // Never at build time: a build without a database would publish an empty list until the next one.
   await connection();
-  const poets = await cachedPoetBios();
+  const poets = await listPoetsWithBios();
   const eras = groupByEra(poets);
 
   return (

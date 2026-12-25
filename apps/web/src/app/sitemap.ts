@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import { connection } from 'next/server';
 import { MATUN } from '@/content/matun';
 import { poetryTopics, topicPath } from '@/content/poetry-topics';
-import { getPublishedSlugs } from '@/lib/library-cache';
+import { getPublishedSlugs } from '@/lib/library';
 import { publicUrl } from '@/lib/seo';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

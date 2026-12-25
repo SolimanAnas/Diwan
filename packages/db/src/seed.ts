@@ -10,6 +10,7 @@ import {
   type CorpusFile,
   type ImportSummary,
 } from './corpus-import';
+import { LIBRARY_IDS } from './library';
 import { importPoetBios, parsePoetBios, validatePoetBios, type PoetBiosFile } from './poet-bios';
 import { eras, meters, themes } from './schema';
 
@@ -86,7 +87,7 @@ export async function seedAll(db: Database): Promise<ImportSummary> {
   const total: ImportSummary = { sources: 0, poets: 0, poems: 0, verses: 0 };
   const corpora = loadSeedCorpora();
   for (const { corpus } of corpora) {
-    const summary = await importCorpus(db, corpus);
+    const summary = await importCorpus(db, corpus, LIBRARY_IDS);
     total.sources += summary.sources;
     total.poets += summary.poets;
     total.poems += summary.poems;

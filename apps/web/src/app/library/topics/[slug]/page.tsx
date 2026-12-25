@@ -1,6 +1,4 @@
 import { AppInstallPromotion } from '@/components/app-install-promotion';
-import { schema } from '@workspace/db';
-import { and, eq, or } from 'drizzle-orm';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -11,11 +9,10 @@ import { TopicLinks } from '@/components/topic-links';
 import { ButtonLink } from '@/components/ui/button';
 import { Verse } from '@/components/verse';
 import { poetryTopics, topicPath } from '@/content/poetry-topics';
-import { getDb } from '@/lib/db';
 import { formatInteger } from '@/lib/format';
 import { ATTRIBUTION_LABELS } from '@/lib/labels';
-import { visiblePoem } from '@/lib/library';
-import { cachedWithLibrary } from '@/lib/library-cache';
+import { verseAt } from '@/lib/library';
+import { getPublishedLibrary } from '@/lib/published-library';
 import { publicMetadata, publicUrl } from '@/lib/seo';
 
 // Render on the first visit so builds never require an already populated database.
@@ -37,41 +34,28 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 type Picks = (typeof poetryTopics)[number]['picks'];
 
-const getSelections = cachedWithLibrary('topic', async (picks: Picks) => {
-  const { poems, poets, verses } = schema;
-  const rows = await getDb()
-    .select({
-      poem: poems.slug,
-      title: poems.titleAr,
-      attribution: poems.attributionConfidence,
-      poet: poets.nameAr,
-      poetSlug: poets.slug,
-      id: verses.id,
-      position: verses.position,
-      sadr: verses.sadr,
-      ajuz: verses.ajuz,
-    })
-    .from(poems)
-    .innerJoin(verses, eq(verses.poemId, poems.id))
-    .innerJoin(poets, eq(poets.id, poems.poetId))
-    .where(
-      and(
-        visiblePoem,
-        eq(poems.verificationStatus, 'verified'),
-        or(
-          ...picks.map(({ poem, position }) =>
-            and(eq(poems.slug, poem), eq(verses.position, position)),
-          ),
-        ),
-      ),
-    );
-
+async function getSelections(picks: Picks) {
+  const library = await getPublishedLibrary();
   // The order matters, especially when the next line is a reply to the previous one.
   return picks.flatMap((pick) => {
-    const verse = rows.find((row) => row.poem === pick.poem && row.position === pick.position);
-    return verse ? [{ ...pick, ...verse, href: `/poems/${verse.poem}#v${verse.position}` }] : [];
+    const entry = verseAt(library, pick.poem, pick.position);
+    if (!entry?.poem.poet || entry.poem.verificationStatus !== 'verified') return [];
+    const { verse, poem } = entry;
+    return [
+      {
+        ...pick,
+        id: verse.id,
+        sadr: verse.sadr,
+        ajuz: verse.ajuz,
+        title: poem.titleAr,
+        attribution: poem.attributionConfidence,
+        poet: entry.poem.poet.nameAr,
+        poetSlug: entry.poem.poet.slug,
+        href: `/poems/${poem.slug}#v${verse.position}`,
+      },
+    ];
   });
-});
+}
 
 const link = 'font-medium underline underline-offset-4 hover:text-rubric';
 

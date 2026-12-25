@@ -1,10 +1,7 @@
-import { schema } from '@workspace/db';
-import { and, eq, inArray } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getDb } from '@/lib/db';
+import { getPublishedLibrary } from '@/lib/published-library';
 
-const { eras, poems, poets, verses } = schema;
 const headers = { 'Cache-Control': 'no-store' };
 
 const resolveSchema = z.object({
@@ -13,6 +10,7 @@ const resolveSchema = z.object({
   poemIds: z.array(z.string().uuid()).max(200).default([]),
 });
 
+/** The titles and text behind a reader's saved ids. Public library data only. */
 export async function POST(request: Request) {
   let body: unknown;
   try {
@@ -25,58 +23,48 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'invalid_payload' }, { status: 400, headers });
   }
 
-  const db = getDb();
   const { verseIds, poetIds, poemIds } = parsed.data;
-
-  const [verseRows, poetRows, poemRows] = await Promise.all([
-    verseIds.length > 0
-      ? db
-          .select({
-            id: verses.id,
-            sadr: verses.sadr,
-            ajuz: verses.ajuz,
-            poetName: poets.nameAr,
-            poetSlug: poets.slug,
-            poemTitle: poems.titleAr,
-            poemSlug: poems.slug,
-          })
-          .from(verses)
-          .innerJoin(poems, eq(poems.id, verses.poemId))
-          .leftJoin(poets, eq(poets.id, poems.poetId))
-          .where(and(inArray(verses.id, verseIds), eq(poems.isPublished, true)))
-      : Promise.resolve([]),
-    poetIds.length > 0
-      ? db
-          .select({
-            id: poets.id,
-            slug: poets.slug,
-            nameAr: poets.nameAr,
-            eraName: eras.nameAr,
-          })
-          .from(poets)
-          .leftJoin(eras, eq(eras.slug, poets.eraSlug))
-          .where(inArray(poets.id, poetIds))
-      : Promise.resolve([]),
-    poemIds.length > 0
-      ? db
-          .select({
-            id: poems.id,
-            slug: poems.slug,
-            titleAr: poems.titleAr,
-            poetName: poets.nameAr,
-            poetSlug: poets.slug,
-          })
-          .from(poems)
-          .leftJoin(poets, eq(poets.id, poems.poetId))
-          .where(and(inArray(poems.id, poemIds), eq(poems.isPublished, true)))
-      : Promise.resolve([]),
-  ]);
+  const library = await getPublishedLibrary();
+  const poetsById = new Map(library.poets.map((poet) => [poet.id, poet]));
 
   return NextResponse.json(
     {
-      verses: verseRows,
-      poets: poetRows,
-      poems: poemRows,
+      verses: [...new Set(verseIds)].flatMap((id) => {
+        const entry = library.verseById.get(id.toLowerCase());
+        if (!entry) return [];
+        const { verse, poem } = entry;
+        return [
+          {
+            id: verse.id,
+            sadr: verse.sadr,
+            ajuz: verse.ajuz,
+            poetName: poem.poet?.nameAr ?? null,
+            poetSlug: poem.poet?.slug ?? null,
+            poemTitle: poem.titleAr,
+            poemSlug: poem.slug,
+          },
+        ];
+      }),
+      poets: [...new Set(poetIds)].flatMap((id) => {
+        const poet = poetsById.get(id.toLowerCase());
+        if (!poet) return [];
+        return [
+          { id: poet.id, slug: poet.slug, nameAr: poet.nameAr, eraName: poet.era?.nameAr ?? null },
+        ];
+      }),
+      poems: [...new Set(poemIds)].flatMap((id) => {
+        const poem = library.poemById.get(id.toLowerCase());
+        if (!poem) return [];
+        return [
+          {
+            id: poem.id,
+            slug: poem.slug,
+            titleAr: poem.titleAr,
+            poetName: poem.poet?.nameAr ?? null,
+            poetSlug: poem.poet?.slug ?? null,
+          },
+        ];
+      }),
     },
     { headers },
   );

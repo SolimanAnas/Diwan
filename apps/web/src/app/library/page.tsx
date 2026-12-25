@@ -31,14 +31,16 @@ import {
   VERSE_FORMS,
 } from '@/lib/format';
 import {
+  getLibraryFacets,
+  listPoets,
   searchPoemsByName,
   searchPoets,
+  searchVerses,
   type LibraryFacets,
   type NamedPoem,
   type PoetSummary,
   type VerseHit,
 } from '@/lib/library';
-import { cachedLibraryFacets, cachedPoets, findVerses } from '@/lib/library-cache';
 import {
   hasSearch,
   libraryHref,
@@ -261,7 +263,7 @@ function NamedPoemLine({ poem }: { poem: NamedPoem }) {
 
 async function Results({ query }: { query: LibraryQuery }) {
   const [result, poets, namedPoems] = await Promise.all([
-    findVerses(query),
+    searchVerses(query),
     query.position || query.matchWords ? Promise.resolve([]) : searchPoets(query.qNorm, query.era),
     query.page === 1 && !query.position && !query.matchWords
       ? searchPoemsByName(query.qNorm, query.era)
@@ -377,7 +379,7 @@ const MUALLAQAT_ORDER = new Map<string, number>(
 );
 
 async function Browse({ facets, poetSort }: { facets: LibraryFacets; poetSort: PoetSort }) {
-  const allPoets = await cachedPoets();
+  const allPoets = await listPoets();
   const muallaqatPoets = allPoets
     .filter((p) => MUALLAQAT_ORDER.has(p.slug))
     .sort((a, b) => (MUALLAQAT_ORDER.get(a.slug) ?? 99) - (MUALLAQAT_ORDER.get(b.slug) ?? 99));
@@ -567,8 +569,8 @@ export default async function LibraryPage({ searchParams }: PageProps<'/library'
   // The cookie is only a hint that this browser holds the archive; the client
   // validates the real database and asks the server for curated results if not.
   const archiveHint = (await cookies()).get('diwan-archive')?.value === '1';
-  // With a hint the options come from the local archive, so Neon is not queried for them.
-  const facets = archiveHint ? null : await cachedLibraryFacets();
+  // With a hint the options come from the local archive, so the curated ones are not needed.
+  const facets = archiveHint ? null : await getLibraryFacets();
 
   return (
     <>
