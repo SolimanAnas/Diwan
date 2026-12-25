@@ -10,10 +10,8 @@
 /** From here on two texts count as a match: pg_trgm.word_similarity_threshold, at its default. */
 export const SIMILAR_ENOUGH = 0.6;
 
-/** A text's trigrams in order, each packed into one number (16 bits a character). */
-export type Trigrams = Float64Array;
-
-export function trigramsOf(text: string): Trigrams {
+/** Three characters packed into one number, 16 bits each. */
+function packedTrigrams(text: string): number[] {
   const packed: number[] = [];
   for (const word of text.split(' ')) {
     if (word === '') continue;
@@ -26,23 +24,68 @@ export function trigramsOf(text: string): Trigrams {
       );
     }
   }
-  return Float64Array.from(packed);
+  return packed;
+}
+
+/** The trigrams of a set of texts, ready to be compared with one query after another. */
+export interface TrigramIndex<T> {
+  /**
+   * How similar the most similar part of an indexed text is to the query, from 0 to 1. Anything
+   * below `atLeast` is answered with 0, which is much quicker to tell.
+   */
+  matcher(query: string, atLeast?: number): (key: T) => number;
 }
 
 /**
- * How similar the most similar part of a text is to the query, from 0 to 1. Anything below
- * `atLeast` is answered with 0, which is much quicker to tell.
+ * Index texts by their trigrams. Every distinct trigram gets a small number, so comparing a text
+ * with a query reads arrays and allocates nothing unless the two are close.
  */
-export function createWordMatcher(query: string, atLeast = 0): (target: Trigrams) => number {
-  const wanted = new Set(trigramsOf(query));
-  return (target) => {
-    if (wanted.size === 0) return 0;
-    // Most verses share too little to get there; leave them out cheaply.
-    const shared = new Set<number>();
-    for (const trigram of target) if (wanted.has(trigram)) shared.add(trigram);
-    if (shared.size / wanted.size < atLeast) return 0;
-    const similarity = wordSimilarity(wanted, target);
-    return similarity >= atLeast ? similarity : 0;
+export function createTrigramIndex<T>(texts: Iterable<readonly [T, string]>): TrigramIndex<T> {
+  const numbers = new Map<number, number>();
+  const targets = new Map<T, Int32Array>();
+  for (const [key, text] of texts) {
+    targets.set(
+      key,
+      Int32Array.from(packedTrigrams(text), (trigram) => {
+        let number = numbers.get(trigram);
+        if (number === undefined) {
+          number = numbers.size;
+          numbers.set(trigram, number);
+        }
+        return number;
+      }),
+    );
+  }
+
+  return {
+    matcher(query, atLeast = 0) {
+      const distinct = new Set(packedTrigrams(query));
+      // Trigrams no text has still count towards the query's size.
+      const wanted = new Uint8Array(numbers.size);
+      for (const trigram of distinct) {
+        const number = numbers.get(trigram);
+        if (number !== undefined) wanted[number] = 1;
+      }
+      const lastText = new Uint32Array(numbers.size);
+      let textCount = 0;
+      return (key) => {
+        const target = targets.get(key);
+        if (!target || distinct.size === 0) return 0;
+        // Most texts share too little to get there; leave them out cheaply.
+        textCount += 1;
+        let shared = 0;
+        for (let i = 0; i < target.length; i += 1) {
+          const trigram = target[i]!;
+          if (wanted[trigram] === 1 && lastText[trigram] !== textCount) {
+            lastText[trigram] = textCount;
+            shared += 1;
+          }
+        }
+        if (shared === 0 || shared / distinct.size < atLeast) return 0;
+        const similarity = wordSimilarity(wanted, distinct.size, target);
+        return similarity >= atLeast ? similarity : 0;
+      };
+    },
   };
 }
 
@@ -50,11 +93,11 @@ export function createWordMatcher(query: string, atLeast = 0): (target: Trigrams
  * pg_trgm's `iterate_word_similarity`: walk the text's trigrams, keeping the window that shares
  * the most with the query for its size. A window starts and ends on a shared trigram.
  */
-function wordSimilarity(wanted: ReadonlySet<number>, target: Trigrams): number {
+function wordSimilarity(wanted: Uint8Array, wantedSize: number, target: Int32Array): number {
   const lastPosition = new Map<number, number>();
   const similarityOf = (shared: number, size: number) =>
     // Postgres computes in 32-bit floats; so do we, to round (and rank) the same.
-    Math.fround(shared / (wanted.size + size - shared));
+    Math.fround(shared / (wantedSize + size - shared));
   let best = 0;
   let lower = -1;
   let size = 0;
@@ -62,7 +105,7 @@ function wordSimilarity(wanted: ReadonlySet<number>, target: Trigrams): number {
 
   for (let upper = 0; upper < target.length; upper += 1) {
     const trigram = target[upper]!;
-    const found = wanted.has(trigram);
+    const found = wanted[trigram] === 1;
     if (lower >= 0 || found) {
       if (!lastPosition.has(trigram)) {
         size += 1;
@@ -92,7 +135,7 @@ function wordSimilarity(wanted: ReadonlySet<number>, target: Trigrams): number {
       const first = target[start]!;
       if (lastPosition.get(first) === start) {
         windowSize -= 1;
-        if (wanted.has(first)) windowShared -= 1;
+        if (wanted[first] === 1) windowShared -= 1;
       }
     }
     best = Math.max(best, current);

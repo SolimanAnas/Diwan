@@ -10,11 +10,12 @@ import {
   type CorpusFile,
   type ImportSummary,
 } from './corpus-import';
-import { LIBRARY_IDS } from './library';
+import type { LibraryIds } from './library-records';
 import { importPoetBios, parsePoetBios, validatePoetBios, type PoetBiosFile } from './poet-bios';
 import { eras, meters, themes } from './schema';
 
 const CORPUS_DIR = fileURLToPath(new URL('../seed/corpus', import.meta.url));
+const LIBRARY_IDS_FILE = fileURLToPath(new URL('../seed/library-ids.json', import.meta.url));
 const POET_BIOS_FILE = fileURLToPath(new URL('../seed/poet-bios.json', import.meta.url));
 
 export const REFERENCE_KEYS = {
@@ -81,13 +82,19 @@ export function loadPoetBios(corpora: { corpus: CorpusFile }[] = loadSeedCorpora
   return file;
 }
 
+/** The ids the site links to, which newly created rows take. */
+export function loadLibraryIds(): LibraryIds {
+  return JSON.parse(readFileSync(LIBRARY_IDS_FILE, 'utf8')) as LibraryIds;
+}
+
 /** Seed reference data and the curated corpus. */
 export async function seedAll(db: Database): Promise<ImportSummary> {
   await seedReference(db);
   const total: ImportSummary = { sources: 0, poets: 0, poems: 0, verses: 0 };
   const corpora = loadSeedCorpora();
+  const ids = loadLibraryIds();
   for (const { corpus } of corpora) {
-    const summary = await importCorpus(db, corpus, LIBRARY_IDS);
+    const summary = await importCorpus(db, corpus, ids);
     total.sources += summary.sources;
     total.poets += summary.poets;
     total.poems += summary.poems;

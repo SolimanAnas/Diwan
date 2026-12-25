@@ -116,7 +116,7 @@ export async function searchPoets(qNorm: string, era?: string | null): Promise<P
   if (!qNorm) return [];
   const library = await getPublishedLibrary();
   const poets = library.poets.filter((poet) => !era || poetEraSlug(poet) === era);
-  const similarity = createPoetMatcher(qNorm);
+  const similarity = createPoetMatcher(library, qNorm);
   const poemCount = (poet: LibraryPoet) => library.poemsByPoet.get(poet.slug)!.length;
   const byFame = (a: LibraryPoet, b: LibraryPoet) => (a.fameRank ?? 9999) - (b.fameRank ?? 9999);
   const found = poets

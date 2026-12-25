@@ -5,13 +5,15 @@ import { runMigrations } from '@workspace/db/migrate';
 import { dropEverything, seedAll } from '@workspace/db/seed';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createWordMatcher, SIMILAR_ENOUGH, trigramsOf } from './trigrams';
+import { createTrigramIndex, SIMILAR_ENOUGH } from './trigrams';
 import { verseTextNorm } from './verse-search';
 
 const baseUrl = process.env.TEST_DATABASE_URL;
 
 describe.skipIf(!baseUrl)('trigrams (integration)', () => {
   let handle: DatabaseHandle;
+  const verses = getLibrary().poems.flatMap((poem) => poem.verses);
+  const index = createTrigramIndex(verses.map((verse) => [verse, verseTextNorm(verse)]));
 
   beforeAll(async () => {
     handle = createDatabase(baseUrl!, { max: 1 });
@@ -41,13 +43,11 @@ describe.skipIf(!baseUrl)('trigrams (integration)', () => {
       SELECT id, word_similarity(${query}, text_norm) AS similarity
       FROM verses WHERE ${query} <% text_norm
     `);
-    const matcher = createWordMatcher(query, SIMILAR_ENOUGH);
-    const found = getLibrary().poems.flatMap((poem) =>
-      poem.verses.flatMap((verse) => {
-        const similarity = matcher(trigramsOf(verseTextNorm(verse)));
-        return similarity > 0 ? [[verse.id, similarity.toFixed(5)] as const] : [];
-      }),
-    );
+    const matcher = index.matcher(query, SIMILAR_ENOUGH);
+    const found = verses.flatMap((verse) => {
+      const similarity = matcher(verse);
+      return similarity > 0 ? [[verse.id, similarity.toFixed(5)] as const] : [];
+    });
     expect(new Map(found)).toEqual(
       new Map([...rows].map((row) => [row.id, Number(row.similarity).toFixed(5)])),
     );

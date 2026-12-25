@@ -10,7 +10,7 @@ import {
 } from './library-params';
 import { poemSlugsNamed } from './poem-names';
 import type { PublishedLibrary, PublishedVerse } from './published-library';
-import { createWordMatcher, SIMILAR_ENOUGH, trigramsOf, type Trigrams } from './trigrams';
+import { createTrigramIndex, SIMILAR_ENOUGH, type TrigramIndex } from './trigrams';
 
 export interface VerseHit {
   id: string;
@@ -40,7 +40,8 @@ const FUZZY_MIN_QUERY_LENGTH = 3;
 /** Search keys, derived from the text on first use and kept: they never change while running. */
 const textNorms = new WeakMap<LibraryVerse, string>();
 const firstLetters = new WeakMap<LibraryVerse, string>();
-const trigrams = new WeakMap<LibraryVerse | LibraryPoet, Trigrams>();
+const verseTrigrams = new WeakMap<PublishedLibrary, TrigramIndex<LibraryVerse>>();
+const poetTrigrams = new WeakMap<PublishedLibrary, TrigramIndex<LibraryPoet>>();
 
 function remember<K extends object, V>(store: WeakMap<K, V>, key: K, derive: () => V): V {
   let value = store.get(key);
@@ -63,14 +64,18 @@ export function verseFirstLetter(verse: LibraryVerse): string {
   return remember(firstLetters, verse, () => firstLetter(verse.sadr)?.letter ?? '');
 }
 
-function verseTrigrams(verse: LibraryVerse): Trigrams {
-  return remember(trigrams, verse, () => trigramsOf(verseTextNorm(verse)));
+/** How similar a verse is to a normalised query; 0 when it is not similar enough to match. */
+function createVerseMatcher(library: PublishedLibrary, qNorm: string) {
+  return remember(verseTrigrams, library, () =>
+    createTrigramIndex(library.verses.map(({ verse }) => [verse, verseTextNorm(verse)])),
+  ).matcher(qNorm, SIMILAR_ENOUGH);
 }
 
 /** How similar a poet's name is to a normalised query, by the same rule as similar verses. */
-export function createPoetMatcher(qNorm: string): (poet: LibraryPoet) => number {
-  const matcher = createWordMatcher(qNorm);
-  return (poet) => matcher(remember(trigrams, poet, () => trigramsOf(poet.nameNorm)));
+export function createPoetMatcher(library: PublishedLibrary, qNorm: string) {
+  return remember(poetTrigrams, library, () =>
+    createTrigramIndex(library.poets.map((poet) => [poet, poet.nameNorm])),
+  ).matcher(qNorm);
 }
 
 /** The poet's era, after the editorial corrections. */
@@ -162,8 +167,7 @@ export function searchVersesIn(library: PublishedLibrary, query: LibraryQuery): 
         poem.poet?.nameNorm.includes(q) || poem.titleNorm?.includes(q) || named.has(poem.slug),
     ),
   );
-  const similarTo =
-    q.length >= FUZZY_MIN_QUERY_LENGTH ? createWordMatcher(q, SIMILAR_ENOUGH) : null;
+  const similarTo = q.length >= FUZZY_MIN_QUERY_LENGTH ? createVerseMatcher(library, q) : null;
 
   const exact: PublishedVerse[] = [];
   const byName: PublishedVerse[] = [];
@@ -173,7 +177,7 @@ export function searchVersesIn(library: PublishedLibrary, query: LibraryQuery): 
     if (phrases.some((phrase) => text.includes(phrase))) exact.push(entry);
     else if (namedPoems.has(entry.poem)) byName.push(entry);
     else if (similarTo) {
-      const similarity = similarTo(verseTrigrams(entry.verse));
+      const similarity = similarTo(entry.verse);
       if (similarity > 0) similar.push({ entry, similarity });
     }
   }
