@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { authClient } from './auth-client';
+import { watchForegroundActivity } from './foreground-poll';
 import type { FrameKey } from './frames';
 
 export interface ViewerSummary {
@@ -49,26 +50,27 @@ export function useViewer(): ViewerState {
 
   useEffect(() => {
     const onRefresh = () => setRevision((value) => value + 1);
-    // Keep the bell current: re-read when the tab comes back, and every minute while it is open.
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') onRefresh();
-    };
-    const timer = window.setInterval(onVisible, 60_000);
     window.addEventListener(VIEWER_REFRESH_EVENT, onRefresh);
-    document.addEventListener('visibilitychange', onVisible);
+    // Only signed-in readers need automatic badge refreshes. Idle tabs never
+    // trigger this refresh; explicit mutations and route changes remain immediate.
+    const stop = userId && !isPending ? watchForegroundActivity(onRefresh) : undefined;
     return () => {
-      window.clearInterval(timer);
+      stop?.();
       window.removeEventListener(VIEWER_REFRESH_EVENT, onRefresh);
-      document.removeEventListener('visibilitychange', onVisible);
     };
-  }, []);
+  }, [userId, isPending]);
 
   useEffect(() => {
     if (isPending || !userId) return;
 
     let active = true;
+    const controller = new AbortController();
 
-    void fetch('/api/viewer', { cache: 'no-store', credentials: 'same-origin' })
+    void fetch('/api/viewer', {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      signal: controller.signal,
+    })
       .then(async (response) => {
         if (!response.ok) throw new Error(`viewer request failed: ${response.status}`);
         return (await response.json()) as { viewer?: ViewerSummary | null };
@@ -87,6 +89,7 @@ export function useViewer(): ViewerState {
 
     return () => {
       active = false;
+      controller.abort();
     };
   }, [isPending, userId, pathname, revision]);
 
