@@ -10,22 +10,21 @@
 /** From here on two texts count as a match: pg_trgm.word_similarity_threshold, at its default. */
 export const SIMILAR_ENOUGH = 0.6;
 
-/** Three characters packed into one number, 16 bits each. */
-function packedTrigrams(text: string): number[] {
+/** A word's trigrams in order, each packed into one number (16 bits a character). */
+function wordTrigrams(word: string): number[] {
   const packed: number[] = [];
-  for (const word of text.split(' ')) {
-    if (word === '') continue;
-    // Each word is padded with two spaces before and one after.
-    const padded = `  ${word} `;
-    for (let i = 0; i + 2 < padded.length; i += 1) {
-      packed.push(
-        (padded.charCodeAt(i) * 0x10000 + padded.charCodeAt(i + 1)) * 0x10000 +
-          padded.charCodeAt(i + 2),
-      );
-    }
+  // Each word is padded with two spaces before and one after.
+  const padded = `  ${word} `;
+  for (let i = 0; i + 2 < padded.length; i += 1) {
+    packed.push(
+      (padded.charCodeAt(i) * 0x10000 + padded.charCodeAt(i + 1)) * 0x10000 +
+        padded.charCodeAt(i + 2),
+    );
   }
   return packed;
 }
+
+const wordsOf = (text: string) => text.split(' ').filter((word) => word !== '');
 
 /** The trigrams of a set of texts, ready to be compared with one query after another. */
 export interface TrigramIndex<T> {
@@ -42,24 +41,33 @@ export interface TrigramIndex<T> {
  */
 export function createTrigramIndex<T>(texts: Iterable<readonly [T, string]>): TrigramIndex<T> {
   const numbers = new Map<number, number>();
+  const numberOf = (trigram: number) => {
+    let number = numbers.get(trigram);
+    if (number === undefined) {
+      number = numbers.size;
+      numbers.set(trigram, number);
+    }
+    return number;
+  };
+  // Words repeat across texts, so each is taken apart once.
+  const words = new Map<string, number[]>();
   const targets = new Map<T, Int32Array>();
   for (const [key, text] of texts) {
-    targets.set(
-      key,
-      Int32Array.from(packedTrigrams(text), (trigram) => {
-        let number = numbers.get(trigram);
-        if (number === undefined) {
-          number = numbers.size;
-          numbers.set(trigram, number);
-        }
-        return number;
-      }),
-    );
+    const target: number[] = [];
+    for (const word of wordsOf(text)) {
+      let trigrams = words.get(word);
+      if (!trigrams) {
+        trigrams = wordTrigrams(word).map(numberOf);
+        words.set(word, trigrams);
+      }
+      for (const trigram of trigrams) target.push(trigram);
+    }
+    targets.set(key, Int32Array.from(target));
   }
 
   return {
     matcher(query, atLeast = 0) {
-      const distinct = new Set(packedTrigrams(query));
+      const distinct = new Set(wordsOf(query).flatMap(wordTrigrams));
       // Trigrams no text has still count towards the query's size.
       const wanted = new Uint8Array(numbers.size);
       for (const trigram of distinct) {
