@@ -2,6 +2,7 @@ import { normalizeForSearch } from '@workspace/arabic';
 import { createDatabase, type DatabaseHandle } from '@workspace/db';
 import { runMigrations } from '@workspace/db/migrate';
 import { dropEverything, seedAll } from '@workspace/db/seed';
+import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type * as DailyBefore from './daily-before';
 import type * as Daily from './daily';
@@ -27,6 +28,10 @@ describe.skipIf(!baseUrl)('library parity (integration)', () => {
     await dropEverything(handle.db);
     await runMigrations(baseUrl!);
     await seedAll(handle.db);
+    // The live database sorts by code point; CI's sorts by locale.
+    await handle.db.execute(sql`ALTER TABLE poems ALTER COLUMN title_norm TYPE text COLLATE "C"`);
+    await handle.db.execute(sql`ALTER TABLE poems ALTER COLUMN slug TYPE text COLLATE "C"`);
+    await handle.db.execute(sql`ALTER TABLE poets ALTER COLUMN name_norm TYPE text COLLATE "C"`);
     before = await import('./library-before');
     after = await import('./library');
     dailyBefore = await import('./daily-before');
@@ -70,7 +75,9 @@ describe.skipIf(!baseUrl)('library parity (integration)', () => {
       list.map(({ slug, poemCount }) => [slug, poemCount]);
     expect(pick(await after.listPoets())).toEqual(pick(await before.listPoets()));
     const bios = await before.listPoetsWithBios();
-    expect(await after.listPoetsWithBios()).toEqual(
+    expect(
+      (await after.listPoetsWithBios()).map((poet) => ({ ...poet, eraOrder: undefined })),
+    ).toEqual(
       bios.map((poet) => {
         const copy: Record<string, unknown> = { ...poet };
         delete copy.nameNorm;
@@ -135,7 +142,7 @@ describe.skipIf(!baseUrl)('library parity (integration)', () => {
     'أبو نواس',
     'سلمى',
     'كرم',
-  ].flatMap((q) => [{ q }, { q, page: '2' }, { q, words: '1' }]);
+  ].flatMap((q): Record<string, string>[] => [{ q }, { q, page: '2' }, { q, words: '1' }]);
   queries.push(
     ...([
       { q: 'قفا نبك*' },
