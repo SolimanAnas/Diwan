@@ -163,7 +163,7 @@ export function MyLibraryProvider({ children }: { children: ReactNode }) {
     (next: LocalLibraryIds) => {
       setLoaded((previous) => (previous?.scope === scope ? { ...previous, ids: next } : previous));
     },
-    [scope],
+    [scope, setLoaded],
   );
 
   const toggleVerse = useCallback(
