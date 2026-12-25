@@ -109,26 +109,28 @@ const BIO_SEARCH_MIN_LENGTH = 3;
 
 /**
  * Poets whose name matches the query, then (while there is room) poets whose epithet,
- * birthplace, «known for» or biography mentions it. For the top of search results.
+ * birthplace, «known for» or biography mentions it. Equal matches come best-known first. For the
+ * top of search results.
  */
 export async function searchPoets(qNorm: string, era?: string | null): Promise<PoetSummary[]> {
   if (!qNorm) return [];
   const library = await getPublishedLibrary();
   const poets = library.poets.filter((poet) => !era || poetEraSlug(poet) === era);
   const similarity = createPoetMatcher(qNorm);
+  const poemCount = (poet: LibraryPoet) => library.poemsByPoet.get(poet.slug)!.length;
+  const byFame = (a: LibraryPoet, b: LibraryPoet) => (a.fameRank ?? 9999) - (b.fameRank ?? 9999);
   const found = poets
     .map((poet) => ({ poet, score: similarity(poet) }))
     .filter(({ poet, score }) => score >= SIMILAR_ENOUGH || poet.nameNorm.includes(qNorm))
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => b.score - a.score || byFame(a.poet, b.poet))
     .slice(0, POET_SEARCH_LIMIT)
     .map(({ poet }) => poet);
   if (found.length < POET_SEARCH_LIMIT && qNorm.length >= BIO_SEARCH_MIN_LENGTH) {
     const texts = await bioTexts();
-    const poemCount = (poet: LibraryPoet) => library.poemsByPoet.get(poet.slug)!.length;
     found.push(
       ...poets
         .filter((poet) => !found.includes(poet) && texts.get(poet)?.includes(qNorm))
-        .sort((a, b) => poemCount(b) - poemCount(a))
+        .sort((a, b) => poemCount(b) - poemCount(a) || byFame(a, b))
         .slice(0, POET_SEARCH_LIMIT - found.length),
     );
   }
