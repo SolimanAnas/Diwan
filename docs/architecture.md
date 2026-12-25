@@ -206,7 +206,8 @@ wake the database.
 - **Not cached:** typed searches, and anything that depends on the reader.
   Saved items and sign-in load in the browser. Recordings are read when a reader
   reaches them, because who may hear one can change at any moment. Client view state
-  is scoped to the current account and never reused across account transitions.
+  is scoped to the current account and never reused across account transitions. A guest
+  stays a guest while the session is checked again, so returning to the tab reloads nothing.
 - **A failed query is never stored.** Loaders must let the error through.
 - **After changing the library**, refresh it with «حدّث المكتبة الآن» in
   `/moderation` (admins) or `POST /api/library/refresh`. The import scripts call

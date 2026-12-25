@@ -8,7 +8,18 @@ import { ButtonLink, buttonClass } from './ui/button';
  * the same for everyone and asks nothing about who is reading.
  */
 export function VerseReaderActions({ verseId }: { verseId: string }) {
-  const { signedIn, isVerseSaved, toggleVerse } = useMyLibrary();
+  const { signedIn, failed, retry, isVerseSaved, toggleVerse } = useMyLibrary();
+  if (failed) {
+    return (
+      <button
+        type="button"
+        onClick={retry}
+        className={buttonClass('secondary', 'min-h-11 px-4 text-sm')}
+      >
+        تعذّر تحميل محفوظاتك. أعد المحاولة
+      </button>
+    );
+  }
   if (!signedIn) return null;
   const saved = isVerseSaved(verseId);
   return (

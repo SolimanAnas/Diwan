@@ -3,10 +3,10 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadPoemRecordings, type PoemRecordingsView } from '@/app/actions/feed';
-import { authClient } from '@/lib/auth-client';
 import { formatInteger } from '@/lib/format';
 import { readerViewScope } from '@/lib/reader-view-scope';
 import { onPostChange } from '@/lib/post-changes';
+import { useReader } from '@/lib/use-reader';
 import { PostCard } from './post-card';
 import { PostCardSkeleton } from './post-card-skeleton';
 import { buttonClass } from './ui/button';
@@ -32,8 +32,8 @@ export function MicIcon() {
  * list is read when the reader nears this section, and only for poems that have recordings.
  */
 export function PoemRecordings({ poemId, count }: { poemId: string; count: number | null }) {
-  const { data: session, isPending } = authClient.useSession();
-  const scope = readerViewScope(session?.user.id ?? null, isPending);
+  const { userId, isPending } = useReader();
+  const scope = readerViewScope(userId, isPending);
   return (
     <ViewerRecordings
       key={`${poemId}:${scope}`}

@@ -198,3 +198,46 @@ test.describe('library', () => {
     expect((await page.goto('/verses/00000000-0000-4000-8000-000000000000'))?.status()).toBe(404);
   });
 });
+
+test.describe('saved items that fail to load', () => {
+  // The failing responses are faked, so nothing may answer in between.
+  test.use({ serviceWorkers: 'block' });
+
+  test('a save is kept, or reported, when saved items fail to load', async ({ page }) => {
+    const handle = `sf${Date.now().toString(36)}`;
+    await signInWithProfile(page, uniqueEmail('save-failed'), handle, 'قارئ منقطع');
+    const savedItems = '**/api/library/saved';
+    const notice = page.getByRole('alert').filter({ hasText: 'لم يُحفظ اختيارك' });
+    await page.route(savedItems, (route) => route.fulfill({ status: 503, body: '' }));
+
+    const firstRead = page.waitForResponse(savedItems);
+    await page.goto('/poems/jamil-ala-layta-rayan');
+    await firstRead;
+    const favorite = page.getByTestId('favorite-poem');
+    await favorite.click();
+    await expect(notice).toBeVisible();
+    await expect(favorite).toHaveAttribute('aria-pressed', 'false');
+
+    await page.goto('/saved');
+    const retry = page.getByRole('button', { name: 'أعد المحاولة' });
+    await expect(retry).toBeVisible();
+    await page.unroute(savedItems);
+    await retry.click();
+    await expect(page.getByText('مكتبتك فارغة بعد.')).toBeVisible();
+
+    // The next press reads the saved items again, then saves.
+    await page.route(savedItems, (route) => route.fulfill({ status: 503, body: '' }));
+    const failedRead = page.waitForResponse(savedItems);
+    await page.goto('/poems/jamil-ala-layta-rayan');
+    await failedRead;
+    await page.unroute(savedItems);
+    const saving = page.waitForResponse(
+      (response) => response.request().method() === 'POST' && response.url().includes('/poems/'),
+    );
+    await favorite.click();
+    await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+    await saving;
+    await page.goto('/saved');
+    await expect(page.getByRole('heading', { name: 'القصائد المحفوظة' })).toBeVisible();
+  });
+});
