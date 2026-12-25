@@ -1,8 +1,19 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { expectNoHorizontalOverflow, signInWithProfile, uniqueEmail } from './helpers';
 
 function handleFor(prefix: string) {
   return `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+}
+
+/** Headless pages always report themselves visible, so say otherwise as a background tab would. */
+async function setHidden(page: Page, hidden: boolean) {
+  await page.evaluate((value) => {
+    Object.defineProperty(document, 'visibilityState', {
+      value: value ? 'hidden' : 'visible',
+      configurable: true,
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
 }
 
 test('a reader challenges another: notified, the time limit shown, accepted or declined', async ({
@@ -49,11 +60,19 @@ test('a reader challenges another: notified, the time limit shown, accepted or d
     await expect(third.getByText('هذا التحدي موجَّه إلى قارئ آخر.')).toBeVisible();
     await other.close();
 
+    // The host's tab goes to the background: its lobby stops listening.
+    await setHidden(host, true);
+
     // The challenged poet accepts, and the duel starts for both.
     await guest.getByRole('button', { name: 'انضم وابدأ' }).click();
     await guest.waitForURL(/\/duels\/[0-9a-f-]{36}$/u);
-    await host.goto(duelUrl);
+    await host.waitForTimeout(5_000); // longer than the lobby's 4-second check
+    await expect(host.getByTestId('invite-pending')).toBeVisible();
+
+    // Back in front, the host is brought up to date without reloading.
+    await setHidden(host, false);
     await expect(host.getByTestId('invite-pending')).toHaveCount(0);
+    expect(host.url()).toBe(duelUrl);
   } finally {
     await hostContext.close();
     await guestContext.close();

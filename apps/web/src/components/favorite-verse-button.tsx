@@ -6,7 +6,7 @@ import { UiIcon } from './ui-icon';
 
 /** Adds or removes one verse from the reader's favourites; sized to sit in a toolbar row. */
 export function FavoriteVerseButton({ verseId }: { verseId: string }) {
-  const { isVerseSaved, toggleVerse } = useMyLibrary();
+  const { ready, isVerseSaved, toggleVerse } = useMyLibrary();
   const saved = isVerseSaved(verseId);
   return (
     <button
@@ -14,7 +14,7 @@ export function FavoriteVerseButton({ verseId }: { verseId: string }) {
       aria-pressed={saved}
       onClick={() => {
         duelSound.unlock();
-        if (!saved) duelSound.play('verseVerified');
+        if (!saved && ready) duelSound.play('verseVerified');
         void toggleVerse(verseId);
       }}
       className={`inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-(--radius-control) border bg-surface px-2 text-sm font-medium transition-colors ${

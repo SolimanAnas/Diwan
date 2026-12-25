@@ -1,7 +1,7 @@
 'use server';
 
 import { schema } from '@workspace/db';
-import { revalidatePath } from 'next/cache';
+import { refresh } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getDb } from '@/lib/db';
@@ -73,7 +73,8 @@ export async function createProfile(
     console.error('recordReferral failed', error);
   }
 
-  // The header (in the root layout) must now show the profile, not «أكمل ملفك».
-  revalidatePath('/', 'layout');
+  // Pages already visited must now know the profile. (Revalidating the root layout instead would
+  // also throw away everything in the data cache, the whole library included.)
+  refresh();
   redirect(next ?? `/u/${parsed.data.handle}`);
 }

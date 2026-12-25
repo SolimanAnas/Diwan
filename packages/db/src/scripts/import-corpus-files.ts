@@ -7,6 +7,7 @@ import { poems, verses } from '../schema';
 import { ERAS, METERS } from '../../seed/reference';
 import { parseImportArgs, planCorpusImport } from './corpus-import-plan';
 import { loadRootEnv } from './env';
+import { refreshPublishedLibrary } from './refresh-library';
 
 /**
  * Import named files from seed/corpus into whichever database DATABASE_URL points at, without
@@ -78,6 +79,8 @@ try {
         ? 'Dry run: verse counts match. Contents and metadata were not compared.'
         : `Dry run: ${countMismatches} poem(s) missing or with different verse counts.`,
     );
+  } else {
+    await refreshPublishedLibrary();
   }
 } finally {
   await handle.close();

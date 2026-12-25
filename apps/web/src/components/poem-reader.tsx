@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Fragment } from 'react';
 import { BreadcrumbSeparator } from '@/components/breadcrumb-separator';
 import { FavoriteButton } from '@/components/favorite-button';
+import { MicIcon, PoemRecordings } from '@/components/poem-recordings';
 import { PoemTasmee } from '@/components/poem-tasmee';
 import { PoetProfileCard } from '@/components/poet-profile-card';
 import { ReadingFontScope } from '@/components/reading-font-scope';
@@ -46,21 +47,6 @@ const readerAction =
   'inline-flex min-h-11 min-w-0 items-center justify-center gap-x-1.5 rounded-full border border-line bg-surface px-2 py-1.5 text-center text-sm font-medium text-ink transition-colors hover:border-ink-soft';
 
 const chip = 'rounded-full border border-line bg-paper px-2.5 py-0.5';
-
-function MicIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 shrink-0">
-      <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
-      <path
-        d="M6 11a6 6 0 0 0 12 0M12 17v4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 function TasmeeIcon() {
   return (
@@ -107,8 +93,7 @@ export function PoemReader({
   trust,
   previousPoem,
   nextPoem,
-  recordings,
-  recordingCount = 0,
+  recordingCount = null,
   recordable = false,
   poetProfile = null,
   children,
@@ -119,9 +104,8 @@ export function PoemReader({
   trust?: ReactNode;
   previousPoem?: ReaderPoemLink | null;
   nextPoem?: ReaderPoemLink | null;
-  /** Readers' published recordings of this poem (curated poems only). */
-  recordings?: ReactNode;
-  recordingCount?: number;
+  /** How many public recordings the poem has; null when nobody has recorded it. */
+  recordingCount?: number | null;
   /** Show the recordings section and «أضف تسجيلك» (database-backed curated poems). */
   recordable?: boolean;
   /** The poet's written biography, when the library has one. */
@@ -207,7 +191,7 @@ export function PoemReader({
               <a href="#recordings" className={`${readerAction} relative`}>
                 <MicIcon />
                 <span>التسجيلات</span>
-                {recordingCount > 0 ? (
+                {recordingCount ? (
                   <span
                     aria-hidden="true"
                     className="absolute end-1 top-1 hidden rounded-full bg-rubric/10 px-1 text-[0.625rem] text-rubric tabular-nums sm:inline"
@@ -313,45 +297,7 @@ export function PoemReader({
         </section>
       ) : null}
 
-      {canRecord ? (
-        <section
-          id="recordings"
-          aria-labelledby="recordings-heading"
-          className="manuscript-frame mt-6 scroll-mt-20 p-4 sm:p-6"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <h2
-                id="recordings-heading"
-                className="flex items-center gap-2 font-verse text-xl font-bold"
-              >
-                <MicIcon />
-                التسجيلات
-                {recordingCount > 0 ? (
-                  <span className="font-sans text-sm font-normal text-ink-soft tabular-nums">
-                    ({formatInteger(recordingCount)})
-                  </span>
-                ) : null}
-              </h2>
-              <p className="mt-0.5 text-sm text-ink-soft">أصوات القرّاء وهم يُلقون هذه القصيدة.</p>
-            </div>
-            <Link
-              href={`/compose?poem=${poem.id}`}
-              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-action px-4 text-sm font-semibold text-on-action transition-opacity hover:opacity-90"
-            >
-              <MicIcon />
-              أضف تسجيلك
-            </Link>
-          </div>
-          {recordingCount > 0 && recordings ? (
-            <div className="mt-4 divide-y divide-line/70 border-t border-line/70">{recordings}</div>
-          ) : (
-            <p className="mt-4 rounded-xl border border-dashed border-line bg-paper/60 p-4 text-center text-sm text-ink-soft">
-              لا تسجيلات لهذه القصيدة بعد. كن أول من يُلقيها.
-            </p>
-          )}
-        </section>
-      ) : null}
+      {canRecord && poem.id ? <PoemRecordings poemId={poem.id} count={recordingCount} /> : null}
 
       {previousPoem || nextPoem ? (
         <nav

@@ -92,10 +92,10 @@ Gaps fixed:
 
 ## Configuration added
 
-| Variable                                | Default | Meaning                                                                   |
-| --------------------------------------- | ------- | ------------------------------------------------------------------------- |
-| `AUTH_CODE_REQUESTS_PER_EMAIL_PER_HOUR` | 5       | Sign-in codes sent to one email address per hour, from any IP (1–100).    |
-| `CRON_SECRET`                           | unset   | Bearer token for `POST /api/duels/sweep`; the endpoint is off when unset. |
+| Variable                                | Default | Meaning                                                                                            |
+| --------------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
+| `AUTH_CODE_REQUESTS_PER_EMAIL_PER_HOUR` | 5       | Sign-in codes sent to one email address per hour, from any IP (1–100).                             |
+| `CRON_SECRET`                           | unset   | Bearer token for `POST /api/duels/sweep` and `POST /api/library/refresh`; both are off when unset. |
 
 The end-to-end config raises the per-email limit to 100 because test accounts
 sign in repeatedly.
