@@ -66,9 +66,12 @@ SMTP ───────── sign-in codes
 
 **As built (Milestone 4)**, simpler than the plan below in two places:
 
-- The stream **polls the duel's event counter once a second** instead of
-  `LISTEN/NOTIFY`. It works unchanged across instances; the cost is one small
-  query per open stream per second.
+- The stream **polls the duel's event counter** instead of `LISTEN/NOTIFY`:
+  once a second in play, every four seconds in the lobby. It works unchanged
+  across instances; the cost is one small query per open stream each time.
+  A lobby in a hidden tab closes its stream and opens a new one when the player
+  returns. `supportsCancellation` in `vercel.json` stops the function as soon as
+  the browser disconnects.
 - A (re)connecting client receives the **current view** rather than a replay
   of events after `Last-Event-ID`. Views are small, and the event log stays
   available for audits and recaps.
@@ -182,6 +185,34 @@ has been evaluated).
   - Docker Compose and CI create the database this way.
   - An integration test (`show_trgm` on Arabic) guards it.
   - Check this when choosing a managed Postgres provider.
+
+## Cached library
+
+Public library pages (home, library, poets, poems, verses, topics, sitemap) read
+Vercel's data cache through `src/lib/library-cache.ts`, so most visits do not
+wake the database.
+
+- **The snapshot** lists what is published and holds a fingerprint of the
+  library's rows. It is one entry, read again after a day or when the `library`
+  tag expires.
+- **Everything else** (a poem, a poet, the lists, browsing by filter) is stored
+  under that fingerprint, with no time limit. An unchanged library keeps every
+  entry; a changed one gets new keys. A daily limit per page would not do: the
+  entries would expire at different moments and keep the database awake.
+- **Verse pages** are taken from their poem's entry.
+- **Not cached:** typed searches, and anything that depends on the reader.
+  Saved items and sign-in load in the browser. Recordings are read when a reader
+  reaches them, because who may hear one can change at any moment.
+- **A failed query is never stored.** Loaders must let the error through.
+- **After changing the library**, refresh it with «حدّث المكتبة الآن» in
+  `/moderation` (admins) or `POST /api/library/refresh`. The import scripts call
+  the latter when `LIBRARY_REFRESH_URL` and `CRON_SECRET` are set. Without a
+  refresh the change shows within a day.
+- **When the shape of a cached value changes**, raise `SHAPE_VERSION`: entries
+  outlive deployments.
+- Do not call `revalidatePath('/', 'layout')`. It empties the whole data cache.
+
+Development and tests read the database directly.
 
 ## Attribution of posts (Milestone 3)
 

@@ -10,6 +10,7 @@ import { CORPUS_REPORT_REASONS, SOCIAL_REPORT_REASONS } from '@/lib/report-rules
 import { requireModerator } from '@/lib/viewer';
 import { RestoreHiddenPost } from './restore-hidden-post';
 import { ReaderActions } from './reader-actions';
+import { RefreshLibrary } from './refresh-library';
 import { ReviewActions } from './review-actions';
 
 export const metadata: Metadata = { title: 'المراجعة', robots: { index: false } };
@@ -262,6 +263,19 @@ export default async function ModerationPage({ searchParams }: PageProps<'/moder
               ) : null}
             </nav>
           ) : null}
+        </section>
+      ) : null}
+
+      {isAdmin ? (
+        <section aria-labelledby="refresh-library-heading" className="mt-10">
+          <h2 id="refresh-library-heading" className="font-verse text-2xl font-bold">
+            صفحات المكتبة
+          </h2>
+          <p className="mt-2 text-sm text-ink-soft">
+            تعرض القصائد والشعراء نسخة محفوظة تتجدّد كل يوم. بعد تصحيح نص أو إزالته من قاعدة
+            البيانات، حدّثها ليظهر التغيير فورًا.
+          </p>
+          <RefreshLibrary />
         </section>
       ) : null}
 

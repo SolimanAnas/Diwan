@@ -943,12 +943,3 @@ export async function getSaved(viewerId: string): Promise<SavedEntry[]> {
     return verse ? [{ type: 'verse', savedAt, verse }] : [];
   });
 }
-
-export async function isVerseSaved(viewerId: string, verseId: string): Promise<boolean> {
-  const rows = await getDb()
-    .select({ id: savedItems.id })
-    .from(savedItems)
-    .where(and(eq(savedItems.userId, viewerId), eq(savedItems.verseId, verseId)))
-    .limit(1);
-  return rows.length > 0;
-}

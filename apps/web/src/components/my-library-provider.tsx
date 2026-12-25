@@ -1,5 +1,6 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import {
   createContext,
   useCallback,
@@ -10,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { toggleSavePoem, toggleSavePoet, toggleSaveVerse } from '@/app/actions/social';
+import { authClient } from '@/lib/auth-client';
 
 const STORAGE_KEY = 'diwan:my-library';
 
@@ -75,15 +77,23 @@ export function MyLibraryProvider({ children }: { children: ReactNode }) {
   const [signedIn, setSignedIn] = useState(false);
   const [ids, setIds] = useState<LocalLibraryIds>(EMPTY_IDS);
   const [ready, setReady] = useState(false);
+  const { data: session, isPending } = authClient.useSession();
+  const userId = session?.user.id ?? null;
+  // A new account can save only once it has a profile: read again on leaving onboarding.
+  const onboarding = usePathname() === '/onboarding';
 
+  // Only a signed-in reader has saved items on the server; guests keep theirs in this browser.
   useEffect(() => {
+    if (isPending) return;
     let active = true;
     const local = readLocalIds();
+    const account = userId
+      ? fetch('/api/library/saved', { cache: 'no-store' }).then((res) =>
+          res.ok ? (res.json() as Promise<LocalLibraryIds & { signedIn: boolean }>) : null,
+        )
+      : Promise.resolve(null);
 
-    fetch('/api/library/saved', { cache: 'no-store' })
-      .then((res) =>
-        res.ok ? (res.json() as Promise<LocalLibraryIds & { signedIn: boolean }>) : null,
-      )
+    account
       .then(async (data) => {
         if (!active) return;
         if (!data || !data.signedIn) {
@@ -126,7 +136,7 @@ export function MyLibraryProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [isPending, userId, onboarding]);
 
   const toggleVerse = useCallback(
     async (id: string): Promise<boolean> => {

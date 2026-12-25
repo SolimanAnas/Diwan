@@ -162,6 +162,12 @@ test('recording a poem: إضافة تسجيل from the poem, listed under تسج
   await page.getByRole('button', { name: 'انشر التسجيل' }).click();
   await expect(page.getByTestId('recording-published')).toContainText('+١٠ XP');
 
+  // The poem's page was cached before this first recording; it must list it now.
+  await page.goto('/poems/mutanabbi-ala-qadr#recordings');
+  await expect(page.locator('#recordings').getByTestId('post-audio').first()).toContainText(
+    'بصوت المسجّل',
+  );
+
   await page.goto('/feed?tab=recordings');
   await expect(page.getByRole('link', { name: 'تسجيلات', exact: true })).toHaveAttribute(
     'aria-current',

@@ -1,5 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 
+/** The test server's `CRON_SECRET` (playwright.config.ts). */
+export const E2E_CRON_SECRET = 'e2e-cron-secret';
+
 const MAILPIT_URL = process.env.MAILPIT_URL ?? 'http://localhost:8025';
 
 /** Delete every message addressed to `email`, so the next code read is fresh. */
@@ -67,6 +70,25 @@ export async function setRole(email: string, role: 'user' | 'moderator' | 'admin
   const handle = createDatabase(url, { max: 1 });
   try {
     await handle.db.update(schema.users).set({ role }).where(eq(schema.users.email, email));
+  } finally {
+    await handle.close();
+  }
+}
+
+/** Change a poem's title directly in the database, as an editor would; returns the old title. */
+export async function setPoemTitle(slug: string, titleAr: string | null): Promise<string | null> {
+  const { createDatabase, schema } = await import('@workspace/db');
+  const { eq } = await import('drizzle-orm');
+  const url =
+    process.env.TEST_DATABASE_URL ?? 'postgres://poetry:poetry@localhost:5432/poetry_test';
+  const handle = createDatabase(url, { max: 1 });
+  try {
+    const [poem] = await handle.db
+      .select({ titleAr: schema.poems.titleAr })
+      .from(schema.poems)
+      .where(eq(schema.poems.slug, slug));
+    await handle.db.update(schema.poems).set({ titleAr }).where(eq(schema.poems.slug, slug));
+    return poem!.titleAr;
   } finally {
     await handle.close();
   }

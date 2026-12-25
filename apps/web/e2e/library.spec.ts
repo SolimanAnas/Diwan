@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoHorizontalOverflow, resultsHeading } from './helpers';
+import {
+  E2E_CRON_SECRET,
+  expectNoHorizontalOverflow,
+  resultsHeading,
+  setPoemTitle,
+  signInWithProfile,
+  uniqueEmail,
+} from './helpers';
 
 /** The number in the results heading («٣٠ نتيجة», «نتيجتان», «نتيجة واحدة»). */
 async function resultCount(page: Page): Promise<number> {
@@ -131,6 +138,53 @@ test.describe('library', () => {
     await expect(resultsHeading(page)).toHaveText('لا نتائج');
     await page.getByRole('link', { name: 'أزل التصفية وابحث في المكتبة كلها' }).click();
     await expect(page).toHaveURL(/\/library\?q=[^&]+$/u);
+  });
+
+  test('a correction made in the database shows as soon as the library is refreshed', async ({
+    page,
+    request,
+  }) => {
+    const slug = 'jamil-ala-layta-rayan';
+    const refresh = (secret: string) =>
+      request.post('/api/library/refresh', { headers: { authorization: `Bearer ${secret}` } });
+    await page.goto(`/poems/${slug}`);
+    const before = await setPoemTitle(slug, 'عنوان مصحّح');
+    try {
+      expect((await refresh('wrong')).status()).toBe(401);
+      expect((await refresh(E2E_CRON_SECRET)).status()).toBe(200);
+      await page.goto(`/poems/${slug}`);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('عنوان مصحّح');
+      await page.getByRole('link', { name: 'افتح البيت ١', exact: true }).click();
+      await expect(page).toHaveURL(/\/verses\//u);
+      await expect(page.getByRole('link', { name: 'عنوان مصحّح' }).first()).toBeVisible();
+    } finally {
+      await setPoemTitle(slug, before);
+      await refresh(E2E_CRON_SECRET);
+    }
+    await page.goto(`/poems/${slug}`);
+    await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('عنوان مصحّح');
+  });
+
+  test('a verse page offers saving and publishing to signed-in readers only', async ({ page }) => {
+    await page.goto('/poems/jamil-ala-layta-rayan');
+    await page.getByRole('link', { name: 'افتح البيت ١', exact: true }).click();
+    await page.waitForURL(/\/verses\/[0-9a-f-]{36}$/u);
+    const verseUrl = page.url();
+    const save = page.getByRole('button', { name: 'احفظ', exact: true });
+    await expect(page.getByRole('link', { name: 'الدخول' }).first()).toBeVisible();
+    await expect(save).toHaveCount(0);
+
+    const handle = `vs${Date.now().toString(36)}`;
+    await signInWithProfile(page, uniqueEmail('verse-save'), handle, 'قارئ الأبيات');
+    await page.goto(verseUrl);
+    await expect(page.getByRole('link', { name: 'انشره في المجلس' })).toBeVisible();
+    await save.click();
+    const saved = page.getByRole('button', { name: 'محفوظ', exact: true });
+    await expect(saved).toHaveAttribute('aria-pressed', 'true');
+    await page.goto('/saved');
+    await expect(page.getByRole('heading', { name: 'الأبيات المحفوظة' })).toBeVisible();
+    await page.goto(verseUrl);
+    await expect(saved).toBeVisible();
   });
 
   test('unknown poets, poems and verses are 404s', async ({ page }) => {

@@ -15,6 +15,7 @@ import { getDb } from '@/lib/db';
 import { formatInteger } from '@/lib/format';
 import { ATTRIBUTION_LABELS } from '@/lib/labels';
 import { visiblePoem } from '@/lib/library';
+import { cachedWithLibrary } from '@/lib/library-cache';
 import { publicMetadata, publicUrl } from '@/lib/seo';
 
 // Render on the first visit so builds never require an already populated database.
@@ -34,7 +35,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return publicMetadata({ path: topicPath(slug), title, description });
 }
 
-async function getSelections(topic: (typeof poetryTopics)[number]) {
+type Picks = (typeof poetryTopics)[number]['picks'];
+
+const getSelections = cachedWithLibrary('topic', async (picks: Picks) => {
   const { poems, poets, verses } = schema;
   const rows = await getDb()
     .select({
@@ -56,7 +59,7 @@ async function getSelections(topic: (typeof poetryTopics)[number]) {
         visiblePoem,
         eq(poems.verificationStatus, 'verified'),
         or(
-          ...topic.picks.map(({ poem, position }) =>
+          ...picks.map(({ poem, position }) =>
             and(eq(poems.slug, poem), eq(verses.position, position)),
           ),
         ),
@@ -64,17 +67,17 @@ async function getSelections(topic: (typeof poetryTopics)[number]) {
     );
 
   // The order matters, especially when the next line is a reply to the previous one.
-  return topic.picks.flatMap((pick) => {
+  return picks.flatMap((pick) => {
     const verse = rows.find((row) => row.poem === pick.poem && row.position === pick.position);
     return verse ? [{ ...pick, ...verse, href: `/poems/${verse.poem}#v${verse.position}` }] : [];
   });
-}
+});
 
 const link = 'font-medium underline underline-offset-4 hover:text-rubric';
 
 export default async function TopicPage({ params }: Props) {
   const topic = getTopic((await params).slug);
-  const selections = await getSelections(topic);
+  const selections = await getSelections(topic.picks);
   if (!selections.length) notFound();
   const path = topicPath(topic.slug);
 

@@ -6,6 +6,7 @@ import { getGroup } from '@/lib/groups';
 import {
   countNewerPosts,
   getAuthorByHandle,
+  getPoemRecordings,
   getPost,
   getRelationship,
   getSourcePage,
@@ -81,4 +82,24 @@ export async function reloadPost(postId: string): Promise<PostView | null> {
   if (!z.uuid().safeParse(postId).success) return null;
   const viewer = await getViewer();
   return getPost(postId, viewer?.user.id ?? null);
+}
+
+export interface PoemRecordingsView {
+  posts: PostView[];
+  signedIn: boolean;
+  canModerate: boolean;
+}
+
+/** Readers' recordings of one poem, as this viewer may see them. */
+export async function loadPoemRecordings(poemId: string): Promise<PoemRecordingsView> {
+  if (!z.uuid().safeParse(poemId).success) {
+    return { posts: [], signedIn: false, canModerate: false };
+  }
+  const viewer = await getViewer();
+  const { posts } = await getPoemRecordings(poemId, viewer?.user.id ?? null);
+  return {
+    posts,
+    signedIn: Boolean(viewer?.profile),
+    canModerate: viewer?.user.role === 'admin',
+  };
 }

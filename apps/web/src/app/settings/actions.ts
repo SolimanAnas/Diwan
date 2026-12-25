@@ -2,7 +2,7 @@
 
 import { schema } from '@workspace/db';
 import { eq, inArray } from 'drizzle-orm';
-import { revalidatePath } from 'next/cache';
+import { refresh, revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { getDb } from '@/lib/db';
@@ -66,8 +66,9 @@ export async function updateProfile(
     return { formError: 'تعذّر حفظ التعديلات. حاول مرة أخرى.', values };
   }
 
-  // The display name also appears in the header, which lives in the root layout.
-  revalidatePath('/', 'layout');
+  // Redraw this page and the header. Revalidating the root layout instead would also throw away
+  // everything in the data cache, the whole library included.
+  refresh();
   return {
     saved: true,
     values: {
