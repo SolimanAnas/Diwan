@@ -75,20 +75,15 @@ export async function setRole(email: string, role: 'user' | 'moderator' | 'admin
   }
 }
 
-/** Change a poem's title directly in the database, as an editor would; returns the old title. */
-export async function setPoemTitle(slug: string, titleAr: string | null): Promise<string | null> {
+/** Publish or unpublish a poem directly in the database, as an editor withdrawing it would. */
+export async function setPoemPublished(slug: string, isPublished: boolean): Promise<void> {
   const { createDatabase, schema } = await import('@workspace/db');
   const { eq } = await import('drizzle-orm');
   const url =
     process.env.TEST_DATABASE_URL ?? 'postgres://poetry:poetry@localhost:5432/poetry_test';
   const handle = createDatabase(url, { max: 1 });
   try {
-    const [poem] = await handle.db
-      .select({ titleAr: schema.poems.titleAr })
-      .from(schema.poems)
-      .where(eq(schema.poems.slug, slug));
-    await handle.db.update(schema.poems).set({ titleAr }).where(eq(schema.poems.slug, slug));
-    return poem!.titleAr;
+    await handle.db.update(schema.poems).set({ isPublished }).where(eq(schema.poems.slug, slug));
   } finally {
     await handle.close();
   }

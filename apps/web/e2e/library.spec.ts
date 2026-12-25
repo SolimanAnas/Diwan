@@ -3,7 +3,7 @@ import {
   E2E_CRON_SECRET,
   expectNoHorizontalOverflow,
   resultsHeading,
-  setPoemTitle,
+  setPoemPublished,
   signInWithProfile,
   uniqueEmail,
 } from './helpers';
@@ -140,7 +140,7 @@ test.describe('library', () => {
     await expect(page).toHaveURL(/\/library\?q=[^&]+$/u);
   });
 
-  test('a correction made in the database shows as soon as the library is refreshed', async ({
+  test('a poem withdrawn in the database is hidden as soon as the library is refreshed', async ({
     page,
     request,
   }) => {
@@ -148,21 +148,21 @@ test.describe('library', () => {
     const refresh = (secret: string) =>
       request.post('/api/library/refresh', { headers: { authorization: `Bearer ${secret}` } });
     await page.goto(`/poems/${slug}`);
-    const before = await setPoemTitle(slug, 'عنوان مصحّح');
+    await page.getByRole('link', { name: 'افتح البيت ١', exact: true }).click();
+    await page.waitForURL(/\/verses\/[0-9a-f-]{36}$/u);
+    const verseUrl = page.url();
+    await setPoemPublished(slug, false);
     try {
       expect((await refresh('wrong')).status()).toBe(401);
       expect((await refresh(E2E_CRON_SECRET)).status()).toBe(200);
       await page.goto(`/poems/${slug}`);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('عنوان مصحّح');
-      await page.getByRole('link', { name: 'افتح البيت ١', exact: true }).click();
-      await expect(page).toHaveURL(/\/verses\//u);
-      await expect(page.getByRole('link', { name: 'عنوان مصحّح' }).first()).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('غير متاح');
+      expect((await page.goto(verseUrl))?.status()).toBe(404);
     } finally {
-      await setPoemTitle(slug, before);
+      await setPoemPublished(slug, true);
       await refresh(E2E_CRON_SECRET);
     }
-    await page.goto(`/poems/${slug}`);
-    await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('عنوان مصحّح');
+    expect((await page.goto(verseUrl))?.status()).toBe(200);
   });
 
   test('a verse page offers saving and publishing to signed-in readers only', async ({ page }) => {

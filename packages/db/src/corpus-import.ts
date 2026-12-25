@@ -8,6 +8,7 @@ import {
 import { eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from './client';
+import type { LibraryIds } from './library-records';
 import { poems, poets, sources, verses } from './schema';
 
 /*
@@ -303,8 +304,15 @@ export interface ImportSummary {
 /**
  * Upsert a validated corpus. Idempotent: re-running with the same file leaves
  * the database unchanged; editing a poem's verses replaces them.
+ *
+ * `ids` are the ids the site links to (seed/library-ids.json). Rows created here take them, so a
+ * new database matches the shipped library; existing rows always keep the id they have.
  */
-export async function importCorpus(db: Database, corpus: CorpusFile): Promise<ImportSummary> {
+export async function importCorpus(
+  db: Database,
+  corpus: CorpusFile,
+  ids?: LibraryIds,
+): Promise<ImportSummary> {
   return db.transaction(async (tx) => {
     const sourceIds = new Map<string, string>();
     for (const s of corpus.sources) {
@@ -347,7 +355,7 @@ export async function importCorpus(db: Database, corpus: CorpusFile): Promise<Im
       };
       const [row] = await tx
         .insert(poets)
-        .values(values)
+        .values({ ...values, id: ids?.poets[p.key] })
         .onConflictDoUpdate({ target: poets.importKey, set: values })
         .returning({ id: poets.id });
       poetIds.set(p.key, row!.id);
@@ -384,7 +392,7 @@ export async function importCorpus(db: Database, corpus: CorpusFile): Promise<Im
       };
       const [row] = await tx
         .insert(poems)
-        .values(values)
+        .values({ ...values, id: ids?.poems[poem.key]?.id })
         .onConflictDoUpdate({ target: poems.importKey, set: values })
         .returning({ id: poems.id });
       const poemId = row!.id;
@@ -403,6 +411,8 @@ export async function importCorpus(db: Database, corpus: CorpusFile): Promise<Im
         .from(verses)
         .where(eq(verses.poemId, poemId));
       const plan = planVerseIdentities(existing, incoming);
+      const taken = new Set(existing.map((verse) => verse.id));
+      const shippedIds = ids?.poems[poem.key]?.verses.split(' ') ?? [];
 
       if (plan.remove.length > 0) {
         await tx.delete(verses).where(inArray(verses.id, plan.remove));
@@ -417,7 +427,8 @@ export async function importCorpus(db: Database, corpus: CorpusFile): Promise<Im
         if (keptId) {
           await tx.update(verses).set(values).where(eq(verses.id, keptId));
         } else {
-          await tx.insert(verses).values(values);
+          const id = shippedIds[index];
+          await tx.insert(verses).values(id && !taken.has(id) ? { ...values, id } : values);
         }
       }
       verseCount += poem.verses.length;

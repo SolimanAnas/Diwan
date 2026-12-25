@@ -22,7 +22,7 @@ import { suggestAttribution, type AttributionSuggestion } from '@/lib/attributio
 import { unattachedRecording } from '@/lib/audio-access';
 import { getDb } from '@/lib/db';
 import { syncFramesQuietly } from '@/lib/frames-server';
-import { LIBRARY_TAG } from '@/lib/library-tag';
+import { ACTIVITY_TAG } from '@/lib/library-tags';
 import { notify } from '@/lib/notifications';
 import {
   parseImageAlts,
@@ -385,8 +385,8 @@ export async function publishPost(
   });
   revalidatePath('/feed');
   revalidatePath('/duels');
-  // A poem's page asks for recordings only once the library snapshot knows there are some.
-  if (values.poemId) updateTag(LIBRARY_TAG);
+  // A poem's page asks for recordings only once the library's activity counts know there are some.
+  if (values.poemId) updateTag(ACTIVITY_TAG);
   if (threadRootId) revalidatePath(`/posts/${threadRootId}`);
   if (parentAuthorId) {
     await notify({
@@ -438,7 +438,7 @@ export async function deletePost(postId: string): Promise<{ ok: boolean }> {
     if (asset) await deleteAudio(db, getAudioStorage(), [asset]);
   }
   revalidatePath('/feed');
-  if (updated[0]?.poemId) updateTag(LIBRARY_TAG);
+  if (updated[0]?.poemId) updateTag(ACTIVITY_TAG);
   return { ok: updated.length > 0 };
 }
 

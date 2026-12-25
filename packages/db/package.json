@@ -11,6 +11,8 @@
     "./migrate": "./src/migrate.ts",
     "./seed": "./src/seed.ts",
     "./corpus-import": "./src/corpus-import.ts",
+    "./library": "./src/library.ts",
+    "./library-check": "./src/library-check.ts",
     "./poet-profile": "./src/poet-profile.ts",
     "./poet-profiles": "./src/poet-profiles.ts",
     "./poet-bios": "./src/poet-bios.ts",
@@ -34,6 +36,8 @@
     "import:scrapper2": "tsx src/scripts/import-scrapper2.ts",
     "import:corpus": "tsx src/scripts/import-corpus-files.ts",
     "import:poet-bios": "tsx src/scripts/import-poet-bios.ts",
+    "check:library": "tsx src/scripts/check-library.ts",
+    "export:library-ids": "tsx src/scripts/export-library-ids.ts",
     "export:sqlite": "tsx src/scripts/export-sqlite.ts",
     "benchmark:sqlite": "tsx src/scripts/benchmark-sqlite.ts"
   },
