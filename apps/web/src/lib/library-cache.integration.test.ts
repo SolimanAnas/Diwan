@@ -27,7 +27,10 @@ vi.mock('next/cache', () => ({
       const hit = spies.entries.get(key);
       if (hit) return JSON.parse(hit.body) as unknown;
       const value = await load(...args);
-      spies.entries.set(key, { body: JSON.stringify(value), tags: options.tags ?? [] });
+      spies.entries.set(key, {
+        body: JSON.stringify(value),
+        tags: options.tags ?? [],
+      });
       return value;
     },
 }));
@@ -174,6 +177,17 @@ describe.skipIf(!baseUrl)('cached library (integration)', () => {
     await cached.findVerses(typed);
     spies.getDb.mockClear();
     await cached.findVerses(byMeter);
+    expect(spies.getDb).not.toHaveBeenCalled();
+    const entryCount = spies.entries.size;
+    for (let i = 0; i < 10; i += 1) {
+      expect(await cached.findVerses(parseLibraryQuery({ poet: `unknown-${i}` }))).toEqual({
+        hits: [],
+        total: 0,
+        totalCapped: false,
+        hasMore: false,
+      });
+    }
+    expect(spies.entries.size).toBe(entryCount);
     expect(spies.getDb).not.toHaveBeenCalled();
     await cached.findVerses(typed);
     expect(spies.getDb).toHaveBeenCalled();

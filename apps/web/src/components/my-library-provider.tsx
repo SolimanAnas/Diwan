@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { toggleSavePoem, toggleSavePoet, toggleSaveVerse } from '@/app/actions/social';
 import { authClient } from '@/lib/auth-client';
+import { readerViewScope, scopedReaderValue } from '@/lib/reader-view-scope';
 
 const STORAGE_KEY = 'diwan:my-library';
 
@@ -74,34 +75,50 @@ interface MyLibraryContextValue {
 const MyLibraryContext = createContext<MyLibraryContextValue | null>(null);
 
 export function MyLibraryProvider({ children }: { children: ReactNode }) {
-  const [signedIn, setSignedIn] = useState(false);
-  const [ids, setIds] = useState<LocalLibraryIds>(EMPTY_IDS);
-  const [ready, setReady] = useState(false);
   const { data: session, isPending } = authClient.useSession();
   const userId = session?.user.id ?? null;
-  // A new account can save only once it has a profile: read again on leaving onboarding.
   const onboarding = usePathname() === '/onboarding';
+  const scope = readerViewScope(userId, isPending, onboarding);
+  const [loaded, setLoaded] = useState<{
+    scope: string;
+    signedIn: boolean;
+    ids: LocalLibraryIds;
+  } | null>(null);
 
-  // Only a signed-in reader has saved items on the server; guests keep theirs in this browser.
+  // Never render another account's IDs, even for the render before the effect runs.
+  const current = scopedReaderValue(loaded, scope);
+  const signedIn = current?.signedIn ?? false;
+  const ids = current?.ids ?? EMPTY_IDS;
+  const ready = current !== null && !isPending;
+
   useEffect(() => {
     if (isPending) return;
     let active = true;
+    const controller = new AbortController();
     const local = readLocalIds();
-    const account = userId
-      ? fetch('/api/library/saved', { cache: 'no-store' }).then((res) =>
-          res.ok ? (res.json() as Promise<LocalLibraryIds & { signedIn: boolean }>) : null,
-        )
-      : Promise.resolve(null);
+    const finish = (account: boolean, next: LocalLibraryIds) => {
+      if (active) setLoaded({ scope, signedIn: account, ids: next });
+    };
 
-    account
-      .then(async (data) => {
+    async function load() {
+      if (!userId) {
+        finish(false, local);
+        return;
+      }
+      try {
+        const res = await fetch('/api/library/saved', {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as LocalLibraryIds & {
+          signedIn: boolean;
+        };
         if (!active) return;
-        if (!data || !data.signedIn) {
-          setSignedIn(false);
-          setIds(local);
+        if (!data.signedIn) {
+          finish(false, local);
           return;
         }
-        setSignedIn(true);
         const hasPendingLocal =
           local.verseIds.length > 0 || local.poetIds.length > 0 || local.poemIds.length > 0;
         if (hasPendingLocal) {
@@ -109,11 +126,13 @@ export function MyLibraryProvider({ children }: { children: ReactNode }) {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(local),
+            signal: controller.signal,
           });
           if (!active) return;
           if (syncRes.ok) {
             const merged = (await syncRes.json()) as LocalLibraryIds;
-            setIds({
+            if (!active) return;
+            finish(true, {
               verseIds: merged.verseIds ?? [],
               poetIds: merged.poetIds ?? [],
               poemIds: merged.poemIds ?? [],
@@ -122,24 +141,34 @@ export function MyLibraryProvider({ children }: { children: ReactNode }) {
             return;
           }
         }
-        setIds({
+        finish(true, {
           verseIds: data.verseIds ?? [],
           poetIds: data.poetIds ?? [],
           poemIds: data.poemIds ?? [],
         });
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setReady(true);
-      });
+      } catch {
+        // Abort or network failure: leave account actions unavailable, rather than
+        // presenting another account's state or silently writing as a guest.
+      }
+    }
+    void load();
 
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [isPending, userId, onboarding]);
+  }, [isPending, userId, scope]);
+
+  const setIds = useCallback(
+    (next: LocalLibraryIds) => {
+      setLoaded((previous) => (previous?.scope === scope ? { ...previous, ids: next } : previous));
+    },
+    [scope],
+  );
 
   const toggleVerse = useCallback(
     async (id: string): Promise<boolean> => {
+      if (!ready) return false;
       const { next, saved } = toggleId(ids.verseIds, id);
       const updated = { ...ids, verseIds: next };
       setIds(updated);
@@ -150,11 +179,12 @@ export function MyLibraryProvider({ children }: { children: ReactNode }) {
       const res = await toggleSaveVerse(id);
       return res ? res.saved : saved;
     },
-    [ids, signedIn],
+    [ids, signedIn, ready, setIds],
   );
 
   const togglePoet = useCallback(
     async (id: string): Promise<boolean> => {
+      if (!ready) return false;
       const { next, saved } = toggleId(ids.poetIds, id);
       const updated = { ...ids, poetIds: next };
       setIds(updated);
@@ -165,11 +195,12 @@ export function MyLibraryProvider({ children }: { children: ReactNode }) {
       const res = await toggleSavePoet(id);
       return res ? res.saved : saved;
     },
-    [ids, signedIn],
+    [ids, signedIn, ready, setIds],
   );
 
   const togglePoem = useCallback(
     async (id: string): Promise<boolean> => {
+      if (!ready) return false;
       const { next, saved } = toggleId(ids.poemIds, id);
       const updated = { ...ids, poemIds: next };
       setIds(updated);
@@ -180,7 +211,7 @@ export function MyLibraryProvider({ children }: { children: ReactNode }) {
       const res = await toggleSavePoem(id);
       return res ? res.saved : saved;
     },
-    [ids, signedIn],
+    [ids, signedIn, ready, setIds],
   );
 
   const value = useMemo<MyLibraryContextValue>(

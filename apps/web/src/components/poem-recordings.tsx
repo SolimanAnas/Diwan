@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadPoemRecordings, type PoemRecordingsView } from '@/app/actions/feed';
+import { authClient } from '@/lib/auth-client';
 import { formatInteger } from '@/lib/format';
+import { readerViewScope } from '@/lib/reader-view-scope';
 import { onPostChange } from '@/lib/post-changes';
 import { PostCard } from './post-card';
 import { PostCardSkeleton } from './post-card-skeleton';
@@ -30,11 +32,32 @@ export function MicIcon() {
  * list is read when the reader nears this section, and only for poems that have recordings.
  */
 export function PoemRecordings({ poemId, count }: { poemId: string; count: number | null }) {
+  const { data: session, isPending } = authClient.useSession();
+  const scope = readerViewScope(session?.user.id ?? null, isPending);
+  return (
+    <ViewerRecordings
+      key={`${poemId}:${scope}`}
+      poemId={poemId}
+      count={count}
+      enabled={!isPending}
+    />
+  );
+}
+
+function ViewerRecordings({
+  poemId,
+  count,
+  enabled,
+}: {
+  poemId: string;
+  count: number | null;
+  enabled: boolean;
+}) {
   const section = useRef<HTMLElement>(null);
   const [view, setView] = useState<PoemRecordingsView | null>(null);
   const [failed, setFailed] = useState(false);
   const recorded = count !== null;
-  const shown = view ? view.posts.length : (count ?? 0);
+  const shown = view?.posts.length ?? 0;
 
   const load = useCallback(
     () =>
@@ -50,7 +73,7 @@ export function PoemRecordings({ poemId, count }: { poemId: string; count: numbe
 
   useEffect(() => {
     const element = section.current;
-    if (!element || !recorded) return;
+    if (!element || !recorded || !enabled) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
@@ -61,10 +84,10 @@ export function PoemRecordings({ poemId, count }: { poemId: string; count: numbe
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, [recorded, load]);
+  }, [recorded, enabled, load]);
 
   // A recording edited, deleted or hidden from its own menu.
-  useEffect(() => onPostChange(() => void load()), [load]);
+  useEffect(() => (enabled ? onPostChange(() => void load()) : undefined), [enabled, load]);
 
   return (
     <section

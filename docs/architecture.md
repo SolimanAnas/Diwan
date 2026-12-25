@@ -200,9 +200,13 @@ wake the database.
   entry; a changed one gets new keys. A daily limit per page would not do: the
   entries would expire at different moments and keep the database awake.
 - **Verse pages** are taken from their poem's entry.
+- **Bounded filter caching:** only published single-category filters and their first
+  three pages are cached. Unknown filter categories return an empty result without
+  adding cache keys; valid combinations and deeper pages read live.
 - **Not cached:** typed searches, and anything that depends on the reader.
   Saved items and sign-in load in the browser. Recordings are read when a reader
-  reaches them, because who may hear one can change at any moment.
+  reaches them, because who may hear one can change at any moment. Client view state
+  is scoped to the current account and never reused across account transitions.
 - **A failed query is never stored.** Loaders must let the error through.
 - **After changing the library**, refresh it with «حدّث المكتبة الآن» in
   `/moderation` (admins) or `POST /api/library/refresh`. The import scripts call

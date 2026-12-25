@@ -24,6 +24,7 @@ import {
 } from './library';
 import type { LibraryQuery } from './library-params';
 import { LIBRARY_TAG } from './library-tag';
+import { libraryFilterPolicy } from './library-filter-policy';
 
 /*
  * The published library, read from Vercel's data cache instead of the database.
@@ -108,7 +109,10 @@ async function loadSnapshot(): Promise<LibrarySnapshot> {
       .innerJoin(poems, eq(poems.id, posts.poemId))
       .groupBy(poems.slug),
     db
-      .select({ poem: poems.slug, saves: sql<number>`count(*)`.mapWith(Number) })
+      .select({
+        poem: poems.slug,
+        saves: sql<number>`count(*)`.mapWith(Number),
+      })
       .from(savedItems)
       .innerJoin(verses, eq(verses.id, savedItems.verseId))
       .innerJoin(poems, eq(poems.id, verses.poemId))
@@ -267,7 +271,11 @@ export async function getHeroVerse(excludeId?: string): Promise<FeaturedVerse | 
       sadr: verse.sadr,
       ajuz: verse.ajuz,
       rhymeLetter: verse.rhymeLetter,
-      poem: { slug: poem.slug, titleAr: poem.titleAr, meterName: poem.meterName },
+      poem: {
+        slug: poem.slug,
+        titleAr: poem.titleAr,
+        meterName: poem.meterName,
+      },
       poet: poem.poet,
       provenance: poem.provenance,
     };
@@ -279,8 +287,17 @@ export async function getHeroVerse(excludeId?: string): Promise<FeaturedVerse | 
  * Verses for the library page. Browsing by filter is cached; words a reader typed are not, since
  * searches rarely repeat and each would leave an entry behind.
  */
-export function findVerses(query: LibraryQuery): Promise<VerseSearchResult> {
-  if (query.qNorm) return searchVerses(query);
+export async function findVerses(query: LibraryQuery): Promise<VerseSearchResult> {
+  if (query.qNorm || !cacheEnabled) return searchVerses(query);
+  const policy = libraryFilterPolicy(query, await cachedLibraryFacets());
+  if (policy === 'empty') return { hits: [], total: 0, totalCapped: false, hasMore: false };
+  if (policy === 'live') return searchVerses(query);
   // Without words these change nothing in the result, so they must not split the entries.
-  return readVerses({ ...query, q: '', matchWords: false, position: null, poetSort: 'era' });
+  return readVerses({
+    ...query,
+    q: '',
+    matchWords: false,
+    position: null,
+    poetSort: 'era',
+  });
 }
