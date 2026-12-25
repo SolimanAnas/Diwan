@@ -5,14 +5,12 @@ import { useRouter } from 'next/navigation';
 import { memo, useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { loadMorePosts, newPostsSince, reloadPost, type FeedSourceInput } from '@/app/actions/feed';
 import { onPostChange } from '@/lib/post-changes';
+import { watchForegroundActivity } from '@/lib/foreground-poll';
 import type { GroupPostTools } from '@/lib/group-rules';
 import type { PostView } from '@/lib/posts';
 import { PostCard } from './post-card';
 import { PostCardSkeleton } from './post-card-skeleton';
 import { buttonClass } from './ui/button';
-
-/** How often an open, visible list checks for newer posts. */
-const NEW_POSTS_POLL_MS = 60_000;
 
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const arabicNumber = (n: number) => String(n).replace(/\d/gu, (d) => ARABIC_DIGITS[Number(d)]!);
@@ -174,7 +172,7 @@ export function FeedList({
     [hidesMutedGroups],
   );
 
-  // Watch for newer posts while the page is open and visible.
+  // Check for newer posts during real foreground activity or on a return to the page.
   useEffect(() => {
     if (!newestCursor) return;
     let stopped = false;
@@ -184,18 +182,13 @@ export function FeedList({
         const count = await newPostsSince(JSON.parse(sourceKey) as FeedSourceInput, newestCursor!);
         if (!stopped) setNewCount(count);
       } catch {
-        // Offline or a hiccup: try again on the next tick.
+        // Offline or a hiccup: a later foreground interaction retries.
       }
     }
-    const timer = window.setInterval(() => void check(), NEW_POSTS_POLL_MS);
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') void check();
-    };
-    document.addEventListener('visibilitychange', onVisible);
+    const stop = watchForegroundActivity(check);
     return () => {
       stopped = true;
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
+      stop();
     };
   }, [newestCursor, sourceKey]);
 

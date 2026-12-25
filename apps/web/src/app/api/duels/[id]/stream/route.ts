@@ -11,11 +11,12 @@ const { duels } = schema;
 
 /** Close each stream after a while; EventSource reconnects on its own. */
 const STREAM_LIFETIME_MS = 5 * 60_000;
-const POLL_MS = 1_000;
+const ACTIVE_POLL_MS = 1_000;
+const LOBBY_POLL_MS = 4_000;
 const KEEP_ALIVE_MS = 15_000;
 /**
  * Open streams one person may hold at once (a few tabs or devices). Each one
- * queries the database every second, so without a cap one account could open
+ * queries the database frequently, so without a cap one account could open
  * hundreds. Counted per server process.
  */
 const MAX_STREAMS_PER_USER = 4;
@@ -39,8 +40,8 @@ function sleep(ms: number, signal: AbortSignal) {
  * GET /api/duels/:id/stream — Server-Sent Events. Sends a `snapshot` event
  * (the viewer's duel view) on connect and whenever the duel changes. Postgres
  * is the source of truth: the stream polls the duel's event counter every
- * second and resolves expired timers, so it works across server instances
- * without a message broker.
+ * second during play (less often in the lobby) and resolves expired timers,
+ * so it works across server instances without a message broker.
  */
 export async function GET(request: Request, ctx: RouteContext<'/api/duels/[id]/stream'>) {
   const viewer = await getViewer();
@@ -97,7 +98,7 @@ export async function GET(request: Request, ctx: RouteContext<'/api/duels/[id]/s
             lastBeat = Date.now();
           }
 
-          await sleep(POLL_MS, signal);
+          await sleep(view.status === 'lobby' ? LOBBY_POLL_MS : ACTIVE_POLL_MS, signal);
           if (closed) break;
           const [row] = await db
             .select({ seq: duels.lastEventSeq, status: duels.status, deadlineAt: duels.deadlineAt })
