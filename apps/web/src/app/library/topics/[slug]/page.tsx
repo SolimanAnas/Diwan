@@ -2,6 +2,7 @@ import { AppInstallPromotion } from '@/components/app-install-promotion';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 import { BreadcrumbSeparator } from '@/components/breadcrumb-separator';
 import { JsonLd } from '@/components/json-ld';
 import { ShareButton } from '@/components/share-button';
@@ -15,11 +16,7 @@ import { verseAt } from '@/lib/library';
 import { getPublishedLibrary } from '@/lib/published-library';
 import { publicMetadata, publicUrl } from '@/lib/seo';
 
-// Render on the first visit so builds never require an already populated database.
-export const revalidate = 3600;
-export function generateStaticParams() {
-  return [];
-}
+// Read the shared publication snapshot on every visit; never persist topic HTML across takedowns.
 
 type Props = PageProps<'/library/topics/[slug]'>;
 
@@ -60,6 +57,7 @@ async function getSelections(picks: Picks) {
 const link = 'font-medium underline underline-offset-4 hover:text-rubric';
 
 export default async function TopicPage({ params }: Props) {
+  await connection();
   const topic = getTopic((await params).slug);
   const selections = await getSelections(topic.picks);
   if (!selections.length) notFound();

@@ -190,7 +190,8 @@ has been evaluated).
 
 Poems, poets, verses and biographies are read from the files in `packages/db/seed`, bundled with
 the web app and held in memory (`src/lib/published-library.ts`). Library pages, search, the daily
-picks and the topic pages need no database, and open while it is paused.
+picks and the topic pages use a shared, confirmed publication snapshot and open without querying
+Postgres while that snapshot is available and unexpired.
 
 - **The database** keeps what people create: accounts, posts, saved items and duels. It holds the
   same poems too, because those rows point at them.
@@ -199,9 +200,9 @@ picks and the topic pages need no database, and open while it is paused.
 - **Search** (`src/lib/verse-search.ts`) runs on the server, in memory. Opening a page never sends
   the library to the browser. Similar words are matched by the pg_trgm rule (`src/lib/trigrams.ts`),
   and an integration test compares the two on the whole library.
-- **Still read from the database**, once a day at most and never required
-  (`src/lib/optional-read.ts`): the poems withdrawn since the release, and how often each poem was
-  shared, saved and recorded.
+- **Still read from the database**, cached for up to a day (`src/lib/optional-read.ts`): the
+  currently published poem IDs, and optional counts of shares, saves and recordings. Missing or
+  expired publication status blocks public library text, not the home navigation.
 - **Still joined in the database:** posts and the feed, saving, reports and moderation, the bot's
   verses in duels, and matching a typed or recited verse to the library.
 - Do not call `revalidatePath('/', 'layout')`. It empties the whole data cache.
@@ -228,8 +229,11 @@ files. CI cannot see the live database, so step 4 is what covers it; «حدّث 
 Unpublish it in the database (`is_published = false`), then press «حدّث المكتبة الآن» in
 `/moderation` (admins) or call `POST /api/library/refresh`. Its page, verses and search results are
 gone from the next visit; without a refresh, within a day. Then take it out of the files in the next
-release: if the stored list is lost while the database is also down, the site shows what it shipped
-with. Searches in readers' own offline archive are not affected.
+release. If the publication snapshot is lost or expires while the database is down, library text
+becomes temporarily unavailable rather than showing unconfirmed poems. An explicit refresh
+invalidates the shared snapshot immediately; a failed refresh never falls back to a process-local
+copy. The home navigation remains available. Searches in readers' own offline archive are not
+affected.
 
 ## Attribution of posts (Milestone 3)
 

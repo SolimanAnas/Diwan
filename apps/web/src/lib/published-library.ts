@@ -6,7 +6,7 @@ import {
   type LibraryPoet,
   type LibraryVerse,
 } from '@workspace/db/library';
-import { and, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, isNull, ne, sql } from 'drizzle-orm';
 import { getDb } from './db';
 import { ACTIVITY_TAG, WITHDRAWN_TAG } from './library-tags';
 import { optionalRead } from './optional-read';
@@ -16,12 +16,12 @@ import { optionalRead } from './optional-read';
  *
  * Poems, poets and verses come from the files shipped with the site (packages/db/seed), so reading
  * or searching them needs no database. The database keeps what people create, and two small things
- * library pages take from it, each read once a day at most:
+ * library pages take from it, each cached for about a day:
  *
- * - the poems withdrawn since the release, so a takedown needs no new release;
+ * - the currently published poem IDs, so a takedown needs no new release;
  * - per poem, what readers shared, saved and recorded.
  *
- * Library pages open without either while the database is paused (see optional-read.ts).
+ * A confirmed, unexpired publication snapshot is required. Engagement counts are optional.
  */
 
 /** A verse with its poem, in the order results are listed. */
@@ -95,30 +95,60 @@ export function indexLibrary(
 
 const DAY_SECONDS = 86_400;
 
-const getWithdrawn = optionalRead<string[]>({
-  name: 'library-withdrawn',
+interface PublicationSnapshot {
+  confirmedAt: number;
+  publishedIds: string[];
+}
+
+const getPublication = optionalRead<PublicationSnapshot | null>({
+  name: 'library-publication-v2',
   tag: WITHDRAWN_TAG,
-  seconds: DAY_SECONDS,
-  otherwise: [],
+  // Refresh ahead of the hard deadline so ordinary background refresh has time to complete.
+  seconds: DAY_SECONDS - 3600,
+  otherwise: null,
+  discardOnFailure: true,
   load: async () => {
     const { poems } = schema;
+    const confirmedAt = Date.now();
     const rows = await getDb()
-      .select({ slug: poems.slug })
+      .select({ id: poems.id })
       .from(poems)
-      .where(or(eq(poems.isPublished, false), eq(poems.verificationStatus, 'rejected')))
-      .orderBy(poems.slug);
-    return rows.map(({ slug }) => slug);
+      .where(and(eq(poems.isPublished, true), ne(poems.verificationStatus, 'rejected')))
+      .orderBy(poems.id);
+    return { confirmedAt, publishedIds: rows.map(({ id }) => id) };
   },
 });
 
+/** A temporary outage is not proof that the bundled poems are still published. */
+export class LibraryPublicationUnavailable extends Error {
+  constructor() {
+    super('Library publication status temporarily unavailable');
+    this.name = 'LibraryPublicationUnavailable';
+  }
+}
+
 let current: { withdrawn: string; library: PublishedLibrary } | null = null;
 
-/** What readers may see now. */
+/** What readers may see now. Only a confirmed publication snapshot can authorize text. */
 export async function getPublishedLibrary(): Promise<PublishedLibrary> {
-  const withdrawn = await getWithdrawn();
+  const snapshot = await getPublication();
+  if (
+    !snapshot ||
+    !Number.isFinite(snapshot.confirmedAt) ||
+    Date.now() - snapshot.confirmedAt >= DAY_SECONDS * 1000 ||
+    !Array.isArray(snapshot.publishedIds)
+  ) {
+    throw new LibraryPublicationUnavailable();
+  }
+  const records = getLibrary();
+  const published = new Set(snapshot.publishedIds);
+  // Deleted rows and replacement IDs are also absent, not implicitly published.
+  const withdrawn = records.poems
+    .filter((poem) => !published.has(poem.id))
+    .map((poem) => poem.slug);
   const key = withdrawn.join(' ');
   if (!current || current.withdrawn !== key) {
-    current = { withdrawn: key, library: indexLibrary(getLibrary(), new Set(withdrawn)) };
+    current = { withdrawn: key, library: indexLibrary(records, new Set(withdrawn)) };
   }
   return current.library;
 }

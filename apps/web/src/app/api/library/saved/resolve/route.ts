@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getPublishedLibrary } from '@/lib/published-library';
+import { getPublishedLibrary, LibraryPublicationUnavailable } from '@/lib/published-library';
 
 const headers = { 'Cache-Control': 'no-store' };
 
@@ -24,7 +24,13 @@ export async function POST(request: Request) {
   }
 
   const { verseIds, poetIds, poemIds } = parsed.data;
-  const library = await getPublishedLibrary();
+  const library = await getPublishedLibrary().catch((error) => {
+    if (!(error instanceof LibraryPublicationUnavailable)) throw error;
+    return null;
+  });
+  if (!library) {
+    return NextResponse.json({ error: 'library_unavailable' }, { status: 503, headers });
+  }
   const poetsById = new Map(library.poets.map((poet) => [poet.id, poet]));
 
   return NextResponse.json(

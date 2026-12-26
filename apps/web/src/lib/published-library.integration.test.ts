@@ -87,16 +87,18 @@ describe.skipIf(!baseUrl)('the published library and the database (integration)'
     expect(spies.getDb).not.toHaveBeenCalled();
   });
 
-  it('opens every page while the database is paused', async () => {
+  it('opens every page on a cold server with a confirmed shared snapshot during an outage', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    spies.getDb.mockImplementation(() => {
+    await library.getPublishedSlugs();
+    await startServer();
+    spies.getDb.mockClear().mockImplementation(() => {
       throw new Error('quota exceeded');
     });
     await visit();
-    // One attempt for each of the two reads, not one a page.
-    expect(spies.getDb).toHaveBeenCalledTimes(2);
+    // Publication is confirmed; only the optional engagement read attempts the database.
+    expect(spies.getDb).toHaveBeenCalledTimes(1);
     expect(await library.getRecordingCount(slug)).toBeNull();
-    expect(spies.entries.size).toBe(0);
+    expect(spies.entries.size).toBe(1);
     error.mockRestore();
   });
 

@@ -3,8 +3,8 @@ import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
 
 /*
- * Small facts from the database that a public page is better with but must open without: a
- * database that is paused, or slow to wake, never fails or holds up the page.
+ * Small cached facts from the database, with bounded waits during an outage. Optional
+ * counts can use a last-known value; publication checks must discard failed refreshes.
  */
 
 /** After a failed read, visits go without for this long instead of each waiting for the database. */
@@ -25,10 +25,19 @@ export interface OptionalRead<T> {
   tag?: string;
   /** The answer when the database has none and this server never had one. */
   otherwise: T;
+  /** Publication checks must not reuse an in-process value after a failed refresh. */
+  discardOnFailure?: boolean;
 }
 
-/** Read a value through the data cache. On failure, answer with the last value this server knew. */
-export function optionalRead<T>({ name, load, seconds, tag, otherwise }: OptionalRead<T>) {
+/** Read through the data cache, with a bounded wait and a configurable failure fallback. */
+export function optionalRead<T>({
+  name,
+  load,
+  seconds,
+  tag,
+  otherwise,
+  discardOnFailure = false,
+}: OptionalRead<T>) {
   const read = cacheEnabled
     ? unstable_cache(load, [name], { revalidate: seconds, tags: tag ? [tag] : [] })
     : load;
@@ -46,7 +55,8 @@ export function optionalRead<T>({ name, load, seconds, tag, otherwise }: Optiona
       ]);
     } catch (error) {
       retryAt = Date.now() + RETRY_AFTER_MS;
-      console.error(`${name} is unavailable; pages go on without it`, error);
+      if (discardOnFailure) last = otherwise;
+      console.error(`${name} is unavailable`, error);
     } finally {
       clearTimeout(timer);
     }
