@@ -7,10 +7,14 @@ const state = vi.hoisted(() => ({
   getDb: vi.fn(),
   entries: new Map<string, { value: unknown; tags: string[] }>(),
   read: vi.fn(),
+  revalidateTag: vi.fn(),
 }));
 
 vi.mock('./db', () => ({ getDb: state.getDb }));
+vi.mock('./env', () => ({ serverEnv: () => ({ CRON_SECRET: 'test-secret' }) }));
+// The data cache keeps answering with an old entry while it refreshes it; expiring a tag drops it.
 vi.mock('next/cache', () => ({
+  revalidateTag: state.revalidateTag,
   unstable_cache:
     (load: () => Promise<unknown>, keys: string[], options: { tags?: string[] } = {}) =>
     async () => {
@@ -51,6 +55,7 @@ beforeEach(() => {
   vi.stubEnv('NODE_ENV', 'production');
   state.entries.clear();
   state.read.mockReset().mockResolvedValue(rows);
+  state.revalidateTag.mockReset().mockImplementation(invalidate);
   state.getDb.mockReset().mockImplementation(() => ({
     select: () => ({
       from: () => ({
@@ -68,7 +73,7 @@ afterEach(() => {
 });
 
 describe('publication snapshot safety (no database)', () => {
-  it('fails closed on a cold cache miss, including poem, verse, search and sitemap reads', async () => {
+  it('shows no text without a confirmed list, including poem, verse, search and sitemap reads', async () => {
     unavailable();
     const { library, publication } = await coldStart();
     const unavailableError = publication.LibraryPublicationUnavailable;
@@ -118,30 +123,71 @@ describe('publication snapshot safety (no database)', () => {
     expect(state.read).not.toHaveBeenCalled();
   });
 
-  it('never falls back to an older warm index after a refresh fails', async () => {
+  it('keeps the last confirmed list on a running server when the stored one is lost', async () => {
+    state.read.mockResolvedValue(rows.filter(({ id }) => id !== poem.id));
     const { publication } = await coldStart();
-    expect((await publication.getPublishedLibrary()).poemBySlug.has(poem.slug)).toBe(true);
+    await publication.getPublishedLibrary();
     invalidate();
     unavailable();
-    await expect(publication.getPublishedLibrary()).rejects.toBeInstanceOf(
-      publication.LibraryPublicationUnavailable,
-    );
-    await expect(publication.getPublishedLibrary()).rejects.toBeInstanceOf(
-      publication.LibraryPublicationUnavailable,
-    );
+    for (let visit = 0; visit < 2; visit += 1) {
+      const index = await publication.getPublishedLibrary();
+      expect(index.poems.length).toBe(poems.length - 1);
+      expect(index.poemBySlug.has(poem.slug)).toBe(false);
+    }
+    // The second visit does not wait for the database again.
     expect(state.read).toHaveBeenCalledTimes(2);
   });
 
-  it('a cold server rejects an expired snapshot even when the cache returns stale data', async () => {
+  it('stays open through an outage of several days, with withdrawn poems still hidden', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
+    state.read.mockResolvedValue(rows.filter(({ id }) => id !== poem.id));
     let { publication } = await coldStart();
     await publication.getPublishedLibrary();
-    vi.setSystemTime(Date.now() + day);
+    vi.setSystemTime(Date.now() + 8 * day);
     unavailable();
     ({ publication } = await coldStart());
-    await expect(publication.getPublishedLibrary()).rejects.toBeInstanceOf(
-      publication.LibraryPublicationUnavailable,
-    );
+    const index = await publication.getPublishedLibrary();
+    expect(index.poems.length).toBe(poems.length - 1);
+    expect(index.poemBySlug.has(poem.slug)).toBe(false);
+    expect(index.verseById.has(verse.id)).toBe(false);
+  });
+
+  it('confirms an old list again before using it, so a quiet day neither fails nor shows a withdrawn poem', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    let { publication } = await coldStart();
+    expect((await publication.getPublishedLibrary()).poemBySlug.has(poem.slug)).toBe(true);
+    vi.setSystemTime(Date.now() + day);
+    state.read.mockClear().mockResolvedValue(rows.filter(({ id }) => id !== poem.id));
+    ({ publication } = await coldStart());
+    const first = await publication.getPublishedLibrary();
+    expect(first.poems.length).toBe(poems.length - 1);
+    expect(first.poemBySlug.has(poem.slug)).toBe(false);
+    await publication.getPublishedLibrary();
+    expect(state.read).toHaveBeenCalledTimes(1);
+  });
+
+  it('refreshes only when the database answers, so a refresh in an outage cannot close the library', async () => {
+    const { publication } = await coldStart();
+    await publication.getPublishedLibrary();
+    const { POST } = await import('../app/api/library/refresh/route');
+    const refresh = () =>
+      POST(
+        new Request('https://example.test/api/library/refresh', {
+          method: 'POST',
+          headers: { authorization: 'Bearer test-secret' },
+        }),
+      );
+    unavailable();
+    const refused = await refresh();
+    expect(refused.status).toBe(503);
+    expect(await refused.json()).toEqual({ error: 'database_unavailable' });
+    expect(state.revalidateTag).not.toHaveBeenCalled();
+    expect((await publication.getPublishedLibrary()).poemBySlug.has(poem.slug)).toBe(true);
+
+    state.read.mockResolvedValue(rows.filter(({ id }) => id !== poem.id));
+    expect((await refresh()).status).toBe(200);
+    expect(state.revalidateTag).toHaveBeenCalledWith(WITHDRAWN_TAG, { expire: 0 });
+    expect((await publication.getPublishedLibrary()).poemBySlug.has(poem.slug)).toBe(false);
   });
 
   it('trusts a successful empty snapshot, not an error, and recovers after the retry interval', async () => {

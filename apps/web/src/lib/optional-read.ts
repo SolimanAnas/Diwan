@@ -3,8 +3,8 @@ import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
 
 /*
- * Small cached facts from the database, with bounded waits during an outage. Optional
- * counts can use a last-known value; publication checks must discard failed refreshes.
+ * Small facts from the database that library pages use, with bounded waits: a database that is
+ * paused, or slow to wake, never holds up a page. A failed read answers with the last value known.
  */
 
 /** After a failed read, visits go without for this long instead of each waiting for the database. */
@@ -19,46 +19,44 @@ export interface OptionalRead<T> {
   /** Names the stored value. Change it when the value's shape changes: entries outlive releases. */
   name: string;
   load: () => Promise<T>;
-  /** How long the stored value is served before it is read again. */
-  seconds: number;
+  /** How long the stored value is served before it is read again. Left out: never stored. */
+  seconds?: number;
   /** Expiring this tag reads the value again on the next visit. */
   tag?: string;
   /** The answer when the database has none and this server never had one. */
   otherwise: T;
-  /** Publication checks must not reuse an in-process value after a failed refresh. */
-  discardOnFailure?: boolean;
 }
 
-/** Read through the data cache, with a bounded wait and a configurable failure fallback. */
-export function optionalRead<T>({
-  name,
-  load,
-  seconds,
-  tag,
-  otherwise,
-  discardOnFailure = false,
-}: OptionalRead<T>) {
-  const read = cacheEnabled
-    ? unstable_cache(load, [name], { revalidate: seconds, tags: tag ? [tag] : [] })
-    : load;
+/** Run a read, but give up when the database takes too long to answer. */
+export async function readInTime<T>(read: () => Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      read(),
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error('timed out')), READ_TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Read a value through the data cache. On failure, answer with the last value this server knew. */
+export function optionalRead<T>({ name, load, seconds, tag, otherwise }: OptionalRead<T>) {
+  const read =
+    cacheEnabled && seconds !== undefined
+      ? unstable_cache(load, [name], { revalidate: seconds, tags: tag ? [tag] : [] })
+      : load;
   let last = otherwise;
   let retryAt = 0;
   return cache(async (): Promise<T> => {
     if (Date.now() < retryAt) return last;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      last = await Promise.race([
-        read(),
-        new Promise<never>((_resolve, reject) => {
-          timer = setTimeout(() => reject(new Error('timed out')), READ_TIMEOUT_MS);
-        }),
-      ]);
+      last = await readInTime(read);
     } catch (error) {
       retryAt = Date.now() + RETRY_AFTER_MS;
-      if (discardOnFailure) last = otherwise;
       console.error(`${name} is unavailable`, error);
-    } finally {
-      clearTimeout(timer);
     }
     return last;
   });

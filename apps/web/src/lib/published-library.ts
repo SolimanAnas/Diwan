@@ -9,7 +9,7 @@ import {
 import { and, eq, isNull, ne, sql } from 'drizzle-orm';
 import { getDb } from './db';
 import { ACTIVITY_TAG, WITHDRAWN_TAG } from './library-tags';
-import { optionalRead } from './optional-read';
+import { optionalRead, readInTime } from './optional-read';
 
 /*
  * The published library, held in memory.
@@ -21,7 +21,8 @@ import { optionalRead } from './optional-read';
  * - the currently published poem IDs, so a takedown needs no new release;
  * - per poem, what readers shared, saved and recorded.
  *
- * A confirmed, unexpired publication snapshot is required. Engagement counts are optional.
+ * While the database cannot answer, the last list it confirmed stands, however old. Without any
+ * confirmed list no text is shown. Engagement counts are optional.
  */
 
 /** A verse with its poem, in the order results are listed. */
@@ -100,26 +101,66 @@ interface PublicationSnapshot {
   publishedIds: string[];
 }
 
+async function readPublication(): Promise<PublicationSnapshot> {
+  const { poems } = schema;
+  const confirmedAt = Date.now();
+  const rows = await getDb()
+    .select({ id: poems.id })
+    .from(poems)
+    .where(and(eq(poems.isPublished, true), ne(poems.verificationStatus, 'rejected')))
+    .orderBy(poems.id);
+  return { confirmedAt, publishedIds: rows.map(({ id }) => id) };
+}
+
+/** The list every server shares. The data cache may answer with an old one while it refreshes. */
 const getPublication = optionalRead<PublicationSnapshot | null>({
   name: 'library-publication-v2',
   tag: WITHDRAWN_TAG,
-  // Refresh ahead of the hard deadline so ordinary background refresh has time to complete.
+  // Refresh ahead of the day's end, so an ordinary background refresh has time to complete.
   seconds: DAY_SECONDS - 3600,
   otherwise: null,
-  discardOnFailure: true,
-  load: async () => {
-    const { poems } = schema;
-    const confirmedAt = Date.now();
-    const rows = await getDb()
-      .select({ id: poems.id })
-      .from(poems)
-      .where(and(eq(poems.isPublished, true), ne(poems.verificationStatus, 'rejected')))
-      .orderBy(poems.id);
-    return { confirmedAt, publishedIds: rows.map(({ id }) => id) };
-  },
+  load: readPublication,
 });
 
-/** A temporary outage is not proof that the bundled poems are still published. */
+/** The list as the database holds it now. */
+const getPublicationNow = optionalRead<PublicationSnapshot | null>({
+  name: 'library-publication-now',
+  otherwise: null,
+  load: readPublication,
+});
+
+/** The last list read by getPublicationNow. */
+let confirmedNow: PublicationSnapshot | null = null;
+
+const isOutdated = (snapshot: PublicationSnapshot | null) =>
+  !snapshot || Date.now() - snapshot.confirmedAt >= DAY_SECONDS * 1000;
+
+/**
+ * The poems the database last confirmed as published. A list over a day old is confirmed again
+ * before it is used; while the database cannot answer, the last confirmed one stands.
+ */
+async function lastConfirmedPublication(): Promise<PublicationSnapshot | null> {
+  const shared = await getPublication();
+  if (!shared || !isOutdated(shared)) return shared;
+  if (isOutdated(confirmedNow)) confirmedNow = await getPublicationNow();
+  return confirmedNow && confirmedNow.confirmedAt > shared.confirmedAt ? confirmedNow : shared;
+}
+
+/**
+ * Whether the database can say what is published. Ask before expiring the shared list: without an
+ * answer there would be no list left to go by.
+ */
+export async function canConfirmPublication(): Promise<boolean> {
+  try {
+    await readInTime(readPublication);
+    return true;
+  } catch (error) {
+    console.error('library publication could not be confirmed', error);
+    return false;
+  }
+}
+
+/** No confirmed list is at hand, and an outage is not proof that the bundled poems are published. */
 export class LibraryPublicationUnavailable extends Error {
   constructor() {
     super('Library publication status temporarily unavailable');
@@ -129,17 +170,10 @@ export class LibraryPublicationUnavailable extends Error {
 
 let current: { withdrawn: string; library: PublishedLibrary } | null = null;
 
-/** What readers may see now. Only a confirmed publication snapshot can authorize text. */
+/** What readers may see now. Only a list the database confirmed can authorize text. */
 export async function getPublishedLibrary(): Promise<PublishedLibrary> {
-  const snapshot = await getPublication();
-  if (
-    !snapshot ||
-    !Number.isFinite(snapshot.confirmedAt) ||
-    Date.now() - snapshot.confirmedAt >= DAY_SECONDS * 1000 ||
-    !Array.isArray(snapshot.publishedIds)
-  ) {
-    throw new LibraryPublicationUnavailable();
-  }
+  const snapshot = await lastConfirmedPublication();
+  if (!snapshot) throw new LibraryPublicationUnavailable();
   const records = getLibrary();
   const published = new Set(snapshot.publishedIds);
   // Deleted rows and replacement IDs are also absent, not implicitly published.

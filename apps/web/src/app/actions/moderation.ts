@@ -606,8 +606,16 @@ export async function refreshLibrary(): Promise<ModerationState> {
   if (!viewer?.profile || viewer.user.role !== 'admin') {
     return { status: 'error', message: 'هذا الإجراء متاح للإدارة فقط.' };
   }
+  let comparison;
+  try {
+    comparison = await compareLibrary(getDb(), getLibrary());
+  } catch (error) {
+    // The stored list of published poems stays: without the database there is no new one.
+    console.error('refreshLibrary failed', error);
+    return { status: 'error', message: 'تعذّر الوصول إلى قاعدة البيانات، فبقيت المكتبة كما هي.' };
+  }
   updateTag(WITHDRAWN_TAG);
-  const { differences, withdrawn } = await compareLibrary(getDb(), getLibrary());
+  const { differences, withdrawn } = comparison;
   const hidden = withdrawn.length > 0 ? ` القصائد المحجوبة: ${withdrawn.join('، ')}.` : '';
   if (differences.length > 0) {
     const shown = differences.slice(0, 5).join('؛ ');
