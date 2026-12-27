@@ -12,6 +12,14 @@ import { ReportButton } from '@/components/report-button';
 import { JsonLd } from '@/components/json-ld';
 import { publicMetadata, publicUrl } from '@/lib/seo';
 
+// Rendered on the first visit, then served from the page cache, so repeat visits run no function.
+// Nothing below may read cookies or headers. Refreshing the library expires the page at once; see
+// «Saved poem pages» in docs/architecture.md.
+export const revalidate = 86400;
+export function generateStaticParams() {
+  return [];
+}
+
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
