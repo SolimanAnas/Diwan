@@ -271,6 +271,12 @@ there afterwards, so repeat visits, mostly crawlers, run no function.
   a day, and each would use about 8 cache write units. The free plan includes 200,000 a month, and
   every deployment starts with an empty page cache.
 
+### Links in long lists
+
+A `<Link>` loads its page ahead as soon as it scrolls into view. For a page rendered on every visit
+that means a function call per link, so a reader scrolling a long poem ran one for each verse. Give
+links in long lists to verses, poets, poems or library filters `prefetch={false}`.
+
 ## Development notes
 
 - **`turbopackFileSystemCacheForDev` is off** as a precaution against an

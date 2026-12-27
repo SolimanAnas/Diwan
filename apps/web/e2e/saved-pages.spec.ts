@@ -64,4 +64,30 @@ test.describe('saved poem pages (production build)', () => {
     }
     expect(await (await request.get(PATH)).text()).toContain(verse);
   });
+
+  test('reading a long poem does not load its verse pages', async ({ page }) => {
+    const verseRequests: string[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname.startsWith('/verses/')) verseRequests.push(request.url());
+    });
+    await page.goto('/poems/busiri-burda');
+    const verses = page.getByRole('list', { name: 'الأبيات' }).locator('.verse');
+    const total = await verses.count();
+    expect(total).toBeGreaterThan(100);
+
+    // The next poem's link sits below the verses and is still loaded ahead, which shows that
+    // loading ahead was at work while the verses scrolled past.
+    const nextPoem = page.waitForRequest(
+      (request) =>
+        /^\/poems\/(?!busiri-burda$)/u.test(new URL(request.url()).pathname) &&
+        request.url().includes('_rsc='),
+    );
+    for (let index = 0; index < total; index += 6) {
+      await verses.nth(index).scrollIntoViewIfNeeded();
+      await page.waitForTimeout(50);
+    }
+    await page.getByRole('link', { name: 'القصيدة التالية' }).scrollIntoViewIfNeeded();
+    await nextPoem;
+    expect(verseRequests).toEqual([]);
+  });
 });

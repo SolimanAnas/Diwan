@@ -170,6 +170,7 @@ export function MyLibraryClient({ hasPosts, initialTab }: { hasPosts: boolean; i
                   <Verse sadr={verse.sadr} ajuz={verse.ajuz} className="verse-compact" />
                   <div className="flex items-center justify-between gap-2 text-sm">
                     <Link
+                      prefetch={false}
                       href={`/poems/${encodeURIComponent(verse.poemSlug)}`}
                       className="min-w-0 underline underline-offset-4"
                     >
@@ -232,7 +233,11 @@ export function MyLibraryClient({ hasPosts, initialTab }: { hasPosts: boolean; i
               <ul className="mt-3 divide-y divide-line border-y border-line">
                 {visiblePoets.map((poet) => (
                   <li key={poet.id} className="flex items-center justify-between gap-3 py-3">
-                    <Link href={`/poets/${poet.slug}`} className="min-w-0 flex-1 hover:text-rubric">
+                    <Link
+                      prefetch={false}
+                      href={`/poets/${poet.slug}`}
+                      className="min-w-0 flex-1 hover:text-rubric"
+                    >
                       <span className="font-verse text-xl font-bold">{poet.nameAr}</span>
                       {poet.eraName ? (
                         <span className="ms-2 text-xs text-ink-soft">{poet.eraName}</span>
@@ -262,7 +267,11 @@ export function MyLibraryClient({ hasPosts, initialTab }: { hasPosts: boolean; i
               <ul className="mt-3 divide-y divide-line border-y border-line">
                 {visiblePoems.map((poem) => (
                   <li key={poem.id} className="flex items-center justify-between gap-3 py-3">
-                    <Link href={`/poems/${poem.slug}`} className="min-w-0 flex-1 hover:text-rubric">
+                    <Link
+                      prefetch={false}
+                      href={`/poems/${poem.slug}`}
+                      className="min-w-0 flex-1 hover:text-rubric"
+                    >
                       <span className="font-verse text-xl font-bold">
                         {poemDisplayTitle(poem.titleAr)}
                       </span>
@@ -294,7 +303,11 @@ export function MyLibraryClient({ hasPosts, initialTab }: { hasPosts: boolean; i
               <div className="mt-3 divide-y divide-line border-y border-line">
                 {visibleVerses.map((verse) => (
                   <div key={verse.id} className="py-5">
-                    <Link href={`/verses/${verse.id}`} className="block rounded-lg">
+                    <Link
+                      prefetch={false}
+                      href={`/verses/${verse.id}`}
+                      className="block rounded-lg"
+                    >
                       <Verse
                         verseId={verse.id}
                         sadr={verse.sadr}

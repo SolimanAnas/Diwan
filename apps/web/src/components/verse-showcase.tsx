@@ -69,6 +69,7 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
           style={{ '--chars': Math.max(longest, 12) } as CSSProperties}
         >
           <Link
+            prefetch={false}
             href={`/verses/${verse.id}`}
             className="block rounded-lg transition-opacity duration-150 hover:opacity-90"
             aria-label="افتح صفحة البيت"
@@ -88,7 +89,11 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
           <div className="verse-card-poet">
             <p className="font-verse font-bold">
               {poet ? (
-                <Link href={`/poets/${poet.slug}`} className="hover:underline underline-offset-4">
+                <Link
+                  prefetch={false}
+                  href={`/poets/${poet.slug}`}
+                  className="hover:underline underline-offset-4"
+                >
                   {poet.nameAr}
                 </Link>
               ) : (
@@ -99,7 +104,11 @@ export function VerseShowcase({ initialVerse }: { initialVerse: FeaturedVerse })
           {poem.titleAr ? (
             <p className="verse-card-poem">
               من{' '}
-              <Link href={`/poems/${poem.slug}`} className="hover:underline underline-offset-4">
+              <Link
+                prefetch={false}
+                href={`/poems/${poem.slug}`}
+                className="hover:underline underline-offset-4"
+              >
                 «{poem.titleAr}»
               </Link>
             </p>
