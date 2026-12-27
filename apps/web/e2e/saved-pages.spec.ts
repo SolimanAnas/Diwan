@@ -32,6 +32,8 @@ test.describe('saved poem pages (production build)', () => {
     const repeat = await page.request.get(PATH);
     expect(repeat.status()).toBe(200);
     expect(repeat.headers()['x-nextjs-cache']).toBe('HIT');
+    // Browsers must ask again, so nobody keeps reading a withdrawn poem from their own cache.
+    expect(repeat.headers()['cache-control']).toBe('public, max-age=0, must-revalidate');
     const html = await repeat.text();
     expect(html).not.toContain(handle);
     expect(html).toContain('بلّغ عن خطأ (يتطلب الدخول)');

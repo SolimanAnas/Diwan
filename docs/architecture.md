@@ -263,6 +263,8 @@ there afterwards, so repeat visits, mostly crawlers, run no function.
   the build passes. What depends on the reader (saving, reporting) is decided in the browser.
 - **Refreshing.** The page carries the cache tags of what it read, so refreshing the library expires
   it at once. Without a refresh it is rendered again when visited after a day.
+- **Browsers always ask again.** `next.config.ts` sets `Cache-Control` for these pages: by default a
+  browser may show its own old copy first.
 - **A failed read is never saved.** The visit answers with an error and the next one tries again. A
   page already saved keeps being served while the database is down.
 - **Verse pages are not saved.** There are over 15,000, crawlers rarely ask for the same one twice in

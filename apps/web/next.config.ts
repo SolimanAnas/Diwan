@@ -63,6 +63,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
+      // Saved poem pages live in the server's page cache only. The default header also lets a
+      // browser show its own old copy first, which would hide a withdrawal or a new recording.
+      {
+        source: '/poems/:slug',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }],
+      },
       // Android's Digital Asset Links check (Play Store app): plain JSON, never cached stale.
       {
         source: '/.well-known/assetlinks.json',
