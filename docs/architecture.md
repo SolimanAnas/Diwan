@@ -253,6 +253,35 @@ hemistich.
 - Original poetry is refused if any line matches the corpus at the verified
   threshold.
 
+## Saved poem pages
+
+The page of a poem shipped with the site is kept in the page cache on its first visit and served from
+there afterwards, so repeat visits, mostly crawlers, run no function.
+
+- **Only known poems are saved.** `next.config.ts` reads the slugs from `packages/db/seed/corpus` and
+  serves those addresses from `/poems/saved/[slug]`, which readers never see. Any other slug gets
+  `/poems/[slug]`, rendered on each visit: a made-up address, a poem of a reader's own archive, or a
+  poem published after the release (saved from the next one). Saving every slug would let made-up
+  addresses use up the free plan's cache writes.
+- **One page for everyone.** Nothing on it may depend on who is reading: a call to `getViewer()`,
+  `cookies()` or `headers()` anywhere below the page makes it fail with a 500 in production, though
+  the build passes. What depends on the reader (saving, reporting) is decided in the browser.
+- **Refreshing.** The page carries the cache tags of what it read, so refreshing the library expires
+  it at once. Without a refresh it is rendered again when visited after a day.
+- **Browsers always ask again.** `next.config.ts` sets `Cache-Control` for these pages: by default a
+  browser may show its own old copy first.
+- **A failed read is never saved.** The visit answers with an error and the next one tries again. A
+  page already saved keeps being served while the database is down.
+- **Verse pages are not saved.** There are over 15,000, crawlers rarely ask for the same one twice in
+  a day, and each would use about 8 cache write units. The free plan includes 200,000 a month, and
+  every deployment starts with an empty page cache.
+
+### Links in long lists
+
+A `<Link>` loads its page ahead as soon as it scrolls into view. For a page rendered on every visit
+that means a function call per link, so a reader scrolling a long poem ran one for each verse. Give
+links in long lists to verses, poets, poems or library filters `prefetch={false}`.
+
 ## Development notes
 
 - **`turbopackFileSystemCacheForDev` is off** as a precaution against an
