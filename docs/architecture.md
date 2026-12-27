@@ -255,9 +255,14 @@ hemistich.
 
 ## Saved poem pages
 
-A finished poem page (`/poems/[slug]`) is kept in the page cache on its first visit and served from
+The page of a poem shipped with the site is kept in the page cache on its first visit and served from
 there afterwards, so repeat visits, mostly crawlers, run no function.
 
+- **Only known poems are saved.** `next.config.ts` reads the slugs from `packages/db/seed/corpus` and
+  serves those addresses from `/poems/saved/[slug]`, which readers never see. Any other slug gets
+  `/poems/[slug]`, rendered on each visit: a made-up address, a poem of a reader's own archive, or a
+  poem published after the release (saved from the next one). Saving every slug would let made-up
+  addresses use up the free plan's cache writes.
 - **One page for everyone.** Nothing on it may depend on who is reading: a call to `getViewer()`,
   `cookies()` or `headers()` anywhere below the page makes it fail with a 500 in production, though
   the build passes. What depends on the reader (saving, reporting) is decided in the browser.

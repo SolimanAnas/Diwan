@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 
@@ -27,6 +28,20 @@ const securityHeaders = [
   },
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
 ];
+
+/** Slugs of the poems shipped with the site (packages/db/seed/corpus). */
+function shippedPoemSlugs(): string[] {
+  const dir = fileURLToPath(new URL('../../packages/db/seed/corpus', import.meta.url));
+  const slugs = new Set<string>();
+  for (const file of readdirSync(dir).filter((name) => name.endsWith('.json'))) {
+    const { poems } = JSON.parse(readFileSync(`${dir}/${file}`, 'utf8')) as {
+      poems: { key: string; slug?: string }[];
+    };
+    // As in the import (packages/db/src/corpus-import.ts), the slug defaults to the key.
+    for (const { key, slug } of poems) slugs.add(slug ?? key);
+  }
+  return [...slugs].sort();
+}
 
 const nextConfig: NextConfig = {
   // A separate build directory lets the end-to-end server run beside `pnpm dev`
@@ -60,6 +75,22 @@ const nextConfig: NextConfig = {
     '@workspace/recognition',
   ],
   turbopack: { root: repoRoot },
+  // Only the poems shipped with the site are saved in the page cache. Saving any slug would let
+  // made-up addresses, and every poem of a reader's own archive, use up the cache's write limit.
+  // One rule per poem with a fixed target: rules ignore case, and a pattern would save each casing.
+  async rewrites() {
+    return {
+      beforeFiles: shippedPoemSlugs().map((slug) => ({
+        source: `/poems/${slug}`,
+        destination: `/poems/saved/${slug}`,
+      })),
+      afterFiles: [],
+      fallback: [],
+    };
+  },
+  async redirects() {
+    return [{ source: '/poems/saved/:slug', destination: '/poems/:slug', permanent: false }];
+  },
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },

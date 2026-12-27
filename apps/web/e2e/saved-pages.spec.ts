@@ -65,29 +65,46 @@ test.describe('saved poem pages (production build)', () => {
     expect(await (await request.get(PATH)).text()).toContain(verse);
   });
 
+  test('an address that is not a known poem is not saved', async ({ page }) => {
+    for (const slug of ['made-up-one', 'made-up-two']) {
+      for (const visit of [1, 2]) {
+        const response = await page.request.get(`/poems/${slug}`);
+        expect(response.status(), `${slug}, visit ${visit}`).toBe(200);
+        expect(response.headers()['x-nextjs-cache']).toBeUndefined();
+      }
+    }
+    // Asking for the internal address leads back to the public one.
+    const internal = await page.request.get('/poems/saved/made-up-three', { maxRedirects: 0 });
+    expect(internal.status()).toBe(307);
+    expect(internal.headers()['location']).toMatch(/\/poems\/made-up-three$/u);
+
+    // The reader's own archive is still asked for the poem (there is none here).
+    await page.goto('/poems/made-up-one');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('غير متاح');
+  });
+});
+
+test.describe('links in a long poem (production build)', () => {
+  // Links load ahead only in the production build. The service worker would hide the requests.
+  test.skip(!process.env.CI, 'links do not load ahead in development');
+  test.use({ serviceWorkers: 'block' });
+
   test('reading a long poem does not load its verse pages', async ({ page }) => {
-    const verseRequests: string[] = [];
+    const loadedAhead = new Set<string>();
     page.on('request', (request) => {
-      if (new URL(request.url()).pathname.startsWith('/verses/')) verseRequests.push(request.url());
+      const url = new URL(request.url());
+      if (url.searchParams.has('_rsc')) loadedAhead.add(url.pathname);
     });
     await page.goto('/poems/busiri-burda');
     const verses = page.getByRole('list', { name: 'الأبيات' }).locator('.verse');
     const total = await verses.count();
     expect(total).toBeGreaterThan(100);
-
-    // The next poem's link sits below the verses and is still loaded ahead, which shows that
-    // loading ahead was at work while the verses scrolled past.
-    const nextPoem = page.waitForRequest(
-      (request) =>
-        /^\/poems\/(?!busiri-burda$)/u.test(new URL(request.url()).pathname) &&
-        request.url().includes('_rsc='),
-    );
     for (let index = 0; index < total; index += 6) {
       await verses.nth(index).scrollIntoViewIfNeeded();
       await page.waitForTimeout(50);
     }
-    await page.getByRole('link', { name: 'القصيدة التالية' }).scrollIntoViewIfNeeded();
-    await nextPoem;
-    expect(verseRequests).toEqual([]);
+    // Other links on the page did load ahead, so the verse links had their chance.
+    await expect.poll(() => [...loadedAhead]).toContain('/poets/al-busiri');
+    expect([...loadedAhead].filter((path) => path.startsWith('/verses/'))).toEqual([]);
   });
 });
