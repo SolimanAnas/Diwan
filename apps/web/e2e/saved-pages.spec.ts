@@ -15,7 +15,6 @@ test.describe('publication-checked poem pages (production build)', () => {
     expect(repeat.headers()['cache-control']).toContain('no-store');
     const html = await repeat.text();
     expect(html).toContain('بلّغ عن خطأ (يتطلب الدخول)');
-
   });
 
   // Withdrawal and recovery are covered by the mocked publication-snapshot regression suite.
