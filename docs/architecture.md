@@ -191,7 +191,7 @@ has been evaluated).
 Poems, poets, verses and biographies are read from the files in `packages/db/seed`, bundled with
 the web app and held in memory (`src/lib/published-library.ts`). Library pages, search, the daily
 picks and the topic pages show the poems on the last list of published poems that the database
-confirmed, and stay open while it is paused.
+confirmed and still holds a valid, unexpired shared publication snapshot.
 
 - **The database** keeps what people create: accounts, posts, saved items and duels. It holds the
   same poems too, because those rows point at them.
@@ -202,7 +202,8 @@ confirmed, and stay open while it is paused.
   and an integration test compares the two on the whole library.
 - **Still read from the database**, cached for up to a day (`src/lib/optional-read.ts`): the
   currently published poem IDs, and optional counts of shares, saves and recordings. A list over a
-  day old is confirmed again before use; while the database cannot answer, the last one stands.
+  day old is confirmed again before use. Only a shared snapshot younger than 24 hours or a
+  fresh successful read can authorize publication.
 - **Still joined in the database:** posts and the feed, saving, reports and moderation, the bot's
   verses in duels, and matching a typed or recited verse to the library.
 - Do not call `revalidatePath('/', 'layout')`. It empties the whole data cache.
@@ -233,12 +234,11 @@ release. Searches in readers' own offline archive are not affected.
 
 While the database is down:
 
-- The last confirmed list stands, so poems hidden on it stay hidden. A poem unpublished just before
-  the outage, and not refreshed, can still show until the database is back.
-- A refresh changes nothing and says so (503 from the API), because it could not get a new list.
-- Without any confirmed list the library shows no poem text, and only the home navigation works.
-  That is a server with nothing in memory when the stored list is missing: a first deployment, a
-  release that stores the list under a new key, or a cache the host emptied.
+- An unexpired shared list can still authorize text. It never authorizes text beyond 24 hours.
+- A failed manual refresh reports 503 without claiming publication state has changed.
+- If the shared list is missing or invalidated and the database cannot confirm it, or it is expired
+  and a fresh read fails, the library shows no bundled poem text. A warm instance must not reuse
+  its old publication index. Home navigation and the reader's own offline archive remain available.
 
 ## Attribution of posts (Milestone 3)
 
@@ -273,6 +273,22 @@ hemistich.
 - A confirmed suggestion is labelled «مرجّح», never «موثّق».
 - Original poetry is refused if any line matches the corpus at the verified
   threshold.
+
+## Publication-checked poem pages
+
+With the bundled library, poems are rendered from in-memory text and a shared publication-ID cache.
+The earlier full-HTML cache is deliberately disabled: stale-while-revalidate can keep serving an
+old page when refreshing it fails, bypassing the publication snapshot's hard expiry. Known and
+unknown slugs use the same dynamic route, with no-store response headers; the legacy internal URL
+redirects to the public address. Reader-specific actions remain client-side. This trades some Vercel
+rendering work for the hard publication guarantee without restoring per-poem database text reads.
+The existing long-list prefetch reductions remain in place.
+
+### Links in long lists
+
+A `<Link>` loads its page ahead as soon as it scrolls into view. For a page rendered on every visit
+that means a function call per link, so a reader scrolling a long poem ran one for each verse. Give
+links in long lists to verses, poets, poems or library filters `prefetch={false}`.
 
 ## Development notes
 

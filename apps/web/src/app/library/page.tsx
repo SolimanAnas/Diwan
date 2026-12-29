@@ -181,6 +181,7 @@ function ResultItem({ hit, q }: { hit: VerseHit; q: string }) {
   return (
     <li className="relative py-6">
       <Link
+        prefetch={false}
         href={`/verses/${hit.id}`}
         className="block rounded-lg after:absolute after:inset-0 after:content-[''] focus-visible:outline-offset-8"
         aria-label={`افتح البيت: ${hit.sadr}`}
@@ -205,7 +206,11 @@ function ResultItem({ hit, q }: { hit: VerseHit; q: string }) {
           <span className="sr-only">{hit.verified ? 'موثّق' : 'موثّق في ديوان'}</span>
         </span>
         {hit.poetSlug ? (
-          <Link href={`/poets/${hit.poetSlug}`} className="font-medium text-ink hover:underline">
+          <Link
+            prefetch={false}
+            href={`/poets/${hit.poetSlug}`}
+            className="font-medium text-ink hover:underline"
+          >
             {hit.poetName}
           </Link>
         ) : (
@@ -214,7 +219,11 @@ function ResultItem({ hit, q }: { hit: VerseHit; q: string }) {
         {hit.poemTitle ? (
           <>
             <span aria-hidden="true">،</span>
-            <Link href={`/poems/${hit.poemSlug}`} className="hover:text-ink hover:underline">
+            <Link
+              prefetch={false}
+              href={`/poems/${hit.poemSlug}`}
+              className="hover:text-ink hover:underline"
+            >
               «{hit.poemTitle}»
             </Link>
           </>
@@ -229,6 +238,7 @@ function PoetLine({ poet }: { poet: PoetSummary }) {
   return (
     <li className="flex items-center justify-between gap-2 py-1">
       <Link
+        prefetch={false}
         href={`/poets/${poet.slug}`}
         className="block min-h-11 min-w-0 flex-1 rounded-lg px-2 py-1.5 wrap-break-word transition-colors duration-150 hover:bg-surface hover:text-ink"
       >

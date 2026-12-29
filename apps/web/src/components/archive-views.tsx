@@ -192,6 +192,7 @@ export function ArchiveResults({ query }: { query: LibraryQuery }) {
             return (
               <li key={`${hit.poemSlug}-${hit.position}`} className="relative py-6">
                 <Link
+                  prefetch={false}
                   href={`/poems/${hit.poemSlug}#v${hit.position}`}
                   className="block rounded-lg after:absolute after:inset-0 after:content-[''] focus-visible:outline-offset-8"
                   aria-label={`افتح القصيدة: ${hit.sadr}`}
@@ -213,6 +214,7 @@ export function ArchiveResults({ query }: { query: LibraryQuery }) {
                   </span>
                   {hit.poetSlug ? (
                     <Link
+                      prefetch={false}
                       href={`/poets/${hit.poetSlug}`}
                       className="font-medium text-ink hover:underline"
                     >
@@ -223,6 +225,7 @@ export function ArchiveResults({ query }: { query: LibraryQuery }) {
                   )}
                   {hit.poemTitle ? (
                     <Link
+                      prefetch={false}
                       href={`/poems/${hit.poemSlug}`}
                       className="hover:text-ink hover:underline"
                     >
@@ -401,6 +404,7 @@ function PoemRows({
         {poems.map((poem) => (
           <li key={poem.slug}>
             <Link
+              prefetch={false}
               href={`/poems/${poem.slug}`}
               className="block min-h-11 rounded-lg px-2 py-3 hover:bg-surface"
             >

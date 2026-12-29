@@ -21,8 +21,8 @@ import { optionalRead, readInTime } from './optional-read';
  * - the currently published poem IDs, so a takedown needs no new release;
  * - per poem, what readers shared, saved and recorded.
  *
- * While the database cannot answer, the last list it confirmed stands, however old. Without any
- * confirmed list no text is shown. Engagement counts are optional.
+ * A shared publication list authorizes text for at most 24 hours. Missing, invalidated or expired
+ * lists never authorize text during an outage. Engagement counts are optional.
  */
 
 /** A verse with its poem, in the order results are listed. */
@@ -114,11 +114,12 @@ async function readPublication(): Promise<PublicationSnapshot> {
 
 /** The list every server shares. The data cache may answer with an old one while it refreshes. */
 const getPublication = optionalRead<PublicationSnapshot | null>({
-  name: 'library-publication-v2',
+  name: 'library-publication-v3',
   tag: WITHDRAWN_TAG,
   // Refresh ahead of the day's end, so an ordinary background refresh has time to complete.
   seconds: DAY_SECONDS - 3600,
   otherwise: null,
+  retainOnError: false,
   load: readPublication,
 });
 
@@ -126,24 +127,27 @@ const getPublication = optionalRead<PublicationSnapshot | null>({
 const getPublicationNow = optionalRead<PublicationSnapshot | null>({
   name: 'library-publication-now',
   otherwise: null,
+  retainOnError: false,
   load: readPublication,
 });
 
-/** The last list read by getPublicationNow. */
-let confirmedNow: PublicationSnapshot | null = null;
+/** Never let a stale-while-revalidate cache entry authorize an expired publication list. */
+function isFresh(snapshot: PublicationSnapshot | null): snapshot is PublicationSnapshot {
+  if (!snapshot) return false;
+  const age = Date.now() - snapshot.confirmedAt;
+  return age >= 0 && age < DAY_SECONDS * 1000;
+}
 
-const isOutdated = (snapshot: PublicationSnapshot | null) =>
-  !snapshot || Date.now() - snapshot.confirmedAt >= DAY_SECONDS * 1000;
-
-/**
- * The poems the database last confirmed as published. A list over a day old is confirmed again
- * before it is used; while the database cannot answer, the last confirmed one stands.
- */
 async function lastConfirmedPublication(): Promise<PublicationSnapshot | null> {
   const shared = await getPublication();
-  if (!shared || !isOutdated(shared)) return shared;
-  if (isOutdated(confirmedNow)) confirmedNow = await getPublicationNow();
-  return confirmedNow && confirmedNow.confirmedAt > shared.confirmedAt ? confirmedNow : shared;
+  // A cache miss or failed refresh may be an explicit invalidation. Never reuse an older
+  // process-local list or the derived index in that case.
+  if (!shared) return null;
+  if (isFresh(shared)) return shared;
+  // Next may return a stale shared entry while refreshing it. Verify directly, rather than
+  // trusting it. The failure cooldown bounds repeated reads while the database is unavailable.
+  const fresh = await getPublicationNow();
+  return isFresh(fresh) ? fresh : null;
 }
 
 /**

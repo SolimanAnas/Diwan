@@ -60,9 +60,17 @@ const nextConfig: NextConfig = {
     '@workspace/recognition',
   ],
   turbopack: { root: repoRoot },
+  async redirects() {
+    return [{ source: '/poems/saved/:slug', destination: '/poems/:slug', permanent: false }];
+  },
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
+      // A poem's publication permission is checked on every request; do not serve cached HTML.
+      {
+        source: '/poems/:slug',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store, max-age=0, must-revalidate' }],
+      },
       // Android's Digital Asset Links check (Play Store app): plain JSON, never cached stale.
       {
         source: '/.well-known/assetlinks.json',

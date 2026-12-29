@@ -4,7 +4,8 @@ import { cache } from 'react';
 
 /*
  * Small facts from the database that library pages use, with bounded waits: a database that is
- * paused, or slow to wake, never holds up a page. A failed read answers with the last value known.
+ * paused, or slow to wake, never holds up a page. Optional counts may keep their last value.
+ * Publication permissions must instead fail closed when a read cannot be confirmed.
  */
 
 /** After a failed read, visits go without for this long instead of each waiting for the database. */
@@ -25,6 +26,8 @@ export interface OptionalRead<T> {
   tag?: string;
   /** The answer when the database has none and this server never had one. */
   otherwise: T;
+  /** False for authorization snapshots: do not reuse a process-local value after a failed read. */
+  retainOnError?: boolean;
 }
 
 /** Run a read, but give up when the database takes too long to answer. */
@@ -42,8 +45,15 @@ export async function readInTime<T>(read: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Read a value through the data cache. On failure, answer with the last value this server knew. */
-export function optionalRead<T>({ name, load, seconds, tag, otherwise }: OptionalRead<T>) {
+/** Read through the data cache, with a bounded failure cooldown. */
+export function optionalRead<T>({
+  name,
+  load,
+  seconds,
+  tag,
+  otherwise,
+  retainOnError = true,
+}: OptionalRead<T>) {
   const read =
     cacheEnabled && seconds !== undefined
       ? unstable_cache(load, [name], { revalidate: seconds, tags: tag ? [tag] : [] })
@@ -54,7 +64,9 @@ export function optionalRead<T>({ name, load, seconds, tag, otherwise }: Optiona
     if (Date.now() < retryAt) return last;
     try {
       last = await readInTime(read);
+      retryAt = 0;
     } catch (error) {
+      if (!retainOnError) last = otherwise;
       retryAt = Date.now() + RETRY_AFTER_MS;
       console.error(`${name} is unavailable`, error);
     }

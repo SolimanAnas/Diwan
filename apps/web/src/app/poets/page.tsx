@@ -32,6 +32,7 @@ function PoetCard({ poet }: { poet: PoetBioListItem }) {
   return (
     <li className="min-w-0">
       <Link
+        prefetch={false}
         href={`/poets/${poet.slug}`}
         className="manuscript-frame group flex h-full flex-col gap-1.5 p-4 transition-colors hover:border-ink-soft"
       >

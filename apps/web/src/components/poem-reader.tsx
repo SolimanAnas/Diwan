@@ -249,6 +249,7 @@ export function PoemReader({
                   >
                     {curated ? (
                       <Link
+                        prefetch={false}
                         href={`/verses/${verse.id}`}
                         className={numBadgeClass}
                         aria-label={`افتح البيت ${formatInteger(number)}`}

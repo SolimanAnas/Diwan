@@ -201,6 +201,7 @@ export default async function PoetPage({ params, searchParams }: PageProps<'/poe
               <li key={poem.slug} className="py-3">
                 <div className="flex items-start justify-between gap-3">
                   <Link
+                    prefetch={false}
                     href={`/poems/${poem.slug}`}
                     className="min-w-0 flex-1 rounded-(--radius-sheet) px-2 -mx-2 py-1 transition-colors duration-150 hover:bg-surface hover:text-ink"
                   >
