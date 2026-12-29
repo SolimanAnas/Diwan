@@ -99,6 +99,7 @@ export function LetterToggleIndexSection({
           return (
             <li key={item.letter}>
               <Link
+                prefetch={false}
                 href={href}
                 className="flex aspect-square flex-col items-center justify-center rounded-(--radius-control) border border-line bg-surface shadow-[0_6px_18px_-14px_color-mix(in_srgb,var(--color-ink)_25%,transparent)] transition-all duration-150 hover:border-rubric hover:shadow-md motion-safe:active:scale-[0.97]"
                 aria-label={ariaLabel}

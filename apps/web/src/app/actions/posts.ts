@@ -15,13 +15,14 @@ import {
   or,
   sql,
 } from 'drizzle-orm';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { z } from 'zod';
 import { deleteAudio } from '@workspace/recognition/retention';
 import { suggestAttribution, type AttributionSuggestion } from '@/lib/attribution';
 import { unattachedRecording } from '@/lib/audio-access';
 import { getDb } from '@/lib/db';
 import { syncFramesQuietly } from '@/lib/frames-server';
+import { LIBRARY_TAG } from '@/lib/library-tag';
 import { notify } from '@/lib/notifications';
 import {
   parseImageAlts,
@@ -384,6 +385,8 @@ export async function publishPost(
   });
   revalidatePath('/feed');
   revalidatePath('/duels');
+  // A poem's page asks for recordings only once the library snapshot knows there are some.
+  if (values.poemId) updateTag(LIBRARY_TAG);
   if (threadRootId) revalidatePath(`/posts/${threadRootId}`);
   if (parentAuthorId) {
     await notify({
@@ -424,7 +427,7 @@ export async function deletePost(postId: string): Promise<{ ok: boolean }> {
     .update(posts)
     .set({ deletedAt: new Date() })
     .where(and(eq(posts.id, postId), eq(posts.authorId, viewer.user.id), isNull(posts.deletedAt)))
-    .returning({ id: posts.id, audioAssetId: posts.audioAssetId });
+    .returning({ id: posts.id, audioAssetId: posts.audioAssetId, poemId: posts.poemId });
   // A deleted recitation takes its recording with it.
   const audioId = updated[0]?.audioAssetId;
   if (audioId) {
@@ -435,6 +438,7 @@ export async function deletePost(postId: string): Promise<{ ok: boolean }> {
     if (asset) await deleteAudio(db, getAudioStorage(), [asset]);
   }
   revalidatePath('/feed');
+  if (updated[0]?.poemId) updateTag(LIBRARY_TAG);
   return { ok: updated.length > 0 };
 }
 

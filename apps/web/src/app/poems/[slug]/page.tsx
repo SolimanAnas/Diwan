@@ -6,11 +6,8 @@ import { ArchivePoem } from '@/components/archive-views';
 import { ProvenancePanel } from '@/components/provenance-panel';
 import { TrustMarks } from '@/components/trust-marks';
 import { poemDisplayTitle } from '@/lib/poem-title';
-import { getPoemPage, getPoetProfileRecord } from '@/lib/library';
-import { getPoemRecordings } from '@/lib/posts';
+import { cachedPoetProfile, getCachedPoem, getRecordingCount } from '@/lib/library-cache';
 import { getVerseGlosses } from '@/lib/verse-glossary';
-import { getViewer } from '@/lib/viewer';
-import { PostCard } from '@/components/post-card';
 import { ReportButton } from '@/components/report-button';
 import { JsonLd } from '@/components/json-ld';
 import { publicMetadata, publicUrl } from '@/lib/seo';
@@ -18,7 +15,7 @@ import { publicMetadata, publicUrl } from '@/lib/seo';
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
-const loadPoem = cache(async (slug: string) => (SLUG_RE.test(slug) ? getPoemPage(slug) : null));
+const loadPoem = cache(async (slug: string) => (SLUG_RE.test(slug) ? getCachedPoem(slug) : null));
 
 export async function generateMetadata({ params }: PageProps<'/poems/[slug]'>): Promise<Metadata> {
   const poem = await loadPoem((await params).slug);
@@ -45,15 +42,12 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
   // Not in the curated library: it may be in the reader's local archive.
   if (!poem) return SLUG_RE.test(slug) ? <ArchivePoem slug={slug} /> : notFound();
 
-  const viewer = await getViewer();
-  const viewerId = viewer?.user.id ?? null;
   // Hero-collection poems live outside the database (non-UUID ids) and cannot hold recordings.
   const recordable = UUID_RE.test(poem.id);
-  const recordings = recordable
-    ? await getPoemRecordings(poem.id, viewerId)
-    : { posts: [], nextCursor: null };
-
-  const poetProfile = poem.poet?.slug ? await getPoetProfileRecord(poem.poet.slug) : null;
+  const [recordingCount, poetProfile] = await Promise.all([
+    getRecordingCount(poem.slug),
+    poem.poet ? cachedPoetProfile(poem.poet.slug) : null,
+  ]);
 
   const name = poemDisplayTitle(poem.titleAr, poem.verses[0]?.sadr);
   const url = publicUrl(`/poems/${poem.slug}`);
@@ -99,15 +93,7 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
         poetProfile={poetProfile}
         curated
         recordable={recordable}
-        recordingCount={recordings.posts.length}
-        recordings={recordings.posts.map((post) => (
-          <PostCard
-            canModerate={viewer?.user.role === 'admin'}
-            key={post.id}
-            post={post}
-            signedIn={Boolean(viewer?.profile)}
-          />
-        ))}
+        recordingCount={recordingCount}
         poem={{
           id: poem.id,
           slug: poem.slug,
@@ -118,7 +104,7 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
           meterName: poem.meterName,
           rhymeLetter: poem.rhymeLetter,
           completeness: poem.completeness,
-          verses: poem.verses.map((verse) => {
+          verses: poem.verses.map(({ rhymeLetter: _rhymeLetter, ...verse }) => {
             const glosses = getVerseGlosses(poem.slug, verse.sadr, verse.ajuz);
             return glosses ? { ...verse, glosses } : verse;
           }),

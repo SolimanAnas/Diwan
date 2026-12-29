@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
+import { E2E_CRON_SECRET } from './e2e/helpers';
 
 // End-to-end tests run the app against the separate test database (TEST_DATABASE_URL),
 // which global setup wipes, migrates and seeds. Mail is read from Mailpit.
@@ -56,6 +57,8 @@ export default defineConfig({
       AUTH_CODE_REQUESTS_PER_MINUTE: '1000',
       // Some test accounts sign in from both device projects within the hour.
       AUTH_CODE_REQUESTS_PER_EMAIL_PER_HOUR: '100',
+      // Lets the tests refresh the cached library after editing it (POST /api/library/refresh).
+      CRON_SECRET: E2E_CRON_SECRET,
       // Duel recordings from the tests stay outside the repository.
       AUDIO_STORAGE_DIR:
         process.env.AUDIO_STORAGE_DIR ?? join(tmpdir(), 'poetry-platform-e2e', 'audio'),

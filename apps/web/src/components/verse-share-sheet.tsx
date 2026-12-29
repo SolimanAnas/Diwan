@@ -3,7 +3,7 @@
 import { Dialog } from 'radix-ui';
 import { useState } from 'react';
 import { copyToClipboard } from '@/lib/clipboard';
-import { useMyLibrary } from './my-library-provider';
+import { SAVE_FAILED_TEXT, useMyLibrary } from './my-library-provider';
 import { UiIcon } from './ui-icon';
 
 export interface ShareableVerse {
@@ -408,7 +408,8 @@ export function VerseShareSheet({
                 onClick={async () => {
                   if (!verse.verseId) return;
                   const nowSaved = await toggleVerse(verse.verseId);
-                  flashStatus(nowSaved ? 'حُفظ البيت في محفوظاتي.' : 'أُزيل البيت من محفوظاتي.');
+                  if (nowSaved === null) flashStatus(SAVE_FAILED_TEXT);
+                  else flashStatus(nowSaved ? 'حُفظ البيت في محفوظاتي.' : 'أُزيل البيت من محفوظاتي.');
                 }}
                 data-testid="verse-menu-save"
                 className="flex min-h-12 w-full cursor-pointer items-center justify-between rounded-(--radius-control) border border-gilt/50 bg-gilt/10 px-4 text-sm font-medium text-ink transition-all duration-150 hover:border-gilt active:scale-[0.98]"

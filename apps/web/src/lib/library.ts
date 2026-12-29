@@ -545,32 +545,24 @@ function poetSummaryQuery() {
     .groupBy(poets.id, eras.slug);
 }
 
-/**
- * Adds each poet's epithet and what they are known for. Read apart from the main query so that a
- * database without the biography migration still lists poets, just without these.
- */
+/** Adds each poet's epithet and what they are known for. */
 async function withBlurbs(list: PoetSummary[]): Promise<PoetSummary[]> {
   if (list.length === 0) return list;
-  try {
-    const rows = await getDb()
-      .select({ id: poets.id, epithet: poets.epithet, knownFor: poets.knownFor })
-      .from(poets)
-      .where(
-        inArray(
-          poets.id,
-          list.map((poet) => poet.id),
-        ),
-      );
-    const byId = new Map(rows.map((row) => [row.id, row]));
-    return list.map((poet) => ({
-      ...poet,
-      epithet: byId.get(poet.id)?.epithet ?? null,
-      knownFor: byId.get(poet.id)?.knownFor ?? [],
-    }));
-  } catch (error) {
-    console.error('poet epithets unavailable (is migration 0014 applied?)', error);
-    return list;
-  }
+  const rows = await getDb()
+    .select({ id: poets.id, epithet: poets.epithet, knownFor: poets.knownFor })
+    .from(poets)
+    .where(
+      inArray(
+        poets.id,
+        list.map((poet) => poet.id),
+      ),
+    );
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return list.map((poet) => ({
+    ...poet,
+    epithet: byId.get(poet.id)?.epithet ?? null,
+    knownFor: byId.get(poet.id)?.knownFor ?? [],
+  }));
 }
 
 /** Searchable text of every written biography, kept briefly in memory (about 90 short rows). */
@@ -697,57 +689,52 @@ export interface PoetBioListItem extends PoetSummary {
 
 /**
  * Every poet with published work and a written biography, in era order and, within an era,
- * best-known first. Empty when the biography migration has not been applied.
+ * best-known first.
  */
 export async function listPoetsWithBios(): Promise<PoetBioListItem[]> {
-  try {
-    const originalList = await poetSummaryQuery()
-      .having(isNotNull(poets.bioAr))
-      .orderBy(asc(eras.sortOrder), asc(poets.fameRank), asc(poets.nameNorm));
-    const list = originalList
-      .map(correctPoetEra)
-      .sort(
-        (a, b) =>
-          poetEraOrder(a.eraSlug) - poetEraOrder(b.eraSlug) ||
-          (a.fameRank ?? 9999) - (b.fameRank ?? 9999) ||
-          a.nameNorm.localeCompare(b.nameNorm, 'ar'),
-      );
-    if (list.length === 0) return [];
-    const rows = await getDb()
-      .select({
-        id: poets.id,
-        epithet: poets.epithet,
-        birthplace: poets.birthplace,
-        bioAr: poets.bioAr,
-        knownFor: poets.knownFor,
-        fameRank: poets.fameRank,
-      })
-      .from(poets)
-      .where(
-        inArray(
-          poets.id,
-          list.map((poet) => poet.id),
-        ),
-      );
-    const byId = new Map(rows.map((row) => [row.id, row]));
-    return list.flatMap((poet) => {
-      const row = byId.get(poet.id);
-      if (!row?.bioAr) return [];
-      return [
-        {
-          ...poet,
-          epithet: row.epithet,
-          birthplace: row.birthplace,
-          bio: row.bioAr,
-          knownFor: row.knownFor ?? [],
-          fameRank: row.fameRank ?? 9999,
-        },
-      ];
-    });
-  } catch (error) {
-    console.error('poet biographies unavailable (is migration 0014 applied?)', error);
-    return [];
-  }
+  const originalList = await poetSummaryQuery()
+    .having(isNotNull(poets.bioAr))
+    .orderBy(asc(eras.sortOrder), asc(poets.fameRank), asc(poets.nameNorm));
+  const list = originalList
+    .map(correctPoetEra)
+    .sort(
+      (a, b) =>
+        poetEraOrder(a.eraSlug) - poetEraOrder(b.eraSlug) ||
+        (a.fameRank ?? 9999) - (b.fameRank ?? 9999) ||
+        a.nameNorm.localeCompare(b.nameNorm, 'ar'),
+    );
+  if (list.length === 0) return [];
+  const rows = await getDb()
+    .select({
+      id: poets.id,
+      epithet: poets.epithet,
+      birthplace: poets.birthplace,
+      bioAr: poets.bioAr,
+      knownFor: poets.knownFor,
+      fameRank: poets.fameRank,
+    })
+    .from(poets)
+    .where(
+      inArray(
+        poets.id,
+        list.map((poet) => poet.id),
+      ),
+    );
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return list.flatMap((poet) => {
+    const row = byId.get(poet.id);
+    if (!row?.bioAr) return [];
+    return [
+      {
+        ...poet,
+        epithet: row.epithet,
+        birthplace: row.birthplace,
+        bio: row.bioAr,
+        knownFor: row.knownFor ?? [],
+        fameRank: row.fameRank ?? 9999,
+      },
+    ];
+  });
 }
 
 export interface LibraryStats {
@@ -919,49 +906,49 @@ export interface PoetPage {
   poems: PoemListItem[];
 }
 
-/**
- * The biography stored on a poet's record. Read on its own so that a database that has not
- * had the biography migration yet still serves the poet's page, just without the biography.
- */
+/** The biography stored on a poet's record, or null when none is written. */
 export async function getPoetProfileRecord(slug: string): Promise<PoetProfile | null> {
-  try {
-    const [row] = await getDb()
-      .select({
-        bioAr: poets.bioAr,
-        bioLifeAr: poets.bioLifeAr,
-        bioPoetryAr: poets.bioPoetryAr,
-        epithet: poets.epithet,
-        birthplace: poets.birthplace,
-        knownFor: poets.knownFor,
-        fameRank: poets.fameRank,
-        sourceTitle: sources.title,
-        sourceAuthor: sources.authorOrEditor,
-      })
-      .from(poets)
-      .leftJoin(sources, eq(sources.id, poets.bioSourceId))
-      .where(eq(poets.slug, slug))
-      .limit(1);
-    if (!row) return null;
-    return profileFromRecord({
-      slug,
-      bioAr: row.bioAr,
-      bioLifeAr: row.bioLifeAr,
-      bioPoetryAr: row.bioPoetryAr,
-      epithet: row.epithet,
-      birthplace: row.birthplace,
-      knownFor: row.knownFor,
-      fameRank: row.fameRank,
-      reference: row.sourceTitle
-        ? citeSource({
-            title: publicSourceTitle(row.sourceTitle),
-            authorOrEditor: row.sourceAuthor,
-          })
-        : null,
-    });
-  } catch (error) {
-    console.error('poet biography unavailable (is migration 0014 applied?)', error);
-    return null;
-  }
+  const [row] = await getDb()
+    .select({
+      bioAr: poets.bioAr,
+      bioLifeAr: poets.bioLifeAr,
+      bioPoetryAr: poets.bioPoetryAr,
+      epithet: poets.epithet,
+      birthplace: poets.birthplace,
+      knownFor: poets.knownFor,
+      fameRank: poets.fameRank,
+      sourceTitle: sources.title,
+      sourceAuthor: sources.authorOrEditor,
+    })
+    .from(poets)
+    .leftJoin(sources, eq(sources.id, poets.bioSourceId))
+    .where(eq(poets.slug, slug))
+    .limit(1);
+  if (!row) return null;
+  return profileFromRecord({
+    slug,
+    bioAr: row.bioAr,
+    bioLifeAr: row.bioLifeAr,
+    bioPoetryAr: row.bioPoetryAr,
+    epithet: row.epithet,
+    birthplace: row.birthplace,
+    knownFor: row.knownFor,
+    fameRank: row.fameRank,
+    reference: row.sourceTitle
+      ? citeSource({
+          title: publicSourceTitle(row.sourceTitle),
+          authorOrEditor: row.sourceAuthor,
+        })
+      : null,
+  });
+}
+
+/** How prominently a poem is listed: verified first, then what readers share and save, then length. */
+export function popularityScore(
+  poem: Pick<PoemListItem, 'verified' | 'verseCount'>,
+  engagement: number,
+): number {
+  return (poem.verified ? 100_000 : 0) + engagement * 1_000 + poem.verseCount;
 }
 
 export async function getPoetPage(slug: string): Promise<PoetPage | null> {
@@ -1016,14 +1003,14 @@ export async function getPoetPage(slug: string): Promise<PoetPage | null> {
   return {
     poet: { ...correctPoetEra(poet), poemCount: poemRows.length },
     profile: await getPoetProfileRecord(poet.slug),
-    poems: poemRows.map(({ verificationStatus, engagementCount, ...rest }) => ({
-      ...rest,
-      verified: verificationStatus === 'verified',
-      popularityScore:
-        (verificationStatus === 'verified' ? 100_000 : 0) +
-        engagementCount * 1_000 +
-        rest.verseCount,
-    })),
+    poems: poemRows.map(({ verificationStatus, engagementCount, ...rest }) => {
+      const verified = verificationStatus === 'verified';
+      return {
+        ...rest,
+        verified,
+        popularityScore: popularityScore({ ...rest, verified }, engagementCount),
+      };
+    }),
   };
 }
 
@@ -1102,6 +1089,7 @@ export interface PoemPage {
     sourceLine: number | null;
     sadr: string;
     ajuz: string | null;
+    rhymeLetter: string | null;
   }[];
 }
 
@@ -1193,6 +1181,7 @@ export async function getPoemPage(slug: string): Promise<PoemPage | null> {
       sourceLine: verses.sourceLine,
       sadr: verses.sadr,
       ajuz: verses.ajuz,
+      rhymeLetter: verses.rhymeLetter,
     })
     .from(verses)
     .where(eq(verses.poemId, poem.id))
@@ -1334,56 +1323,6 @@ export interface FeaturedVerse {
   poem: { slug: string; titleAr: string | null; meterName: string | null };
   poet: PoetRef | null;
   provenance: Provenance;
-}
-
-export async function getCuratedHeroVerse(excludeId?: string): Promise<FeaturedVerse | null> {
-  if (CURATED_HERO_VERSE_REFS.length === 0) return null;
-
-  const db = getDb();
-  const conditions: SQL[] = [curatedHeroVerseWhere!];
-  if (excludeId) conditions.push(ne(verses.id, excludeId));
-
-  const run = (where: SQL | undefined) =>
-    db
-      .select({
-        id: verses.id,
-        sadr: verses.sadr,
-        ajuz: verses.ajuz,
-        rhymeLetter: verses.rhymeLetter,
-        poemSlug: poems.slug,
-        poemTitle: poems.titleAr,
-        meterName: meters.nameAr,
-        ...poetRefColumns(),
-        ...provenanceColumns(),
-      })
-      .from(verses)
-      .innerJoin(poems, eq(poems.id, verses.poemId))
-      .innerJoin(sources, eq(sources.id, poems.sourceId))
-      .leftJoin(poets, eq(poets.id, poems.poetId))
-      .leftJoin(eras, eq(eras.slug, poets.eraSlug))
-      .leftJoin(meters, eq(meters.slug, poems.meterSlug))
-      .where(where)
-      .orderBy(sql`random()`)
-      .limit(1);
-
-  let [row] = await run(and(...conditions));
-  if (!row && excludeId) {
-    [row] = await run(curatedHeroVerseWhere);
-  }
-
-  const dbVerse: FeaturedVerse | null = row
-    ? {
-        id: row.id,
-        sadr: row.sadr,
-        ajuz: row.ajuz,
-        rhymeLetter: row.rhymeLetter,
-        poem: { slug: row.poemSlug, titleAr: row.poemTitle, meterName: row.meterName },
-        poet: toPoetRef(row),
-        provenance: toProvenance(row),
-      }
-    : null;
-
-  return dbVerse;
 }
 
 /**

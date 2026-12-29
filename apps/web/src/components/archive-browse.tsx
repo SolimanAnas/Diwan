@@ -23,6 +23,7 @@ function PoetLine({ poet }: { poet: ArchivePoetRow }) {
   return (
     <li className="py-1">
       <Link
+        prefetch={false}
         href={`/poets/${poet.slug}`}
         className="flex min-h-11 min-w-0 flex-col items-start gap-x-4 gap-y-0.5 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-surface hover:text-ink sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between"
       >

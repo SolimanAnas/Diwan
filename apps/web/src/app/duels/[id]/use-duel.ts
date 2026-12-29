@@ -1,10 +1,23 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { DuelView } from '@/lib/duels/shared';
 
 function offsetOf(view: DuelView): number {
   return Date.parse(view.serverNow) - Date.now();
+}
+
+function subscribeToVisibility(onChange: () => void): () => void {
+  document.addEventListener('visibilitychange', onChange);
+  return () => document.removeEventListener('visibilitychange', onChange);
+}
+
+function usePageVisible(): boolean {
+  return useSyncExternalStore(
+    subscribeToVisibility,
+    () => document.visibilityState === 'visible',
+    () => true,
+  );
 }
 
 /**
@@ -26,7 +39,11 @@ export function useDuel(initial: DuelView) {
     setOffset(offsetOf(next));
   }, []);
 
-  const live = view.status === 'active' || view.status === 'lobby';
+  // An open stream queries the database every few seconds. A lobby forgotten in a background tab
+  // would keep it awake for hours, so waiting stops while the page is hidden; coming back opens a
+  // new stream, which starts with the current state. A duel in play is never paused.
+  const visible = usePageVisible();
+  const live = view.status === 'active' || (view.status === 'lobby' && visible);
   useEffect(() => {
     if (!live) return;
     const source = new EventSource(`/api/duels/${initial.id}/stream`);

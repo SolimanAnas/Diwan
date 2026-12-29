@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { getCuratedHeroVerse } from '@/lib/library';
+import { getHeroVerse } from '@/lib/library-cache';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
   if (exclude !== null && !UUID_RE.test(exclude)) {
     return NextResponse.json({ error: 'invalid_exclude' }, { status: 400 });
   }
-  const verse = await getCuratedHeroVerse(exclude ?? undefined);
+  const verse = await getHeroVerse(exclude ?? undefined);
   if (!verse) {
     return NextResponse.json({ error: 'no_verses' }, { status: 404 });
   }

@@ -7,7 +7,7 @@ import { CorpusStats } from '@/components/corpus-stats';
 import { HomeHero } from '@/components/home-hero';
 import { VerseShowcase } from '@/components/verse-showcase';
 import { formatInteger } from '@/lib/format';
-import { getCuratedHeroVerse, getLibraryStats } from '@/lib/library';
+import { cachedLibraryStats, getHeroVerse } from '@/lib/library-cache';
 import { JsonLd } from '@/components/json-ld';
 import { publicMetadata, publicUrl } from '@/lib/seo';
 
@@ -23,7 +23,7 @@ export const metadata = publicMetadata({
 export default async function HomePage() {
   await connection(); // A fresh verse on every visit.
   const brand = getBrand();
-  const [verse, stats] = await Promise.all([getCuratedHeroVerse(), getLibraryStats()]);
+  const [verse, stats] = await Promise.all([getHeroVerse(), cachedLibraryStats()]);
 
   // Three reading/community doors share one row; the duel keeps its full-width card.
   const doors = [

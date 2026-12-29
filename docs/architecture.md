@@ -66,9 +66,12 @@ SMTP ───────── sign-in codes
 
 **As built (Milestone 4)**, simpler than the plan below in two places:
 
-- The stream **polls the duel's event counter once a second** instead of
-  `LISTEN/NOTIFY`. It works unchanged across instances; the cost is one small
-  query per open stream per second.
+- The stream **polls the duel's event counter** instead of `LISTEN/NOTIFY`:
+  once a second in play, every four seconds in the lobby. It works unchanged
+  across instances; the cost is one small query per open stream each time.
+  A lobby in a hidden tab closes its stream and opens a new one when the player
+  returns. `supportsCancellation` in `vercel.json` stops the function as soon as
+  the browser disconnects.
 - A (re)connecting client receives the **current view** rather than a replay
   of events after `Last-Event-ID`. Views are small, and the event log stays
   available for audits and recaps.
@@ -183,6 +186,39 @@ has been evaluated).
   - An integration test (`show_trgm` on Arabic) guards it.
   - Check this when choosing a managed Postgres provider.
 
+## Cached library
+
+Public library pages (home, library, poets, poems, verses, topics, sitemap) read
+Vercel's data cache through `src/lib/library-cache.ts`, so most visits do not
+wake the database.
+
+- **The snapshot** lists what is published and holds a fingerprint of the
+  library's rows. It is one entry, read again after a day or when the `library`
+  tag expires.
+- **Everything else** (a poem, a poet, the lists, browsing by filter) is stored
+  under that fingerprint, with no time limit. An unchanged library keeps every
+  entry; a changed one gets new keys. A daily limit per page would not do: the
+  entries would expire at different moments and keep the database awake.
+- **Verse pages** are taken from their poem's entry.
+- **Bounded filter caching:** only published single-category filters and their first
+  three pages are cached. Unknown filter categories return an empty result without
+  adding cache keys; valid combinations and deeper pages read live.
+- **Not cached:** typed searches, and anything that depends on the reader.
+  Saved items and sign-in load in the browser. Recordings are read when a reader
+  reaches them, because who may hear one can change at any moment. Client view state
+  is scoped to the current account and never reused across account transitions. A guest
+  stays a guest while the session is checked again, so returning to the tab reloads nothing.
+- **A failed query is never stored.** Loaders must let the error through.
+- **After changing the library**, refresh it with «حدّث المكتبة الآن» in
+  `/moderation` (admins) or `POST /api/library/refresh`. The import scripts call
+  the latter when `LIBRARY_REFRESH_URL` and `CRON_SECRET` are set. Without a
+  refresh the change shows within a day.
+- **When the shape of a cached value changes**, raise `SHAPE_VERSION`: entries
+  outlive deployments.
+- Do not call `revalidatePath('/', 'layout')`. It empties the whole data cache.
+
+Development and tests read the database directly.
+
 ## Attribution of posts (Milestone 3)
 
 **Retrieval** (`apps/web/src/lib/attribution.ts`): up to 12 corpus verses are
@@ -216,6 +252,35 @@ hemistich.
 - A confirmed suggestion is labelled «مرجّح», never «موثّق».
 - Original poetry is refused if any line matches the corpus at the verified
   threshold.
+
+## Saved poem pages
+
+The page of a poem shipped with the site is kept in the page cache on its first visit and served from
+there afterwards, so repeat visits, mostly crawlers, run no function.
+
+- **Only known poems are saved.** `next.config.ts` reads the slugs from `packages/db/seed/corpus` and
+  serves those addresses from `/poems/saved/[slug]`, which readers never see. Any other slug gets
+  `/poems/[slug]`, rendered on each visit: a made-up address, a poem of a reader's own archive, or a
+  poem published after the release (saved from the next one). Saving every slug would let made-up
+  addresses use up the free plan's cache writes.
+- **One page for everyone.** Nothing on it may depend on who is reading: a call to `getViewer()`,
+  `cookies()` or `headers()` anywhere below the page makes it fail with a 500 in production, though
+  the build passes. What depends on the reader (saving, reporting) is decided in the browser.
+- **Refreshing.** The page carries the cache tags of what it read, so refreshing the library expires
+  it at once. Without a refresh it is rendered again when visited after a day.
+- **Browsers always ask again.** `next.config.ts` sets `Cache-Control` for these pages: by default a
+  browser may show its own old copy first.
+- **A failed read is never saved.** The visit answers with an error and the next one tries again. A
+  page already saved keeps being served while the database is down.
+- **Verse pages are not saved.** There are over 15,000, crawlers rarely ask for the same one twice in
+  a day, and each would use about 8 cache write units. The free plan includes 200,000 a month, and
+  every deployment starts with an empty page cache.
+
+### Links in long lists
+
+A `<Link>` loads its page ahead as soon as it scrolls into view. For a page rendered on every visit
+that means a function call per link, so a reader scrolling a long poem ran one for each verse. Give
+links in long lists to verses, poets, poems or library filters `prefetch={false}`.
 
 ## Development notes
 

@@ -55,27 +55,39 @@ export function RankedQueueCard({ initialRating }: { initialRating: number }) {
     };
   }, [router]);
 
-  // Poll every 2s while waiting in queue (also acts as heartbeat).
+  // One heartbeat at a time while deliberately searching. Four seconds is
+  // comfortably below the server's 25s stale-heartbeat limit.
   useEffect(() => {
     if (queue.status !== 'waiting') return;
     let cancelled = false;
-    const timer = setInterval(async () => {
+    let timer: ReturnType<typeof setTimeout>;
+    const controller = new AbortController();
+    async function poll() {
+      let waiting = true;
       try {
-        const res = await fetch('/api/duels/queue', { cache: 'no-store' });
+        const res = await fetch('/api/duels/queue', {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
         if (!res.ok || cancelled) return;
         const data = (await res.json()) as QueueResponse;
         if (cancelled) return;
+        waiting = data.status === 'waiting';
         setQueue(data);
         if (data.status === 'matched') {
           router.push(`/duels/${data.duelId}`);
         }
       } catch {
         // Ignore transient network errors; next poll will retry or expire cleanly.
+      } finally {
+        if (!cancelled && waiting) timer = setTimeout(() => void poll(), 4000);
       }
-    }, 2000);
+    }
+    timer = setTimeout(() => void poll(), 4000);
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      clearTimeout(timer);
+      controller.abort();
     };
   }, [queue.status, router]);
 

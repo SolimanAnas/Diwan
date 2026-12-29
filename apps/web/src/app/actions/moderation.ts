@@ -3,9 +3,10 @@
 import { normalizeForSearch } from '@workspace/arabic';
 import { schema } from '@workspace/db';
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { z } from 'zod';
 import { getDb } from '@/lib/db';
+import { LIBRARY_TAG } from '@/lib/library-tag';
 import {
   ATTRIBUTION_EVENTS,
   parseAttributionSource,
@@ -591,6 +592,16 @@ export async function moderatePostContent(formData: FormData): Promise<Moderatio
   revalidatePath('/moderation');
   revalidatePath(`/posts/${postId}`);
   return { status: 'done' };
+}
+
+/** Admins: show what changed in the library's records on the next visit, instead of within a day. */
+export async function refreshLibrary(): Promise<ModerationState> {
+  const viewer = await getViewer();
+  if (!viewer?.profile || viewer.user.role !== 'admin') {
+    return { status: 'error', message: 'هذا الإجراء متاح للإدارة فقط.' };
+  }
+  updateTag(LIBRARY_TAG);
+  return { status: 'done', message: 'حُدّثت المكتبة. تظهر التغييرات من الزيارة التالية.' };
 }
 
 const takedownIntent = z.enum(['reviewing', 'actioned', 'rejected']);

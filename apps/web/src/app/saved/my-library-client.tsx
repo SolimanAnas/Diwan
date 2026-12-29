@@ -7,6 +7,7 @@ import { DuelFavoriteButton } from '@/components/duel-favorite-button';
 import { FavoriteButton } from '@/components/favorite-button';
 import { useMyLibrary } from '@/components/my-library-provider';
 import { UiIcon } from '@/components/ui-icon';
+import { buttonClass } from '@/components/ui/button';
 import { Verse } from '@/components/verse';
 import { duelFavoriteKey, useDuelFavorites } from '@/lib/duels/duel-favorites';
 import { formatInteger } from '@/lib/format';
@@ -39,7 +40,8 @@ interface ResolvedPoem {
 type Tab = 'all' | 'verses' | 'poems' | 'poets' | 'duel';
 
 export function MyLibraryClient({ hasPosts, initialTab }: { hasPosts: boolean; initialTab: Tab }) {
-  const { signedIn, ready, verseIds, poetIds, poemIds, toggleVerse } = useMyLibrary();
+  const { signedIn, ready, failed, retry, verseIds, poetIds, poemIds, toggleVerse } =
+    useMyLibrary();
   const [tab, setTab] = useState<Tab>(initialTab);
   const [verses, setVerses] = useState<ResolvedVerse[]>([]);
   const [poets, setPoets] = useState<ResolvedPoet[]>([]);
@@ -145,7 +147,7 @@ export function MyLibraryClient({ hasPosts, initialTab }: { hasPosts: boolean; i
           </button>
         </nav>
 
-        {!signedIn ? (
+        {!signedIn && !failed ? (
           <Link
             href="/sign-in?next=/saved"
             className="text-xs text-rubric underline underline-offset-4 hover:text-ink"
@@ -168,6 +170,7 @@ export function MyLibraryClient({ hasPosts, initialTab }: { hasPosts: boolean; i
                   <Verse sadr={verse.sadr} ajuz={verse.ajuz} className="verse-compact" />
                   <div className="flex items-center justify-between gap-2 text-sm">
                     <Link
+                      prefetch={false}
                       href={`/poems/${encodeURIComponent(verse.poemSlug)}`}
                       className="min-w-0 underline underline-offset-4"
                     >
@@ -192,7 +195,18 @@ export function MyLibraryClient({ hasPosts, initialTab }: { hasPosts: boolean; i
         </section>
       ) : null}
 
-      {tab === 'duel' ? null : !ready || loading ? (
+      {tab === 'duel' ? null : failed ? (
+        <div role="alert" className="py-8 text-center text-sm text-ink-soft">
+          <p>تعذّر تحميل محفوظاتك. تحقّق من اتصالك.</p>
+          <button
+            type="button"
+            onClick={retry}
+            className={buttonClass('secondary', 'mt-3 min-h-10 px-4 text-sm')}
+          >
+            أعد المحاولة
+          </button>
+        </div>
+      ) : !ready || loading ? (
         <p className="py-8 text-center text-sm text-ink-soft">جارٍ تحميل مكتبتك…</p>
       ) : totalCount === 0 && !hasPosts ? (
         <div className="manuscript-frame p-8 text-center text-ink-soft">
@@ -219,7 +233,11 @@ export function MyLibraryClient({ hasPosts, initialTab }: { hasPosts: boolean; i
               <ul className="mt-3 divide-y divide-line border-y border-line">
                 {visiblePoets.map((poet) => (
                   <li key={poet.id} className="flex items-center justify-between gap-3 py-3">
-                    <Link href={`/poets/${poet.slug}`} className="min-w-0 flex-1 hover:text-rubric">
+                    <Link
+                      prefetch={false}
+                      href={`/poets/${poet.slug}`}
+                      className="min-w-0 flex-1 hover:text-rubric"
+                    >
                       <span className="font-verse text-xl font-bold">{poet.nameAr}</span>
                       {poet.eraName ? (
                         <span className="ms-2 text-xs text-ink-soft">{poet.eraName}</span>
@@ -249,7 +267,11 @@ export function MyLibraryClient({ hasPosts, initialTab }: { hasPosts: boolean; i
               <ul className="mt-3 divide-y divide-line border-y border-line">
                 {visiblePoems.map((poem) => (
                   <li key={poem.id} className="flex items-center justify-between gap-3 py-3">
-                    <Link href={`/poems/${poem.slug}`} className="min-w-0 flex-1 hover:text-rubric">
+                    <Link
+                      prefetch={false}
+                      href={`/poems/${poem.slug}`}
+                      className="min-w-0 flex-1 hover:text-rubric"
+                    >
                       <span className="font-verse text-xl font-bold">
                         {poemDisplayTitle(poem.titleAr)}
                       </span>
@@ -281,7 +303,11 @@ export function MyLibraryClient({ hasPosts, initialTab }: { hasPosts: boolean; i
               <div className="mt-3 divide-y divide-line border-y border-line">
                 {visibleVerses.map((verse) => (
                   <div key={verse.id} className="py-5">
-                    <Link href={`/verses/${verse.id}`} className="block rounded-lg">
+                    <Link
+                      prefetch={false}
+                      href={`/verses/${verse.id}`}
+                      className="block rounded-lg"
+                    >
                       <Verse
                         verseId={verse.id}
                         sadr={verse.sadr}

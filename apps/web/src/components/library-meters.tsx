@@ -18,6 +18,7 @@ export function MetersSection({
         {meters.map((meter) => (
           <li key={meter.slug} className="min-w-0">
             <Link
+              prefetch={false}
               href={libraryHref({ meter: meter.slug })}
               className="flex min-h-11 items-center justify-between gap-2 rounded-full border border-line bg-surface px-4 transition-colors duration-150 hover:border-accent"
             >

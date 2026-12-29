@@ -148,7 +148,8 @@ test('a practice duel recap is shared publicly, then withdrawn', async ({ page, 
 
 test('recording a poem: إضافة تسجيل from the poem, listed under تسجيلات, earns points', async ({
   page,
-}) => {
+  browser,
+}, testInfo) => {
   test.setTimeout(120_000);
   await signInWithProfile(page, uniqueEmail('poem-rec'), handleFor('pr'), 'المسجّل');
 
@@ -161,6 +162,31 @@ test('recording a poem: إضافة تسجيل from the poem, listed under تسج
   await recordAndAttach(page);
   await page.getByRole('button', { name: 'انشر التسجيل' }).click();
   await expect(page.getByTestId('recording-published')).toContainText('+١٠ XP');
+
+  // The poem's page was cached before this first recording; it must list it now.
+  await page.goto('/poems/mutanabbi-ala-qadr#recordings');
+  await expect(page.locator('#recordings').getByTestId('post-audio').first()).toContainText(
+    'بصوت المسجّل',
+  );
+
+  // A guest who leaves the tab and returns keeps the same player, so a recording playing goes on.
+  const guestContext = await browser.newContext(testInfo.project.use as BrowserContextOptions);
+  const guest = await guestContext.newPage();
+  await guest.goto('/poems/mutanabbi-ala-qadr#recordings');
+  const player = guest.locator('#recordings').getByTestId('post-audio').first();
+  await expect(player).toContainText('بصوت المسجّل');
+  await player.evaluate((element) => element.setAttribute('data-same-player', ''));
+  let recordingReads = 0;
+  guest.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/poems/')) recordingReads += 1;
+  });
+  const sessionCheck = guest.waitForResponse('**/api/auth/get-session**');
+  await guest.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await sessionCheck;
+  await guest.waitForTimeout(1_000);
+  await expect(guest.locator('#recordings [data-same-player]')).toHaveCount(1);
+  expect(recordingReads).toBe(0);
+  await guestContext.close();
 
   await page.goto('/feed?tab=recordings');
   await expect(page.getByRole('link', { name: 'تسجيلات', exact: true })).toHaveAttribute(

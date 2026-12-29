@@ -65,7 +65,6 @@ export async function POST(request: Request) {
       .where(eq(profiles.userId, viewer.user.id));
   });
 
-  revalidatePath('/', 'layout');
   revalidatePath(`/u/${viewer.profile.handle}`);
   return NextResponse.json({
     ok: true,
@@ -88,7 +87,6 @@ export async function DELETE(request: Request) {
       .where(eq(profiles.userId, viewer.user.id));
   });
 
-  revalidatePath('/', 'layout');
   revalidatePath(`/u/${viewer.profile.handle}`);
   return NextResponse.json({ ok: true });
 }
