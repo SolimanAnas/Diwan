@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as PostActions from '@/app/actions/posts';
 import type * as TakedownActions from '@/app/actions/takedowns';
 import type * as ImagesRoute from '@/app/api/post-images/route';
+import type * as PendingImages from './pending-images';
 import { POST_IMAGES_PENDING_MAX } from './post-images';
 import { POSTS_PER_HOUR } from './post-rules';
 import { TAKEDOWNS_PER_EMAIL_PER_DAY } from './takedown-rules';
@@ -35,6 +36,7 @@ describe.skipIf(!baseUrl)('limits under parallel requests (integration)', () => 
   let actions: typeof PostActions;
   let takedowns: typeof TakedownActions;
   let images: typeof ImagesRoute;
+  let pendingImages: typeof PendingImages;
 
   async function user() {
     const id = randomUUID();
@@ -94,6 +96,7 @@ describe.skipIf(!baseUrl)('limits under parallel requests (integration)', () => 
     actions = await import('@/app/actions/posts');
     takedowns = await import('@/app/actions/takedowns');
     images = await import('@/app/api/post-images/route');
+    pendingImages = await import('./pending-images');
   }, 90_000);
 
   afterAll(async () => {
@@ -142,6 +145,116 @@ describe.skipIf(!baseUrl)('limits under parallel requests (integration)', () => 
     expect(
       await handle.db.select({ id: schema.postImages.id }).from(schema.postImages).where(mine),
     ).toEqual([kept]);
+  });
+
+  it('rejects an expired image before publishing or editing a post', async () => {
+    viewer.current = await user();
+    const [draft] = await handle.db
+      .insert(schema.postImages)
+      .values({
+        ownerId: viewer.current,
+        mimeType: 'image/png',
+        width: 1,
+        height: 1,
+        data: PICTURE,
+        createdAt: new Date(Date.now() - 25 * 3_600_000),
+      })
+      .returning({ id: schema.postImages.id });
+    const message = 'إحدى الصور لم تعد متاحة. ارفعها من جديد.';
+    expect(await publish({ imageId: draft!.id })).toMatchObject({ status: 'error', message });
+    const postsBefore = await handle.db
+      .select({ id: schema.posts.id })
+      .from(schema.posts)
+      .where(eq(schema.posts.authorId, viewer.current));
+    expect(postsBefore).toHaveLength(0);
+
+    const result = await publish({ body: 'النص الأول' });
+    const edit = new FormData();
+    edit.set('body', 'النص المعدل');
+    edit.set('imagesChanged', '1');
+    edit.set('imageId', draft!.id);
+    expect(await actions.editPost(result.postId!, edit)).toMatchObject({
+      status: 'error',
+      message,
+    });
+    const [post] = await handle.db
+      .select({ body: schema.posts.body })
+      .from(schema.posts)
+      .where(eq(schema.posts.id, result.postId!));
+    expect(post?.body).toBe('النص الأول');
+  });
+
+  it('skips an image held for publishing even after its cleanup deadline', async () => {
+    viewer.current = await user();
+    const now = Date.now();
+    const [draft] = await handle.db
+      .insert(schema.postImages)
+      .values({
+        ownerId: viewer.current,
+        mimeType: 'image/png',
+        width: 1,
+        height: 1,
+        data: PICTURE,
+        createdAt: new Date(now),
+      })
+      .returning({ id: schema.postImages.id });
+
+    const attached = await handle.db.transaction(async (tx) => {
+      expect(await pendingImages.lockUsableImages(tx, [draft!.id], viewer.current)).toBe(true);
+      // Simulates a competing cleanup at a later time. It must not wait for this lock.
+      await pendingImages.purgePendingImages(now + 2 * pendingImages.PENDING_IMAGE_MS);
+      const [post] = await tx
+        .insert(schema.posts)
+        .values({
+          authorId: viewer.current,
+          kind: 'thought',
+          attribution: 'original',
+          body: 'صورة',
+        })
+        .returning({ id: schema.posts.id });
+      await tx
+        .update(schema.postImages)
+        .set({ postId: post!.id })
+        .where(eq(schema.postImages.id, draft!.id));
+      return post!.id;
+    });
+    await pendingImages.purgePendingImages(now + 2 * pendingImages.PENDING_IMAGE_MS);
+    const [kept] = await handle.db
+      .select({ postId: schema.postImages.postId })
+      .from(schema.postImages)
+      .where(eq(schema.postImages.id, draft!.id));
+    expect(kept?.postId).toBe(attached);
+  });
+
+  it('limits cleanup batches and rejects over-limit uploads before reading the body', async () => {
+    viewer.current = await user();
+    const amount = pendingImages.PENDING_IMAGE_PURGE_BATCH + 1;
+    await handle.db.insert(schema.postImages).values(
+      Array.from({ length: amount }, () => ({
+        ownerId: viewer.current,
+        mimeType: 'image/png',
+        width: 1,
+        height: 1,
+        data: PICTURE,
+        createdAt: new Date(Date.now() - 25 * 3_600_000),
+      })),
+    );
+    expect(await pendingImages.purgePendingImages()).toBe(pendingImages.PENDING_IMAGE_PURGE_BATCH);
+    const remaining = await handle.db
+      .select({ id: schema.postImages.id })
+      .from(schema.postImages)
+      .where(eq(schema.postImages.ownerId, viewer.current));
+    expect(remaining.length).toBeGreaterThan(0);
+
+    const { ACTION_LIMITS, withinActionLimit } = await import('./action-limits');
+    await times(ACTION_LIMITS.postImage.max, () => withinActionLimit(viewer.current, 'postImage'));
+    const request = new Request('http://localhost:3999/api/post-images', {
+      method: 'POST',
+      headers: { origin: 'http://localhost:3999' },
+      body: 'not an image',
+    });
+    expect((await images.POST(request)).status).toBe(429);
+    expect(request.bodyUsed).toBe(false);
   });
 
   it('takes no more takedown requests from one address than the daily limit', async () => {

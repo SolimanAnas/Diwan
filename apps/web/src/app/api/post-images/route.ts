@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { ACTION_LIMIT_MESSAGE, withinActionLimit } from '@/lib/action-limits';
 import { isSameOrigin } from '@/lib/http';
 import { POST_IMAGE_MAX_BYTES } from '@/lib/post-images';
 import { readImageUpload } from '@/lib/image-upload';
@@ -18,6 +19,10 @@ export async function POST(request: Request) {
   if (!isSameOrigin(request)) return failure('طلب من مصدر غير معروف.', 403);
   const viewer = await getViewer();
   if (!viewer?.profile) return failure('سجّل الدخول أولًا.', 401);
+
+  if (!(await withinActionLimit(viewer.user.id, 'postImage'))) {
+    return failure(ACTION_LIMIT_MESSAGE, 429);
+  }
 
   const upload = await readImageUpload(request, POST_IMAGE_MAX_BYTES);
   if (!upload.ok) return failure(upload.message, upload.status);

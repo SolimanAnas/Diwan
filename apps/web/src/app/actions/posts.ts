@@ -2,7 +2,7 @@
 
 import { schema } from '@workspace/db';
 import { MATCHER_VERSION, VERIFIED_THRESHOLD } from '@workspace/matching';
-import { and, desc, eq, inArray, isNull, notInArray, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import { revalidatePath, updateTag } from 'next/cache';
 import { z } from 'zod';
 import { deleteAudio } from '@workspace/recognition/retention';
@@ -27,6 +27,7 @@ import { activeSuspension } from '@/lib/suspensions';
 import { ACTION_LIMIT_MESSAGE, withinActionLimit } from '@/lib/action-limits';
 import { ATTRIBUTION_EVENTS } from '@/lib/moderation-attribution';
 import { notifyMentions } from '@/lib/mentions-server';
+import { lockUsableImages } from '@/lib/pending-images';
 import { getViewer } from '@/lib/viewer';
 import { activePublicSharingConsent, getAudioStorage } from '@/lib/voice';
 
@@ -58,27 +59,6 @@ function fail(message: string, fieldErrors?: Record<string, string>): PublishSta
   return { status: 'error', message, fieldErrors };
 }
 
-/**
- * True when every id is a picture this reader uploaded that is free to use:
- * not attached to any post yet, or already attached to `postId` (editing).
- */
-async function usableImages(ids: string[], ownerId: string, postId?: string): Promise<boolean> {
-  if (!ids.length) return true;
-  const rows = await getDb()
-    .select({ id: postImages.id })
-    .from(postImages)
-    .where(
-      and(
-        inArray(postImages.id, ids),
-        eq(postImages.ownerId, ownerId),
-        postId
-          ? or(isNull(postImages.postId), eq(postImages.postId, postId))
-          : isNull(postImages.postId),
-      ),
-    );
-  return rows.length === ids.length;
-}
-
 async function corpusVerse(id: string) {
   const [row] = await getDb()
     .select({ id: verses.id, verificationStatus: poems.verificationStatus })
@@ -90,6 +70,7 @@ async function corpusVerse(id: string) {
 }
 
 const PARENT_GONE = 'المنشور الذي ترد عليه لم يعد موجودًا.';
+const IMAGE_GONE = 'إحدى الصور لم تعد متاحة. ارفعها من جديد.';
 
 /**
  * Publish a post or a reply. The attribution label is always decided here, on
@@ -291,9 +272,6 @@ export async function publishPost(
   const images = parseImageIds(formData.getAll('imageId'));
   if (!images.ok) return fail(images.message);
   const imageIds = images.ids;
-  if (!(await usableImages(imageIds, viewer.user.id))) {
-    return fail('إحدى الصور لم تعد متاحة. ارفعها من جديد.');
-  }
   const alts = parseImageAlts(imageIds, (name) => formData.get(name));
   if (!alts.ok) return fail(alts.message);
 
@@ -337,6 +315,7 @@ export async function publishPost(
     if (replyToId && !(await lockReplyTarget(tx, replyToId, threadRootId ?? replyToId))) {
       return null;
     }
+    if (!(await lockUsableImages(tx, imageIds, viewer.user.id))) return 'images_missing' as const;
     const [row] = await tx.insert(posts).values(values).returning({ id: posts.id });
     for (const [position, imageId] of imageIds.entries()) {
       await tx
@@ -364,6 +343,7 @@ export async function publishPost(
     return row!;
   });
   if (!created) return fail(PARENT_GONE);
+  if (created === 'images_missing') return fail(IMAGE_GONE);
   revalidatePath('/feed');
   revalidatePath('/duels');
   // A poem's page asks for recordings only once the library snapshot knows there are some.
@@ -541,9 +521,6 @@ export async function editPost(postId: string, formData: FormData): Promise<Edit
   const images = parseImageIds(imagesChanged ? formData.getAll('imageId') : []);
   if (!images.ok) return { status: 'error', message: images.message };
   const imageIds = images.ids;
-  if (!(await usableImages(imageIds, viewer.user.id, post.id))) {
-    return { status: 'error', message: 'إحدى الصور لم تعد متاحة. ارفعها من جديد.' };
-  }
   const alts = parseImageAlts(imageIds, (name) => formData.get(name));
   if (!alts.ok) return { status: 'error', message: alts.message };
 
@@ -578,6 +555,9 @@ export async function editPost(postId: string, formData: FormData): Promise<Edit
         .limit(1);
       if (latest?.action === ATTRIBUTION_EVENTS.correct) return 'corrected';
     }
+    if (imagesChanged && !(await lockUsableImages(tx, imageIds, viewer.user.id, post.id))) {
+      return 'images_missing';
+    }
     await tx.update(posts).set(changes).where(eq(posts.id, post.id));
     if (imagesChanged) {
       const dropped = imageIds.length
@@ -593,6 +573,7 @@ export async function editPost(postId: string, formData: FormData): Promise<Edit
     }
     return 'saved';
   });
+  if (outcome === 'images_missing') return { status: 'error', message: IMAGE_GONE };
   if (outcome === 'stale') {
     return { status: 'error', message: 'تغيّر المنشور. حدّث الصفحة وأعد المحاولة.' };
   }

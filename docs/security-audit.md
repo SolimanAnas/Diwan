@@ -235,6 +235,13 @@ Still open:
 - **A wrong-code flood can block one address from signing in** for a while. Accepted: the limits
   that cause it also stop code guessing.
 
+### Unpublished image cleanup
+
+Unattached images expire after 24 hours. Uploads retire at most 24 at a time; locked images
+are skipped. Publishing and editing recheck ownership, attachment and expiry under row locks
+before changing a post. Missing drafts return an explicit re-upload error. A per-reader limit
+of 60 post-image upload attempts per hour applies before decoding, including invalid uploads.
+
 ## Re-running the checks
 
 ```bash

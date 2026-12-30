@@ -40,6 +40,8 @@ export const ACTION_LIMITS = {
   editPost: { max: 30, windowMs: HOUR },
   /** The live library match while composing; it runs a library search each time. */
   attributionCheck: { max: 600, windowMs: HOUR },
+  /** Bound image decoding, including invalid and abandoned uploads. */
+  postImage: { max: 60, windowMs: HOUR },
   avatar: { max: 10, windowMs: HOUR },
   cover: { max: 10, windowMs: HOUR },
   joinGroup: { max: 60, windowMs: HOUR },
