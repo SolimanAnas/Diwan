@@ -2,19 +2,12 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { normalizeForSearch } from '@workspace/arabic';
 import { schema } from '@workspace/db';
-import { and, count, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
+import { withinActionLimit } from './action-limits';
 import { getDb } from './db';
 import { getAudioStorage, getRecognizer } from './voice';
 
 const { audioAssets, transcripts } = schema;
-
-/** Recordings one person may upload per minute (duels and posts together). */
-export const RECORDINGS_PER_MINUTE = 6;
-/**
- * Recordings one person may upload per day. Each one is sent to the speech
- * provider, so this bounds what one account can cost.
- */
-export const RECORDINGS_PER_DAY = 150;
 
 const EXTENSIONS: Record<string, string> = {
   'audio/webm': 'webm',
@@ -30,26 +23,12 @@ export interface RecordingInput {
   durationMs: number | null;
 }
 
+/** Count one recording and say whether the reader is over the per-minute or daily limit. */
 export async function recordingRateLimited(userId: string, now = new Date()): Promise<boolean> {
-  const minuteAgo = new Date(now.getTime() - 60_000).toISOString();
-  const [recent] = await getDb()
-    .select({
-      lastMinute:
-        sql<number>`count(*) FILTER (WHERE ${audioAssets.createdAt} > ${minuteAgo}::timestamptz)`.mapWith(
-          Number,
-        ),
-      lastDay: count(),
-    })
-    .from(audioAssets)
-    .where(
-      and(
-        eq(audioAssets.ownerId, userId),
-        gt(audioAssets.createdAt, new Date(now.getTime() - 86_400_000)),
-      ),
-    );
-  return (
-    (recent?.lastMinute ?? 0) >= RECORDINGS_PER_MINUTE ||
-    (recent?.lastDay ?? 0) >= RECORDINGS_PER_DAY
+  // One after the other: a burst refused by the minute limit does not use up the day.
+  return !(
+    (await withinActionLimit(userId, 'recording', now.getTime())) &&
+    (await withinActionLimit(userId, 'recordingDaily', now.getTime()))
   );
 }
 

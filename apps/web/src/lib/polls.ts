@@ -1,8 +1,9 @@
 import 'server-only';
 import { schema } from '@workspace/db';
-import { and, asc, eq, gt, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { withinActionLimit } from './action-limits';
 import { getDb } from './db';
-import { POLL_DURATION_MS, POLLS_PER_DAY, type NewPoll, type PollView } from './poll-rules';
+import { POLL_DURATION_MS, type NewPoll, type PollView } from './poll-rules';
 
 const { polls, pollOptions, pollVotes, posts } = schema;
 
@@ -25,14 +26,7 @@ export const POLL_ERROR_MESSAGES: Record<PollError['code'], string> = {
 /** Publish a poll: a post whose text is the question, with its options. */
 export async function createPoll(authorId: string, input: NewPoll): Promise<string> {
   const db = getDb();
-  const [recent] = await db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(polls)
-    .innerJoin(posts, eq(posts.id, polls.postId))
-    .where(
-      and(eq(posts.authorId, authorId), gt(polls.createdAt, new Date(Date.now() - 86_400_000))),
-    );
-  if ((recent?.n ?? 0) >= POLLS_PER_DAY) throw new PollError('rate_limited');
+  if (!(await withinActionLimit(authorId, 'poll'))) throw new PollError('rate_limited');
 
   const now = new Date();
   const ms = POLL_DURATION_MS[input.duration];

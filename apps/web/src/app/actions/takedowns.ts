@@ -1,9 +1,8 @@
 'use server';
 
 import { schema } from '@workspace/db';
-import { and, count, eq, gt } from 'drizzle-orm';
 import { headers } from 'next/headers';
-import { ipLimitKey, trustedClientIp } from '@/lib/client-ip';
+import { hashedLimitKey, ipLimitKey, trustedClientIp } from '@/lib/client-ip';
 import { getDb } from '@/lib/db';
 import { serverEnv } from '@/lib/env';
 import { hitFixedWindow } from '@/lib/fixed-window';
@@ -74,9 +73,10 @@ export async function submitTakedown(
 
   // Per visitor first, so one source cannot use up the global allowance below. Only where the
   // platform gives a trustworthy address (Vercel); elsewhere the global cap is the only guard.
+  const secret = serverEnv().BETTER_AUTH_SECRET;
   const ip = trustedClientIp(await headers());
   if (ip) {
-    const key = ipLimitKey('takedown-ip', ip, serverEnv().BETTER_AUTH_SECRET);
+    const key = ipLimitKey('takedown-ip', ip, secret);
     if (!(await hitFixedWindow(key, TAKEDOWNS_PER_IP_PER_HOUR, 3_600_000))) {
       return { status: 'error', message: TAKEDOWN_IP_MESSAGE };
     }
@@ -84,29 +84,17 @@ export async function submitTakedown(
 
   const db = getDb();
   const { takedownRequests, auditEvents } = schema;
-  const [lastHour] = await db
-    .select({ value: count() })
-    .from(takedownRequests)
-    .where(gt(takedownRequests.createdAt, new Date(Date.now() - 3_600_000)));
-  if ((lastHour?.value ?? 0) >= TAKEDOWNS_PER_HOUR) {
-    return {
-      status: 'error',
-      message: TAKEDOWN_BUSY_MESSAGE,
-    };
-  }
-  const [recent] = await db
-    .select({ value: count() })
-    .from(takedownRequests)
-    .where(
-      and(
-        eq(takedownRequests.claimantEmail, input.claimantEmail),
-        gt(takedownRequests.createdAt, new Date(Date.now() - 86_400_000)),
-      ),
-    );
-  if ((recent?.value ?? 0) >= TAKEDOWNS_PER_EMAIL_PER_DAY) {
+  const mailbox = hashedLimitKey('takedown-email', input.claimantEmail, secret);
+  if (!(await hitFixedWindow(mailbox, TAKEDOWNS_PER_EMAIL_PER_DAY, 86_400_000))) {
     return {
       status: 'error',
       message: 'وصلتنا طلبات كثيرة من هذا البريد اليوم. سنراجع ما وصل، ويمكنك الإرسال غدًا.',
+    };
+  }
+  if (!(await hitFixedWindow('takedowns', TAKEDOWNS_PER_HOUR, 3_600_000))) {
+    return {
+      status: 'error',
+      message: TAKEDOWN_BUSY_MESSAGE,
     };
   }
 

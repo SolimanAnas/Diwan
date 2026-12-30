@@ -2,9 +2,11 @@ import { schema } from '@workspace/db';
 import { and, eq, inArray } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { withinActionLimit } from '@/lib/action-limits';
 import { getDb } from '@/lib/db';
 import { isSameOrigin } from '@/lib/http';
 import { getViewer } from '@/lib/viewer';
+import { readJson } from '@/lib/request-body';
 
 const headers = { 'Cache-Control': 'no-store' };
 
@@ -52,13 +54,14 @@ export async function POST(request: Request) {
   if (!viewer?.profile) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401, headers });
   }
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'invalid_body' }, { status: 400, headers });
+  if (!(await withinActionLimit(viewer.user.id, 'saveSync'))) {
+    return NextResponse.json({ error: 'rate_limited' }, { status: 429, headers });
   }
-  const parsed = syncSchema.safeParse(body);
+  const body = await readJson(request);
+  if (!body.ok) {
+    return NextResponse.json({ error: 'invalid_body' }, { status: body.status, headers });
+  }
+  const parsed = syncSchema.safeParse(body.value);
   if (!parsed.success) {
     return NextResponse.json({ error: 'invalid_payload' }, { status: 400, headers });
   }

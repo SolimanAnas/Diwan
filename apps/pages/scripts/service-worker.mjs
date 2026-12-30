@@ -6,11 +6,11 @@
  * The archive's worker and SQLite runtime are kept in their own cache that survives
  * updates, and a poem or poet page that is not stored opens from the downloaded
  * archive when there is one. Everything here is public poetry; there is nothing personal to cache.
- * The cache name is a hash of the file list and sizes. A worker-only update
+ * The cache name is a hash of the files and their contents. A worker-only update
  * keeps the current shell cache (including previously opened pages).
  */
 import { createHash } from 'node:crypto';
-import { readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -35,7 +35,15 @@ const files = walk(out)
   .sort();
 
 const hash = createHash('sha256');
-for (const file of files) hash.update(`${file}:${statSync(join(out, file)).size}\n`);
+// The contents, so a fix that leaves a file's size unchanged still replaces the stored shell.
+// Next.js writes a random build id into every page: left out, or each build would look new.
+const buildIdFile = new URL('../.next/BUILD_ID', import.meta.url);
+const buildId = existsSync(buildIdFile) ? readFileSync(buildIdFile, 'utf8').trim() : '';
+for (const file of files) {
+  hash.update(`${file}\n`);
+  const content = readFileSync(join(out, file), 'latin1');
+  hash.update(buildId ? content.replaceAll(buildId, '') : content, 'latin1');
+}
 const version = hash.digest('hex').slice(0, 12);
 
 // Pages are folders with index.html (trailingSlash): cache them by their URL.

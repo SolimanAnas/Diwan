@@ -29,7 +29,8 @@ import { deleteAudio, retentionDeadline } from '@workspace/recognition/retention
 import { and, asc, count, desc, eq, gt, isNotNull, lte, notInArray, sql } from 'drizzle-orm';
 import type { AttributionSuggestion } from '../attribution';
 import { getDb } from '../db';
-import { hitFixedWindow } from '../fixed-window';
+import { withinActionLimit } from '../action-limits';
+import { UUID_RE } from '../http';
 import { isBlockedEitherWay } from '../posts';
 import {
   recordingRateLimited,
@@ -259,7 +260,11 @@ export async function pickLibraryVerse(
   usedKeys: readonly string[],
   level: BotLevel,
 ): Promise<RecitedVerse | null> {
-  const usedIds = usedKeys.filter((key) => key.startsWith('verse:')).map((key) => key.slice(6));
+  // A signed-out player's browser sends these keys, so an id may be anything.
+  const usedIds = usedKeys
+    .filter((key) => key.startsWith('verse:'))
+    .map((key) => key.slice(6))
+    .filter((id) => UUID_RE.test(id));
   const usedTexts = new Set(
     usedKeys.filter((key) => key.startsWith('text:')).map((key) => key.slice(5)),
   );
@@ -495,8 +500,6 @@ export interface NewDuelInput {
   strikesToLose: number;
 }
 
-const DUELS_PER_HOUR = 20;
-
 /** Send a duel to one reader (instead of a link anyone can open). */
 export interface DuelInvite {
   inviteeHandle: string;
@@ -524,12 +527,6 @@ export async function createDuel(
   }
 
   const db = getDb();
-  const [recent] = await db
-    .select({ value: count() })
-    .from(duels)
-    .where(and(eq(duels.createdBy, userId), gt(duels.createdAt, new Date(Date.now() - 3_600_000))));
-  if ((recent?.value ?? 0) >= DUELS_PER_HOUR) throw new DuelError('rate_limited');
-
   const now = new Date();
   const isRanked = input.opponent === 'friend' && Boolean(input.isRanked);
 
@@ -564,6 +561,7 @@ export async function createDuel(
       .limit(1);
     if (open) return open.id;
   }
+  if (!(await withinActionLimit(userId, 'createDuel'))) throw new DuelError('rate_limited');
   const inviteExpiresAt =
     invite && invitee ? new Date(now.getTime() + invite.ttlMinutes * 60_000) : null;
 
@@ -784,8 +782,6 @@ export async function submitRecording(
   const consent = await activeRecordingConsent(userId);
   if (!consent) throw new DuelError('consent_required');
 
-  if (await recordingRateLimited(userId, receivedAt)) throw new DuelError('rate_limited');
-
   // Cheap check before storing anything.
   const [duel] = await db
     .select({ status: duels.status, state: duels.state })
@@ -798,6 +794,7 @@ export async function submitRecording(
   if ((duel.state as DuelState | null)?.turn?.number !== turnNumber) {
     throw new DuelError('stale_turn');
   }
+  if (await recordingRateLimited(userId, receivedAt)) throw new DuelError('rate_limited');
 
   const storage = getAudioStorage();
   const { assetId, storageKey } = await storeRecording({
@@ -856,12 +853,27 @@ export async function submitRecording(
 }
 
 /**
- * A typed verse: the typed fallback (no microphone) or a correction of the
- * transcript of this turn's recording. Corrections are stored as such, next
- * to what the provider heard.
+ * The duel's state, for the player whose turn `turnNumber` is. Checked before any library
+ * search, so only that player can cause one; `runCommand` checks again with the duel locked.
  */
-/** Library checks allowed per player per minute (each is a corpus search). */
-const PREVIEWS_PER_MINUTE = 40;
+async function stateOnTurn(
+  userId: string,
+  duelId: string,
+  turnNumber: number,
+): Promise<DuelState & { turn: NonNullable<DuelState['turn']> }> {
+  const [duel] = await getDb()
+    .select({ status: duels.status, state: duels.state, seat: duelParticipants.seat })
+    .from(duels)
+    .innerJoin(duelParticipants, eq(duelParticipants.duelId, duels.id))
+    .where(and(eq(duels.id, duelId), eq(duelParticipants.userId, userId)))
+    .limit(1);
+  if (!duel) throw new DuelError('not_found');
+  const state = duel.state as DuelState | null;
+  if (duel.status !== 'active' || !state?.turn) throw new DuelError('not_active');
+  if (state.turn.number !== turnNumber) throw new DuelError('stale_turn');
+  if (state.turn.seat !== duel.seat) throw new DuelError('not_your_turn');
+  return { ...state, turn: state.turn };
+}
 
 /**
  * Check a verse against the library and the duel's rules without sending it: nothing about
@@ -877,26 +889,8 @@ export async function previewText(
   if (trimmed.length > MAX_VERSE_CHARS || !containsArabic(trimmed) || !firstLetter(trimmed)) {
     throw new DuelError('bad_text');
   }
-  const db = getDb();
-  const [duel] = await db
-    .select({ status: duels.status, state: duels.state })
-    .from(duels)
-    .where(eq(duels.id, duelId))
-    .limit(1);
-  if (!duel) throw new DuelError('not_found');
-  const [me] = await db
-    .select({ seat: duelParticipants.seat })
-    .from(duelParticipants)
-    .where(and(eq(duelParticipants.duelId, duelId), eq(duelParticipants.userId, userId)))
-    .limit(1);
-  if (!me) throw new DuelError('not_found');
-  const state = duel.state as DuelState | null;
-  if (duel.status !== 'active' || !state?.turn) throw new DuelError('not_active');
-  if (state.turn.number !== turnNumber) throw new DuelError('stale_turn');
-  if (state.turn.seat !== me.seat) throw new DuelError('not_your_turn');
-  if (!(await hitFixedWindow(`duel-preview:${userId}`, PREVIEWS_PER_MINUTE, 60_000))) {
-    throw new DuelError('rate_limited');
-  }
+  const state = await stateOnTurn(userId, duelId, turnNumber);
+  if (!(await withinActionLimit(userId, 'duelPreview'))) throw new DuelError('rate_limited');
 
   const { verse, suggestion } = await recite(trimmed, { source: 'corrected', audioAssetId: null });
   const best =
@@ -921,6 +915,11 @@ export async function previewText(
   };
 }
 
+/**
+ * A typed verse: the typed fallback (no microphone) or a correction of the
+ * transcript of this turn's recording. Corrections are stored as such, next
+ * to what the provider heard.
+ */
 export async function submitText(
   userId: string,
   duelId: string,
@@ -932,29 +931,15 @@ export async function submitText(
   if (trimmed.length > MAX_VERSE_CHARS || !containsArabic(trimmed) || !firstLetter(trimmed)) {
     throw new DuelError('bad_text');
   }
-  const db = getDb();
-  const [duel] = await db
-    .select({ state: duels.state })
-    .from(duels)
-    .where(eq(duels.id, duelId))
-    .limit(1);
-  const state = duel?.state as DuelState | null | undefined;
-  const turn = state?.turn;
+  const state = await stateOnTurn(userId, duelId, turnNumber);
+  const { turn } = state;
   if (libraryVerseId) {
-    if (!state || !turn || !isBotTurn(state)) throw new DuelError('wrong_phase');
-    if (turn.number !== turnNumber) throw new DuelError('stale_turn');
-    const [participant] = await db
-      .select({ seat: duelParticipants.seat })
-      .from(duelParticipants)
-      .where(and(eq(duelParticipants.duelId, duelId), eq(duelParticipants.userId, userId)))
-      .limit(1);
-    if (!participant) throw new DuelError('not_found');
-    if (participant.seat !== turn.seat) throw new DuelError('not_your_turn');
+    if (!isBotTurn(state)) throw new DuelError('wrong_phase');
     if (turn.phase !== 'reciting' && turn.phase !== 'confirming')
       throw new DuelError('wrong_phase');
   }
-  const audioAssetId =
-    turn?.number === turnNumber ? (turn.pending?.audioAssetId ?? turn.audioAssetId) : null;
+  if (!(await withinActionLimit(userId, 'duelVerse'))) throw new DuelError('rate_limited');
+  const audioAssetId = turn.pending?.audioAssetId ?? turn.audioAssetId;
 
   const recitation = await recite(trimmed, {
     // A correction of this turn's transcript, or the typed fallback. Either
@@ -963,7 +948,7 @@ export async function submitText(
     audioAssetId,
   });
 
-  if (libraryVerseId && state) {
+  if (libraryVerseId) {
     const best = recitation.suggestion?.best ?? null;
     const canonical =
       best?.verseId === libraryVerseId ? libraryTextChoice(state, recitation.verse, best) : null;
@@ -973,16 +958,16 @@ export async function submitText(
     recitation.suggestion = { ...recitation.suggestion, decision: 'verified' };
   }
 
-  let transcriptId: string | null = null;
-  let recognitionId: string | null = null;
-  if (audioAssetId) {
-    const [heard] = await db
+  // Stored with the accepted verse, so a refused one leaves nothing on the recording.
+  const storeCorrection = async (ctx: Locked) => {
+    if (!audioAssetId) return;
+    const [heard] = await ctx.tx
       .select({ id: transcripts.id })
       .from(transcripts)
       .where(and(eq(transcripts.audioAssetId, audioAssetId), eq(transcripts.source, 'asr')))
       .orderBy(desc(transcripts.createdAt))
       .limit(1);
-    const [row] = await db
+    const [row] = await ctx.tx
       .insert(transcripts)
       .values({
         audioAssetId,
@@ -992,21 +977,16 @@ export async function submitText(
         correctsId: heard?.id ?? null,
       })
       .returning({ id: transcripts.id });
-    transcriptId = row!.id;
-    if (recitation.suggestion) {
-      recognitionId = await saveRecognition(
-        db,
-        transcriptId,
-        recitation.suggestion,
-        Boolean(libraryVerseId),
-      );
-    }
-  }
+    const recognitionId = recitation.suggestion
+      ? await saveRecognition(ctx.tx, row!.id, recitation.suggestion, Boolean(libraryVerseId))
+      : null;
+    await linkTurnEvidence(turnNumber, row!.id, recognitionId)(ctx);
+  };
 
   await runCommand(
     userId,
     duelId,
     (seat, at) => ({ type: 'submit', seat, verse: recitation.verse, at }),
-    { turnNumber, after: linkTurnEvidence(turnNumber, transcriptId, recognitionId) },
+    { turnNumber, after: storeCorrection },
   );
 }

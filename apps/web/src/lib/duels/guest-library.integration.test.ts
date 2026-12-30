@@ -96,11 +96,21 @@ describe.skipIf(!baseUrl)('guest duel library (integration)', () => {
     expect(guest.parseBotLevel('expert')).toBeNull();
   });
 
-  it('limits each visitor by address on Vercel, and nobody where no address is trusted', async () => {
+  it('limits each visitor by address on Vercel, and speech for everyone together elsewhere', async () => {
     const headers = new Headers({ 'x-vercel-forwarded-for': '203.0.113.7' });
     const { perMinute } = guest.GUEST_LIMITS.transcribe;
 
-    expect(await guest.guestCallAllowed('transcribe', headers)).toBe(true);
+    // No trusted address: speech requests share one allowance, whatever address is claimed.
+    const shared = await Promise.all(
+      Array.from({ length: 60 }, (_, i) =>
+        guest.guestCallAllowed(
+          'transcribe',
+          new Headers({ 'x-vercel-forwarded-for': `203.0.113.${i}` }),
+        ),
+      ),
+    );
+    expect(shared.filter(Boolean)).toHaveLength(30);
+    expect(await guest.guestCallAllowed('check', headers)).toBe(true);
 
     process.env.VERCEL = '1';
     for (let i = 0; i < perMinute; i++) {

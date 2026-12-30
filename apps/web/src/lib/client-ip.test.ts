@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ipLimitKey, trustedClientIp } from './client-ip';
+import { ipLimitKey, trustedClientIp, visitorNetwork } from './client-ip';
 
 const headers = (values: Record<string, string>) => new Headers(values);
 const onVercel = { VERCEL: '1' };
@@ -42,5 +42,20 @@ describe('ipLimitKey', () => {
     expect(key.startsWith('takedown-ip:')).toBe(true);
     expect(key).not.toBe(ipLimitKey('takedown-ip', '203.0.113.9', 'secret-b'));
     expect(key).not.toBe(ipLimitKey('takedown-ip', '203.0.113.10', 'secret-a'));
+  });
+});
+
+describe('visitorNetwork', () => {
+  it('counts one IPv6 /64 as one visitor, however the address is written', () => {
+    const network = visitorNetwork('2001:db8:1:2:aaaa::1');
+    expect(network).toBe('2001:db8:1:2::/64');
+    expect(visitorNetwork('2001:0DB8:0001:0002:ffff:1:2:3')).toBe(network);
+    expect(visitorNetwork('2001:db8:1:3::1')).not.toBe(network);
+    expect(visitorNetwork('2001:db8::1')).toBe('2001:db8:0:0::/64');
+  });
+
+  it('keeps IPv4 visitors apart, also when written as IPv6', () => {
+    expect(visitorNetwork('203.0.113.9')).toBe('203.0.113.9');
+    expect(visitorNetwork('::ffff:203.0.113.9')).not.toBe(visitorNetwork('::ffff:203.0.113.10'));
   });
 });

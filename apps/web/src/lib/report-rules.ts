@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod';
 
 /** Reasons a reader can give when reporting a verse or poem. */
 export const CORPUS_REPORT_REASONS = [

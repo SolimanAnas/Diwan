@@ -83,3 +83,23 @@ test('the generated Pages worker retires only obsolete Diwan shells', async (t) 
   assert.deepEqual([...cacheNames].sort(), [...preserved, current].sort());
   assert.equal(claimed, true);
 });
+
+test('the shell version follows the contents, not the build id', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'diwan-pages-sw-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const dir of ['scripts', 'out', '.next']) mkdirSync(join(root, dir));
+  const generator = join(root, 'scripts', 'service-worker.mjs');
+  copyFileSync(new URL('./service-worker.mjs', import.meta.url), generator);
+
+  const versionOf = (html, buildId) => {
+    writeFileSync(join(root, '.next', 'BUILD_ID'), buildId);
+    writeFileSync(join(root, 'out', 'index.html'), `${html}<!-- ${buildId} -->`);
+    execFileSync(process.execPath, [generator], {
+      env: { ...process.env, PAGES_BASE_PATH: '/Diwan' },
+    });
+    return /diwan-library-[0-9a-f]{12}/.exec(readFileSync(join(root, 'out', 'sw.js'), 'utf8'))[0];
+  };
+  const first = versionOf('<h1>one</h1>', 'build-aaa');
+  assert.equal(versionOf('<h1>one</h1>', 'build-bbb'), first);
+  assert.notEqual(versionOf('<h1>two</h1>', 'build-bbb'), first);
+});

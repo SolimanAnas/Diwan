@@ -6,6 +6,7 @@ import {
   guestCheck,
 } from '@/lib/duels/guest-library';
 import { GUEST_RATE_LIMITED } from '@/lib/duels/guest-shared';
+import { readJson } from '@/lib/request-body';
 
 function failure(message: string, status: number) {
   return NextResponse.json({ ok: false, message }, { status });
@@ -17,7 +18,8 @@ function failure(message: string, status: number) {
  */
 export async function POST(request: Request) {
   if (!fromOurPages(request)) return failure('طلب من مصدر غير معروف.', 403);
-  const body = (await request.json().catch(() => null)) as { text?: unknown } | null;
+  const json = await readJson(request);
+  const body = (json.ok ? json.value : null) as { text?: unknown } | null;
   if (!checkableText(body?.text)) return failure('اكتب بيتًا بالعربية.', 400);
   if (!(await guestCallAllowed('check', request.headers))) return failure(GUEST_RATE_LIMITED, 429);
   return NextResponse.json({ ok: true, check: await guestCheck(body.text) });

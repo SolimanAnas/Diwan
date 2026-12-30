@@ -1,5 +1,5 @@
 import { BIO_MAX, DISPLAY_NAME_MAX, HANDLE_PATTERN } from '@workspace/db/rules';
-import { z } from 'zod';
+import { z } from './zod';
 
 /**
  * Handles that would collide with routes, impersonate staff, or confuse users.
