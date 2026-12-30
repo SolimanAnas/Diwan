@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod';
 
 export const GROUP_NAME_MIN = 2;
 export const GROUP_NAME_MAX = 60;

@@ -6,7 +6,7 @@ import {
   POETRY_LINES_MAX,
   POST_BODY_MAX,
 } from '@workspace/db/rules';
-import { z } from 'zod';
+import { z } from './zod';
 
 /** Collapse whitespace and strip invisible direction marks. */
 function clean(value: string): string {
