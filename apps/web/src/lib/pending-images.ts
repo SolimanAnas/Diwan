@@ -2,7 +2,8 @@ import 'server-only';
 import { schema } from '@workspace/db';
 import { and, count, eq, isNull, lt, sql } from 'drizzle-orm';
 import { getDb } from './db';
-import { POST_IMAGES_PENDING_MAX, type PostImageType } from './post-images';
+import type { CleanImage } from './image-upload';
+import { POST_IMAGES_PENDING_MAX } from './post-images';
 
 const { postImages } = schema;
 
@@ -27,7 +28,7 @@ export async function purgePendingImages(now = Date.now()): Promise<number> {
  */
 export async function storePendingImage(
   ownerId: string,
-  image: { mimeType: PostImageType; width: number; height: number; data: Buffer },
+  image: CleanImage,
 ): Promise<string | null> {
   // Uploads clear out what was left behind, so it needs no schedule of its own.
   await purgePendingImages();

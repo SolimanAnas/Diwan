@@ -3,6 +3,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb } from '@/lib/db';
+import { readJson } from '@/lib/request-body';
 
 const { eras, poems, poets, verses } = schema;
 const headers = { 'Cache-Control': 'no-store' };
@@ -14,13 +15,11 @@ const resolveSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'invalid_body' }, { status: 400, headers });
+  const body = await readJson(request);
+  if (!body.ok) {
+    return NextResponse.json({ error: 'invalid_body' }, { status: body.status, headers });
   }
-  const parsed = resolveSchema.safeParse(body);
+  const parsed = resolveSchema.safeParse(body.value);
   if (!parsed.success) {
     return NextResponse.json({ error: 'invalid_payload' }, { status: 400, headers });
   }

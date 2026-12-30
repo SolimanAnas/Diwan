@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { cancelRankedQueue, enqueueRankedMatch, pollRankedQueue } from '@/lib/duels/matchmaking';
 import { isSameOrigin } from '@/lib/http';
 import { getViewer } from '@/lib/viewer';
+import { readJson } from '@/lib/request-body';
 
 const headers = { 'Cache-Control': 'no-store' };
 
@@ -27,13 +28,11 @@ export async function POST(request: Request) {
   if (!viewer?.profile) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401, headers });
   }
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'invalid_body' }, { status: 400, headers });
+  const body = await readJson(request);
+  if (!body.ok) {
+    return NextResponse.json({ error: 'invalid_body' }, { status: body.status, headers });
   }
-  const parsed = enqueueSchema.safeParse(body);
+  const parsed = enqueueSchema.safeParse(body.value);
   if (!parsed.success) {
     return NextResponse.json({ error: 'invalid_mode' }, { status: 400, headers });
   }

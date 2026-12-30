@@ -6,6 +6,7 @@ import { withinActionLimit } from '@/lib/action-limits';
 import { getDb } from '@/lib/db';
 import { isSameOrigin } from '@/lib/http';
 import { getViewer } from '@/lib/viewer';
+import { readJson } from '@/lib/request-body';
 
 const headers = { 'Cache-Control': 'no-store' };
 
@@ -56,13 +57,11 @@ export async function POST(request: Request) {
   if (!(await withinActionLimit(viewer.user.id, 'saveSync'))) {
     return NextResponse.json({ error: 'rate_limited' }, { status: 429, headers });
   }
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'invalid_body' }, { status: 400, headers });
+  const body = await readJson(request);
+  if (!body.ok) {
+    return NextResponse.json({ error: 'invalid_body' }, { status: body.status, headers });
   }
-  const parsed = syncSchema.safeParse(body);
+  const parsed = syncSchema.safeParse(body.value);
   if (!parsed.success) {
     return NextResponse.json({ error: 'invalid_payload' }, { status: 400, headers });
   }

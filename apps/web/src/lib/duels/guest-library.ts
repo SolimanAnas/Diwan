@@ -30,16 +30,26 @@ export const GUEST_LIMITS = {
 
 export type GuestScope = keyof typeof GUEST_LIMITS;
 
+/** Speech requests from all visitors together, where they cannot be told apart. */
+const SHARED_TRANSCRIBE = { perMinute: 30, perDay: 1000 };
+
 /**
  * Count one call against the visitor's limits for `scope`. Where the platform gives no trusted
- * address (local development, CI) there is no one to tell apart, so nothing is limited.
+ * address (any host but Vercel) there is no one to tell apart: speech requests, which may cost
+ * money, then share one allowance, and the rest are not limited.
  */
 export async function guestCallAllowed(
   scope: GuestScope,
   headers: Pick<Headers, 'get'>,
 ): Promise<boolean> {
   const ip = trustedClientIp(headers);
-  if (!ip) return true;
+  if (!ip) {
+    if (scope !== 'transcribe') return true;
+    return (
+      (await hitFixedWindow('guest-duel-transcribe-m', SHARED_TRANSCRIBE.perMinute, 60_000)) &&
+      (await hitFixedWindow('guest-duel-transcribe-d', SHARED_TRANSCRIBE.perDay, 86_400_000))
+    );
+  }
   const secret = serverEnv().BETTER_AUTH_SECRET;
   const { perMinute, perDay } = GUEST_LIMITS[scope];
   const [minute, day] = await Promise.all([

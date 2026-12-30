@@ -30,6 +30,7 @@ import { and, asc, count, desc, eq, gt, isNotNull, lte, notInArray, sql } from '
 import type { AttributionSuggestion } from '../attribution';
 import { getDb } from '../db';
 import { withinActionLimit } from '../action-limits';
+import { UUID_RE } from '../http';
 import { isBlockedEitherWay } from '../posts';
 import {
   recordingRateLimited,
@@ -259,7 +260,11 @@ export async function pickLibraryVerse(
   usedKeys: readonly string[],
   level: BotLevel,
 ): Promise<RecitedVerse | null> {
-  const usedIds = usedKeys.filter((key) => key.startsWith('verse:')).map((key) => key.slice(6));
+  // A signed-out player's browser sends these keys, so an id may be anything.
+  const usedIds = usedKeys
+    .filter((key) => key.startsWith('verse:'))
+    .map((key) => key.slice(6))
+    .filter((id) => UUID_RE.test(id));
   const usedTexts = new Set(
     usedKeys.filter((key) => key.startsWith('text:')).map((key) => key.slice(5)),
   );
