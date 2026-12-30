@@ -596,6 +596,75 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     expect(reconnected!.history.length + (reconnected!.turn ? 1 : 0)).toBeGreaterThanOrEqual(1);
   });
 
+  /** Turn a friend duel into one the matchmaking queue made: it moves the main rating. */
+  async function asMatched(duelId: string) {
+    await handle.db
+      .update(schema.duels)
+      .set({ ladder: 'matchmaking' })
+      .where(eq(schema.duels.id, duelId));
+  }
+
+  it('keeps ranked duels between friends on their own rating', async () => {
+    const host = await user('صديق١');
+    const guest = await user('صديق٢');
+    await handle.db.transaction((tx) => settlement.ensureActiveSeasonId(tx));
+    // Friends playing each other often must not use up the pair's matchmaking allowance either.
+    for (let i = 0; i < 5; i++) {
+      const id = await service.createDuel(host, {
+        opponent: 'friend',
+        isRanked: true,
+        mode: 'last_letter',
+        letter: null,
+        turnSeconds: 60,
+        strikesToLose: 3,
+      });
+      await service.joinDuel(guest, (await views.getDuelView(id, host))!.inviteCode!);
+      if (i === 4) await asMatched(id);
+      await service.submitText(guest, id, 1, CORPUS.qifa);
+      await service.confirmVerse(guest, id, 1);
+      await service.reviewVerse(host, id, 1, true);
+      await service.forfeitDuel(host, id);
+      const view = (await views.getDuelView(id, guest))!;
+      expect(view.betweenFriends).toBe(i < 4);
+      expect(view.progression!.ratingDelta).toBeGreaterThan(i === 3 ? -1 : 0);
+      if (i !== 0) continue;
+
+      const [stats] = await handle.db
+        .select()
+        .from(schema.playerDuelStats)
+        .where(eq(schema.playerDuelStats.userId, guest));
+      expect(stats).toMatchObject({
+        rating: 1000,
+        peakRating: 1000,
+        rankedPlayed: 0,
+        friendPlayed: 1,
+        friendWins: 1,
+        wins: 1,
+      });
+      expect(stats!.friendRating).toBeGreaterThan(1000);
+      expect(view.players[1]!.rating).toBe(stats!.friendRating);
+      expect(
+        await handle.db
+          .select()
+          .from(schema.seasonStandings)
+          .where(eq(schema.seasonStandings.userId, guest)),
+      ).toEqual([]);
+      const ids = async (scope: 'season' | 'friends') =>
+        (await career.getLeaderboard(scope, 100)).entries.map((entry) => entry.userId);
+      expect(await ids('friends')).toEqual(expect.arrayContaining([host, guest]));
+      expect(await ids('season')).not.toContain(guest);
+      expect((await career.getPlayerDuelCareer(guest, null)).friendRating).toBe(
+        stats!.friendRating,
+      );
+    }
+    const [after] = await handle.db
+      .select()
+      .from(schema.playerDuelStats)
+      .where(eq(schema.playerDuelStats.userId, guest));
+    expect(after).toMatchObject({ rankedPlayed: 1, friendPlayed: 4 });
+    expect(after!.rating).toBeGreaterThan(1000);
+  });
+
   it('settles ranked human duels into lifetime & seasonal stats and keeps bot duels XP-only', async () => {
     const host = await user('المتنافس١');
     const guest = await user('المتنافس٢');
@@ -609,6 +678,7 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
       turnSeconds: 60,
       strikesToLose: 3,
     });
+    await asMatched(rankedId);
     const code = (await views.getDuelView(rankedId, host))!.inviteCode!;
     await service.joinDuel(guest, code);
     await service.submitText(guest, rankedId, 1, CORPUS.qifa);
@@ -708,6 +778,7 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
         turnSeconds: 60,
         strikesToLose: 3,
       });
+      await asMatched(id);
       await service.joinDuel(joiner, (await views.getDuelView(id, creator))!.inviteCode!);
       // Joiner (seat 1) always starts turn 1.
       await service.submitText(joiner, id, 1, CORPUS.qifa);
@@ -766,19 +837,20 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     expect(afterStats!.wins).toBe(beforeStats!.wins + 1);
   });
 
-  it('requires an active season when creating a ranked duel', async () => {
+  it('needs an active season for matched duels, not for duels between friends', async () => {
     const p = await user('الموسم');
     await handle.db.update(schema.duelSeasons).set({ status: 'ended' });
     await expect(
-      service.createDuel(p, {
-        opponent: 'friend',
-        isRanked: true,
-        mode: 'last_letter',
-        letter: null,
-        turnSeconds: 60,
-        strikesToLose: 3,
-      }),
+      handle.db.transaction((tx) => settlement.ensureActiveSeasonId(tx)),
     ).rejects.toThrow(/No active ranked season/);
+    await service.createDuel(p, {
+      opponent: 'friend',
+      isRanked: true,
+      mode: 'last_letter',
+      letter: null,
+      turnSeconds: 60,
+      strikesToLose: 3,
+    });
     await handle.db.update(schema.duelSeasons).set({ status: 'active' });
   });
 
@@ -794,6 +866,7 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
       turnSeconds: 60,
       strikesToLose: 3,
     });
+    await asMatched(duelId);
     await service.joinDuel(loser, (await views.getDuelView(duelId, winner))!.inviteCode!);
     await service.submitText(loser, duelId, 1, CORPUS.qifa);
     await service.confirmVerse(loser, duelId, 1);

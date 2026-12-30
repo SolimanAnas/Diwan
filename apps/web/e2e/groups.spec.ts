@@ -1,10 +1,28 @@
 import { expect, test, type BrowserContextOptions, type Page } from '@playwright/test';
-import { signInWithProfile, uniqueEmail } from './helpers';
+import { expectNoHorizontalOverflow, signInWithProfile, uniqueEmail } from './helpers';
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
   'base64',
 );
+
+/** Move a group's announcement back two days, as if the members' notice had passed. */
+async function endOpeningNotice(groupId: string): Promise<void> {
+  const { createDatabase, schema } = await import('@workspace/db');
+  const { eq } = await import('drizzle-orm');
+  const db = createDatabase(
+    process.env.TEST_DATABASE_URL ?? 'postgres://poetry:poetry@localhost:5432/poetry_test',
+    { max: 1 },
+  );
+  try {
+    await db.db
+      .update(schema.groups)
+      .set({ openingAnnouncedAt: new Date(Date.now() - 48 * 3_600_000) })
+      .where(eq(schema.groups.id, groupId));
+  } finally {
+    await db.close();
+  }
+}
 
 test.describe.configure({ mode: 'serial' });
 
@@ -33,7 +51,7 @@ test.describe('open groups', () => {
 
     await page.getByRole('button', { name: 'أسّس المجموعة' }).click();
     await expect(page.locator('#content').getByText('اسم المجموعة حرفان على الأقل.')).toBeVisible();
-    await page.getByLabel('اسم المجموعة').fill(name);
+    await page.locator('#content').getByLabel('اسم المجموعة').fill(name);
     await page.getByLabel('وصف قصير (اختياري)').fill('نقرأ المتنبي معًا.');
     // The preview follows what is typed.
     await expect(page.getByRole('region', { name: 'معاينة المجموعة' })).toContainText(name);
@@ -244,7 +262,7 @@ test.describe('open groups', () => {
     // A second group, founded only to be deleted.
     const doomed = `حلقة للحذف ${Date.now().toString(36)}`;
     await page.goto('/groups/new');
-    await page.getByLabel('اسم المجموعة').fill(doomed);
+    await page.locator('#content').getByLabel('اسم المجموعة').fill(doomed);
     await page.getByRole('button', { name: 'أسّس المجموعة' }).click();
     await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/u);
     await page.goto(`${page.url()}/settings`);
@@ -283,7 +301,7 @@ test.describe('private groups', () => {
     // The founder makes the group private and posts into it.
     await signInWithProfile(page, founder.email, founder.handle, 'مؤسس الخاصة');
     await page.goto('/groups/new');
-    await page.getByLabel('اسم المجموعة').fill(name);
+    await page.locator('#content').getByLabel('اسم المجموعة').fill(name);
     await page.getByRole('button', { name: 'أسّس المجموعة' }).click();
     await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/u);
     const groupUrl = page.url();
@@ -348,7 +366,7 @@ test.describe('private groups', () => {
     const third = await linkContext.newPage();
     await signInWithProfile(third, linked.email, linked.handle, 'قادم بالرابط');
     await third.goto(invitePath!);
-    await expect(third.getByTestId('group-join-invite')).toContainText(name);
+    await expect(third.locator('#content').getByTestId('group-join-invite')).toContainText(name);
     await third.getByRole('button', { name: 'انضم إلى المجموعة' }).click();
     await expect(third).toHaveURL(new RegExp(`/groups/${groupId}$`, 'u'));
     await expect(cardOn(third).getByText(thought, { exact: true })).toBeVisible();
@@ -384,7 +402,7 @@ test.describe('group alerts and mutes', () => {
   }, testInfo) => {
     await signInWithProfile(page, founder.email, founder.handle, 'مؤسس التنبيهات');
     await page.goto('/groups/new');
-    await page.getByLabel('اسم المجموعة').fill(name);
+    await page.locator('#content').getByLabel('اسم المجموعة').fill(name);
     await page.getByRole('button', { name: 'أسّس المجموعة' }).click();
     await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/u);
     const groupUrl = page.url();
@@ -448,4 +466,82 @@ test.describe('group alerts and mutes', () => {
     await expect(post.getByText(thought, { exact: true })).toBeVisible();
     await context.close();
   });
+});
+
+test('a private group opens after a day of notice, keeping its earlier posts private', async ({
+  page,
+  browser,
+}, testInfo) => {
+  const name = `حلقة ستفتح ${Date.now().toString(36)}`;
+  const thought = `خاطرة قبل الفتح ${Date.now().toString(36)}`;
+  await signInWithProfile(
+    page,
+    uniqueEmail('opener'),
+    `op${Date.now().toString(36)}`,
+    'مؤسس الفاتحة',
+  );
+  await page.goto('/groups/new');
+  await page.locator('#content').getByLabel('اسم المجموعة').fill(name);
+  await page.getByRole('button', { name: 'أسّس المجموعة' }).click();
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/u);
+  const groupUrl = page.url();
+  const groupId = groupUrl.split('/').at(-1)!;
+
+  const context = await browser.newContext(testInfo.project.use);
+  const member = await context.newPage();
+  await signInWithProfile(
+    member,
+    uniqueEmail('opened'),
+    `od${Date.now().toString(36)}`,
+    'عضو الفاتحة',
+  );
+  await member.goto(groupUrl);
+  await member.getByRole('button', { name: 'انضم إلى المجموعة' }).click();
+  await expect(member.getByTestId('group-members').first()).toContainText('عضوان');
+
+  await page.goto(`${groupUrl}/settings`);
+  const form = page.getByTestId('group-settings-form');
+  await form.getByRole('radio', { name: /^خاصة/u }).check();
+  await form.getByRole('button', { name: 'احفظ التغييرات' }).click();
+  const opening = page.getByTestId('group-opening');
+  await expect(opening).toBeVisible();
+  await page.goto(`/compose?group=${groupId}`);
+  await page.locator('#content').getByText('خاطرة', { exact: true }).click();
+  await page.getByLabel('خاطرتك').fill(thought);
+  await page.getByRole('button', { name: 'انشر', exact: true }).click();
+  await expect(page).toHaveURL(/\/posts\//u);
+  const postUrl = page.url();
+
+  // Announced: members are told, and it cannot open yet.
+  await page.goto(`${groupUrl}/settings`);
+  await opening.getByRole('button', { name: 'أعلن فتح المجموعة' }).click();
+  await expect(opening).toContainText('تستطيع فتح المجموعة بعد');
+  await expect(opening.getByRole('button', { name: 'افتح المجموعة الآن' })).toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
+  await member.goto('/notifications');
+  await expect(member.locator('main')).toContainText(`ستُفتح مجموعة «${name}» للجميع بعد يوم`);
+  await member.goto(groupUrl);
+  await expect(member.locator('#content').getByTestId('group-opening-notice')).toBeVisible();
+  await expectNoHorizontalOverflow(member);
+
+  // A day later, the founder opens it.
+  await endOpeningNotice(groupId);
+  await page.reload();
+  await opening.getByRole('button', { name: 'افتح المجموعة الآن' }).click();
+  await expect(opening).toHaveCount(0);
+
+  // A visitor reads the group, but not what was written before; the member still does.
+  await member.goto(postUrl);
+  await expect(member.locator('#content').getByText(thought, { exact: true })).toBeVisible();
+  const visitorContext = await browser.newContext(testInfo.project.use);
+  const visitor = await visitorContext.newPage();
+  await visitor.goto(groupUrl);
+  await expect(visitor.locator('#content').getByTestId('group-visibility')).toHaveText(
+    'مجموعة مفتوحة',
+  );
+  await expect(visitor.getByText(thought)).toHaveCount(0);
+  await visitor.goto(postUrl);
+  await expect(visitor.getByText(thought)).toHaveCount(0);
+  await visitorContext.close();
+  await context.close();
 });

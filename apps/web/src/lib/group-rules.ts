@@ -105,6 +105,9 @@ export type NewGroup = z.infer<typeof newGroupSchema>;
  */
 export type GroupVisibility = 'open' | 'private';
 
+/** How long members have between hearing that a private group will open and it opening. */
+export const GROUP_OPENING_NOTICE_HOURS = 24;
+
 export function isGroupVisibility(value: unknown): value is GroupVisibility {
   return value === 'open' || value === 'private';
 }
@@ -239,6 +242,8 @@ export interface GroupDetail extends GroupCard {
   /** Every visible top-level post ever published into it. */
   postCount: number;
   founder: GroupMemberPreview | null;
+  /** For members of a private group whose opening is announced: when it may happen. */
+  opensFrom: Date | null;
   /** The viewer asked to join this private group and is waiting. */
   viewerRequested: boolean;
   /** A manager invited the viewer; they can accept or decline. */

@@ -133,7 +133,7 @@ function openToViewer(viewer: string) {
   return sql`p.deleted_at IS NULL AND p.moderation_state = 'visible' AND p.visibility = 'public'
     AND NOT EXISTS (SELECT 1 FROM ${blocks} AS b WHERE (b.blocker_id = ${viewer} AND b.blocked_id = p.author_id) OR (b.blocker_id = p.author_id AND b.blocked_id = ${viewer}))
     AND NOT EXISTS (SELECT 1 FROM ${mutes} AS m WHERE m.muter_id = ${viewer} AND m.muted_id = p.author_id)
-    AND ${readableInGroups({ groupId: sql`p.group_id`, threadRootId: sql`p.thread_root_id`, authorId: sql`p.author_id` }, viewer || null)}`;
+    AND ${readableInGroups({ groupId: sql`p.group_id`, threadRootId: sql`p.thread_root_id`, authorId: sql`p.author_id`, membersOnlyUntil: sql`p.members_only_until` }, viewer || null)}`;
 }
 
 export interface TrendingVerse {

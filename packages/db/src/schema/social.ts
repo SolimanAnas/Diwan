@@ -113,6 +113,11 @@ export const posts = pgTable(
     threadRootId: uuid().references((): AnyPgColumn => posts.id, { onDelete: 'set null' }),
     /** The group this post was published into (top-level posts only). */
     groupId: uuid().references(() => groups.id, { onDelete: 'set null' }),
+    /**
+     * Set on a private group's posts when the group opens: the post and its replies stay with
+     * their authors and the members who had joined before this time.
+     */
+    membersOnlyUntil: timestamp({ withTimezone: true }),
     /** A quote post: the post shown embedded beneath this one. */
     quotedPostId: uuid().references((): AnyPgColumn => posts.id, { onDelete: 'set null' }),
     visibility: contentVisibility().notNull().default('public'),

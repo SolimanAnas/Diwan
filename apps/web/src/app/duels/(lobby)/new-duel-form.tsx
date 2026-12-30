@@ -163,10 +163,10 @@ export function NewDuelForm({
               defaultChecked
               title="سجال ودّي"
             >
-              نقاط خبرة فقط، دون تأثير على التصنيف.
+              نقاط خبرة فقط، دون أي تصنيف.
             </DuelChoice>
             <DuelChoice icon="ranked-duel" name="isRanked" value="1" title="سجال مُصنّف">
-              يحتسب في التصنيف التنافسي (ELO) والموسم.
+              يحتسب في تصنيف الأصدقاء، المستقل عن المنافسة المُصنّفة.
             </DuelChoice>
           </div>
         </fieldset>

@@ -153,7 +153,8 @@ test.describe('majlis feed: gallery, endless list, sidebar', () => {
   }, testInfo) => {
     await ensureGroup(`مجموعة الجانب ${testInfo.project.name}`);
     await page.goto('/feed');
-    const sidebar = page.getByTestId('community-sidebar');
+    // Inside the page: while it streams in, a hidden copy sits at the end of the document.
+    const sidebar = page.locator('#content').getByTestId('community-sidebar');
     if (testInfo.project.name === 'desktop') {
       await expect(sidebar).toBeVisible();
       await expect(sidebar.getByRole('heading', { name: 'مجموعات نشطة' })).toBeVisible();

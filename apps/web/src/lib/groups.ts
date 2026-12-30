@@ -1,9 +1,22 @@
 import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { schema } from '@workspace/db';
-import { and, count, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { avatarUrlFor } from './avatar';
 import { getDb } from './db';
+import { keptInGroup } from './group-access';
 import {
   assignableGroupRoles,
   canActOnMember,
@@ -11,6 +24,7 @@ import {
   canModerateGroup,
   canPinGroupPosts,
   GROUP_ACTIVE_WINDOW_DAYS,
+  GROUP_OPENING_NOTICE_HOURS,
   GROUP_PINS_MAX,
   GROUP_MEMBERS_PAGE_SIZE,
   GROUPS_OWNED_MAX,
@@ -30,7 +44,7 @@ import {
   type MutedGroup,
   type NewGroup,
 } from './group-rules';
-import { notify } from './notifications';
+import { notify, notifyInTransaction } from './notifications';
 
 const {
   groups,
@@ -66,7 +80,9 @@ export class GroupError extends Error {
       | 'invite_invalid'
       | 'already_member'
       | 'user_not_found'
-      | 'cannot_invite',
+      | 'cannot_invite'
+      | 'opening_needs_notice'
+      | 'opening_too_soon',
   ) {
     super(code);
   }
@@ -88,6 +104,8 @@ export const GROUP_ERROR_MESSAGES: Record<GroupError['code'], string> = {
   already_member: 'هذا القارئ عضو في المجموعة.',
   user_not_found: 'لم نجد قارئًا بهذا المعرّف.',
   cannot_invite: 'لا يمكن دعوة هذا القارئ إلى المجموعة.',
+  opening_needs_notice: 'أعلن فتح المجموعة لأعضائها أولًا.',
+  opening_too_soon: 'لم تنتهِ مهلة الأعضاء بعد. جرّب بعد مرور يوم على الإعلان.',
 };
 
 /** The columns every group listing needs. */
@@ -652,8 +670,8 @@ export async function groupPinnedIds(groupId: string): Promise<string[]> {
 
 /**
  * A moderator takes a post out of the group. From an open group it stays in the majlis under
- * its author's name, without the group's. A private group's post was written for members
- * only, so it is deleted rather than made public.
+ * its author's name, without the group's. A post written while the group was private was for
+ * members only, so it is deleted rather than made public.
  */
 export async function takePostOutOfGroup(
   actorId: string,
@@ -662,21 +680,25 @@ export async function takePostOutOfGroup(
 ): Promise<void> {
   await requireModerator(groupId, actorId);
   await requireGroupPost(groupId, postId);
-  const { visibility } = await accessOf(groupId);
   await getDb().transaction(async (tx) => {
+    // Locked, so the group cannot open or close between this check and the change.
+    await tx.select({ id: groups.id }).from(groups).where(eq(groups.id, groupId)).for('share');
+    const here = and(eq(posts.id, postId), eq(posts.groupId, groupId));
+    const [post] = await tx.select({ kept: keptInGroup }).from(posts).where(here).for('update');
+    if (!post) return;
     await tx
       .delete(groupPins)
       .where(and(eq(groupPins.groupId, groupId), eq(groupPins.postId, postId)));
     await tx
       .update(posts)
-      .set(visibility === 'private' ? { deletedAt: new Date() } : { groupId: null })
-      .where(and(eq(posts.id, postId), eq(posts.groupId, groupId)));
+      .set(post.kept ? { deletedAt: new Date() } : { groupId: null })
+      .where(here);
   });
 }
 
 /**
- * The founder changes the group's name, description, category, rules or who can read it.
- * Opening a private group lets in everyone who had asked to join.
+ * The founder changes the group's name, description, category, rules, or makes it private.
+ * Opening a private group takes a day's notice instead: see announceOpening.
  */
 export async function updateGroup(
   userId: string,
@@ -684,7 +706,16 @@ export async function updateGroup(
   input: GroupSettings,
 ): Promise<void> {
   await requireOwner(groupId, userId);
-  const waiting = await getDb().transaction(async (tx) => {
+  await getDb().transaction(async (tx) => {
+    const [row] = await tx
+      .select({ visibility: groups.visibility })
+      .from(groups)
+      .where(eq(groups.id, groupId))
+      .for('update');
+    if (!row) throw new GroupError('not_found');
+    if (row.visibility === 'private' && input.visibility === 'open') {
+      throw new GroupError('opening_needs_notice');
+    }
     await tx
       .update(groups)
       .set({
@@ -696,37 +727,124 @@ export async function updateGroup(
         updatedAt: new Date(),
       })
       .where(eq(groups.id, groupId));
-    if (input.visibility !== 'open') return [];
+  });
+}
+
+const openingKey = (groupId: string) => `group_opening:${groupId}`;
+
+/**
+ * The founder announces that a private group will open to everyone. Every member is told, and
+ * has a day to object or leave before it can happen. Announcing twice keeps the first time.
+ */
+export async function announceOpening(userId: string, groupId: string): Promise<void> {
+  await requireOwner(groupId, userId);
+  await getDb().transaction(async (tx) => {
+    const [announced] = await tx
+      .update(groups)
+      .set({ openingAnnouncedAt: sql`now()` })
+      .where(
+        and(
+          eq(groups.id, groupId),
+          eq(groups.visibility, 'private'),
+          isNull(groups.openingAnnouncedAt),
+        ),
+      )
+      .returning({ id: groups.id });
+    if (!announced) return;
+    const members = await tx
+      .select({ userId: groupMembers.userId })
+      .from(groupMembers)
+      .where(and(eq(groupMembers.groupId, groupId), ne(groupMembers.userId, userId)));
+    // In the same transaction: the day never starts without the members being told. From nobody
+    // in particular, so a member who blocked the founder still hears of it.
+    await notifyInTransaction(
+      tx,
+      members.map((member) => ({
+        recipientId: member.userId,
+        actorId: null,
+        kind: 'group_opening' as const,
+        groupId,
+        groupKey: openingKey(groupId),
+      })),
+    );
+  });
+}
+
+/** The founder takes the announcement back; notices nobody has read yet go with it. */
+export async function cancelOpening(userId: string, groupId: string): Promise<void> {
+  await requireOwner(groupId, userId);
+  await getDb().transaction(async (tx) => {
+    await tx.update(groups).set({ openingAnnouncedAt: null }).where(eq(groups.id, groupId));
+    await tx
+      .delete(notifications)
+      .where(and(eq(notifications.groupKey, openingKey(groupId)), isNull(notifications.readAt)));
+  });
+}
+
+/**
+ * The founder opens a private group, a day or more after announcing it. What was posted until
+ * now stays with its authors and today's members; everyone who had asked to join is let in.
+ */
+export async function completeOpening(userId: string, groupId: string): Promise<void> {
+  await requireOwner(groupId, userId);
+  const admitted = await getDb().transaction(async (tx) => {
+    // Waits for posts being published into the group, so none of them is missed below.
+    const [row] = await tx
+      .select({
+        visibility: groups.visibility,
+        announced: sql<boolean>`${groups.openingAnnouncedAt} IS NOT NULL`,
+        due: sql<boolean>`${groups.openingAnnouncedAt} <= now() - make_interval(hours => ${GROUP_OPENING_NOTICE_HOURS})`,
+      })
+      .from(groups)
+      .where(eq(groups.id, groupId))
+      .for('update');
+    if (!row) throw new GroupError('not_found');
+    if (row.visibility === 'open') return [];
+    if (!row.announced) throw new GroupError('opening_needs_notice');
+    if (!row.due) throw new GroupError('opening_too_soon');
+    // Taken after the lock: a member let in while this waited joined before it.
+    const [clock] = await tx.execute<{ at: string }>(sql`SELECT clock_timestamp()::text AS at`);
+    await tx
+      .update(posts)
+      .set({ membersOnlyUntil: sql`${clock!.at}::timestamptz` })
+      .where(and(eq(posts.groupId, groupId), isNull(posts.membersOnlyUntil)));
+    await tx
+      .update(groups)
+      .set({ visibility: 'open', openingAnnouncedAt: null, updatedAt: new Date() })
+      .where(eq(groups.id, groupId));
     const requests = await tx
       .delete(groupJoinRequests)
       .where(eq(groupJoinRequests.groupId, groupId))
       .returning({ userId: groupJoinRequests.userId });
     await tx.delete(groupInvites).where(eq(groupInvites.groupId, groupId));
-    const admitted = requests.map((row) => row.userId);
-    if (admitted.length > 0) {
+    if (requests.length > 0) {
       await tx
         .insert(groupMembers)
-        .values(admitted.map((member) => ({ groupId, userId: member })))
+        .values(
+          requests.map((request) => ({
+            groupId,
+            userId: request.userId,
+            joinedAt: sql`${clock!.at}::timestamptz`,
+          })),
+        )
         .onConflictDoNothing();
     }
-    return admitted;
+    return requests.map((request) => request.userId);
   });
-  if (waiting.length > 0) {
-    await notify(
-      ...waiting.map((recipientId) => ({
-        recipientId,
-        actorId: userId,
-        kind: 'group_approved' as const,
-        groupId,
-      })),
-    );
-  }
+  await notify(
+    ...admitted.map((recipientId) => ({
+      recipientId,
+      actorId: userId,
+      kind: 'group_approved' as const,
+      groupId,
+    })),
+  );
 }
 
 /**
  * The founder deletes the group. Its members and pictures go with it. An open group's posts
- * stay in the majlis without the group's name; a private group's posts were written for its
- * members only, so they and every reply to them are deleted rather than made public.
+ * stay in the majlis without the group's name. Posts written while the group was private were
+ * for its members only, so they and every reply to them are deleted rather than made public.
  * `confirmName` must match the name exactly.
  */
 export async function deleteGroup(
@@ -746,26 +864,18 @@ export async function deleteGroup(
     if (confirmName.trim().replace(/\s+/gu, ' ') !== row.name) {
       throw new GroupError('name_mismatch');
     }
-    if (row.visibility === 'private') {
-      // Every first post, already deleted ones too: replies under them outlive them. The lock
-      // waits for replies being saved (see lockReplyTarget), so the update below finds them.
-      await tx
-        .select({ id: posts.id })
-        .from(posts)
-        .where(eq(posts.groupId, groupId))
-        .orderBy(posts.id)
-        .for('update');
-      const inGroup = tx.select({ id: posts.id }).from(posts).where(eq(posts.groupId, groupId));
-      await tx
-        .update(posts)
-        .set({ deletedAt: new Date() })
-        .where(
-          and(
-            isNull(posts.deletedAt),
-            or(eq(posts.groupId, groupId), inArray(posts.threadRootId, inGroup)),
-          ),
-        );
-    }
+    const kept = and(
+      eq(posts.groupId, groupId),
+      row.visibility === 'private' ? undefined : isNotNull(posts.membersOnlyUntil),
+    );
+    // Every first post, already deleted ones too: replies under them outlive them. The lock
+    // waits for replies being saved (see lockReplyTarget), so the update below finds them.
+    await tx.select({ id: posts.id }).from(posts).where(kept).orderBy(posts.id).for('update');
+    const roots = tx.select({ id: posts.id }).from(posts).where(kept);
+    await tx
+      .update(posts)
+      .set({ deletedAt: new Date() })
+      .where(and(isNull(posts.deletedAt), or(kept, inArray(posts.threadRootId, roots))));
     await tx.delete(groups).where(eq(groups.id, groupId));
   });
 }
@@ -1011,6 +1121,7 @@ export async function getGroupDetail(
       createdAt: groups.createdAt,
       coverUpdatedAt: groups.coverUpdatedAt,
       rules: groups.rules,
+      openingAnnouncedAt: groups.openingAnnouncedAt,
     })
     .from(groups)
     .where(eq(groups.id, id));
@@ -1087,6 +1198,10 @@ export async function getGroupDetail(
           avatarUrl: avatarUrlFor(founder.userId, founder.avatarUpdatedAt),
         }
       : null,
+    opensFrom:
+      row.openingAnnouncedAt && card.role !== null
+        ? new Date(row.openingAnnouncedAt.getTime() + GROUP_OPENING_NOTICE_HOURS * 3_600_000)
+        : null,
     viewerRequested: requested.length > 0,
     viewerInvited: invited.length > 0,
     viewerNotifyPosts: alerts[0]?.on ?? false,
@@ -1143,7 +1258,7 @@ export async function listGroupMembers(
   }));
 }
 
-/** For each post id, the group it was published into, and whether that group is private. */
+/** For each post id, the group it was published into, and whether it must stay inside it. */
 export async function attachGroups<
   T extends { id: string; group: { id: string; name: string; private: boolean } | null },
 >(views: T[]): Promise<T[]> {
@@ -1153,7 +1268,7 @@ export async function attachGroups<
       postId: schema.posts.id,
       id: groups.id,
       name: groups.name,
-      visibility: groups.visibility,
+      kept: keptInGroup,
     })
     .from(schema.posts)
     .innerJoin(groups, eq(groups.id, schema.posts.groupId))
@@ -1165,10 +1280,7 @@ export async function attachGroups<
     );
   if (rows.length === 0) return views;
   const byPost = new Map(
-    rows.map((row) => [
-      row.postId,
-      { id: row.id, name: row.name, private: row.visibility === 'private' },
-    ]),
+    rows.map((row) => [row.postId, { id: row.id, name: row.name, private: row.kept }]),
   );
   return views.map((view) => ({ ...view, group: byPost.get(view.id) ?? null }));
 }

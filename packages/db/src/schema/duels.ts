@@ -18,6 +18,7 @@ import { users } from './auth';
 import { verses } from './corpus';
 import { duelSeasons } from './progression';
 import {
+  duelLadder,
   duelMode,
   duelStatus,
   duelVisibility,
@@ -45,6 +46,8 @@ export const duels = pgTable(
     visibility: duelVisibility().notNull().default('private'),
     /** True for human competitive duels that affect rating; bot/casual duels are false. */
     isRanked: boolean().notNull().default(false),
+    /** The rating a ranked duel moves. A duel started with a friend never moves the main one. */
+    ladder: duelLadder().notNull().default('matchmaking'),
     seasonId: uuid().references(() => duelSeasons.id, { onDelete: 'set null' }),
     /** Non-null once competitive progression (rating/XP) has been settled for this duel. */
     settledAt: timestamp({ withTimezone: true }),

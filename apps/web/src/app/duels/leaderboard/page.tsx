@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default async function LeaderboardPage({ searchParams }: PageProps<'/duels/leaderboard'>) {
   await connection();
   const params = await searchParams;
-  const scope = params.scope === 'alltime' ? 'alltime' : 'season';
+  const scope = params.scope === 'alltime' || params.scope === 'friends' ? params.scope : 'season';
   const data = await getLeaderboard(scope);
 
   const tabClass = (active: boolean) =>
@@ -42,7 +42,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps<'/duel
             <UiIcon name="podium" size="lg" />
             <span>لوحة المتصدرين</span>
           </h1>
-          {data.season ? (
+          {data.season && scope !== 'friends' ? (
             <p className="mt-1 text-sm text-ink-soft">
               الموسم الحالي: <span className="font-semibold text-ink">{data.season.nameAr}</span> ·
               ينتهي في {formatDate(data.season.endsAt)}
@@ -64,6 +64,13 @@ export default async function LeaderboardPage({ searchParams }: PageProps<'/duel
             className={tabClass(scope === 'alltime')}
           >
             التصنيف العام
+          </Link>
+          <Link
+            href="/duels/leaderboard?scope=friends"
+            aria-current={scope === 'friends' ? 'page' : undefined}
+            className={tabClass(scope === 'friends')}
+          >
+            بين الأصدقاء
           </Link>
         </nav>
       </header>

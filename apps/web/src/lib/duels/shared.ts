@@ -223,6 +223,8 @@ export interface DuelView {
   status: DuelStatus;
   mode: DuelMode;
   isRanked: boolean;
+  /** A ranked duel between friends: it moves their friends' rating, not the main one. */
+  betweenFriends: boolean;
   rules: DuelRules;
   seq: number;
   /** Server clock when this view was built, to correct the browser's clock. */

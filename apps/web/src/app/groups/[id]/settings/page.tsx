@@ -5,9 +5,15 @@ import { GroupImageEditor } from '@/components/group-image-editor';
 import { getGroupDetail } from '@/lib/groups';
 import { UUID_RE } from '@/lib/http';
 import { requireProfile } from '@/lib/viewer';
+import { GroupOpening } from './group-opening';
 import { DeleteGroupForm, GroupSettingsForm } from './group-settings-form';
 
 export const metadata: Metadata = { robots: { index: false }, title: 'إعدادات المجموعة' };
+
+/** Whole hours until `date`, rounded up; 0 once it has passed. */
+function hoursUntil(date: Date | null): number {
+  return date ? Math.max(0, Math.ceil((date.getTime() - Date.now()) / 3_600_000)) : 0;
+}
 
 export default async function GroupSettingsPage({ params }: PageProps<'/groups/[id]/settings'>) {
   const { id } = await params;
@@ -63,6 +69,13 @@ export default async function GroupSettingsPage({ params }: PageProps<'/groups/[
               visibility: group.visibility,
             }}
           />
+          {group.visibility === 'private' ? (
+            <GroupOpening
+              groupId={group.id}
+              opensFrom={group.opensFrom?.toISOString() ?? null}
+              hoursLeft={hoursUntil(group.opensFrom)}
+            />
+          ) : null}
           <DeleteGroupForm
             groupId={group.id}
             groupName={group.name}

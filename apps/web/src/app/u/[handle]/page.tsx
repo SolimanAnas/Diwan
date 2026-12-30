@@ -331,6 +331,14 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
                     <span className="text-xs text-ink-soft tabular-nums">
                       أعلى تصنيف: {formatInteger(career.peakRating)}
                     </span>
+                    {career.friendRating !== null ? (
+                      <span
+                        className="text-xs text-ink-soft tabular-nums"
+                        data-testid="friend-rating"
+                      >
+                        بين الأصدقاء: {formatInteger(career.friendRating)}
+                      </span>
+                    ) : null}
                   </div>
                   <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-gilt tabular-nums">
                     <Glyph name="levels" className="size-7" />
@@ -412,7 +420,11 @@ export default async function ProfilePage({ params, searchParams }: PageProps<'/
                           <span className="block truncate font-medium">مع {duel.opponentName}</span>
                           <span className="block text-sm text-ink-soft">
                             {MODE_LABELS[duel.mode]}
-                            {duel.isRanked ? ' · مُصنّف' : ' · ودّي'}
+                            {duel.betweenFriends
+                              ? ' · مُصنّف بين الأصدقاء'
+                              : duel.isRanked
+                                ? ' · مُصنّف'
+                                : ' · ودّي'}
                             {duel.endedAt ? ` · ${formatDate(duel.endedAt)}` : ''}
                           </span>
                         </span>

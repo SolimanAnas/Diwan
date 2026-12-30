@@ -232,6 +232,17 @@ export function describeNotification(
           },
         ],
       };
+    case 'group_opening':
+      if (!item.group) return null;
+      return {
+        href: `/groups/${item.group.id}`,
+        parts: [
+          { text: 'ستُفتح مجموعة ' },
+          { text: `«${item.group.name}»`, tone: 'strong' },
+          { text: ' للجميع بعد يوم' },
+          { text: ' — منشوراتها السابقة تبقى لأعضائها الحاليين', tone: 'soft' },
+        ],
+      };
     case 'group_post': {
       if (!who || !item.group) return null;
       const many = (item.data?.count ?? 1) > 1;

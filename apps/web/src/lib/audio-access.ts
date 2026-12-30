@@ -44,6 +44,7 @@ export const columns = {
   postAuthor: sql.raw('"posts"."author_id"'),
   postGroup: sql.raw('"posts"."group_id"'),
   postThreadRoot: sql.raw('"posts"."thread_root_id"'),
+  postMembersOnlyUntil: sql.raw('"posts"."members_only_until"'),
   duelId: sql.raw('"duels"."id"'),
   turnDuelId: sql.raw('"duel_turns"."duel_id"'),
 };
@@ -81,6 +82,7 @@ export async function mayListen(
           groupId: columns.postGroup,
           threadRootId: columns.postThreadRoot,
           authorId: columns.postAuthor,
+          membersOnlyUntil: columns.postMembersOnlyUntil,
         },
         viewerId,
       )}`,

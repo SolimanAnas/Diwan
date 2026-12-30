@@ -128,6 +128,8 @@ export const recognitionDecision = pgEnum('recognition_decision', [
 /* Duels --------------------------------------------------------------------- */
 
 export const duelMode = pgEnum('duel_mode', ['last_letter', 'same_letter']);
+/** Which rating a ranked duel moves: the matchmaking queue's, or the one kept between friends. */
+export const duelLadder = pgEnum('duel_ladder', ['matchmaking', 'friends']);
 export const duelVisibility = pgEnum('duel_visibility', ['private', 'public']);
 export const duelStatus = pgEnum('duel_status', [
   'lobby',
@@ -211,4 +213,5 @@ export const notificationKind = pgEnum('notification_kind', [
   'group_request',
   'group_approved',
   'group_post',
+  'group_opening',
 ]);

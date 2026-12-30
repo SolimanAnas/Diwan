@@ -150,6 +150,7 @@ function visibleTo(userId: string) {
             groupId: sql.raw('pointed.group_id'),
             threadRootId: sql.raw('pointed.thread_root_id'),
             authorId: sql.raw('pointed.author_id'),
+            membersOnlyUntil: sql.raw('pointed.members_only_until'),
           },
           userId,
         )})`,
