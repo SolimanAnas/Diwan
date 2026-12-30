@@ -1,7 +1,7 @@
 import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { schema } from '@workspace/db';
-import { and, count, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { avatarUrlFor } from './avatar';
 import { getDb } from './db';
 import {
@@ -724,8 +724,10 @@ export async function updateGroup(
 }
 
 /**
- * The founder deletes the group. Its members and pictures go with it; its posts stay in
- * the majlis without the group's name. `confirmName` must match the name exactly.
+ * The founder deletes the group. Its members and pictures go with it. An open group's posts
+ * stay in the majlis without the group's name; a private group's posts were written for its
+ * members only, so they and every reply to them are deleted rather than made public.
+ * `confirmName` must match the name exactly.
  */
 export async function deleteGroup(
   userId: string,
@@ -733,13 +735,39 @@ export async function deleteGroup(
   confirmName: string,
 ): Promise<void> {
   await requireOwner(groupId, userId);
-  const [row] = await getDb()
-    .select({ name: groups.name })
-    .from(groups)
-    .where(eq(groups.id, groupId));
-  if (!row) throw new GroupError('not_found');
-  if (confirmName.trim().replace(/\s+/gu, ' ') !== row.name) throw new GroupError('name_mismatch');
-  await getDb().delete(groups).where(eq(groups.id, groupId));
+  await getDb().transaction(async (tx) => {
+    // Locked, so nothing is published into it and its visibility holds until it is gone.
+    const [row] = await tx
+      .select({ name: groups.name, visibility: groups.visibility })
+      .from(groups)
+      .where(eq(groups.id, groupId))
+      .for('update');
+    if (!row) throw new GroupError('not_found');
+    if (confirmName.trim().replace(/\s+/gu, ' ') !== row.name) {
+      throw new GroupError('name_mismatch');
+    }
+    if (row.visibility === 'private') {
+      // Every first post, already deleted ones too: replies under them outlive them. The lock
+      // waits for replies being saved (see lockReplyTarget), so the update below finds them.
+      await tx
+        .select({ id: posts.id })
+        .from(posts)
+        .where(eq(posts.groupId, groupId))
+        .orderBy(posts.id)
+        .for('update');
+      const inGroup = tx.select({ id: posts.id }).from(posts).where(eq(posts.groupId, groupId));
+      await tx
+        .update(posts)
+        .set({ deletedAt: new Date() })
+        .where(
+          and(
+            isNull(posts.deletedAt),
+            or(eq(posts.groupId, groupId), inArray(posts.threadRootId, inGroup)),
+          ),
+        );
+    }
+    await tx.delete(groups).where(eq(groups.id, groupId));
+  });
 }
 
 /** The founder sets the group's cover or icon. Returns the picture's new address. */

@@ -1,7 +1,10 @@
 import { schema } from '@workspace/db';
-import { sql, type SQL } from 'drizzle-orm';
+import { and, eq, isNull, sql, type SQL } from 'drizzle-orm';
+import type { getDb } from './db';
 
 const { groups, groupMembers, posts } = schema;
+
+type Tx = Parameters<Parameters<ReturnType<typeof getDb>['transaction']>[0]>[0];
 
 /**
  * SQL that is true while a post may be read by `viewerId` as far as groups go: it is not in a
@@ -43,4 +46,24 @@ export function postReadableInGroups(viewerId: string | null): SQL {
     },
     viewerId,
   );
+}
+
+/**
+ * Hold a thread's first post and the post being answered until the reply is saved, and say
+ * whether the answered post still exists. Deleting a private group deletes its threads: a
+ * reply saved just after that would belong to no group, so everyone could read it. The first
+ * post is locked before the answered one, in the order deleteGroup takes them.
+ */
+export async function lockReplyTarget(
+  tx: Tx,
+  parentId: string,
+  threadRootId: string,
+): Promise<boolean> {
+  await tx.select({ id: posts.id }).from(posts).where(eq(posts.id, threadRootId)).for('share');
+  const [parent] = await tx
+    .select({ id: posts.id })
+    .from(posts)
+    .where(and(eq(posts.id, parentId), isNull(posts.deletedAt)))
+    .for('share');
+  return Boolean(parent);
 }

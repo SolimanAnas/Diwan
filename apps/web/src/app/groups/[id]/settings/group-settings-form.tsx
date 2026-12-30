@@ -271,7 +271,15 @@ export function GroupSettingsForm({
 }
 
 /** Deleting a group, behind typing its name. */
-export function DeleteGroupForm({ groupId, groupName }: { groupId: string; groupName: string }) {
+export function DeleteGroupForm({
+  groupId,
+  groupName,
+  visibility,
+}: {
+  groupId: string;
+  groupName: string;
+  visibility: GroupVisibility;
+}) {
   const [state, action, pending] = useActionState<GroupSettingsState, FormData>(
     deleteGroupAction.bind(null, groupId),
     {},
@@ -289,7 +297,10 @@ export function DeleteGroupForm({ groupId, groupName }: { groupId: string; group
         حذف المجموعة
       </h2>
       <p className="mt-1 text-sm leading-6 text-ink-soft">
-        يُحذف الأعضاء والصور والقواعد، ولا يمكن التراجع. تبقى منشوراتها في المجلس بلا اسم المجموعة.
+        يُحذف الأعضاء والصور والقواعد، ولا يمكن التراجع.{' '}
+        {visibility === 'private'
+          ? 'وتُحذف معها منشوراتها والردود عليها، لأنها كُتبت للأعضاء وحدهم.'
+          : 'تبقى منشوراتها في المجلس بلا اسم المجموعة.'}
       </p>
       {open ? (
         <form onSubmit={submitKeepingInput(action)} className="mt-3 space-y-3" noValidate>

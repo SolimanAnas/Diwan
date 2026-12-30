@@ -191,6 +191,21 @@ repository.
 | In-app account deletion                       | **Gap (privacy/store, not a vulnerability).** `/about/account-deletion` asks people to email a request; there is no self-service deletion, although the database cascades and recordings can already be deleted in Settings. App stores accept a web request link; self-service would be better.                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Manifest `id`                                 | **Fine for now.** No `id` is set, so it defaults to `start_url` (`/`), which matches the root deployment. Set it explicitly before shipping an app-store wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
+## Deleting a private group
+
+**Fixed.** Deleting a private group cleared the group from its posts, which left them, their
+replies and their pictures readable by anyone (recordings too, where the author allows public
+sharing). `deleteGroup` now deletes a private group's posts and every reply to them in the same
+transaction, and the settings page says so. Publishing a reply locks its thread
+(`lockReplyTarget` in `group-access.ts`), so one sent during the deletion cannot be left behind.
+An open group's posts still stay in the majlis. Tests: `private-groups.integration.test.ts` and
+`e2e/groups.spec.ts`.
+
+- **Not repaired:** posts of private groups deleted before this fix. Their link to the group is
+  gone, so they cannot be told apart from ordinary posts.
+- **Open:** switching a private group to open publishes its earlier posts. The founder is warned;
+  the members are not.
+
 ## Re-running the checks
 
 ```bash
