@@ -147,6 +147,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter pages build
+      - name: Validate static hidden files
+        run: |
+          test -f apps/pages/out/.nojekyll
+          unexpected="$(find apps/pages/out -mindepth 1 -name '.*' ! -path 'apps/pages/out/.nojekyll' -print)"
+          if [ -n "$unexpected" ]; then
+            echo "Unexpected hidden files in static output"
+            exit 1
+          fi
 
   checks:
     # Keep the existing branch-protection status stable. Always run the gate:
