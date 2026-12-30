@@ -1,4 +1,5 @@
-# Local development services. Start with `pnpm db:up`.
+# Local development services. Start with `pnpm db:up`. Their passwords are public, so they
+# listen on this machine only, not on the local network.
 services:
   postgres:
     image: postgres:16
@@ -10,7 +11,7 @@ services:
       # treat Arabic letters as word characters.
       POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=en_US.UTF-8
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./infra/postgres/init-test-db.sql:/docker-entrypoint-initdb.d/10-init-test-db.sql:ro
@@ -24,8 +25,8 @@ services:
   mailpit:
     image: axllent/mailpit:v1.27
     ports:
-      - '1025:1025'
-      - '8025:8025'
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
 
 volumes:
   postgres-data:
