@@ -6,11 +6,11 @@ test('reading font size persists locally, long-press saves verse, poet/poem favo
 }) => {
   // 1. Navigate to a poet detail page, favorite the poet and first poem card while signed out.
   await page.goto('/library');
-  await page.locator('summary', { hasText: 'شعراء المعلّقات' }).click();
-  await page
-    .getByRole('link', { name: /امرؤ القيس/u })
-    .first()
-    .click();
+  const muallaqat = page.locator('#content #poets details:visible').filter({
+    has: page.locator('summary', { hasText: 'شعراء المعلّقات' }),
+  });
+  await muallaqat.locator('summary').click();
+  await muallaqat.getByRole('link', { name: /امرؤ القيس/u }).click();
   await page.waitForURL(/\/poets\//u);
 
   const favPoetBtn = page.locator('[data-testid^="favorite-poet"]').first();
