@@ -1,12 +1,8 @@
-import { schema } from '@workspace/db';
-import { and, count, eq, gt, isNull } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
 import { isSameOrigin } from '@/lib/http';
-import { POST_IMAGE_MAX_BYTES, POST_IMAGES_PENDING_MAX, sniffImageType } from '@/lib/post-images';
+import { POST_IMAGE_MAX_BYTES, sniffImageType } from '@/lib/post-images';
+import { storePendingImage } from '@/lib/pending-images';
 import { getViewer } from '@/lib/viewer';
-
-const { postImages } = schema;
 
 function failure(message: string, status: number) {
   return NextResponse.json({ ok: false, message }, { status });
@@ -43,30 +39,12 @@ export async function POST(request: Request) {
     return failure('تعذّرت قراءة أبعاد الصورة.', 400);
   }
 
-  const db = getDb();
-  const [pending] = await db
-    .select({ value: count() })
-    .from(postImages)
-    .where(
-      and(
-        eq(postImages.ownerId, viewer.user.id),
-        isNull(postImages.postId),
-        gt(postImages.createdAt, new Date(Date.now() - 86_400_000)),
-      ),
-    );
-  if ((pending?.value ?? 0) >= POST_IMAGES_PENDING_MAX) {
-    return failure('رفعت صورًا كثيرة دون نشر. انشر أو انتظر قليلًا.', 429);
-  }
-
-  const [row] = await db
-    .insert(postImages)
-    .values({
-      ownerId: viewer.user.id,
-      mimeType: type,
-      width,
-      height,
-      data: Buffer.from(bytes),
-    })
-    .returning({ id: postImages.id });
-  return NextResponse.json({ ok: true, imageId: row!.id, url: `/api/post-images/${row!.id}` });
+  const imageId = await storePendingImage(viewer.user.id, {
+    mimeType: type,
+    width,
+    height,
+    data: Buffer.from(bytes),
+  });
+  if (!imageId) return failure('رفعت صورًا كثيرة دون نشر. انشر أو انتظر قليلًا.', 429);
+  return NextResponse.json({ ok: true, imageId, url: `/api/post-images/${imageId}` });
 }

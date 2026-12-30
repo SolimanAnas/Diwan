@@ -1,14 +1,13 @@
 'use server';
 
 import { schema } from '@workspace/db';
-import { and, count, eq, gt, isNull, or, sql } from 'drizzle-orm';
+import { and, count, eq, isNull, or, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { ACTION_LIMIT_MESSAGE, withinActionLimit } from '@/lib/action-limits';
 import { getDb } from '@/lib/db';
 import { syncFramesQuietly } from '@/lib/frames-server';
 import { notify } from '@/lib/notifications';
-import { FOLLOWS_PER_DAY } from '@/lib/post-rules';
 import { postReadableInGroups } from '@/lib/group-access';
 import { isBlockedEitherWay } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
@@ -223,20 +222,10 @@ export async function toggleFollow(targetUserId: string): Promise<FollowResult |
   if (await isBlockedEitherWay(viewer.user.id, targetUserId)) {
     return { following: false, message: 'لا يمكنك متابعة هذا الحساب.' };
   }
-  // Unfollowing deletes the row, so the daily count below cannot see a follow/unfollow loop.
   if (!(await withinActionLimit(viewer.user.id, 'follow'))) {
     return { following: false, message: ACTION_LIMIT_MESSAGE };
   }
-  const [recent] = await db
-    .select({ value: count() })
-    .from(follows)
-    .where(
-      and(
-        eq(follows.followerId, viewer.user.id),
-        gt(follows.createdAt, new Date(Date.now() - 86_400_000)),
-      ),
-    );
-  if ((recent?.value ?? 0) >= FOLLOWS_PER_DAY) {
+  if (!(await withinActionLimit(viewer.user.id, 'followDaily'))) {
     return { following: false, message: 'بلغت حد المتابعات اليوم. حاول غدًا.' };
   }
   const [target] = await db

@@ -2,19 +2,7 @@
 
 import { schema } from '@workspace/db';
 import { MATCHER_VERSION, VERIFIED_THRESHOLD } from '@workspace/matching';
-import {
-  and,
-  count,
-  desc,
-  eq,
-  gt,
-  inArray,
-  isNotNull,
-  isNull,
-  notInArray,
-  or,
-  sql,
-} from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, notInArray, or, sql } from 'drizzle-orm';
 import { revalidatePath, updateTag } from 'next/cache';
 import { z } from 'zod';
 import { deleteAudio } from '@workspace/recognition/retention';
@@ -28,12 +16,11 @@ import {
   parseImageAlts,
   parseImageIds,
   poetryLinesSchema,
-  POSTS_PER_HOUR,
   postInputSchema,
 } from '@/lib/post-rules';
-import { lockReplyTarget, postReadableInGroups } from '@/lib/group-access';
+import { bannedFromThread, lockReplyTarget, postReadableInGroups } from '@/lib/group-access';
 import { isBlockedEitherWay } from '@/lib/posts';
-import { RECORDING_XP, RECORDING_XP_DAILY_LIMIT } from '@/lib/recording-points';
+import { RECORDING_XP } from '@/lib/recording-points';
 import { GROUP_ERROR_MESSAGES, groupRole, notifyGroupPost } from '@/lib/groups';
 import { suspendedMessage } from '@/lib/suspension-rules';
 import { activeSuspension } from '@/lib/suspensions';
@@ -146,19 +133,6 @@ export async function publishPost(
   const input = parsed.data;
   const db = getDb();
 
-  const [recent] = await db
-    .select({ value: count() })
-    .from(posts)
-    .where(
-      and(
-        eq(posts.authorId, viewer.user.id),
-        gt(posts.createdAt, new Date(Date.now() - 3_600_000)),
-      ),
-    );
-  if ((recent?.value ?? 0) >= POSTS_PER_HOUR) {
-    return fail('نشرت كثيرًا في ساعة واحدة. استرح قليلًا ثم عُد.');
-  }
-
   // Replies: the parent must be visible, and neither reader may have blocked the other.
   let replyToId: string | null = null;
   let threadRootId: string | null = null;
@@ -182,6 +156,9 @@ export async function publishPost(
     }
     replyToId = parentPost.id;
     threadRootId = parentPost.threadRootId ?? parentPost.id;
+    if (await bannedFromThread(db, viewer.user.id, threadRootId)) {
+      return fail('لا يمكنك الرد في هذه المجموعة.');
+    }
     parentAuthorId = parentPost.authorId;
   }
 
@@ -203,6 +180,9 @@ export async function publishPost(
   } else if (input.kind === 'original') {
     // A reader's own poetry must not be a known verse.
     for (const line of input.lines) {
+      if (!(await withinActionLimit(viewer.user.id, 'attributionCheck'))) {
+        return fail(ACTION_LIMIT_MESSAGE);
+      }
       const suggestion = await suggestAttribution(line);
       if (suggestion.best && suggestion.best.score >= VERIFIED_THRESHOLD) {
         const who = suggestion.best.poetName ? ` منسوب إلى ${suggestion.best.poetName}` : '';
@@ -251,6 +231,9 @@ export async function publishPost(
   } else {
     if (!input.lines || input.lines.length !== 1) return fail('اكتب بيتًا واحدًا.');
     const line = input.lines[0]!;
+    if (!(await withinActionLimit(viewer.user.id, 'attributionCheck'))) {
+      return fail(ACTION_LIMIT_MESSAGE);
+    }
     const suggestion = await suggestAttribution(line);
     const confirmed =
       input.confirmedVerseId &&
@@ -305,23 +288,6 @@ export async function publishPost(
     values = { ...values, kind: 'recitation', audioAssetId };
   }
 
-  // Points for a poem recording: a few a day, so recording is rewarded but not farmed.
-  let xpEarned = 0;
-  if (input.kind === 'poem') {
-    const [today] = await db
-      .select({ value: count() })
-      .from(posts)
-      .where(
-        and(
-          eq(posts.authorId, viewer.user.id),
-          isNotNull(posts.poemId),
-          eq(posts.kind, 'recitation'),
-          gt(posts.createdAt, new Date(Date.now() - 86_400_000)),
-        ),
-      );
-    if ((today?.value ?? 0) < RECORDING_XP_DAILY_LIMIT) xpEarned = RECORDING_XP;
-  }
-
   const images = parseImageIds(formData.getAll('imageId'));
   if (!images.ok) return fail(images.message);
   const imageIds = images.ids;
@@ -357,6 +323,15 @@ export async function publishPost(
     values.quotedPostId = quoted.id;
     quotedAuthorId = quoted.authorId;
   }
+
+  if (!(await withinActionLimit(viewer.user.id, 'publish'))) {
+    return fail('نشرت كثيرًا في ساعة واحدة. استرح قليلًا ثم عُد.');
+  }
+  // Points for a poem recording: a few a day, so recording is rewarded but not farmed.
+  const xpEarned =
+    input.kind === 'poem' && (await withinActionLimit(viewer.user.id, 'recordingXp'))
+      ? RECORDING_XP
+      : 0;
 
   const created = await db.transaction(async (tx) => {
     if (replyToId && !(await lockReplyTarget(tx, replyToId, threadRootId ?? replyToId))) {
@@ -427,7 +402,7 @@ export async function publishPost(
 /** Delete one's own post (soft delete: replies keep their place in the thread). */
 export async function deletePost(postId: string): Promise<{ ok: boolean }> {
   const viewer = await getViewer();
-  if (!viewer) return { ok: false };
+  if (!viewer || !z.uuid().safeParse(postId).success) return { ok: false };
   const db = getDb();
   const updated = await db
     .update(posts)

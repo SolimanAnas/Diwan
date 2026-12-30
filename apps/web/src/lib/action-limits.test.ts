@@ -14,6 +14,7 @@ describe('action limits', () => {
       'action:like:reader-1',
       ACTION_LIMITS.like.max,
       ACTION_LIMITS.like.windowMs,
+      undefined,
     );
   });
 
@@ -22,10 +23,10 @@ describe('action limits', () => {
     expect(await withinActionLimit('reader-1', 'follow')).toBe(false);
   });
 
-  it('stays far above what a person does by hand', () => {
+  it('leaves room for normal use in every window', () => {
     for (const { max, windowMs } of Object.values(ACTION_LIMITS)) {
-      expect(max).toBeGreaterThanOrEqual(10);
-      expect(windowMs).toBe(3_600_000);
+      expect(max).toBeGreaterThanOrEqual(5);
+      expect([60_000, 3_600_000, 86_400_000]).toContain(windowMs);
     }
   });
 });

@@ -2,7 +2,7 @@ import { schema } from '@workspace/db';
 import { and, eq, isNull, sql, type SQL } from 'drizzle-orm';
 import type { getDb } from './db';
 
-const { groups, groupMembers, posts } = schema;
+const { groupBans, groups, groupMembers, posts } = schema;
 
 type Tx = Parameters<Parameters<ReturnType<typeof getDb>['transaction']>[0]>[0];
 
@@ -66,4 +66,19 @@ export async function lockReplyTarget(
     .where(and(eq(posts.id, parentId), isNull(posts.deletedAt)))
     .for('share');
   return Boolean(parent);
+}
+
+/** The reader is banned from the group whose thread starts with this post. */
+export async function bannedFromThread(
+  db: ReturnType<typeof getDb>,
+  userId: string,
+  threadRootId: string,
+): Promise<boolean> {
+  const [ban] = await db
+    .select({ userId: groupBans.userId })
+    .from(posts)
+    .innerJoin(groupBans, eq(groupBans.groupId, posts.groupId))
+    .where(and(eq(posts.id, threadRootId), eq(groupBans.userId, userId)))
+    .limit(1);
+  return Boolean(ban);
 }

@@ -41,8 +41,9 @@ export async function POST(request: Request) {
     const result = await enqueueRankedMatch(viewer.user.id, parsed.data.mode);
     return NextResponse.json(result, { headers });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'matchmaking_failed';
-    return NextResponse.json({ error: message }, { status: 409, headers });
+    // The error's own text can hold the failed query and its values: log it, never send it.
+    console.error('Joining the ranked queue failed', err);
+    return NextResponse.json({ error: 'matchmaking_failed' }, { status: 409, headers });
   }
 }
 
