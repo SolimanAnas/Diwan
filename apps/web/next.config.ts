@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
+import { ENFORCED_POLICY, fullPolicy } from './content-security-policy';
 
 // One .env at the repository root serves every package (see .env.example). The
 // package scripts load it (scripts/next-with-env.mjs) before Next.js starts.
@@ -18,6 +19,8 @@ function getAllowedDevOrigins(): string[] | undefined {
 }
 
 const securityHeaders = [
+  { key: 'Content-Security-Policy', value: ENFORCED_POLICY },
+  { key: 'Content-Security-Policy-Report-Only', value: fullPolicy(process.env) },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-Frame-Options', value: 'DENY' },
