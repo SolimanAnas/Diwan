@@ -56,6 +56,7 @@ export async function GET(request: Request, ctx: RouteContext<'/api/audio/[id]'>
     'Cache-Control': 'private, no-store',
     'Accept-Ranges': 'bytes',
     'Content-Disposition': 'inline',
+    'X-Content-Type-Options': 'nosniff',
   };
   const range = parseRange(request.headers.get('range'), bytes.byteLength);
   if (request.headers.get('range') && !range) {

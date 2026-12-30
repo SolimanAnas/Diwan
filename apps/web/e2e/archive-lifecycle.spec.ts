@@ -252,6 +252,29 @@ for (const edition of editions) {
         });
         expect(rangeRequests).toHaveLength(requestsBeforeFutureSchema);
 
+        // Fields that would name a file or size a download are checked before any request.
+        for (const field of [
+          { version: '../other' },
+          { compressedBytes: 1e15 },
+          { compressedSha256: '' },
+        ]) {
+          expect(await installSecond({ ...second.manifest, ...field })).toMatchObject({
+            ok: false,
+            error: expect.stringContaining('غير صالحة'),
+          });
+        }
+        expect(rangeRequests).toHaveLength(requestsBeforeFutureSchema);
+
+        // A file larger than announced, compressed or unpacked, is not kept.
+        update = 'full';
+        for (const field of [{ compressedBytes: 20 }, { uncompressedBytes: 20 }]) {
+          expect(await installSecond({ ...second.manifest, ...field })).toMatchObject({
+            ok: false,
+            error: expect.stringContaining('المتوقع'),
+          });
+          await checkActive(session, first.manifest.version, 'الأرشيف الأول');
+        }
+
         update = 'missing-table';
         expect(await installSecond(missingTable.manifest)).toMatchObject({ ok: false });
         await checkActive(session, first.manifest.version, 'الأرشيف الأول');
