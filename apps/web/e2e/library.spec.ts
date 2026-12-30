@@ -64,13 +64,14 @@ test.describe('library', () => {
     page,
   }) => {
     await page.goto('/library');
-    const ayyubid = page.locator('#poets details').filter({
+    const poetIndex = page.locator('#content #poets');
+    const ayyubid = poetIndex.locator('details:visible').filter({
       has: page.locator('summary', { hasText: 'العصر الأيوبي' }),
     });
     await ayyubid.locator('summary').click();
     const poet = ayyubid.locator('a[href="/poets/ibn-al-farid"]');
     await expect(poet).toBeVisible();
-    const abbasid = page.locator('#poets details').filter({
+    const abbasid = poetIndex.locator('details:visible').filter({
       has: page.locator('summary', { hasText: 'العصر العباسي' }),
     });
     await expect(abbasid.locator('a[href="/poets/ibn-al-farid"]')).toHaveCount(0);
