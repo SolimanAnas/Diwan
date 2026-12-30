@@ -31,7 +31,7 @@ import {
   POSTS_PER_HOUR,
   postInputSchema,
 } from '@/lib/post-rules';
-import { postReadableInGroups } from '@/lib/group-access';
+import { lockReplyTarget, postReadableInGroups } from '@/lib/group-access';
 import { isBlockedEitherWay } from '@/lib/posts';
 import { RECORDING_XP, RECORDING_XP_DAILY_LIMIT } from '@/lib/recording-points';
 import { GROUP_ERROR_MESSAGES, groupRole, notifyGroupPost } from '@/lib/groups';
@@ -101,6 +101,8 @@ async function corpusVerse(id: string) {
     .limit(1);
   return row ?? null;
 }
+
+const PARENT_GONE = 'المنشور الذي ترد عليه لم يعد موجودًا.';
 
 /**
  * Publish a post or a reply. The attribution label is always decided here, on
@@ -174,7 +176,7 @@ export async function publishPost(
         ),
       )
       .limit(1);
-    if (!parentPost) return fail('المنشور الذي ترد عليه لم يعد موجودًا.');
+    if (!parentPost) return fail(PARENT_GONE);
     if (await isBlockedEitherWay(viewer.user.id, parentPost.authorId)) {
       return fail('لا يمكنك الرد على هذا المنشور.');
     }
@@ -357,6 +359,9 @@ export async function publishPost(
   }
 
   const created = await db.transaction(async (tx) => {
+    if (replyToId && !(await lockReplyTarget(tx, replyToId, threadRootId ?? replyToId))) {
+      return null;
+    }
     const [row] = await tx.insert(posts).values(values).returning({ id: posts.id });
     for (const [position, imageId] of imageIds.entries()) {
       await tx
@@ -381,8 +386,9 @@ export async function publishPost(
           set: { xp: sql`${playerDuelStats.xp} + ${xpEarned}` },
         });
     }
-    return row;
+    return row!;
   });
+  if (!created) return fail(PARENT_GONE);
   revalidatePath('/feed');
   revalidatePath('/duels');
   // A poem's page asks for recordings only once the library snapshot knows there are some.
@@ -393,7 +399,7 @@ export async function publishPost(
       recipientId: parentAuthorId,
       actorId: viewer.user.id,
       kind: 'reply',
-      postId: created!.id,
+      postId: created.id,
     });
   }
   if (quotedAuthorId) {
@@ -401,21 +407,21 @@ export async function publishPost(
       recipientId: quotedAuthorId,
       actorId: viewer.user.id,
       kind: 'quote',
-      postId: created!.id,
+      postId: created.id,
     });
   }
   await notifyMentions({
     authorId: viewer.user.id,
-    postId: created!.id,
+    postId: created.id,
     text: values.body ?? null,
     skip: [parentAuthorId, quotedAuthorId].filter((id): id is string => Boolean(id)),
   });
   if (groupId) {
-    await notifyGroupPost(groupId, created!.id, viewer.user.id);
+    await notifyGroupPost(groupId, created.id, viewer.user.id);
     revalidatePath(`/groups/${groupId}`);
   }
   await syncFramesQuietly(viewer.user.id);
-  return { status: 'published', postId: created!.id, xpEarned };
+  return { status: 'published', postId: created.id, xpEarned };
 }
 
 /** Delete one's own post (soft delete: replies keep their place in the thread). */

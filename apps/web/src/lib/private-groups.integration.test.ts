@@ -3,10 +3,18 @@ import { createDatabase, schema, type DatabaseHandle } from '@workspace/db';
 import { runMigrations } from '@workspace/db/migrate';
 import { dropEverything } from '@workspace/db/seed';
 import { and, eq, sql } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type * as PostImage from '../app/api/post-images/[id]/route';
+import type * as AudioAccess from './audio-access';
+import type * as GroupAccess from './group-access';
 import type * as Groups from './groups';
 import type * as Notifications from './notifications';
 import type * as Posts from './posts';
+import type { Viewer } from './viewer';
+import type * as Voice from './voice';
+
+// The picture route is called as a signed-out visitor.
+vi.mock('./viewer', () => ({ getViewer: async () => null }));
 
 /*
  * Private groups against a real Postgres, in their own database (the test database name +
@@ -20,6 +28,10 @@ describe.skipIf(!baseUrl)('private groups (integration)', () => {
   let groups: typeof Groups;
   let posts: typeof Posts;
   let notifications: typeof Notifications;
+  let access: typeof GroupAccess;
+  let audio: typeof AudioAccess;
+  let imageRoute: typeof PostImage;
+  let voice: typeof Voice;
 
   async function user(name: string) {
     const id = randomUUID();
@@ -96,6 +108,10 @@ describe.skipIf(!baseUrl)('private groups (integration)', () => {
     groups = await import('./groups');
     posts = await import('./posts');
     notifications = await import('./notifications');
+    access = await import('./group-access');
+    audio = await import('./audio-access');
+    voice = await import('./voice');
+    imageRoute = await import('../app/api/post-images/[id]/route');
   }, 90_000);
 
   afterAll(async () => {
@@ -258,6 +274,119 @@ describe.skipIf(!baseUrl)('private groups (integration)', () => {
     expect(await kinds(asker.id)).toContain('group_approved');
     const visible = await post(owner.id, id);
     expect(await posts.getPost(visible, null)).not.toBeNull();
+  });
+
+  it('deleting a private group deletes its posts and every reply, instead of publishing them', async () => {
+    const owner = await user('مؤسس المحذوفة');
+    const member = await user('عضو المحذوفة');
+    const outsider = await user('عابر');
+    const id = await privateGroup(owner.id);
+    const other = await privateGroup(owner.id);
+    await addMember(id, member.id);
+    await voice.grantConsent(member.id, 'audio_public_sharing');
+    const consent = await voice.activePublicSharingConsent(member.id);
+    const [asset] = await handle.db
+      .insert(schema.audioAssets)
+      .values({
+        ownerId: member.id,
+        purpose: 'reply',
+        storageKey: randomUUID(),
+        mimeType: 'audio/webm',
+        status: 'ready',
+        visibility: 'public',
+        consentId: consent!.id,
+      })
+      .returning({ id: schema.audioAssets.id, ownerId: schema.audioAssets.ownerId });
+
+    const root = await post(owner.id, id);
+    const reply = await post(member.id, null, { replyToId: root, threadRootId: root });
+    const nested = await post(owner.id, null, { replyToId: reply, threadRootId: root });
+    const recited = await post(member.id, null, {
+      replyToId: root,
+      threadRootId: root,
+      kind: 'recitation',
+      audioAssetId: asset!.id,
+    });
+    // The replies under a post its author had already deleted.
+    const removed = await post(owner.id, id, { deletedAt: new Date('2026-01-01T00:00:00Z') });
+    const orphan = await post(member.id, null, { replyToId: removed, threadRootId: removed });
+    const [picture] = await handle.db
+      .insert(schema.postImages)
+      .values({
+        ownerId: owner.id,
+        postId: root,
+        mimeType: 'image/jpeg',
+        width: 1,
+        height: 1,
+        data: Buffer.from([0xff, 0xd8, 0xff]),
+      })
+      .returning({ id: schema.postImages.id });
+    // Neither an ordinary post nor another private group is touched.
+    const elsewhere = await post(member.id, null);
+    const elsewhereReply = await post(owner.id, null, {
+      replyToId: elsewhere,
+      threadRootId: elsewhere,
+    });
+    const otherPost = await post(owner.id, other);
+
+    const ownerViewer = { user: { id: owner.id, role: 'user' } } as Viewer;
+    expect(await audio.mayListen(asset!, ownerViewer)).toBe(true);
+
+    await groups.deleteGroup(owner.id, id, 'حلقة خاصة');
+
+    expect(await groups.getGroup(id, owner.id)).toBeNull();
+    for (const postId of [root, reply, nested, recited, removed, orphan]) {
+      for (const reader of [null, outsider.id, member.id, owner.id]) {
+        expect(await posts.getPost(postId, reader)).toBeNull();
+      }
+    }
+    expect(await audio.mayListen(asset!, null)).toBe(false);
+    expect(await audio.mayListen(asset!, ownerViewer)).toBe(false);
+    const image = await imageRoute.GET(new Request('http://localhost:3999/'), {
+      params: Promise.resolve({ id: picture!.id }),
+    });
+    expect(image.status).toBe(404);
+    const [earlier] = await handle.db
+      .select({ deletedAt: schema.posts.deletedAt })
+      .from(schema.posts)
+      .where(eq(schema.posts.id, removed));
+    expect(earlier?.deletedAt?.toISOString()).toBe('2026-01-01T00:00:00.000Z');
+
+    expect(await posts.getPost(elsewhere, null)).not.toBeNull();
+    expect(await posts.getPost(elsewhereReply, null)).not.toBeNull();
+    expect(await posts.getPost(otherPost, owner.id)).not.toBeNull();
+    expect(await posts.getPost(otherPost, null)).toBeNull();
+  });
+
+  it('leaves no public reply behind when one is sent while its private group is deleted', async () => {
+    const owner = await user('مؤسس السباق');
+    const id = await privateGroup(owner.id);
+    const root = await post(owner.id, id);
+
+    // The reply is written but not committed when the deletion starts.
+    let deletion: Promise<void> | undefined;
+    const late = await handle.db.transaction(async (tx) => {
+      expect(await access.lockReplyTarget(tx, root, root)).toBe(true);
+      const [row] = await tx
+        .insert(schema.posts)
+        .values({
+          authorId: owner.id,
+          kind: 'thought',
+          attribution: 'original',
+          body: 'رد متأخر',
+          replyToId: root,
+          threadRootId: root,
+        })
+        .returning({ id: schema.posts.id });
+      deletion = groups.deleteGroup(owner.id, id, 'حلقة خاصة');
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return row!.id;
+    });
+    await deletion;
+    expect(await posts.getPost(late, null)).toBeNull();
+
+    // Once the group is gone, a reply that passed the earlier checks is refused.
+    expect(await handle.db.transaction((tx) => access.lockReplyTarget(tx, root, root))).toBe(false);
   });
 
   it('hides a notification about a private group’s post from a reader who left', async () => {
