@@ -9,7 +9,7 @@ taken from files in the repo; anything the code could not settle is marked
 
 | Question                            | Finding                                                                                                                                                                                                                                                                            |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Language and framework              | TypeScript, pnpm monorepo. `apps/web`: Next.js 16.4.6 (App Router), React 19.3.1. `apps/pages`: static edition (`output: 'export'`).                                                                                                                                               |
+| Language and framework              | TypeScript, pnpm monorepo. `apps/web`: Next.js 16.5.3 (App Router), React 19.3.1. `apps/pages`: static edition (`output: 'export'`).                                                                                                                                               |
 | Code on a trusted side              | `apps/web` only: 17 route handlers in `apps/web/src/app/api/**` and server actions in `app/actions/*.ts`, `onboarding/actions.ts`, `settings/actions.ts`. `apps/pages` has none: everything in it ships to the browser.                                                            |
 | Where data lives                    | `apps/web`: PostgreSQL 16 via Drizzle (`packages/db`). Recordings on local disk or a private S3/R2 bucket; images and avatars as bytea in Postgres. `apps/pages`: browser `localStorage` plus a public read-only SQLite archive on R2.                                             |
 | How a user is identified            | `apps/web`: Better Auth 1.7.29, email code and optional Google, database sessions, role stored on the user row (`apps/web/src/lib/auth.ts`). `apps/pages`: not present ("the browser is the account").                                                                             |
@@ -33,15 +33,17 @@ taken from files in the repo; anything the code could not settle is marked
 
 Re-derived on the server: post attribution (matcher), library verse and poem
 ids, `imageId` and `audioAssetId` (must be the caller's and unattached),
-`role` (`input: false`), ranked flag, duel rules (whitelisted), moderation
+`role` (`input: false`), duel rules (whitelisted), moderation
 intent (role-checked).
 
 Taken as sent:
 
+- The ranked flag on a duel between friends (see [Second review](#second-review-2026-12-30)).
 - `durationMs` on recordings. It was optional, which skipped the length check.
   **Fixed**: now required. The byte cap is still the hard bound, because the
   reported length is client-supplied.
-- Image `width` and `height`: cosmetic, capped at 4096.
+- Image `width` and `height`: no longer taken from the client. The server measures them
+  when it re-encodes the picture (see [Second review](#second-review-2026-12-30)).
 
 ### 3. Who may make the request
 
@@ -112,8 +114,6 @@ sign in repeatedly.
 - **Public reads have no per-IP limit:** library search, `/api/library/saved/resolve`,
   `/api/daily/complete`, `/api/verses/random`, `/api/library/curated`. This
   belongs at the hosting platform or a reverse proxy.
-- **Count-then-insert limits can race.** Parallel requests can slip a few
-  past the posts, follows, reports and duels limits.
 - **Stream cap is per process.** Exact for the single container the
   architecture doc describes; a multi-instance deploy would need a shared
   counter.
@@ -158,11 +158,6 @@ browser that hostile `next` values never leave the origin.
 
 New open items:
 
-- **No Content-Security-Policy.** The response headers set `nosniff`, `DENY`
-  framing, HSTS, Referrer-Policy and Permissions-Policy, but no CSP, so an XSS
-  bug elsewhere would have no second line of defence. The app needs inline
-  scripts (theme script, Next.js runtime), so a nonce-based policy is required.
-  Ship it as `Content-Security-Policy-Report-Only` first, then enforce.
 - **`/api/health` is public** and reports whether recording storage is durable.
   Low risk; restrict it to the platform's health checker if the host allows.
 - **Takedown global cap** can still be filled by many IPs (see above).
@@ -179,7 +174,7 @@ repository.
 | Reflected XSS (URL parameter into HTML)       | **Fine.** No `innerHTML`, `insertAdjacentHTML`, `document.write`, `eval` or `new Function` in tracked app code. The only `dangerouslySetInnerHTML` are the theme CSS (hex-validated) and, in `apps/pages`, a constant theme script.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Third-party avatar URL into HTML              | **Fine.** Avatars are rendered by React as attributes, never as markup.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Scripts from a CDN without integrity          | **Gap, fixed.** `public/asr/tasmee-worker.js` imported `onnxruntime-web@1.24.2` from `cdn.jsdelivr.net` with no check on the bytes, so a compromised CDN file would have run in a worker on this origin. It is now an exact dependency of `apps/web` (integrity hash in `pnpm-lock.yaml`); `scripts/sync-ort.mjs` copies the bundle and its `.wasm` to `public/asr/ort/` (git-ignored) on `dev` and `build`, and the worker imports `./ort/…`. Verified in headless Chromium: ONNX Runtime served from this origin, the 131 MB model downloaded and one inference ran, no other off-site request. Residual: the model file itself (R2) is not hash-checked; it is data parsed inside the WASM sandbox, not code. |
-| No CSP                                        | **Gap, open** (Phase 2). `apps/web` sends `nosniff`, `X-Frame-Options: DENY`, HSTS, Referrer- and Permissions-Policy, but no CSP. `apps/pages` (GitHub Pages) can only use a `<meta>` CSP and cannot send `frame-ancestors` or `X-Frame-Options`. `apps/pages` is out of scope for changes.                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| No CSP                                        | **Partly mitigated** (Second review). `apps/web` enforces a small policy and trials a fuller one. `apps/pages` (GitHub Pages) can only use a `<meta>` CSP and cannot send `frame-ancestors` or `X-Frame-Options`; it has none.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Rate-limit storage in memory                  | **Fine.** Better Auth and the app limits use Postgres.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Client-side-only admin checks, hidden unlocks | **Fine.** Moderation and roles are enforced on the server; `/moderation` is a 404 for everyone else; roles are only granted with `pnpm db:role`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Secrets in the repository                     | **Fine.** No API keys, private keys or non-local database credentials in tracked files; `.env` is git-ignored. The R2 URLs in `pages.yml` and `tasmee/config.ts` are public buckets by design.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -205,6 +200,40 @@ An open group's posts still stay in the majlis. Tests: `private-groups.integrati
   gone, so they cannot be told apart from ordinary posts.
 - **Open:** switching a private group to open publishes its earlier posts. The founder is warned;
   the members are not.
+
+## Second review (2026-12-30)
+
+An independent review and a second static report were checked against the code. Each fix below has
+a test that fails without it, unless marked otherwise.
+
+| Finding                                                                           | Status and fix                                                                                                                                                                                                                       |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Next.js older than the December 2026 security release                             | **Fixed.** 16.5.3. Nodemailer is 11.4.1; remote `smtp://` servers must offer STARTTLS unless `?requireTLS=false` is set.                                                                                                             |
+| Limits could be passed with parallel requests (50 posts at once against 20)       | **Fixed.** Posts, polls, reports, follows, recordings, duels and takedowns count in one atomic statement (`action-limits.ts`). Pending pictures are counted under a lock (`pending-images.ts`), and ones left for a day are deleted. |
+| Banned readers could reply in a group                                             | **Fixed.** `bannedFromThread` in `group-access.ts`.                                                                                                                                                                                  |
+| Duel turns ran library searches, and stored corrections, before checking the turn | **Fixed.** The turn is checked first.                                                                                                                                                                                                |
+| Pictures were stored as sent: GPS and camera details, false sizes, pixel bombs    | **Fixed.** Decoded and re-encoded on the server (`image-upload.ts`): metadata dropped, first frame only, at most 4096 pixels a side.                                                                                                 |
+| Body limits trusted `Content-Length`                                              | **Fixed.** Bytes are counted while reading (`request-body.ts`).                                                                                                                                                                      |
+| Guest speech recognition had no limit off Vercel                                  | **Fixed.** Visitors share one allowance where no address can be trusted.                                                                                                                                                             |
+| Raw database errors in two routes; storage probed on every health check           | **Fixed.** Fixed error codes; the probe is kept for a minute.                                                                                                                                                                        |
+| No Content-Security-Policy                                                        | **Partly mitigated.** Enforced: `object-src`, `base-uri`, `form-action`, `frame-ancestors`. The fuller policy (`content-security-policy.ts`) is report-only. It allows inline scripts, because saved pages cannot carry a nonce.     |
+| Pages workflow gave publishing rights to the build                                | **Fixed** (configuration, no test). Rights are on the deploy job only, checkouts keep no token, and actions are pinned to commits. Dependabot and a weekly `pnpm audit` were added.                                                  |
+| Archive download could exceed its announced size                                  | **Fixed.** The manifest is checked and the download and unpacking stop at the announced size. The checksum still comes from the same bucket as the file, so it shows corruption, not who published it.                               |
+| Readers' pictures piled up in the offline cache                                   | **Fixed** (no test). Their own cache of 200, emptied on sign-out.                                                                                                                                                                    |
+| Static edition's worker version followed file sizes only                          | **Fixed.** It follows file contents.                                                                                                                                                                                                 |
+| Local database, mail and preview servers listened on the whole network            | **Fixed** (configuration, no test).                                                                                                                                                                                                  |
+
+Still open:
+
+- **Switching a private group to open publishes its earlier posts.**
+- **Friend duels can be ranked,** so two accounts can raise a rating together.
+- **Fuller content policy:** the browser tests pass with it enforced, on Chromium only. Google
+  sign-in, Safari and Firefox were not tried. There is no collector for its reports.
+- **Pictures uploaded before this fix** keep any metadata they had.
+- **The static edition shares `solimananas.github.io`** with the account's other Pages sites, so
+  they share browser storage. A domain of its own would separate them.
+- **A wrong-code flood can block one address from signing in** for a while. Accepted: the limits
+  that cause it also stop code guessing.
 
 ## Re-running the checks
 
