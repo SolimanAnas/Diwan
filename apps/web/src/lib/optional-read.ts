@@ -4,14 +4,14 @@ import { cache } from 'react';
 
 /*
  * Small facts from the database that library pages use, with bounded waits: a database that is
- * paused, or slow to wake, never holds up a page. A failed read answers with the last value known.
+ * paused, or slow to wake, never holds up a page. Optional counts may keep their last value.
+ * Publication permissions must instead fail closed when a read cannot be confirmed.
  */
 
 /** After a failed read, visits go without for this long instead of each waiting for the database. */
 const RETRY_AFTER_MS = 60_000;
 /** A sleeping database answers well within this; a paused one may not answer at all. */
 const READ_TIMEOUT_MS = 5_000;
-const WAITING = 'waiting to retry';
 
 /** Development and tests always read the database, so an edit shows at once. */
 const cacheEnabled = process.env.NODE_ENV === 'production';
@@ -26,6 +26,8 @@ export interface OptionalRead<T> {
   tag?: string;
   /** The answer when the database has none and this server never had one. */
   otherwise: T;
+  /** False for authorization snapshots: do not reuse a process-local value after a failed read. */
+  retainOnError?: boolean;
 }
 
 /** Run a read, but give up when the database takes too long to answer. */
@@ -43,29 +45,30 @@ export async function readInTime<T>(read: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Read a value through the data cache. On failure, answer with the last value this server knew. */
-export function optionalRead<T>({ name, load, seconds, tag, otherwise }: OptionalRead<T>) {
-  let last = otherwise;
-  let retryAt = 0;
-  // Only the database is left alone after a failed read. The data cache is asked on every visit, so
-  // a page saved meanwhile still carries the tag, and a value another server stored is used at once.
-  const loadUnlessWaiting = async () => {
-    if (Date.now() < retryAt) throw new Error(WAITING);
-    return load();
-  };
+/** Read through the data cache, with a bounded failure cooldown. */
+export function optionalRead<T>({
+  name,
+  load,
+  seconds,
+  tag,
+  otherwise,
+  retainOnError = true,
+}: OptionalRead<T>) {
   const read =
     cacheEnabled && seconds !== undefined
-      ? unstable_cache(loadUnlessWaiting, [name], { revalidate: seconds, tags: tag ? [tag] : [] })
-      : loadUnlessWaiting;
+      ? unstable_cache(load, [name], { revalidate: seconds, tags: tag ? [tag] : [] })
+      : load;
+  let last = otherwise;
+  let retryAt = 0;
   return cache(async (): Promise<T> => {
+    if (Date.now() < retryAt) return last;
     try {
       last = await readInTime(read);
       retryAt = 0;
     } catch (error) {
-      if (!(error instanceof Error && error.message === WAITING)) {
-        retryAt = Date.now() + RETRY_AFTER_MS;
-        console.error(`${name} is unavailable`, error);
-      }
+      if (!retainOnError) last = otherwise;
+      retryAt = Date.now() + RETRY_AFTER_MS;
+      console.error(`${name} is unavailable`, error);
     }
     return last;
   });

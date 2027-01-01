@@ -123,46 +123,46 @@ describe('publication snapshot safety (no database)', () => {
     expect(state.read).not.toHaveBeenCalled();
   });
 
-  it('keeps the last confirmed list on a running server when the stored one is lost', async () => {
+  it('fails closed on a running server after invalidation when the database is unavailable', async () => {
     state.read.mockResolvedValue(rows.filter(({ id }) => id !== poem.id));
     const { publication } = await coldStart();
     await publication.getPublishedLibrary();
     invalidate();
     unavailable();
     for (let visit = 0; visit < 2; visit += 1) {
-      const index = await publication.getPublishedLibrary();
-      expect(index.poems.length).toBe(poems.length - 1);
-      expect(index.poemBySlug.has(poem.slug)).toBe(false);
+      await expect(publication.getPublishedLibrary()).rejects.toBeInstanceOf(
+        publication.LibraryPublicationUnavailable,
+      );
     }
     // The second visit does not wait for the database again.
     expect(state.read).toHaveBeenCalledTimes(2);
   });
 
-  it('uses a list another server stored without waiting for its own retry', async () => {
-    const { publication } = await coldStart();
-    await publication.getPublishedLibrary();
-    invalidate();
-    unavailable();
-    expect((await publication.getPublishedLibrary()).poemBySlug.has(poem.slug)).toBe(true);
-
-    state.read.mockResolvedValue(rows.filter(({ id }) => id !== poem.id));
-    const other = await coldStart();
-    await other.publication.getPublishedLibrary();
-    expect((await publication.getPublishedLibrary()).poemBySlug.has(poem.slug)).toBe(false);
-  });
-
-  it('stays open through an outage of several days, with withdrawn poems still hidden', async () => {
+  it('never serves expired publication permission, on either warm or cold instances', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
-    state.read.mockResolvedValue(rows.filter(({ id }) => id !== poem.id));
     let { publication } = await coldStart();
-    await publication.getPublishedLibrary();
-    vi.setSystemTime(Date.now() + 8 * day);
+    const started = Date.now();
+    expect((await publication.getPublishedLibrary()).poemBySlug.has(poem.slug)).toBe(true);
     unavailable();
+    vi.setSystemTime(started + day - 1);
+    expect((await publication.getPublishedLibrary()).poemBySlug.has(poem.slug)).toBe(true);
+    vi.setSystemTime(started + day);
+    await expect(publication.getPublishedLibrary()).rejects.toBeInstanceOf(
+      publication.LibraryPublicationUnavailable,
+    );
     ({ publication } = await coldStart());
-    const index = await publication.getPublishedLibrary();
-    expect(index.poems.length).toBe(poems.length - 1);
-    expect(index.poemBySlug.has(poem.slug)).toBe(false);
-    expect(index.verseById.has(verse.id)).toBe(false);
+    await expect(publication.getPublishedLibrary()).rejects.toBeInstanceOf(
+      publication.LibraryPublicationUnavailable,
+    );
+    vi.setSystemTime(started + 8 * day);
+    await expect(publication.getPublishedLibrary()).rejects.toBeInstanceOf(
+      publication.LibraryPublicationUnavailable,
+    );
+    state.read.mockResolvedValue(rows.filter(({ id }) => id !== poem.id));
+    vi.setSystemTime(started + 8 * day + 60_001);
+    const restored = await publication.getPublishedLibrary();
+    expect(restored.poemBySlug.has(poem.slug)).toBe(false);
+    expect(restored.verseById.has(verse.id)).toBe(false);
   });
 
   it('confirms an old list again before using it, so a quiet day neither fails nor shows a withdrawn poem', async () => {
@@ -175,8 +175,10 @@ describe('publication snapshot safety (no database)', () => {
     const first = await publication.getPublishedLibrary();
     expect(first.poems.length).toBe(poems.length - 1);
     expect(first.poemBySlug.has(poem.slug)).toBe(false);
-    await publication.getPublishedLibrary();
-    expect(state.read).toHaveBeenCalledTimes(1);
+    // The cache can still be stale until Next's background revalidation completes. A second
+    // request must confirm again rather than reusing a process-local authorization.
+    expect((await publication.getPublishedLibrary()).poemBySlug.has(poem.slug)).toBe(false);
+    expect(state.read).toHaveBeenCalledTimes(2);
   });
 
   it('refreshes only when the database answers, so a refresh in an outage cannot close the library', async () => {
