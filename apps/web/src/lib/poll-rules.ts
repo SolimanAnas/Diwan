@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod';
 import { POST_BODY_MAX } from '@workspace/db/rules';
 
 export const POLL_OPTIONS_MIN = 2;

@@ -40,12 +40,6 @@ test('a poll is published to the majlis and voted on once', async ({ browser }, 
     await expect(poll.getByTestId('poll-footer')).toContainText('١ صوتًا');
     await expect(poll).toContainText('١٠٠٪');
     await expect(poll.getByRole('button')).toHaveCount(0);
-    await reader.screenshot({
-      path:
-        'C:/Users/Solim/AppData/Local/Temp/claude/s/890928856865/scratchpad/poll-' +
-        testInfo.project.name +
-        '.png',
-    });
 
     // The vote is kept, and shows in the feed too.
     await reader.reload();

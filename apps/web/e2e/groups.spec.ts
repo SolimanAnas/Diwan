@@ -244,8 +244,9 @@ test.describe('open groups', () => {
     // A second group, founded only to be deleted.
     const doomed = `حلقة للحذف ${Date.now().toString(36)}`;
     await page.goto('/groups/new');
-    await page.getByLabel('اسم المجموعة').fill(doomed);
-    await page.getByRole('button', { name: 'أسّس المجموعة' }).click();
+    const createGroup = page.locator('#content');
+    await createGroup.getByRole('textbox', { name: 'اسم المجموعة', exact: true }).fill(doomed);
+    await createGroup.getByRole('button', { name: 'أسّس المجموعة', exact: true }).click();
     await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/u);
     await page.goto(`${page.url()}/settings`);
     await page.getByRole('button', { name: 'أريد حذف المجموعة' }).click();
@@ -352,6 +353,16 @@ test.describe('private groups', () => {
     await third.getByRole('button', { name: 'انضم إلى المجموعة' }).click();
     await expect(third).toHaveURL(new RegExp(`/groups/${groupId}$`, 'u'));
     await expect(cardOn(third).getByText(thought, { exact: true })).toBeVisible();
+
+    // Deleting the group deletes its posts too: nobody can read them afterwards.
+    await page.goto(`${groupUrl}/settings`);
+    await expect(page.locator('#content').getByText('وتُحذف معها منشوراتها')).toBeVisible();
+    await page.getByRole('button', { name: 'أريد حذف المجموعة' }).click();
+    await page.getByLabel(`اكتب «${name}» للتأكيد`).fill(name);
+    await page.getByRole('button', { name: 'احذف المجموعة نهائيًا' }).click();
+    await expect(page).toHaveURL(/\/groups\?tab=mine&deleted=1$/u);
+    expect((await third.goto(postPath))?.status()).toBe(404);
+    await expect(third.getByText(thought, { exact: true })).toHaveCount(0);
     await linkContext.close();
   });
 });

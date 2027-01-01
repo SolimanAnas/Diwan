@@ -7,6 +7,7 @@ import {
   parseUsedKeys,
 } from '@/lib/duels/guest-library';
 import { GUEST_RATE_LIMITED } from '@/lib/duels/guest-shared';
+import { readJson } from '@/lib/request-body';
 
 function failure(message: string, status: number) {
   return NextResponse.json({ ok: false, message }, { status });
@@ -18,7 +19,8 @@ function failure(message: string, status: number) {
  */
 export async function POST(request: Request) {
   if (!fromOurPages(request)) return failure('طلب من مصدر غير معروف.', 403);
-  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const json = await readJson(request, 1_000_000);
+  const body = (json.ok ? json.value : null) as Record<string, unknown> | null;
   const level = parseBotLevel(body?.level);
   const usedKeys = parseUsedKeys(body?.usedKeys);
   const letter = body?.requiredLetter;

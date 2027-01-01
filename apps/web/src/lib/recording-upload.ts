@@ -1,6 +1,7 @@
 import 'server-only';
 import { baseMimeType, sniffAudioType } from '@workspace/recognition';
 import type { RecordingInput } from './recordings';
+import { readForm } from './request-body';
 
 /** Containers MediaRecorder produces in current browsers. */
 const RECORDED_TYPES = new Set(['audio/webm', 'audio/ogg', 'audio/mp4']);
@@ -19,14 +20,13 @@ export async function readRecordingUpload(
   limits: { maxBytes: number; maxSeconds: number },
 ): Promise<UploadResult> {
   const fail = (status: number, message: string): UploadResult => ({ ok: false, status, message });
-  const declaredLength = Number(request.headers.get('content-length') ?? 0);
-  if (declaredLength > limits.maxBytes + 64_000) return fail(413, 'التسجيل أطول من المسموح.');
-  let form: FormData;
-  try {
-    form = await request.formData();
-  } catch {
-    return fail(400, 'تعذّرت قراءة التسجيل.');
+  const body = await readForm(request, limits.maxBytes + 64_000);
+  if (!body.ok) {
+    return body.status === 413
+      ? fail(413, 'التسجيل أطول من المسموح.')
+      : fail(400, 'تعذّرت قراءة التسجيل.');
   }
+  const form = body.value;
   const audio = form.get('audio');
   const durationMs = Number(form.get('durationMs'));
   if (!(audio instanceof Blob)) return fail(400, 'تعذّرت قراءة التسجيل.');

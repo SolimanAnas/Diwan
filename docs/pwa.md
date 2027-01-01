@@ -21,7 +21,9 @@ separate build.
 - **Cached:** hashed Next.js assets (`/_next/static/…`, which include the
   fonts), brand icons, and the offline page. Their URLs change whenever their
   content does, so they are never stale.
-- **Never cached:** pages, API responses, and recordings (`/api/…`, and any
+- **Readers' pictures** (`/api/avatars/…`) are kept in their own cache, at most
+  200, emptied on sign-out.
+- **Never cached:** pages, other API responses, and recordings (`/api/…`, and any
   Range request). Pages always come from the network; offline, the offline
   page is shown instead. Nothing personal stays on a shared device after
   signing out.

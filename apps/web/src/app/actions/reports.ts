@@ -1,9 +1,10 @@
 'use server';
 
 import { schema } from '@workspace/db';
-import { and, count, eq, gt, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
+import { withinActionLimit } from '@/lib/action-limits';
 import { getDb } from '@/lib/db';
-import { corpusReportSchema, REPORTS_PER_HOUR, socialReportSchema } from '@/lib/report-rules';
+import { corpusReportSchema, socialReportSchema } from '@/lib/report-rules';
 import { getViewer } from '@/lib/viewer';
 
 export interface ReportState {
@@ -79,19 +80,6 @@ export async function submitCorpusReport(
   const db = getDb();
   const { reports, auditEvents } = schema;
 
-  const [recent] = await db
-    .select({ value: count() })
-    .from(reports)
-    .where(
-      and(
-        eq(reports.reporterId, viewer.user.id),
-        gt(reports.createdAt, new Date(Date.now() - 3_600_000)),
-      ),
-    );
-  if ((recent?.value ?? 0) >= REPORTS_PER_HOUR) {
-    return { status: 'error', message: 'أرسلت بلاغات كثيرة في ساعة واحدة. حاول بعد قليل.' };
-  }
-
   const [existing] = await db
     .select({ id: reports.id })
     .from(reports)
@@ -107,6 +95,9 @@ export async function submitCorpusReport(
     .limit(1);
   if (existing) {
     return { status: 'duplicate' };
+  }
+  if (!(await withinActionLimit(viewer.user.id, 'report'))) {
+    return { status: 'error', message: 'أرسلت بلاغات كثيرة في ساعة واحدة. حاول بعد قليل.' };
   }
 
   await db.transaction(async (tx) => {
@@ -175,19 +166,6 @@ export async function submitSocialReport(
     return { status: 'error', message: 'لا يمكنك الإبلاغ عن حسابك.' };
   }
 
-  const [recent] = await db
-    .select({ value: count() })
-    .from(reports)
-    .where(
-      and(
-        eq(reports.reporterId, viewer.user.id),
-        gt(reports.createdAt, new Date(Date.now() - 3_600_000)),
-      ),
-    );
-  if ((recent?.value ?? 0) >= REPORTS_PER_HOUR) {
-    return { status: 'error', message: 'أرسلت بلاغات كثيرة في ساعة واحدة. حاول بعد قليل.' };
-  }
-
   const [existing] = await db
     .select({ id: reports.id })
     .from(reports)
@@ -201,6 +179,9 @@ export async function submitSocialReport(
     )
     .limit(1);
   if (existing) return { status: 'duplicate' };
+  if (!(await withinActionLimit(viewer.user.id, 'report'))) {
+    return { status: 'error', message: 'أرسلت بلاغات كثيرة في ساعة واحدة. حاول بعد قليل.' };
+  }
 
   await db.transaction(async (tx) => {
     const [report] = await tx

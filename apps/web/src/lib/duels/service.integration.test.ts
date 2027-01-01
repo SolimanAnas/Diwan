@@ -324,6 +324,14 @@ describe.skipIf(!baseUrl)('duel service (integration)', () => {
     expect(asset).toMatchObject({ status: 'ready', visibility: 'private', ownerId: player });
     expect(asset!.deleteAfter!.getTime()).toBeGreaterThan(Date.now() + 29 * 86_400_000);
     expect(await voice.getAudioStorage().get(asset!.storageKey)).toEqual(WEBM);
+    // A stranger who knows the duel's id cannot attach a correction to the recording.
+    await expectCode(service.submitText(await user('غريب'), duelId, 1, CORPUS.ala), 'not_found');
+    expect(
+      await handle.db
+        .select({ source: schema.transcripts.source })
+        .from(schema.transcripts)
+        .where(eq(schema.transcripts.audioAssetId, assetId)),
+    ).toEqual([{ source: 'asr' }]);
     const [heard] = await handle.db
       .select()
       .from(schema.transcripts)

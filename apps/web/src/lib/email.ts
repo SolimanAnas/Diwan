@@ -2,13 +2,14 @@ import 'server-only';
 import { getBrand } from '@workspace/brand';
 import nodemailer, { type Transporter } from 'nodemailer';
 import { serverEnv } from './env';
+import { smtpOptions } from './smtp-options';
 
 let transporter: Transporter | undefined;
 
 function getTransporter(): Transporter | undefined {
   const { SMTP_URL } = serverEnv();
   if (!SMTP_URL) return undefined;
-  transporter ??= nodemailer.createTransport(SMTP_URL);
+  transporter ??= nodemailer.createTransport(smtpOptions(SMTP_URL));
   return transporter;
 }
 

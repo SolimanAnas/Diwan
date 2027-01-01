@@ -1,7 +1,7 @@
 // Serves out/ under the base path, as GitHub Pages does: node scripts/preview.mjs [port]
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const out = fileURLToPath(new URL('../out', import.meta.url));
@@ -27,7 +27,8 @@ createServer((request, response) => {
     return;
   }
   let path = normalize(join(out, decodeURIComponent(url.pathname.slice(base.length))));
-  if (!path.startsWith(out)) return void response.writeHead(400).end();
+  if (path !== normalize(out) && !path.startsWith(join(out, sep)))
+    return void response.writeHead(400).end();
   if (existsSync(path) && statSync(path).isDirectory()) path = join(path, 'index.html');
   if (!existsSync(path)) {
     if (existsSync(`${path}/index.html`)) {
@@ -40,4 +41,4 @@ createServer((request, response) => {
   }
   response.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' });
   createReadStream(path).pipe(response);
-}).listen(port, () => console.info(`http://localhost:${port}${base}/`));
+}).listen(port, '127.0.0.1', () => console.info(`http://localhost:${port}${base}/`));

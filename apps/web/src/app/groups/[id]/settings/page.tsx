@@ -63,7 +63,11 @@ export default async function GroupSettingsPage({ params }: PageProps<'/groups/[
               visibility: group.visibility,
             }}
           />
-          <DeleteGroupForm groupId={group.id} groupName={group.name} />
+          <DeleteGroupForm
+            groupId={group.id}
+            groupName={group.name}
+            visibility={group.visibility}
+          />
         </div>
       </div>
     </div>

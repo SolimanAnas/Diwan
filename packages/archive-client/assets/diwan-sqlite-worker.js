@@ -191,6 +191,8 @@ async function installPoolWithRetry() {
 // The newest archive schema this worker can read. A manifest or an installed
 // archive with a higher number is refused instead of being queried blindly.
 const SUPPORTED_SCHEMA_VERSION = 1;
+// Far above the real archive (about 220 MB compressed, 640 MB unpacked).
+const MAX_ARCHIVE_BYTES = 4_000_000_000;
 const REQUIRED_TABLES = [
   'meta',
   'poets',
@@ -323,10 +325,26 @@ function emitProgress(payload) {
   globalThis.postMessage({ type: 'progress', payload });
 }
 
+/**
+ * The manifest is downloaded, so its fields are checked before they name a file or size a
+ * download. The checksum proves the archive matches the manifest, not who published it.
+ */
+function checkManifest(manifest) {
+  const size = (value) => Number.isSafeInteger(value) && value > 0 && value <= MAX_ARCHIVE_BYTES;
+  const valid =
+    typeof manifest?.version === 'string' &&
+    /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u.test(manifest.version) &&
+    size(manifest.compressedBytes) &&
+    size(manifest.uncompressedBytes) &&
+    /^[0-9a-f]{64}$/u.test(manifest.compressedSha256 ?? '');
+  if (!valid) throw new Error('بيانات إصدار الأرشيف غير صالحة.');
+}
+
 async function handleInstall({ manifest, archiveUrl }) {
   if (Number(manifest.schemaVersion ?? 1) > SUPPORTED_SCHEMA_VERSION) {
     throw new Error('هذا الإصدار من الأرشيف يحتاج تحديث التطبيق أولًا.');
   }
+  checkManifest(manifest);
 
   installAbort = new AbortController();
   const dir = await getDownloadDir();
@@ -384,6 +402,12 @@ async function handleInstall({ manifest, archiveUrl }) {
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
+        if (offset + value.byteLength > manifest.compressedBytes) {
+          // Not the announced file: stop instead of filling the device.
+          await reader.cancel().catch(() => {});
+          sah.truncate(0);
+          throw new Error('حجم الملف المحمّل لا يطابق الحجم المتوقع.');
+        }
         sah.write(value, { at: offset });
         offset += value.byteLength;
         emitProgress({
@@ -455,6 +479,10 @@ async function handleInstall({ manifest, archiveUrl }) {
       const { value, done } = await decompressedReader.read();
       if (done) return undefined;
       writtenDbBytes += value.byteLength;
+      if (writtenDbBytes > manifest.uncompressedBytes) {
+        await decompressedReader.cancel().catch(() => {});
+        throw new Error('حجم قاعدة البيانات لا يطابق الحجم المتوقع.');
+      }
       emitProgress({
         phase: 'decompressing',
         downloadedBytes: writtenDbBytes,

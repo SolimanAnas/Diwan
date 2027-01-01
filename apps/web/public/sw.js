@@ -11,10 +11,13 @@
  * pages /feed and /duels are answered by the offline page, which reads the
  * on-device snapshots the pages saved (lib/offline-snapshots.ts).
  */
-const VERSION = 'v9';
+const VERSION = 'v10';
 const STATIC_CACHE = `static-${VERSION}`;
 const PAGE_CACHE = 'pages-v1';
 const MAX_PAGES = 80;
+// Readers' pictures, capped: old ones must not pile up on the device.
+const AVATAR_CACHE = 'avatars-v1';
+const MAX_AVATARS = 200;
 const PUBLIC_PAGE =
   /^\/(?:$|library$|daily$|about\/|privacy$|terms$|poems\/[^/]+$|poets\/[^/]+$|verses\/[^/]+$|matun$|matun\/[^/]+$)/u;
 const OFFLINE_URL = '/offline';
@@ -50,7 +53,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== STATIC_CACHE && key !== PAGE_CACHE)
+            .filter((key) => ![STATIC_CACHE, PAGE_CACHE, AVATAR_CACHE].includes(key))
             .map((key) => caches.delete(key)),
         ),
       )
@@ -58,11 +61,16 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-async function storePage(path, response) {
-  const cache = await caches.open(PAGE_CACHE);
-  await cache.put(path, response);
+/** Stores a response, dropping the oldest entries past `max`. */
+async function storeCapped(name, key, response, max) {
+  const cache = await caches.open(name);
+  await cache.put(key, response);
   const keys = await cache.keys();
-  for (const old of keys.slice(0, Math.max(0, keys.length - MAX_PAGES))) await cache.delete(old);
+  for (const old of keys.slice(0, Math.max(0, keys.length - max))) await cache.delete(old);
+}
+
+function storePage(path, response) {
+  return storeCapped(PAGE_CACHE, path, response, MAX_PAGES);
 }
 
 /** Files whose URL changes whenever their content does: safe to serve from cache. */
@@ -83,16 +91,19 @@ self.addEventListener('fetch', (event) => {
   // stored copy never goes stale. Kept so the photos still show offline.
   if (url.pathname.startsWith('/api/avatars/') && url.searchParams.has('v')) {
     event.respondWith(
-      caches.open(STATIC_CACHE).then((cache) =>
-        cache.match(request).then(
+      caches
+        .open(AVATAR_CACHE)
+        .then((cache) => cache.match(request))
+        .then(
           (cached) =>
             cached ??
             fetch(request).then((response) => {
-              if (response.ok) cache.put(request, response.clone());
+              if (response.ok) {
+                event.waitUntil(storeCapped(AVATAR_CACHE, request, response.clone(), MAX_AVATARS));
+              }
               return response;
             }),
         ),
-      ),
     );
     return;
   }

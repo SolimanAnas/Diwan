@@ -14,6 +14,7 @@ export default tseslint.config(
       'apps/pages/public/diwan-sqlite-worker.js',
       'apps/web/public/sqlite/**',
       'apps/web/public/diwan-sqlite-worker.js',
+      'apps/web/public/asr/**',
       'packages/archive-client/assets/**',
       '**/next-env.d.ts',
       '**/playwright-report/**',

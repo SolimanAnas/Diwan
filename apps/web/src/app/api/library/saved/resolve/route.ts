@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getPublishedLibrary, LibraryPublicationUnavailable } from '@/lib/published-library';
+import { readJson } from '@/lib/request-body';
 
 const headers = { 'Cache-Control': 'no-store' };
 
@@ -12,13 +13,11 @@ const resolveSchema = z.object({
 
 /** The titles and text behind a reader's saved ids. Public library data only. */
 export async function POST(request: Request) {
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'invalid_body' }, { status: 400, headers });
+  const body = await readJson(request);
+  if (!body.ok) {
+    return NextResponse.json({ error: 'invalid_body' }, { status: body.status, headers });
   }
-  const parsed = resolveSchema.safeParse(body);
+  const parsed = resolveSchema.safeParse(body.value);
   if (!parsed.success) {
     return NextResponse.json({ error: 'invalid_payload' }, { status: 400, headers });
   }

@@ -5,6 +5,7 @@ import { dropEverything, seedAll } from '@workspace/db/seed';
 import type { DuelState } from '@workspace/duel-engine';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type * as ActionLimits from './action-limits';
 import type * as AudioAccess from './audio-access';
 import type * as Recap from './duels/recap';
 import type * as Service from './duels/service';
@@ -25,6 +26,7 @@ const CLIP = { bytes: WEBM, mimeType: 'audio/webm', durationMs: 2000 };
 describe.skipIf(!baseUrl)('published recordings and recaps (integration)', () => {
   let handle: DatabaseHandle;
   let access: typeof AudioAccess;
+  let limits: typeof ActionLimits;
   let recap: typeof Recap;
   let service: typeof Service;
   let posts: typeof Posts;
@@ -97,6 +99,7 @@ describe.skipIf(!baseUrl)('published recordings and recaps (integration)', () =>
       SPEECH_PROVIDER: 'mock',
     });
     access = await import('./audio-access');
+    limits = await import('./action-limits');
     recap = await import('./duels/recap');
     service = await import('./duels/service');
     posts = await import('./posts');
@@ -300,43 +303,28 @@ describe.skipIf(!baseUrl)('published recordings and recaps (integration)', () =>
 
   it('limits recordings per minute and per day', async () => {
     const owner = await user('المسجّل');
-    await voice.grantConsent(owner, 'audio_recording');
-    const consent = await voice.activeRecordingConsent(owner);
-    const store = () =>
-      recordings.storeRecording({
-        ownerId: owner,
-        purpose: 'post',
-        folder: 'posts',
-        consentId: consent!.id,
-        deleteAfter: null,
-        input: CLIP,
-      });
-    const ageAll = (interval: string) =>
-      handle.db.execute(
-        sql`UPDATE audio_assets SET created_at = now() - ${interval}::interval WHERE owner_id = ${owner}`,
-      );
+    const { recording, recordingDaily } = limits.ACTION_LIMITS;
+    const start = Date.now();
+    const minutes = (n: number) => new Date(start + n * 61_000);
+    const burst = (now: Date, size: number) =>
+      Promise.all(
+        Array.from({ length: size }, () => recordings.recordingRateLimited(owner, now)),
+      ).then((refused) => refused.filter((value) => !value).length);
 
-    for (let i = 0; i < recordings.RECORDINGS_PER_MINUTE; i += 1) await store();
-    expect(await recordings.recordingRateLimited(owner)).toBe(true);
+    // Sent together, no more than the minute's allowance gets through.
+    expect(await burst(minutes(0), 50)).toBe(recording.max);
 
-    // An hour later the minute limit has passed, and the day is far from full.
-    await ageAll('1 hour');
-    expect(await recordings.recordingRateLimited(owner)).toBe(false);
-
-    // Fill the rest of the day.
-    const { assetId } = await store();
-    await handle.db.execute(sql`
-      INSERT INTO audio_assets
-        (id, owner_id, purpose, storage_key, mime_type, byte_size, status, visibility, consent_id, created_at)
-      SELECT gen_random_uuid(), owner_id, purpose, storage_key || '-' || g, mime_type, byte_size,
-             status, visibility, consent_id, now() - interval '1 hour'
-      FROM audio_assets, generate_series(1, ${recordings.RECORDINGS_PER_DAY - recordings.RECORDINGS_PER_MINUTE - 1}::int) AS g
-      WHERE id = ${assetId}`);
-    await ageAll('1 hour');
-    expect(await recordings.recordingRateLimited(owner)).toBe(true);
+    // The burst's refused requests did not use up the day; the day has its own limit.
+    let accepted = recording.max;
+    for (let minute = 1; accepted < recordingDaily.max; minute += 1) {
+      const passed = await burst(minutes(minute), recording.max);
+      expect(passed).toBe(Math.min(recording.max, recordingDaily.max - accepted));
+      accepted += passed;
+    }
+    expect(await recordings.recordingRateLimited(owner, minutes(60))).toBe(true);
 
     // A day later, it is allowed again.
-    await ageAll('25 hours');
-    expect(await recordings.recordingRateLimited(owner)).toBe(false);
+    const tomorrow = new Date(start + 25 * 3_600_000);
+    expect(await recordings.recordingRateLimited(owner, tomorrow)).toBe(false);
   });
 });

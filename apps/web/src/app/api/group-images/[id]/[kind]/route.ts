@@ -10,7 +10,7 @@ import {
   setGroupImage,
 } from '@/lib/groups';
 import { isSameOrigin, UUID_RE } from '@/lib/http';
-import { sniffImageType } from '@/lib/post-images';
+import { readImageUpload } from '@/lib/image-upload';
 import { getViewer } from '@/lib/viewer';
 
 type Params = { params: Promise<{ id: string; kind: string }> };
@@ -68,27 +68,15 @@ export async function POST(request: Request, ctx: Params) {
   if (!(await withinActionLimit(viewer.user.id, 'editGroup'))) {
     return failure(ACTION_LIMIT_MESSAGE, 429);
   }
-  if (Number(request.headers.get('content-length') ?? 0) > GROUP_IMAGE_MAX_BYTES + 32_000) {
-    return failure('الصورة كبيرة جدًا.', 413);
-  }
-  let form: FormData;
-  try {
-    form = await request.formData();
-  } catch {
-    return failure('تعذّرت قراءة الصورة.', 400);
-  }
-  const image = form.get('image');
-  if (!(image instanceof Blob) || image.size === 0) return failure('تعذّرت قراءة الصورة.', 400);
-  if (image.size > GROUP_IMAGE_MAX_BYTES) return failure('الصورة كبيرة جدًا.', 413);
-  const bytes = new Uint8Array(await image.arrayBuffer());
-  const mimeType = sniffImageType(bytes);
-  if (!mimeType) return failure('صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WebP.', 415);
+  const upload = await readImageUpload(request, GROUP_IMAGE_MAX_BYTES);
+  if (!upload.ok) return failure(upload.message, upload.status);
+  const { image } = upload;
 
   let url: string;
   try {
     url = await setGroupImage(viewer.user.id, target.id, target.kind, {
-      mimeType,
-      data: Buffer.from(bytes),
+      mimeType: image.mimeType,
+      data: image.data,
     });
   } catch (error) {
     return groupFailure(error);

@@ -1,9 +1,8 @@
 import { revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
-import { serverEnv } from '@/lib/env';
+import { refuseCron } from '@/lib/cron-auth';
 import { WITHDRAWN_TAG } from '@/lib/library-tags';
 import { canConfirmPublication } from '@/lib/published-library';
-import { secretsMatch } from '@/lib/secret-compare';
 
 const headers = { 'Cache-Control': 'no-store' };
 
@@ -14,11 +13,8 @@ const headers = { 'Cache-Control': 'no-store' };
  * changed when the database cannot answer.
  */
 export async function POST(request: Request) {
-  const secret = serverEnv().CRON_SECRET;
-  if (!secret) return NextResponse.json({ error: 'not_found' }, { status: 404, headers });
-  if (!secretsMatch(request.headers.get('authorization') ?? '', `Bearer ${secret}`)) {
-    return NextResponse.json({ error: 'unauthorized' }, { status: 401, headers });
-  }
+  const refused = refuseCron(request);
+  if (refused) return refused;
   if (!(await canConfirmPublication())) {
     return NextResponse.json({ error: 'database_unavailable' }, { status: 503, headers });
   }
