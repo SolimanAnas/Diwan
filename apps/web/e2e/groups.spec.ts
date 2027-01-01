@@ -262,8 +262,9 @@ test.describe('open groups', () => {
     // A second group, founded only to be deleted.
     const doomed = `حلقة للحذف ${Date.now().toString(36)}`;
     await page.goto('/groups/new');
-    await page.locator('#content').getByLabel('اسم المجموعة').fill(doomed);
-    await page.getByRole('button', { name: 'أسّس المجموعة' }).click();
+    const createGroup = page.locator('#content');
+    await createGroup.getByRole('textbox', { name: 'اسم المجموعة', exact: true }).fill(doomed);
+    await createGroup.getByRole('button', { name: 'أسّس المجموعة', exact: true }).click();
     await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/u);
     await page.goto(`${page.url()}/settings`);
     await page.getByRole('button', { name: 'أريد حذف المجموعة' }).click();
