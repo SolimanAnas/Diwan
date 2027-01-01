@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { connection } from 'next/server';
 import { cache } from 'react';
 import { PoemReader } from '@/components/poem-reader';
 import { ArchivePoem } from '@/components/archive-views';
@@ -16,12 +15,7 @@ import { publicMetadata, publicUrl } from '@/lib/seo';
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
-const loadPoem = cache(async (slug: string) => {
-  // Recheck publication on every online request, including metadata and known slugs.
-  // The shared ID cache still avoids database queries while it is fresh.
-  await connection();
-  return SLUG_RE.test(slug) ? getPoemPage(slug) : null;
-});
+const loadPoem = cache(async (slug: string) => (SLUG_RE.test(slug) ? getPoemPage(slug) : null));
 
 export async function generateMetadata({ params }: PageProps<'/poems/[slug]'>): Promise<Metadata> {
   const poem = await loadPoem((await params).slug);

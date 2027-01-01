@@ -191,7 +191,7 @@ has been evaluated).
 Poems, poets, verses and biographies are read from the files in `packages/db/seed`, bundled with
 the web app and held in memory (`src/lib/published-library.ts`). Library pages, search, the daily
 picks and the topic pages show the poems on the last list of published poems that the database
-confirmed and still holds a valid, unexpired shared publication snapshot.
+confirmed, and stay open while it is paused.
 
 - **The database** keeps what people create: accounts, posts, saved items and duels. It holds the
   same poems too, because those rows point at them.
@@ -202,8 +202,7 @@ confirmed and still holds a valid, unexpired shared publication snapshot.
   and an integration test compares the two on the whole library.
 - **Still read from the database**, cached for up to a day (`src/lib/optional-read.ts`): the
   currently published poem IDs, and optional counts of shares, saves and recordings. A list over a
-  day old is confirmed again before use. Only a shared snapshot younger than 24 hours or a
-  fresh successful read can authorize publication.
+  day old is confirmed again before use; while the database cannot answer, the last one stands.
 - **Still joined in the database:** posts and the feed, saving, reports and moderation, the bot's
   verses in duels, and matching a typed or recited verse to the library.
 - Do not call `revalidatePath('/', 'layout')`. It empties the whole data cache.
@@ -229,16 +228,21 @@ files. CI cannot see the live database, so step 4 is what covers it; «حدّث 
 
 Unpublish it in the database (`is_published = false`), then press «حدّث المكتبة الآن» in
 `/moderation` (admins) or call `POST /api/library/refresh`. Its page, verses and search results are
-gone from the next visit; without a refresh, within a day. Then take it out of the files in the next
-release. Searches in readers' own offline archive are not affected.
+gone from the next visit. Then take it out of the files in the next release. Searches in readers' own
+offline archive are not affected.
+
+Without a refresh, verses and search results are gone within a day. A saved poem page can show for
+about two days: it is kept for a day and may have been made from a list almost a day old. The first
+visit after that can still get the old copy while the page is made again.
 
 While the database is down:
 
-- An unexpired shared list can still authorize text. It never authorizes text beyond 24 hours.
-- A failed manual refresh reports 503 without claiming publication state has changed.
-- If the shared list is missing or invalidated and the database cannot confirm it, or it is expired
-  and a fresh read fails, the library shows no bundled poem text. A warm instance must not reuse
-  its old publication index. Home navigation and the reader's own offline archive remain available.
+- The last confirmed list stands, so poems hidden on it stay hidden. A poem unpublished just before
+  the outage, and not refreshed, can still show until the database is back.
+- A refresh changes nothing and says so (503 from the API), because it could not get a new list.
+- Without any confirmed list the library shows no poem text, and only the home navigation works.
+  That is a server with nothing in memory when the stored list is missing: a first deployment, a
+  release that stores the list under a new key, or a cache the host emptied.
 
 ## Attribution of posts (Milestone 3)
 
@@ -274,15 +278,29 @@ hemistich.
 - Original poetry is refused if any line matches the corpus at the verified
   threshold.
 
-## Publication-checked poem pages
+## Saved poem pages
 
-With the bundled library, poems are rendered from in-memory text and a shared publication-ID cache.
-The earlier full-HTML cache is deliberately disabled: stale-while-revalidate can keep serving an
-old page when refreshing it fails, bypassing the publication snapshot's hard expiry. Known and
-unknown slugs use the same dynamic route, with no-store response headers; the legacy internal URL
-redirects to the public address. Reader-specific actions remain client-side. This trades some Vercel
-rendering work for the hard publication guarantee without restoring per-poem database text reads.
-The existing long-list prefetch reductions remain in place.
+The page of a poem shipped with the site is kept in the page cache on its first visit and served from
+there afterwards, so repeat visits, mostly crawlers, run no function.
+
+- **Only known poems are saved.** `next.config.ts` reads the slugs from `packages/db/seed/corpus` and
+  serves those addresses from `/poems/saved/[slug]`, which readers never see. Any other slug gets
+  `/poems/[slug]`, rendered on each visit: a made-up address, a poem of a reader's own archive, or a
+  poem published after the release (saved from the next one). Saving every slug would let made-up
+  addresses use up the free plan's cache writes.
+- **One page for everyone.** Nothing on it may depend on who is reading: a call to `getViewer()`,
+  `cookies()` or `headers()` anywhere below the page makes it fail with a 500 in production, though
+  the build passes. What depends on the reader (saving, reporting) is decided in the browser.
+- **Refreshing.** The page carries the cache tags of what it read, so refreshing the library expires
+  it at once. Without a refresh it is made again when visited after a day, and that visit can still
+  get the old copy.
+- **Browsers always ask again.** `next.config.ts` sets `Cache-Control` for these pages: by default a
+  browser may show its own old copy first.
+- **A failed read is never saved.** The visit answers with an error and the next one tries again. A
+  page already saved keeps being served while the database is down.
+- **Verse pages are not saved.** There are over 15,000, crawlers rarely ask for the same one twice in
+  a day, and each would use about 8 cache write units. The free plan includes 200,000 a month, and
+  every deployment starts with an empty page cache.
 
 ### Links in long lists
 
