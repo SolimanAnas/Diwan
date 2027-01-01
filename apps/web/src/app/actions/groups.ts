@@ -10,8 +10,11 @@ import {
   type GroupRole,
 } from '@/lib/group-rules';
 import {
+  announceOpening,
   answerJoinRequest,
   cancelJoinRequest,
+  cancelOpening,
+  completeOpening,
   createGroup,
   declineInvite,
   deleteGroup,
@@ -130,8 +133,30 @@ export async function updateGroupAction(
     throw error;
   }
   revalidatePath(`/groups/${groupId}`);
+  revalidatePath(`/groups/${groupId}/settings`);
   revalidatePath('/groups');
   return { saved: true };
+}
+
+const OPENING_STEPS = {
+  announce: announceOpening,
+  cancel: cancelOpening,
+  complete: completeOpening,
+} as const;
+export type OpeningStep = keyof typeof OPENING_STEPS;
+
+/** The founder announces that a private group will open, takes that back, or opens it. */
+export async function groupOpeningAction(
+  groupId: string,
+  step: OpeningStep,
+): Promise<MembershipResult> {
+  if (!Object.hasOwn(OPENING_STEPS, step)) return { ok: false, message: 'تحقّق من المدخلات.' };
+  const result = await manage(groupId, (actorId) => OPENING_STEPS[step](actorId, groupId));
+  if (result.ok) {
+    revalidatePath(`/groups/${groupId}/settings`);
+    if (step === 'complete') revalidatePath('/groups');
+  }
+  return result;
 }
 
 /** The founder deletes the group after typing its name, then lands on the directory. */

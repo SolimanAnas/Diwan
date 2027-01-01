@@ -937,7 +937,9 @@ function ResultPanel({ view, run, pending }: { view: DuelView; run: Run; pending
 
           <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
             <div>
-              <span className="block text-xs text-ink-soft">التصنيف</span>
+              <span className="block text-xs text-ink-soft">
+                {view.betweenFriends ? 'تصنيف الأصدقاء' : 'التصنيف'}
+              </span>
               <span className="font-semibold tabular-nums">
                 {view.isRanked
                   ? prog.ratingDelta > 0

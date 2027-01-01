@@ -38,7 +38,8 @@ intent (role-checked).
 
 Taken as sent:
 
-- The ranked flag on a duel between friends (see [Second review](#second-review-2026-12-30)).
+- The ranked flag on a duel between friends. It only moves the friends' rating (see
+  [Ranked duels between friends](#ranked-duels-between-friends)).
 - `durationMs` on recordings. It was optional, which skipped the length check.
   **Fixed**: now required. The byte cap is still the hard bound, because the
   reported length is client-supplied.
@@ -198,8 +199,28 @@ An open group's posts still stay in the majlis. Tests: `private-groups.integrati
 
 - **Not repaired:** posts of private groups deleted before this fix. Their link to the group is
   gone, so they cannot be told apart from ordinary posts.
-- **Open:** switching a private group to open publishes its earlier posts. The founder is warned;
-  the members are not.
+
+## Opening a private group
+
+**Fixed.** Opening a private group used to publish everything written in it. Now the founder
+announces it, every member is notified, and it can be opened no sooner than 24 hours later
+(`announceOpening`, `completeOpening` in `groups.ts`; the settings form alone cannot do it).
+Posts written before it opens are stamped `members_only_until`: they and their replies stay with
+their authors and the members who had joined by then, and cannot be quoted or reposted. They are
+deleted, not published, if they are taken out of the group or the group is deleted. The list of
+members does become public, and the notice says so on the group's page.
+
+- **Not repaired:** groups opened before this change. Their earlier posts are already public.
+
+## Ranked duels between friends
+
+**Fixed.** The browser chose whether a duel between friends was ranked, so two accounts could
+raise their matchmaking rating by trading wins. Those duels now have a rating and leaderboard of
+their own (`duels.ladder`, `player_duel_stats.friend_*`) and never move the matchmaking rating,
+the season or its achievements. Friends can still trade wins on their own ladder, and still earn
+experience points.
+
+- **Not repaired:** ratings earned from friends before this change stay as they are.
 
 ## Second review (2026-12-30)
 
@@ -225,8 +246,6 @@ a test that fails without it, unless marked otherwise.
 
 Still open:
 
-- **Switching a private group to open publishes its earlier posts.**
-- **Friend duels can be ranked,** so two accounts can raise a rating together.
 - **Fuller content policy:** the browser tests pass with it enforced, on Chromium only. Google
   sign-in, Safari and Firefox were not tried. There is no collector for its reports.
 - **Pictures uploaded before this fix** keep any metadata they had.

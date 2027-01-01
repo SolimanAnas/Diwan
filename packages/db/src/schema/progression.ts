@@ -50,6 +50,13 @@ export const playerDuelStats = pgTable(
     draws: integer().notNull().default(0),
     currentStreak: integer().notNull().default(0),
     bestStreak: integer().notNull().default(0),
+    /** Ranked duels between friends, kept apart from the rating above. */
+    friendRating: integer().notNull().default(1000),
+    friendPeakRating: integer().notNull().default(1000),
+    friendPlayed: integer().notNull().default(0),
+    friendWins: integer().notNull().default(0),
+    friendLosses: integer().notNull().default(0),
+    friendDraws: integer().notNull().default(0),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
       .defaultNow()

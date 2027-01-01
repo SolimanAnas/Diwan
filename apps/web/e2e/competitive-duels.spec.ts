@@ -7,7 +7,7 @@ function handleFor(prefix: string) {
   return `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 }
 
-test('ranked invite duel: progression summary, career profile, leaderboard, and sprite badge', async ({
+test('ranked duel between friends: its own rating, career profile, leaderboard, and sprite badge', async ({
   browser,
 }) => {
   const hostContext = await browser.newContext();
@@ -60,19 +60,20 @@ test('ranked invite duel: progression summary, career profile, leaderboard, and 
     await expect(guest.getByTestId('duel-result')).toHaveText('خسرت');
     await expect(guest.getByTestId('duel-progression')).toBeVisible();
     await expect(host.getByTestId('duel-result')).toHaveText('فزت');
-    await expect(host.getByTestId('duel-progression')).toBeVisible();
+    await expect(host.getByTestId('duel-progression')).toContainText('تصنيف الأصدقاء');
 
     // Career profile (/u/[handle]?tab=duels) shows stats and unlocked achievement.
     await host.goto(`/u/${hostHandle}?tab=duels`);
     await expect(host.getByText('أول انتصار')).toBeVisible();
     await expect(host.getByText(/أعلى تصنيف:/u)).toBeVisible();
 
-    // Leaderboard (/duels/leaderboard) lists the ranked winner in both scopes.
+    await expect(host.getByTestId('friend-rating')).toContainText('بين الأصدقاء');
+
+    // The friends' ladder lists the winner; the season's, for matched duels, does not.
     await host.goto('/duels/leaderboard');
     await expect(host.getByRole('heading', { name: 'لوحة المتصدرين', level: 1 })).toBeVisible();
-    await expect(host.locator(`a[href="/u/${hostHandle}?tab=duels"]`)).toBeVisible();
-    await host.getByRole('link', { name: 'التصنيف العام' }).click();
-    await expect(host).toHaveURL(/\/duels\/leaderboard\?scope=alltime/u);
+    await host.getByRole('link', { name: 'بين الأصدقاء' }).click();
+    await expect(host).toHaveURL(/\/duels\/leaderboard\?scope=friends/u);
     await expect(host.locator(`a[href="/u/${hostHandle}?tab=duels"]`)).toBeVisible();
   } finally {
     await hostContext.close();

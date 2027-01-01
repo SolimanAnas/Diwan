@@ -150,6 +150,7 @@ export async function getDuelView(duelId: string, viewerId: string): Promise<Due
   const db = getDb();
   const [duel] = await db.select().from(duels).where(eq(duels.id, duelId)).limit(1);
   if (!duel) return null;
+  const betweenFriends = duel.isRanked && duel.ladder === 'friends';
 
   const participants = await db
     .select({
@@ -169,7 +170,7 @@ export async function getDuelView(duelId: string, viewerId: string): Promise<Due
       ratingAfter: duelParticipants.ratingAfter,
       ratingDelta: duelParticipants.ratingDelta,
       xpEarned: duelParticipants.xpEarned,
-      lifetimeRating: playerDuelStats.rating,
+      lifetimeRating: betweenFriends ? playerDuelStats.friendRating : playerDuelStats.rating,
       lifetimeXp: playerDuelStats.xp,
       currentStreak: playerDuelStats.currentStreak,
     })
@@ -245,6 +246,7 @@ export async function getDuelView(duelId: string, viewerId: string): Promise<Due
     status: duel.status as DuelStatus,
     mode: duel.mode,
     isRanked: duel.isRanked,
+    betweenFriends,
     rules: (state?.rules ?? duel.rules) as DuelView['rules'],
     seq: duel.lastEventSeq,
     serverNow: new Date().toISOString(),

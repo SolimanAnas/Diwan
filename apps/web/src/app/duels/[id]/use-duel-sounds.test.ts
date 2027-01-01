@@ -31,6 +31,7 @@ function view(phase: 'reciting' | 'reviewing', seat: 0 | 1): DuelView {
     status: 'active',
     mode: 'last_letter',
     isRanked: false,
+    betweenFriends: false,
     rules: {
       mode: 'last_letter',
       letter: null,

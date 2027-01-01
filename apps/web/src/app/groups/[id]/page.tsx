@@ -359,6 +359,17 @@ export default async function GroupPage({ params, searchParams }: PageProps<'/gr
                   {group.description}
                 </p>
               ) : null}
+              {group.opensFrom ? (
+                <p
+                  className="mt-3 rounded-2xl border border-gilt/50 bg-gilt/10 p-3 text-sm leading-6 text-ink"
+                  role="note"
+                  data-testid="group-opening-notice"
+                >
+                  أعلن المؤسّس أن هذه المجموعة ستُفتح للجميع بعد {formatDate(group.opensFrom)}. ما نُشر
+                  فيها قبل ذلك يبقى لأعضائها الحاليين وحدهم، أمّا قائمة الأعضاء والمنشورات الجديدة
+                  فيراها الجميع.
+                </p>
+              ) : null}
               {membersLine ? (
                 <div className="mt-3 text-sm text-ink-soft">
                   <Link

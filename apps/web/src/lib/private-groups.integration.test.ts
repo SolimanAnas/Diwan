@@ -247,13 +247,132 @@ describe.skipIf(!baseUrl)('private groups (integration)', () => {
     });
   });
 
-  it('opening a private group lets in everyone who asked, and deletes posts taken out of a private group', async () => {
+  it('opens only after a day of notice, and keeps earlier posts with the members of that time', async () => {
     const owner = await user('فاتح');
+    const member = await user('عضو قديم');
     const asker = await user('منتظر');
     const id = await privateGroup(owner.id);
+    await addMember(id, member.id);
     await groups.requestToJoin(asker.id, id);
-    const removed = await post(owner.id, id);
+    const old = await post(member.id, id);
+    const oldReply = await post(member.id, null, { replyToId: old, threadRootId: old });
+    const settings = { name: 'حلقة', description: null, category: null, rules: null };
 
+    // Saving the settings form cannot open it, nor can confirming without the notice.
+    await expect(
+      groups.updateGroup(owner.id, id, { ...settings, visibility: 'open' }),
+    ).rejects.toMatchObject({ code: 'opening_needs_notice' });
+    await expect(groups.completeOpening(owner.id, id)).rejects.toMatchObject({
+      code: 'opening_needs_notice',
+    });
+    await expect(groups.announceOpening(member.id, id)).rejects.toMatchObject({
+      code: 'forbidden',
+    });
+
+    await groups.announceOpening(owner.id, id);
+    await groups.announceOpening(owner.id, id);
+    expect((await kinds(member.id)).filter((kind) => kind === 'group_opening')).toHaveLength(1);
+    expect(await kinds(owner.id)).not.toContain('group_opening');
+    expect((await groups.getGroupDetail(id, member.id))!.opensFrom).toBeInstanceOf(Date);
+    expect((await groups.getGroupDetail(id, asker.id))!.opensFrom).toBeNull();
+    await expect(groups.completeOpening(owner.id, id)).rejects.toMatchObject({
+      code: 'opening_too_soon',
+    });
+
+    // Taking it back withdraws the notice, and the day starts again.
+    await groups.cancelOpening(owner.id, id);
+    expect(await kinds(member.id)).not.toContain('group_opening');
+    await groups.announceOpening(owner.id, id);
+    const backdate = (hours: number) =>
+      handle.db
+        .update(schema.groups)
+        .set({ openingAnnouncedAt: new Date(Date.now() - hours * 3_600_000) })
+        .where(eq(schema.groups.id, id));
+    await backdate(23.9);
+    await expect(groups.completeOpening(owner.id, id)).rejects.toMatchObject({
+      code: 'opening_too_soon',
+    });
+    await backdate(24.1);
+    await groups.completeOpening(owner.id, id);
+
+    expect((await groups.getGroupDetail(id, null))!.visibility).toBe('open');
+    expect(await groups.groupRole(id, asker.id)).toBe('member');
+    expect(await groups.listJoinRequests(id)).toEqual([]);
+    expect(await kinds(asker.id)).toContain('group_approved');
+
+    // Old thread: the founder and the old member; not a visitor, nor someone let in since.
+    const late = await user('منضم لاحقًا');
+    await groups.joinGroup(late.id, id);
+    const lateReply = await post(owner.id, null, { replyToId: old, threadRootId: old });
+    for (const postId of [old, oldReply, lateReply]) {
+      expect(await posts.getPost(postId, owner.id)).not.toBeNull();
+      expect(await posts.getPost(postId, member.id)).not.toBeNull();
+      for (const reader of [null, asker.id, late.id]) {
+        expect(await posts.getPost(postId, reader)).toBeNull();
+      }
+    }
+    // It still cannot be quoted or reposted out of the group.
+    expect((await posts.getPost(old, member.id))!.group).toMatchObject({ private: true });
+    const fresh = await post(owner.id, id);
+    expect((await posts.getPost(fresh, null))!.group).toMatchObject({ private: false });
+
+    // Taken out of the group, an old post is deleted; a new one stays in the majlis.
+    const another = await post(owner.id, id, { membersOnlyUntil: new Date() });
+    await groups.takePostOutOfGroup(owner.id, id, another);
+    expect(await posts.getPost(another, owner.id)).toBeNull();
+    await groups.takePostOutOfGroup(owner.id, id, fresh);
+    expect(await posts.getPost(fresh, null)).not.toBeNull();
+
+    // Private again, then opened again: posts keep their first audience.
+    await groups.updateGroup(owner.id, id, { ...settings, visibility: 'private' });
+    expect(await posts.getPost(old, asker.id)).toBeNull();
+    await backdate(25);
+    await groups.completeOpening(owner.id, id);
+    expect(await posts.getPost(old, asker.id)).toBeNull();
+    expect(await posts.getPost(old, member.id)).not.toBeNull();
+
+    // Deleting the opened group deletes what was private and keeps what was not.
+    const open = await post(owner.id, id);
+    await groups.deleteGroup(owner.id, id, 'حلقة');
+    for (const postId of [old, oldReply, lateReply]) {
+      expect(await posts.getPost(postId, null)).toBeNull();
+      expect(await posts.getPost(postId, member.id)).toBeNull();
+    }
+    expect(await posts.getPost(open, null)).not.toBeNull();
+  });
+
+  it('a post being published while the group opens stays private', async () => {
+    const owner = await user('متزامن');
+    const id = await privateGroup(owner.id);
+    await handle.db
+      .update(schema.groups)
+      .set({ openingAnnouncedAt: new Date(Date.now() - 25 * 3_600_000) })
+      .where(eq(schema.groups.id, id));
+    let opening: Promise<void> | undefined;
+    const postId = await handle.db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(schema.posts)
+        .values({
+          authorId: owner.id,
+          groupId: id,
+          kind: 'thought',
+          attribution: 'original',
+          body: 'خ',
+        })
+        .returning({ id: schema.posts.id });
+      opening = groups.completeOpening(owner.id, id);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return row!.id;
+    });
+    await opening;
+    expect((await groups.getGroupDetail(id, null))!.visibility).toBe('open');
+    expect(await posts.getPost(postId, null)).toBeNull();
+  });
+
+  it('deletes posts taken out of a private group', async () => {
+    const owner = await user('مزيل');
+    const id = await privateGroup(owner.id);
+    const removed = await post(owner.id, id);
     await groups.takePostOutOfGroup(owner.id, id, removed);
     const [row] = await handle.db
       .select({ deletedAt: schema.posts.deletedAt, groupId: schema.posts.groupId })
@@ -261,19 +380,6 @@ describe.skipIf(!baseUrl)('private groups (integration)', () => {
       .where(eq(schema.posts.id, removed));
     expect(row?.deletedAt).not.toBeNull();
     expect(row?.groupId).toBe(id);
-
-    await groups.updateGroup(owner.id, id, {
-      name: 'حلقة مفتوحة الآن',
-      description: null,
-      category: null,
-      rules: null,
-      visibility: 'open',
-    });
-    expect(await groups.groupRole(id, asker.id)).toBe('member');
-    expect(await groups.listJoinRequests(id)).toEqual([]);
-    expect(await kinds(asker.id)).toContain('group_approved');
-    const visible = await post(owner.id, id);
-    expect(await posts.getPost(visible, null)).not.toBeNull();
   });
 
   it('deleting a private group deletes its posts and every reply, instead of publishing them', async () => {

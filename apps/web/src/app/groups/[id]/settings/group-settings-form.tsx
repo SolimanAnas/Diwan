@@ -143,50 +143,50 @@ export function GroupSettingsForm({
         </SelectField>
       </section>
 
-      <fieldset
-        className="space-y-3 rounded-3xl border border-line/80 bg-surface p-4 sm:p-5"
-        data-testid="group-visibility-field"
-      >
-        <legend className="sr-only">من يقرأ المجموعة</legend>
-        <h2 aria-hidden="true" className="text-base font-bold">
-          من يقرأ المجموعة
-        </h2>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {VISIBILITY_CHOICES.map((choice) => (
-            <label
-              key={choice.value}
-              className={`flex cursor-pointer gap-3 rounded-2xl border p-3 transition-colors ${
-                visibility === choice.value
-                  ? 'border-ink bg-selected/60'
-                  : 'border-line hover:border-ink-soft'
-              }`}
-            >
-              <input
-                type="radio"
-                name="visibility"
-                value={choice.value}
-                checked={visibility === choice.value}
-                onChange={() => setVisibility(choice.value)}
-                className="mt-1 size-4 accent-current"
-              />
-              <span className="min-w-0 text-sm leading-6">
-                <span className="block font-semibold">{choice.title}</span>
-                <span className="text-ink-soft">{choice.body}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-        {initial.visibility === 'private' && visibility === 'open' ? (
-          <p className="text-sm text-ink-soft" role="note">
-            حين تفتحها يصير كل ما نُشر فيها مقروءًا للجميع، ويدخلها من كان قد طلب الانضمام.
-          </p>
-        ) : null}
-        {initial.visibility === 'open' && visibility === 'private' ? (
-          <p className="text-sm text-ink-soft" role="note">
-            حين تجعلها خاصة لا يقرأ منشوراتها السابقة إلا أعضاؤها، ويبقى أعضاؤها الحاليون فيها.
-          </p>
-        ) : null}
-      </fieldset>
+      {initial.visibility === 'private' ? (
+        // Opening takes a day's notice to the members: see GroupOpening below the form.
+        <input type="hidden" name="visibility" value="private" />
+      ) : (
+        <fieldset
+          className="space-y-3 rounded-3xl border border-line/80 bg-surface p-4 sm:p-5"
+          data-testid="group-visibility-field"
+        >
+          <legend className="sr-only">من يقرأ المجموعة</legend>
+          <h2 aria-hidden="true" className="text-base font-bold">
+            من يقرأ المجموعة
+          </h2>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {VISIBILITY_CHOICES.map((choice) => (
+              <label
+                key={choice.value}
+                className={`flex cursor-pointer gap-3 rounded-2xl border p-3 transition-colors ${
+                  visibility === choice.value
+                    ? 'border-ink bg-selected/60'
+                    : 'border-line hover:border-ink-soft'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="visibility"
+                  value={choice.value}
+                  checked={visibility === choice.value}
+                  onChange={() => setVisibility(choice.value)}
+                  className="mt-1 size-4 accent-current"
+                />
+                <span className="min-w-0 text-sm leading-6">
+                  <span className="block font-semibold">{choice.title}</span>
+                  <span className="text-ink-soft">{choice.body}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          {visibility === 'private' ? (
+            <p className="text-sm text-ink-soft" role="note">
+              حين تجعلها خاصة لا يقرأ منشوراتها السابقة إلا أعضاؤها، ويبقى أعضاؤها الحاليون فيها.
+            </p>
+          ) : null}
+        </fieldset>
+      )}
 
       <section
         aria-labelledby="group-rules-heading"
@@ -300,7 +300,7 @@ export function DeleteGroupForm({
         يُحذف الأعضاء والصور والقواعد، ولا يمكن التراجع.{' '}
         {visibility === 'private'
           ? 'وتُحذف معها منشوراتها والردود عليها، لأنها كُتبت للأعضاء وحدهم.'
-          : 'تبقى منشوراتها في المجلس بلا اسم المجموعة.'}
+          : 'تبقى منشوراتها في المجلس بلا اسم المجموعة، ويُحذف ما نُشر فيها حين كانت خاصة.'}
       </p>
       {open ? (
         <form onSubmit={submitKeepingInput(action)} className="mt-3 space-y-3" noValidate>

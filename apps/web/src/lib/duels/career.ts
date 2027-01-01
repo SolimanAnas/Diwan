@@ -2,7 +2,7 @@ import 'server-only';
 import { avatarUrlFor } from '@/lib/avatar';
 import { schema } from '@workspace/db';
 import { INITIAL_RATING, type DuelMode } from '@workspace/duel-engine';
-import { and, count, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray, isNotNull, sql } from 'drizzle-orm';
 import { getDb } from '../db';
 import { ACHIEVEMENT_MAP, type AchievementDef } from './achievements';
 import { BOT_PROFILES, type BotLevel } from './shared';
@@ -21,6 +21,7 @@ export interface RecentDuelEntry {
   id: string;
   mode: DuelMode;
   isRanked: boolean;
+  betweenFriends: boolean;
   opponentName: string;
   opponentIsBot: boolean;
   result: 'won' | 'lost' | 'draw' | 'abandoned' | null;
@@ -34,6 +35,8 @@ export interface PlayerDuelCareer {
   rating: number;
   peakRating: number;
   rankedPlayed: number;
+  /** Ranked duels between friends, kept apart; null before the first one. */
+  friendRating: number | null;
   xp: number;
   wins: number;
   losses: number;
@@ -76,6 +79,7 @@ export async function getPlayerDuelCareer(
         duelId: duels.id,
         mode: duels.mode,
         isRanked: duels.isRanked,
+        ladder: duels.ladder,
         endedAt: duels.endedAt,
         seat: duelParticipants.seat,
         result: duelParticipants.result,
@@ -129,6 +133,7 @@ export async function getPlayerDuelCareer(
       id: mine.duelId,
       mode: mine.mode,
       isRanked: mine.isRanked,
+      betweenFriends: mine.isRanked && mine.ladder === 'friends',
       opponentName,
       opponentIsBot: Boolean(isBot),
       result: mine.result,
@@ -148,6 +153,7 @@ export async function getPlayerDuelCareer(
     rating: stats?.rating ?? INITIAL_RATING,
     peakRating: stats?.peakRating ?? INITIAL_RATING,
     rankedPlayed: stats?.rankedPlayed ?? 0,
+    friendRating: stats && stats.friendPlayed > 0 ? stats.friendRating : null,
     xp: stats?.xp ?? 0,
     wins,
     losses,
@@ -188,7 +194,7 @@ export interface LeaderboardData {
 }
 
 export async function getLeaderboard(
-  scope: 'season' | 'alltime' = 'season',
+  scope: 'season' | 'alltime' | 'friends' = 'season',
   limit = 50,
 ): Promise<LeaderboardData> {
   const db = getDb();
@@ -237,26 +243,31 @@ export async function getLeaderboard(
     };
   }
 
+  const friends = scope === 'friends';
+  const rating = friends ? playerDuelStats.friendRating : playerDuelStats.rating;
+  const won = friends ? playerDuelStats.friendWins : playerDuelStats.wins;
   const rows = await db
     .select({
       userId: playerDuelStats.userId,
       handle: profiles.handle,
       displayName: profiles.displayName,
       avatarAt: profiles.avatarUpdatedAt,
-      rating: playerDuelStats.rating,
-      peakRating: playerDuelStats.peakRating,
-      wins: playerDuelStats.wins,
-      losses: playerDuelStats.losses,
-      draws: playerDuelStats.draws,
+      rating,
+      peakRating: friends ? playerDuelStats.friendPeakRating : playerDuelStats.peakRating,
+      wins: won,
+      losses: friends ? playerDuelStats.friendLosses : playerDuelStats.losses,
+      draws: friends ? playerDuelStats.friendDraws : playerDuelStats.draws,
       xp: playerDuelStats.xp,
     })
     .from(playerDuelStats)
     .innerJoin(profiles, eq(profiles.userId, playerDuelStats.userId))
     // Recording points can create a stats row for someone who never dueled: not a competitor.
     .where(
-      sql`${playerDuelStats.rankedPlayed} > 0 OR ${playerDuelStats.wins} + ${playerDuelStats.losses} + ${playerDuelStats.draws} > 0`,
+      friends
+        ? gt(playerDuelStats.friendPlayed, 0)
+        : sql`${playerDuelStats.rankedPlayed} > 0 OR ${playerDuelStats.wins} + ${playerDuelStats.losses} + ${playerDuelStats.draws} > 0`,
     )
-    .orderBy(desc(playerDuelStats.rating), desc(playerDuelStats.wins))
+    .orderBy(desc(rating), desc(won))
     .limit(limit);
 
   return {

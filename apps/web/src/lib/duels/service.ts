@@ -43,7 +43,7 @@ import { recite } from './recite';
 import { isBotTurn, libraryTextChoice } from './library-text';
 import { chooseBotVerse } from './bot';
 import { notifyInTransaction } from '../notifications';
-import { ensureActiveSeasonId, settleFinishedDuel } from './settlement';
+import { settleFinishedDuel } from './settlement';
 import {
   BOT_LEVELS,
   INVITE_TTL_MINUTES,
@@ -566,7 +566,6 @@ export async function createDuel(
     invite && invitee ? new Date(now.getTime() + invite.ttlMinutes * 60_000) : null;
 
   return db.transaction(async (tx) => {
-    const seasonId = isRanked ? await ensureActiveSeasonId(tx, now) : null;
     const [duel] = await tx
       .insert(duels)
       .values({
@@ -574,7 +573,8 @@ export async function createDuel(
         rules,
         visibility: 'private',
         isRanked,
-        seasonId,
+        // Two friends could trade wins, so these never move the matchmaking rating or season.
+        ladder: input.opponent === 'friend' ? 'friends' : 'matchmaking',
         inviteCode: randomBytes(9).toString('base64url'),
         invitedUserId: invitee?.userId ?? null,
         inviteExpiresAt,

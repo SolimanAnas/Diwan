@@ -48,6 +48,11 @@ export const groups = pgTable(
     iconUpdatedAt: timestamp({ withTimezone: true }),
     updatedAt: timestamp({ withTimezone: true }),
     visibility: groupVisibility().notNull().default('open'),
+    /**
+     * When the founder announced that this private group will open to everyone. Members get a
+     * day's notice before it can happen. Null when nothing is announced.
+     */
+    openingAnnouncedAt: timestamp({ withTimezone: true }),
     /** The secret in the group's invite link; null when the link is off. */
     inviteCode: text(),
   },

@@ -94,6 +94,7 @@ async function countRecentRankedMatches(
   duelId: string,
   userA: string,
   userB: string,
+  ladder: DuelRow['ladder'],
   now: Date,
 ): Promise<number> {
   const since = new Date(now.getTime() - 24 * 3_600_000);
@@ -104,6 +105,7 @@ async function countRecentRankedMatches(
       and(
         ne(duels.id, duelId),
         eq(duels.isRanked, true),
+        eq(duels.ladder, ladder),
         isNotNull(duels.settledAt),
         gte(duels.settledAt, since),
         sql`EXISTS (SELECT 1 FROM ${duelTurns} dt WHERE dt.duel_id = ${duels.id})`,
@@ -144,7 +146,12 @@ export async function settleFinishedDuel(
 
   const isBotDuel = p0.kind === 'library_bot' || p1.kind === 'library_bot';
   const isRankedHuman = duel.isRanked && !isBotDuel && Boolean(p0.userId && p1.userId);
-  const seasonId = isRankedHuman ? (duel.seasonId ?? (await ensureActiveSeasonId(tx, now))) : null;
+  // A ranked duel between friends has its own rating and stays out of the season.
+  const betweenFriends = isRankedHuman && duel.ladder === 'friends';
+  const seasonId =
+    isRankedHuman && !betweenFriends
+      ? (duel.seasonId ?? (await ensureActiveSeasonId(tx, now)))
+      : null;
 
   // Lock stats & season rows in deterministic userId order to avoid deadlocks
   // when multiple duels involving the same players settle concurrently.
@@ -164,8 +171,16 @@ export async function settleFinishedDuel(
 
   const priorMatches24h =
     isRankedHuman && p0.userId && p1.userId
-      ? await countRecentRankedMatches(tx, duel.id, p0.userId, p1.userId, now)
+      ? await countRecentRankedMatches(tx, duel.id, p0.userId, p1.userId, duel.ladder, now)
       : 0;
+
+  const standing = (stats: typeof stats0) =>
+    betweenFriends
+      ? {
+          rating: stats?.friendRating ?? INITIAL_RATING,
+          rankedPlayed: stats?.friendPlayed ?? 0,
+        }
+      : { rating: stats?.rating ?? INITIAL_RATING, rankedPlayed: stats?.rankedPlayed ?? 0 };
 
   // Lifetime ELO uses lifetime stats; seasonal standings evolve independently on season rating.
   const lifetimeOutcome = computeDuelProgression({
@@ -174,14 +189,8 @@ export async function settleFinishedDuel(
     result: state.result,
     turnsCompleted: state.history.length,
     priorMatches24h,
-    seat0: {
-      rating: stats0?.rating ?? INITIAL_RATING,
-      rankedPlayed: stats0?.rankedPlayed ?? 0,
-    },
-    seat1: {
-      rating: stats1?.rating ?? INITIAL_RATING,
-      rankedPlayed: stats1?.rankedPlayed ?? 0,
-    },
+    seat0: standing(stats0),
+    seat1: standing(stats1),
   });
 
   const seasonalOutcome =
@@ -220,17 +229,31 @@ export async function settleFinishedDuel(
     const lost = !won && !draw;
     const nextStreak = won ? currentStats.currentStreak + 1 : draw ? currentStats.currentStreak : 0;
 
-    const nextPeakRating = Math.max(currentStats.peakRating, seatOutcome.ratingAfter);
-    const nextRankedPlayed = currentStats.rankedPlayed + (lifetimeOutcome.ratingApplied ? 1 : 0);
+    const played = lifetimeOutcome.ratingApplied ? 1 : 0;
+    const nextPeakRating = betweenFriends
+      ? currentStats.peakRating
+      : Math.max(currentStats.peakRating, seatOutcome.ratingAfter);
+    const nextRankedPlayed = currentStats.rankedPlayed + (betweenFriends ? 0 : played);
     const nextWins = currentStats.wins + (won ? 1 : 0);
     const nextBestStreak = Math.max(currentStats.bestStreak, nextStreak);
 
     await tx
       .update(playerDuelStats)
       .set({
-        rating: seatOutcome.ratingAfter,
-        peakRating: nextPeakRating,
-        rankedPlayed: nextRankedPlayed,
+        ...(betweenFriends
+          ? {
+              friendRating: seatOutcome.ratingAfter,
+              friendPeakRating: Math.max(currentStats.friendPeakRating, seatOutcome.ratingAfter),
+              friendPlayed: currentStats.friendPlayed + played,
+              friendWins: currentStats.friendWins + (won ? played : 0),
+              friendLosses: currentStats.friendLosses + (lost ? played : 0),
+              friendDraws: currentStats.friendDraws + (draw ? played : 0),
+            }
+          : {
+              rating: seatOutcome.ratingAfter,
+              peakRating: nextPeakRating,
+              rankedPlayed: nextRankedPlayed,
+            }),
         xp: currentStats.xp + seatOutcome.xpEarned,
         wins: nextWins,
         losses: currentStats.losses + (lost ? 1 : 0),

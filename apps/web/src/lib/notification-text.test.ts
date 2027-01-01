@@ -152,6 +152,9 @@ describe('group notifications', () => {
   });
 
   it('tells of one new post with its opening, and of several with a count', () => {
+    expect(text({ kind: 'group_opening', group, actor: null })).toContain(
+      'ستُفتح مجموعة «حلقة المتنبي» للجميع بعد يوم',
+    );
     expect(text({ kind: 'group_post', group })).toBe('نشرت ليلى في مجموعة «حلقة المتنبي»: «خاطرة»');
     const one = describeNotification(
       { ...base, kind: 'group_post', group },

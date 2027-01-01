@@ -1,18 +1,18 @@
 'use server';
 
 import { schema } from '@workspace/db';
-import { and, count, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, count, eq, isNull, or } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { ACTION_LIMIT_MESSAGE, withinActionLimit } from '@/lib/action-limits';
 import { getDb } from '@/lib/db';
 import { syncFramesQuietly } from '@/lib/frames-server';
 import { notify } from '@/lib/notifications';
-import { postReadableInGroups } from '@/lib/group-access';
+import { keptInGroup, postReadableInGroups } from '@/lib/group-access';
 import { isBlockedEitherWay } from '@/lib/posts';
 import { getViewer } from '@/lib/viewer';
 
-const { posts, postReactions, reposts, savedItems, follows, blocks, mutes, users, groups } = schema;
+const { posts, postReactions, reposts, savedItems, follows, blocks, mutes, users } = schema;
 const uuid = z.uuid();
 const userId = z.string().min(1).max(64);
 
@@ -23,8 +23,7 @@ async function visiblePost(postId: string, viewerId: string) {
       id: posts.id,
       authorId: posts.authorId,
       replyToId: posts.replyToId,
-      inPrivateGroup: sql<boolean>`EXISTS (SELECT 1 FROM ${groups} AS g
-        WHERE g.id = ${posts.groupId} AND g.visibility = 'private')`,
+      inPrivateGroup: keptInGroup,
     })
     .from(posts)
     .where(

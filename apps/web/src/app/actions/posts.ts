@@ -2,7 +2,7 @@
 
 import { schema } from '@workspace/db';
 import { MATCHER_VERSION, VERIFIED_THRESHOLD } from '@workspace/matching';
-import { and, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, not, notInArray, sql } from 'drizzle-orm';
 import { revalidatePath, updateTag } from 'next/cache';
 import { z } from 'zod';
 import { deleteAudio } from '@workspace/recognition/retention';
@@ -18,7 +18,12 @@ import {
   poetryLinesSchema,
   postInputSchema,
 } from '@/lib/post-rules';
-import { bannedFromThread, lockReplyTarget, postReadableInGroups } from '@/lib/group-access';
+import {
+  bannedFromThread,
+  keptInGroup,
+  lockReplyTarget,
+  postReadableInGroups,
+} from '@/lib/group-access';
 import { isBlockedEitherWay } from '@/lib/posts';
 import { RECORDING_XP } from '@/lib/recording-points';
 import { GROUP_ERROR_MESSAGES, groupRole, notifyGroupPost } from '@/lib/groups';
@@ -288,9 +293,8 @@ export async function publishPost(
           isNull(posts.replyToId),
           isNull(posts.deletedAt),
           eq(posts.moderationState, 'visible'),
-          // A private group's posts stay inside it.
-          sql`NOT EXISTS (SELECT 1 FROM ${schema.groups} AS g
-            WHERE g.id = ${posts.groupId} AND g.visibility = 'private')`,
+          // A private group's posts stay inside it, also after it opens.
+          not(keptInGroup),
         ),
       )
       .limit(1);
