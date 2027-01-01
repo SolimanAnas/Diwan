@@ -2,11 +2,14 @@
 
 import { normalizeForSearch } from '@workspace/arabic';
 import { schema } from '@workspace/db';
+import { getLibrary } from '@workspace/db/library';
+import { compareLibrary } from '@workspace/db/library-check';
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { revalidatePath, updateTag } from 'next/cache';
 import { z } from 'zod';
 import { getDb } from '@/lib/db';
-import { LIBRARY_TAG } from '@/lib/library-tag';
+import { formatInteger } from '@/lib/format';
+import { WITHDRAWN_TAG } from '@/lib/library-tags';
 import {
   ATTRIBUTION_EVENTS,
   parseAttributionSource,
@@ -594,14 +597,34 @@ export async function moderatePostContent(formData: FormData): Promise<Moderatio
   return { status: 'done' };
 }
 
-/** Admins: show what changed in the library's records on the next visit, instead of within a day. */
+/**
+ * Admins: hide the poems withdrawn in the database (or show them again) from the next visit, and
+ * check that the poems shipped with the site are the ones the database holds.
+ */
 export async function refreshLibrary(): Promise<ModerationState> {
   const viewer = await getViewer();
   if (!viewer?.profile || viewer.user.role !== 'admin') {
     return { status: 'error', message: 'هذا الإجراء متاح للإدارة فقط.' };
   }
-  updateTag(LIBRARY_TAG);
-  return { status: 'done', message: 'حُدّثت المكتبة. تظهر التغييرات من الزيارة التالية.' };
+  let comparison;
+  try {
+    comparison = await compareLibrary(getDb(), getLibrary());
+  } catch (error) {
+    // The stored list of published poems stays: without the database there is no new one.
+    console.error('refreshLibrary failed', error);
+    return { status: 'error', message: 'تعذّر الوصول إلى قاعدة البيانات، فبقيت المكتبة كما هي.' };
+  }
+  updateTag(WITHDRAWN_TAG);
+  const { differences, withdrawn } = comparison;
+  const hidden = withdrawn.length > 0 ? ` القصائد المحجوبة: ${withdrawn.join('، ')}.` : '';
+  if (differences.length > 0) {
+    const shown = differences.slice(0, 5).join('؛ ');
+    return {
+      status: 'error',
+      message: `حُدّثت المكتبة، لكن ملفاتها تخالف قاعدة البيانات في ${formatInteger(differences.length)} موضعًا: ${shown}.${hidden}`,
+    };
+  }
+  return { status: 'done', message: `حُدّثت المكتبة، ونصوصها مطابقة لقاعدة البيانات.${hidden}` };
 }
 
 const takedownIntent = z.enum(['reviewing', 'actioned', 'rejected']);

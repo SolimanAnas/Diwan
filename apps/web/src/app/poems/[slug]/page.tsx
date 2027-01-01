@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 import { cache } from 'react';
 import { PoemReader } from '@/components/poem-reader';
 import { ArchivePoem } from '@/components/archive-views';
 import { ProvenancePanel } from '@/components/provenance-panel';
 import { TrustMarks } from '@/components/trust-marks';
 import { poemDisplayTitle } from '@/lib/poem-title';
-import { cachedPoetProfile, getCachedPoem, getRecordingCount } from '@/lib/library-cache';
+import { getPoemPage, getPoetProfileRecord, getRecordingCount } from '@/lib/library';
 import { getVerseGlosses } from '@/lib/verse-glossary';
 import { ReportButton } from '@/components/report-button';
 import { JsonLd } from '@/components/json-ld';
@@ -15,7 +16,12 @@ import { publicMetadata, publicUrl } from '@/lib/seo';
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
-const loadPoem = cache(async (slug: string) => (SLUG_RE.test(slug) ? getCachedPoem(slug) : null));
+const loadPoem = cache(async (slug: string) => {
+  // Recheck publication on every online request, including metadata and known slugs.
+  // The shared ID cache still avoids database queries while it is fresh.
+  await connection();
+  return SLUG_RE.test(slug) ? getPoemPage(slug) : null;
+});
 
 export async function generateMetadata({ params }: PageProps<'/poems/[slug]'>): Promise<Metadata> {
   const poem = await loadPoem((await params).slug);
@@ -46,7 +52,7 @@ export default async function PoemPage({ params }: PageProps<'/poems/[slug]'>) {
   const recordable = UUID_RE.test(poem.id);
   const [recordingCount, poetProfile] = await Promise.all([
     getRecordingCount(poem.slug),
-    poem.poet ? cachedPoetProfile(poem.poet.slug) : null,
+    poem.poet ? getPoetProfileRecord(poem.poet.slug) : null,
   ]);
 
   const name = poemDisplayTitle(poem.titleAr, poem.verses[0]?.sadr);

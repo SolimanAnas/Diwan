@@ -7,7 +7,8 @@ import { CorpusStats } from '@/components/corpus-stats';
 import { HomeHero } from '@/components/home-hero';
 import { VerseShowcase } from '@/components/verse-showcase';
 import { formatInteger } from '@/lib/format';
-import { cachedLibraryStats, getHeroVerse } from '@/lib/library-cache';
+import { getHeroVerse, getLibraryStats } from '@/lib/library';
+import { LibraryPublicationUnavailable } from '@/lib/published-library';
 import { JsonLd } from '@/components/json-ld';
 import { publicMetadata, publicUrl } from '@/lib/seo';
 
@@ -23,14 +24,19 @@ export const metadata = publicMetadata({
 export default async function HomePage() {
   await connection(); // A fresh verse on every visit.
   const brand = getBrand();
-  const [verse, stats] = await Promise.all([getHeroVerse(), cachedLibraryStats()]);
+  const [verse, stats] = await Promise.all([getHeroVerse(), getLibraryStats()]).catch((error) => {
+    if (!(error instanceof LibraryPublicationUnavailable)) throw error;
+    return [null, null] as const;
+  });
 
   // Three reading/community doors share one row; the duel keeps its full-width card.
   const doors = [
     {
       title: 'دواوين الشعر',
       lines: [
-        `${formatInteger(stats.verses)} بيتًا لـ ${formatInteger(stats.poets)} شاعرًا`,
+        stats
+          ? `${formatInteger(stats.verses)} بيتًا لـ ${formatInteger(stats.poets)} شاعرًا`
+          : 'مكتبة الشعر العربي',
         'المختارات والأرشيف الكامل',
       ],
       icon: { src: '/brand/door-books-v2.webp', width: 360, height: 340 },
@@ -76,14 +82,15 @@ export default async function HomePage() {
             <VerseShowcase initialVerse={verse} />
           ) : (
             <p className="mx-auto max-w-xl rounded-(--radius-sheet) border border-line bg-surface p-6 text-center text-ink-soft">
-              لا توجد أبيات موثّقة بعد. شغّل <code dir="ltr">pnpm db:seed</code> لإضافة المجموعة
-              الأولى.
+              {stats
+                ? 'لا توجد أبيات موثّقة بعد.'
+                : 'المكتبة غير متاحة مؤقتًا. أعد المحاولة بعد قليل.'}
             </p>
           )}
         </div>
 
         <div className="space-y-3 pb-3 sm:space-y-4 sm:pb-4">
-          <CorpusStats verses={stats.verses} poems={stats.poems} poets={stats.poets} />
+          {stats && <CorpusStats verses={stats.verses} poems={stats.poems} poets={stats.poets} />}
           <Link href="/daily" className="challenge-banner" aria-label="تحدي اليوم: أكمل البيت">
             <span className="challenge-banner-text">
               <span className="challenge-banner-kicker">تحدّي اليوم</span>

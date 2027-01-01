@@ -3,11 +3,11 @@ import { fileURLToPath } from 'node:url';
 import { count, eq, inArray } from 'drizzle-orm';
 import { createDatabase, requireDatabaseUrl } from '../client';
 import { importCorpus, parseCorpusFile, validateCorpus } from '../corpus-import';
+import { LIBRARY_IDS } from '../library';
 import { poems, verses } from '../schema';
 import { ERAS, METERS } from '../../seed/reference';
 import { parseImportArgs, planCorpusImport } from './corpus-import-plan';
 import { loadRootEnv } from './env';
-import { refreshPublishedLibrary } from './refresh-library';
 
 /**
  * Import named files from seed/corpus into whichever database DATABASE_URL points at, without
@@ -70,7 +70,7 @@ try {
       }
       continue;
     }
-    const summary = await importCorpus(handle.db, corpus);
+    const summary = await importCorpus(handle.db, corpus, LIBRARY_IDS);
     console.log(`  imported ${summary.poems} poems, ${summary.verses} verses`);
   }
   if (dryRun) {
@@ -80,7 +80,10 @@ try {
         : `Dry run: ${countMismatches} poem(s) missing or with different verse counts.`,
     );
   } else {
-    await refreshPublishedLibrary();
+    console.log(
+      'The site reads the poems from the files, so this shows with the next release. Before it, ' +
+        'run export:library-ids if poems or verses were added, commit, then run check:library.',
+    );
   }
 } finally {
   await handle.close();

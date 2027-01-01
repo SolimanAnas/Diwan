@@ -18,11 +18,11 @@ async function setPublished(isPublished: boolean) {
   }
 }
 
-test.describe('saved poem pages (production build)', () => {
-  // Pages are saved only by the production build, which CI tests.
-  test.skip(!process.env.CI, 'pages are not saved in development');
+test.describe('publication-checked poem pages (production build)', () => {
+  // Verify response cache policy using the production build in CI.
+  test.skip(!process.env.CI, 'production build verifies response cache policy');
 
-  test('a repeat visit is served from the page cache, the same for every reader', async ({
+  test('a repeat visit rechecks publication, without caching HTML or exposing reader data', async ({
     page,
   }) => {
     const handle = `sp${Date.now().toString(36)}`;
@@ -31,9 +31,9 @@ test.describe('saved poem pages (production build)', () => {
     // The signed-in reader's cookies go with this request.
     const repeat = await page.request.get(PATH);
     expect(repeat.status()).toBe(200);
-    expect(repeat.headers()['x-nextjs-cache']).toBe('HIT');
+    expect(repeat.headers()['x-nextjs-cache']).not.toBe('HIT');
     // Browsers must ask again, so nobody keeps reading a withdrawn poem from their own cache.
-    expect(repeat.headers()['cache-control']).toBe('public, max-age=0, must-revalidate');
+    expect(repeat.headers()['cache-control']).toContain('no-store');
     const html = await repeat.text();
     expect(html).not.toContain(handle);
     expect(html).toContain('بلّغ عن خطأ (يتطلب الدخول)');
@@ -43,7 +43,7 @@ test.describe('saved poem pages (production build)', () => {
     await expect(page.getByRole('button', { name: 'بلّغ عن خطأ' })).toBeVisible();
   });
 
-  test('a withdrawn poem leaves the page cache when the library is refreshed', async ({
+  test('a withdrawn poem disappears immediately when the library is refreshed', async ({
     request,
   }) => {
     const refresh = async () => {

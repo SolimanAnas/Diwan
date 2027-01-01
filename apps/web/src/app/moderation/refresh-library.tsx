@@ -4,7 +4,7 @@ import { useActionState } from 'react';
 import { refreshLibrary, type ModerationState } from '@/app/actions/moderation';
 import { Button } from '@/components/ui/button';
 
-/** Shows library corrections made in the database now, instead of within a day. */
+/** Applies takedowns made in the database now, instead of within a day, and checks the library. */
 export function RefreshLibrary() {
   const [state, action, pending] = useActionState<ModerationState>(refreshLibrary, {
     status: 'idle',

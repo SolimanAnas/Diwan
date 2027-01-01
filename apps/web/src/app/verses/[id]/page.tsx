@@ -12,13 +12,13 @@ import { VerseReaderActions } from '@/components/verse-reader-actions';
 import { buttonClass } from '@/components/ui/button';
 import { Verse } from '@/components/verse';
 import { formatInteger } from '@/lib/format';
-import { getCachedVerse } from '@/lib/library-cache';
+import { getVersePage } from '@/lib/library';
 import { getVerseGlosses } from '@/lib/verse-glossary';
 import { publicMetadata } from '@/lib/seo';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
-const loadVerse = cache(async (id: string) => (UUID_RE.test(id) ? getCachedVerse(id) : null));
+const loadVerse = cache(async (id: string) => (UUID_RE.test(id) ? getVersePage(id) : null));
 
 export async function generateMetadata({ params }: PageProps<'/verses/[id]'>): Promise<Metadata> {
   const verse = await loadVerse((await params).id);

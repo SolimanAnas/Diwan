@@ -186,38 +186,59 @@ has been evaluated).
   - An integration test (`show_trgm` on Arabic) guards it.
   - Check this when choosing a managed Postgres provider.
 
-## Cached library
+## The library ships with the site
 
-Public library pages (home, library, poets, poems, verses, topics, sitemap) read
-Vercel's data cache through `src/lib/library-cache.ts`, so most visits do not
-wake the database.
+Poems, poets, verses and biographies are read from the files in `packages/db/seed`, bundled with
+the web app and held in memory (`src/lib/published-library.ts`). Library pages, search, the daily
+picks and the topic pages show the poems on the last list of published poems that the database
+confirmed and still holds a valid, unexpired shared publication snapshot.
 
-- **The snapshot** lists what is published and holds a fingerprint of the
-  library's rows. It is one entry, read again after a day or when the `library`
-  tag expires.
-- **Everything else** (a poem, a poet, the lists, browsing by filter) is stored
-  under that fingerprint, with no time limit. An unchanged library keeps every
-  entry; a changed one gets new keys. A daily limit per page would not do: the
-  entries would expire at different moments and keep the database awake.
-- **Verse pages** are taken from their poem's entry.
-- **Bounded filter caching:** only published single-category filters and their first
-  three pages are cached. Unknown filter categories return an empty result without
-  adding cache keys; valid combinations and deeper pages read live.
-- **Not cached:** typed searches, and anything that depends on the reader.
-  Saved items and sign-in load in the browser. Recordings are read when a reader
-  reaches them, because who may hear one can change at any moment. Client view state
-  is scoped to the current account and never reused across account transitions. A guest
-  stays a guest while the session is checked again, so returning to the tab reloads nothing.
-- **A failed query is never stored.** Loaders must let the error through.
-- **After changing the library**, refresh it with «حدّث المكتبة الآن» in
-  `/moderation` (admins) or `POST /api/library/refresh`. The import scripts call
-  the latter when `LIBRARY_REFRESH_URL` and `CRON_SECRET` are set. Without a
-  refresh the change shows within a day.
-- **When the shape of a cached value changes**, raise `SHAPE_VERSION`: entries
-  outlive deployments.
+- **The database** keeps what people create: accounts, posts, saved items and duels. It holds the
+  same poems too, because those rows point at them.
+- **Ids.** The database's ids are random, so `seed/library-ids.json` records them and pages link to
+  the same poem and verse the database knows. The import gives new rows the recorded ids.
+- **Search** (`src/lib/verse-search.ts`) runs on the server, in memory. Opening a page never sends
+  the library to the browser. Similar words are matched by the pg_trgm rule (`src/lib/trigrams.ts`),
+  and an integration test compares the two on the whole library.
+- **Still read from the database**, cached for up to a day (`src/lib/optional-read.ts`): the
+  currently published poem IDs, and optional counts of shares, saves and recordings. A list over a
+  day old is confirmed again before use. Only a shared snapshot younger than 24 hours or a
+  fresh successful read can authorize publication.
+- **Still joined in the database:** posts and the feed, saving, reports and moderation, the bot's
+  verses in duels, and matching a typed or recited verse to the library.
 - Do not call `revalidatePath('/', 'layout')`. It empties the whole data cache.
 
-Development and tests read the database directly.
+### Changing the library
+
+A correction shows with the next release, not with a database edit.
+
+1. Edit the file in `packages/db/seed/corpus` (or `seed/poet-bios.json`).
+2. Import it into the live database: `pnpm --filter @workspace/db import:corpus <file>` (or
+   `import:poet-bios`).
+3. If poems or verses were added, removed or re-ordered, run
+   `pnpm --filter @workspace/db export:library-ids` against that database.
+4. Run `pnpm --filter @workspace/db check:library`. It reads only, and fails when the files and the
+   database differ.
+5. Commit and release.
+
+CI fails when a poem or verse has no recorded id, or when a freshly seeded database differs from the
+files. CI cannot see the live database, so step 4 is what covers it; «حدّث المكتبة الآن» in
+`/moderation` runs the same comparison.
+
+### Withdrawing a poem quickly
+
+Unpublish it in the database (`is_published = false`), then press «حدّث المكتبة الآن» in
+`/moderation` (admins) or call `POST /api/library/refresh`. Its page, verses and search results are
+gone from the next visit; without a refresh, within a day. Then take it out of the files in the next
+release. Searches in readers' own offline archive are not affected.
+
+While the database is down:
+
+- An unexpired shared list can still authorize text. It never authorizes text beyond 24 hours.
+- A failed manual refresh reports 503 without claiming publication state has changed.
+- If the shared list is missing or invalidated and the database cannot confirm it, or it is expired
+  and a fresh read fails, the library shows no bundled poem text. A warm instance must not reuse
+  its old publication index. Home navigation and the reader's own offline archive remain available.
 
 ## Attribution of posts (Milestone 3)
 
@@ -253,28 +274,15 @@ hemistich.
 - Original poetry is refused if any line matches the corpus at the verified
   threshold.
 
-## Saved poem pages
+## Publication-checked poem pages
 
-The page of a poem shipped with the site is kept in the page cache on its first visit and served from
-there afterwards, so repeat visits, mostly crawlers, run no function.
-
-- **Only known poems are saved.** `next.config.ts` reads the slugs from `packages/db/seed/corpus` and
-  serves those addresses from `/poems/saved/[slug]`, which readers never see. Any other slug gets
-  `/poems/[slug]`, rendered on each visit: a made-up address, a poem of a reader's own archive, or a
-  poem published after the release (saved from the next one). Saving every slug would let made-up
-  addresses use up the free plan's cache writes.
-- **One page for everyone.** Nothing on it may depend on who is reading: a call to `getViewer()`,
-  `cookies()` or `headers()` anywhere below the page makes it fail with a 500 in production, though
-  the build passes. What depends on the reader (saving, reporting) is decided in the browser.
-- **Refreshing.** The page carries the cache tags of what it read, so refreshing the library expires
-  it at once. Without a refresh it is rendered again when visited after a day.
-- **Browsers always ask again.** `next.config.ts` sets `Cache-Control` for these pages: by default a
-  browser may show its own old copy first.
-- **A failed read is never saved.** The visit answers with an error and the next one tries again. A
-  page already saved keeps being served while the database is down.
-- **Verse pages are not saved.** There are over 15,000, crawlers rarely ask for the same one twice in
-  a day, and each would use about 8 cache write units. The free plan includes 200,000 a month, and
-  every deployment starts with an empty page cache.
+With the bundled library, poems are rendered from in-memory text and a shared publication-ID cache.
+The earlier full-HTML cache is deliberately disabled: stale-while-revalidate can keep serving an
+old page when refreshing it fails, bypassing the publication snapshot's hard expiry. Known and
+unknown slugs use the same dynamic route, with no-store response headers; the legacy internal URL
+redirects to the public address. Reader-specific actions remain client-side. This trades some Vercel
+rendering work for the hard publication guarantee without restoring per-poem database text reads.
+The existing long-list prefetch reductions remain in place.
 
 ### Links in long lists
 

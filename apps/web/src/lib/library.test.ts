@@ -1,75 +1,152 @@
 import { normalizeForSearch } from '@workspace/arabic';
-import { createDatabase, type DatabaseHandle, schema } from '@workspace/db';
-import { runMigrations } from '@workspace/db/migrate';
-import { dropEverything, seedAll } from '@workspace/db/seed';
-import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type * as Library from './library';
+import { getLibrary, type LibraryPoem } from '@workspace/db/library';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  findCuratedVerses,
+  getCuratedHeroVerses,
+  getHeroVerse,
+  getLibraryFacets,
+  getLibraryStats,
+  getPoemPage,
+  getPoetPage,
+  getPublishedSlugs,
+  getVersePage,
+  listPoets,
+  searchPoemsByName,
+  searchPoets,
+  searchVerses,
+} from './library';
+import { CURATED_HERO_VERSE_REFS } from './hero-verses';
 import { LIBRARY_PAGE_SIZE, parseLibraryQuery } from './library-params';
+import type * as PublishedLibraryModule from './published-library';
+import { getLibraryActivity, getPublishedLibrary, indexLibrary } from './published-library';
 
-const baseUrl = process.env.TEST_DATABASE_URL;
+vi.mock('./published-library', async (original) => ({
+  ...(await original<typeof PublishedLibraryModule>()),
+  getPublishedLibrary: vi.fn(),
+  getLibraryActivity: vi.fn(),
+}));
 
-describe.skipIf(!baseUrl)('searchVerses (integration)', () => {
-  let handle: DatabaseHandle;
-  let searchVerses: typeof Library.searchVerses;
-  let searchPoemsByName: typeof Library.searchPoemsByName;
+/** The shipped library, with some poems changed or withdrawn. */
+function publish(
+  change: (poem: LibraryPoem) => LibraryPoem = (poem) => poem,
+  withdrawn: string[] = [],
+) {
+  const library = indexLibrary({ poems: getLibrary().poems.map(change) }, new Set(withdrawn));
+  vi.mocked(getPublishedLibrary).mockResolvedValue(library);
+  return library;
+}
 
-  beforeAll(async () => {
-    process.env.DATABASE_URL = baseUrl!;
-    process.env.APP_URL ??= 'http://localhost:3100';
-    process.env.BETTER_AUTH_SECRET ??= 'test-secret-for-vitest-integration-32chars';
+beforeEach(() => {
+  publish();
+  vi.mocked(getLibraryActivity).mockResolvedValue({ engagement: {}, recordings: {} });
+});
 
-    handle = createDatabase(baseUrl!, { max: 1 });
-    await dropEverything(handle.db);
-    await runMigrations(baseUrl!);
-    await seedAll(handle.db);
+describe('library pages', () => {
+  const slug = 'mutanabbi-ala-qadr';
 
-    const mod = await import('./library');
-    searchVerses = mod.searchVerses;
-    searchPoemsByName = mod.searchPoemsByName;
-  }, 60_000);
+  it('link a poem, its poet, its verses and its neighbours to each other', async () => {
+    const poem = (await getPoemPage(slug))!;
+    expect(poem.verses).toHaveLength(46);
+    expect(poem.provenance.verificationStatus).toBe('verified');
+    const poet = (await getPoetPage(poem.poet!.slug))!;
+    const order = poet.poems.map((entry) => entry.slug);
+    expect(order[order.indexOf(slug) + 1]).toBe(poem.nextPoem?.slug);
+    expect(poet.poet.poemCount).toBe(order.length);
 
-  afterAll(async () => {
-    await handle?.close();
+    const [first, second] = poem.verses;
+    const verse = (await getVersePage(first!.id.toUpperCase()))!;
+    expect(verse).toMatchObject({ sadr: first!.sadr, previous: null, next: { id: second!.id } });
+    expect(verse.poem).toMatchObject({ slug, verseCount: 46 });
+    expect((await getVersePage(poem.verses.at(-1)!.id))!.next).toBeNull();
   });
 
-  it('does not verify a curated verse when its poem is published but unreviewed', async () => {
-    const { findCuratedVerses } = await import('./library');
-    const slug = 'mutanabbi-ala-qadr';
-    const [poem] = await handle.db
-      .select({ id: schema.poems.id, status: schema.poems.verificationStatus })
-      .from(schema.poems)
-      .where(eq(schema.poems.slug, slug));
-    const [verse] = await handle.db
-      .select({
-        position: schema.verses.position,
-        sadr: schema.verses.sadr,
-        ajuz: schema.verses.ajuz,
-      })
-      .from(schema.verses)
-      .where(eq(schema.verses.poemId, poem!.id))
-      .limit(1);
-    const pairs = [{ slug, position: verse!.position }];
-    const key = `${slug}:${verse!.position}`;
+  it('answer null for what is not in the library', async () => {
+    expect(await getPoemPage('no-such-poem')).toBeNull();
+    expect(await getPoetPage('no-such-poet')).toBeNull();
+    expect(await getVersePage('00000000-0000-4000-8000-000000000000')).toBeNull();
+  });
+
+  it('list what readers share and save first among verified poems', async () => {
+    const { poems } = (await getPoetPage('al-mutanabbi'))!;
+    const quiet = [...poems].sort((a, b) => a.popularityScore - b.popularityScore)[0]!;
+    vi.mocked(getLibraryActivity).mockResolvedValue({
+      engagement: { [quiet.slug]: 5 },
+      recordings: {},
+    });
+    const after = (await getPoetPage('al-mutanabbi'))!.poems;
+    const top = [...after].sort((a, b) => b.popularityScore - a.popularityScore)[0]!;
+    expect(top.slug).toBe(quiet.slug);
+  });
+
+  it('drop a withdrawn poem everywhere, and a poet left without poems', async () => {
+    const { poemsByPoet } = publish();
+    const [poetSlug, [only]] = [...poemsByPoet].find(([, poems]) => poems.length === 1)! as [
+      string,
+      LibraryPoem[],
+    ];
+    const verse = only!.verses[0]!;
+    const before = await getLibraryStats();
+    publish(undefined, [only!.slug]);
+    expect(await getPoemPage(only!.slug)).toBeNull();
+    expect(await getPoetPage(poetSlug)).toBeNull();
+    expect(await getVersePage(verse.id)).toBeNull();
+    expect((await getPublishedSlugs()).poems).not.toContain(only!.slug);
+    expect((await listPoets()).some((poet) => poet.slug === poetSlug)).toBe(false);
+    expect((await getLibraryFacets()).poets.some((poet) => poet.slug === poetSlug)).toBe(false);
+    const found = await searchVerses(parseLibraryQuery({ q: `${verse.sadr} ${verse.ajuz}` }));
+    expect(found.hits.some((hit) => hit.id === verse.id)).toBe(false);
+    expect(await getLibraryStats()).toEqual({
+      verses: before.verses - only!.verses.length,
+      poems: before.poems - 1,
+      poets: before.poets - 1,
+    });
+  });
+
+  it('never publish a rejected or unpublished poem', async () => {
+    publish((poem) => (poem.slug === slug ? { ...poem, verificationStatus: 'rejected' } : poem));
+    expect(await getPoemPage(slug)).toBeNull();
+    publish((poem) => (poem.slug === slug ? { ...poem, isPublished: false } : poem));
+    expect(await getPoemPage(slug)).toBeNull();
+  });
+
+  it('do not verify a curated verse when its poem is published but unreviewed', async () => {
+    const { sadr, ajuz } = (await getPoemPage(slug))!.verses[0]!;
+    const pairs = [
+      { slug, position: 1 },
+      { slug, position: 999 },
+      { slug: 'no-such-poem', position: 1 },
+    ];
+    const key = `${slug}:1`;
     expect(await findCuratedVerses(pairs)).toEqual({
       curated: [key],
-      verified: { [key]: { sadr: verse!.sadr, ajuz: verse!.ajuz } },
+      verified: { [key]: { sadr, ajuz } },
     });
-
-    try {
-      await handle.db
-        .update(schema.poems)
-        .set({ verificationStatus: 'unreviewed' })
-        .where(eq(schema.poems.id, poem!.id));
-      expect(await findCuratedVerses(pairs)).toEqual({ curated: [key], verified: {} });
-    } finally {
-      await handle.db
-        .update(schema.poems)
-        .set({ verificationStatus: poem!.status })
-        .where(eq(schema.poems.id, poem!.id));
-    }
+    publish((poem) => (poem.slug === slug ? { ...poem, verificationStatus: 'unreviewed' } : poem));
+    expect(await findCuratedVerses(pairs)).toEqual({ curated: [key], verified: {} });
   });
 
+  it('show every curated hero verse, and never the one on screen', async () => {
+    const heroes = await getCuratedHeroVerses();
+    const refs = new Set(CURATED_HERO_VERSE_REFS.map((ref) => `${ref.poemSlug}:${ref.position}`));
+    expect(heroes).toHaveLength(refs.size);
+    const first = (await getHeroVerse())!;
+    for (let i = 0; i < 20; i += 1) expect((await getHeroVerse(first.id))!.id).not.toBe(first.id);
+  });
+});
+
+describe('searchPoets', () => {
+  it('ranks the closest name first, then poets whose biography mentions the words', async () => {
+    const byName = await searchPoets(normalizeForSearch('المتنبي'));
+    expect(byName[0]?.slug).toBe('al-mutanabbi');
+    expect(byName.length).toBeLessThanOrEqual(5);
+    // A misspelt name still finds the poet.
+    expect((await searchPoets(normalizeForSearch('المتنبى')))[0]?.slug).toBe('al-mutanabbi');
+    expect(await searchPoets('')).toEqual([]);
+  });
+});
+
+describe('searchVerses', () => {
   it('finds exact normalized verse substring matches', async () => {
     const res = await searchVerses(parseLibraryQuery({ q: 'قفا نبك' }));
     expect(res.total).toBeGreaterThanOrEqual(1);
